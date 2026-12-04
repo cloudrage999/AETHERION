@@ -1,0 +1,67 @@
+import { lazy, Suspense, type ReactNode } from "react";
+import { createBrowserRouter, Navigate, Outlet } from "react-router";
+import { Layout } from "./components/Layout";
+import { Spinner } from "./components/ui";
+import { useAuth } from "./lib/auth";
+import { LoginPage } from "./pages/Login";
+
+const Dashboard = lazy(() => import("./pages/Dashboard"));
+const Changes = lazy(() => import("./pages/Changes"));
+const ChangeDetail = lazy(() => import("./pages/ChangeDetail"));
+const GraphPage = lazy(() => import("./pages/Graph"));
+const Inventory = lazy(() => import("./pages/Inventory"));
+const EntityDetail = lazy(() => import("./pages/EntityDetail"));
+const Connections = lazy(() => import("./pages/Connections"));
+const Workflows = lazy(() => import("./pages/Workflows"));
+const Evidence = lazy(() => import("./pages/Evidence"));
+const Audit = lazy(() => import("./pages/Audit"));
+const Providers = lazy(() => import("./pages/Providers"));
+const CatalogPage = lazy(() => import("./pages/Catalog"));
+const SettingsPage = lazy(() => import("./pages/Settings"));
+
+function RequireAuth() {
+  const { authenticated, loading } = useAuth();
+  if (loading) return <div className="aurora grid min-h-dvh place-items-center"><Spinner label="Connecting to control plane…" /></div>;
+  if (!authenticated) return <Navigate to="/login" replace />;
+  return <Outlet />;
+}
+
+function Home() {
+  const { me } = useAuth();
+  const first = me?.orgs[0];
+  return first ? <Navigate to={`/orgs/${first.slug}`} replace /> : <div className="p-10 text-ink-300">No organizations.</div>;
+}
+
+const s = (el: ReactNode) => <Suspense fallback={<Spinner />}>{el}</Suspense>;
+
+export const router = createBrowserRouter([
+  { path: "/login", element: <LoginPage /> },
+  {
+    element: <RequireAuth />,
+    children: [
+      { path: "/", element: <Home /> },
+      {
+        path: "/orgs/:org",
+        element: <Layout />,
+        children: [
+          { index: true, element: s(<Dashboard />) },
+          { path: "changes", element: s(<Changes />) },
+          { path: "changes/:id", element: s(<ChangeDetail />) },
+          { path: "graph", element: s(<GraphPage />) },
+          { path: "inventory", element: s(<Inventory />) },
+          { path: "inventory/:id", element: s(<EntityDetail />) },
+          { path: "connections", element: s(<Connections />) },
+          { path: "workflows", element: s(<Workflows />) },
+          { path: "workflows/:id", element: s(<Workflows />) },
+          { path: "evidence", element: s(<Evidence />) },
+          { path: "evidence/:id", element: s(<Evidence />) },
+          { path: "audit", element: s(<Audit />) },
+          { path: "providers", element: s(<Providers />) },
+          { path: "catalog", element: s(<CatalogPage />) },
+          { path: "settings", element: s(<SettingsPage />) },
+        ],
+      },
+    ],
+  },
+  { path: "*", element: <Navigate to="/" replace /> },
+]);
