@@ -61,7 +61,11 @@ func setup(t *testing.T) *env {
 	cfg := &config.Config{Listen: ":0", DatabaseURL: url, CellID: "cell-test", CellRegion: "test", BlobDir: t.TempDir(), WebDir: t.TempDir(),
 		LogLevel: "error", SessionTTL: time.Hour, BootstrapEmail: adminEmail, BootstrapPass: adminPass, BootstrapOrg: "acme",
 		WorkerToken: workerTok, MasterKey: bytes.Repeat([]byte{7}, 32), RateLimitPerMin: 100000}
-	log := slog.New(slog.NewTextHandler(io.Discard, nil))
+	var logw io.Writer = io.Discard
+	if os.Getenv("AETHER_TEST_LOG") != "" {
+		logw = os.Stderr
+	}
+	log := slog.New(slog.NewTextHandler(logw, nil))
 	srv, err := app.Build(cfg, d, log)
 	if err != nil {
 		t.Fatal(err)

@@ -395,9 +395,13 @@ domains:
         title: "Service accounts and workload identities"
         mode: native
         phase: 2
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/api/identity_e2e_test.go#TestIdentityAdmin"
+          - "internal/identity/accounts.go"
+        notes: "Service accounts are non-human users bound to one org: no login, role via membership, scoped tokens capped by org TTL, disable revokes all tokens; audit names service:<name>."
       - id: CAP-TEN-008
         title: "OIDC single sign-on"
         mode: connected
@@ -434,9 +438,13 @@ domains:
         title: "Session revocation and forced logout"
         mode: native
         phase: 1
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/api/identity_e2e_test.go#TestIdentityAdmin"
+          - "internal/identity/accounts.go"
+        notes: "Users list and revoke their sessions or sign out all others; admins force sign-out of a member; offboarding revokes sessions; revocation is audited and effective on the next request."
       - id: CAP-TEN-013
         title: "PostgreSQL row-level security by tenant"
         mode: native
@@ -461,9 +469,13 @@ domains:
         title: "Tenant isolation across events, cache, object storage and workers"
         mode: native
         phase: 2
-        status: planned
+        status: prototype
         security: critical
         airgap: full
+        evidence:
+          - "internal/api/identity_e2e_test.go#TestAdminTenantIsolation"
+          - "internal/api/e2e_test.go#TestTenantIsolation"
+        notes: "Every per-tenant surface (settings, service accounts, notifications, activity, reviews, projects, dead letters, ledger, event stream, evidence) is 404 across orgs; RLS forced on all tenant tables; worker never touches the DB."
       - id: CAP-TEN-016
         title: "Tenant placement registry and future tenant migration between cells"
         mode: native
@@ -475,9 +487,13 @@ domains:
         title: "Delegated authorization and short-lived credentials"
         mode: native
         phase: 7
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/api/identity_e2e_test.go#TestIdentityAdmin"
+          - "internal/authz/authz_test.go#TestScopesCover"
+        notes: "Token exchange mints tokens of at most 1h, never broader than the caller (role for sessions, scopes for tokens); delegated tokens chain to their parent and die with it."
   - code: SEC
     name: "Security & Governance"
     source: "v6 §19,§28; v7 §4.9,§11"
@@ -588,9 +604,13 @@ domains:
         title: "Access reviews"
         mode: native
         phase: 8
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/api/identity_e2e_test.go#TestIdentityAdmin"
+          - "internal/access/access.go"
+        notes: "Campaigns snapshot members, service accounts and tokens; no self-certification or certifying a service account you own; completion applies revocations and seals the decisions as evidence."
       - id: CAP-SEC-013
         title: "Secrets broker with secret references (no plaintext storage)"
         mode: native
@@ -728,9 +748,13 @@ domains:
         title: "Deprovisioning workflows"
         mode: native
         phase: 8
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/api/identity_e2e_test.go#TestIdentityAdmin"
+          - "internal/access/access.go"
+        notes: "Offboarding in one transaction: membership and project roles removed, org tokens revoked, ownership of entities, projects, environments, resources and service accounts transferred, evidence recorded; sessions revoked when no other org remains."
   - code: RES
     name: "Unified Resource Model & Inventory"
     source: "v6 §23; v7 §8,§9.8"
@@ -1827,9 +1851,13 @@ domains:
         title: "Activity feed and notifications"
         mode: native
         phase: 3
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/api/identity_e2e_test.go#TestIdentityAdmin"
+          - "internal/notify/notify.go"
+        notes: "Event-driven personal inbox (approval requests, finished changes, environment and allocation outcomes, blueprint tests) with read state, plus an audit-backed activity feed without payloads; bell in the console header."
       - id: CAP-CMD-004
         title: "Global search across resources, changes and documentation"
         mode: native
@@ -1893,10 +1921,13 @@ domains:
         title: "Projects and products with ownership"
         mode: native
         phase: 2
-        status: planned
+        status: prototype
         security: medium
         airgap: full
-        notes: "Projects API and console page exist; product modelling and ownership rules not yet."
+        evidence:
+          - "internal/api/identity_e2e_test.go#TestIdentityAdmin"
+          - "internal/tenancy/admin.go"
+        notes: "Projects and products with owner, kind, access mode and archiving; archived projects accept no new changes or environments."
       - id: CAP-PRJ-002
         title: "Services with unified context (repo, pipelines, artifacts, deployments, environments, SLOs, incidents, costs)"
         mode: native
@@ -1915,9 +1946,13 @@ domains:
         title: "Project membership and roles"
         mode: native
         phase: 2
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/api/identity_e2e_test.go#TestIdentityAdmin"
+          - "internal/tenancy/admin.go"
+        notes: "Project roles lead/contributor/viewer; members-only projects require lead or contributor to create changes or environments; only leads or org admins administer."
   - code: RPF
     name: "Resource & Product Factory"
     source: "v7 §4.1, §3.3"
@@ -4142,24 +4177,35 @@ domains:
         title: "Organization settings"
         mode: native
         phase: 1
-        status: planned
+        status: prototype
         security: medium
         airgap: full
+        evidence:
+          - "internal/api/identity_e2e_test.go#TestIdentityAdmin"
+          - "internal/tenancy/admin.go"
+        notes: "Org rename and guardrails enforced server-side: allowed providers, max token TTL, default environment TTL, project required for changes."
       - id: CAP-ADM-002
         title: "User and role administration"
         mode: native
         phase: 1
-        status: planned
+        status: prototype
         security: high
         airgap: full
-        notes: "Member and role administration via API and console settings."
+        evidence:
+          - "internal/api/identity_e2e_test.go#TestIdentityAdmin"
+          - "internal/api/cli_e2e_test.go#TestCLI"
+        notes: "Role changes and removal with last-owner protection and owner-only owner changes; removal revokes the member's tokens; console, CLI and API."
       - id: CAP-ADM-003
         title: "Connection and provider administration"
         mode: native
         phase: 2
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/api/identity_e2e_test.go#TestIdentityAdmin"
+          - "internal/discovery/admin.go"
+        notes: "Connections can be renamed, re-tiered, re-scoped or re-moded (no secrets in config) and retired with a reason; retirement is refused with work in flight and blocks discovery, changes and environment bindings."
       - id: CAP-ADM-004
         title: "Platform diagnostics bundle"
         mode: native

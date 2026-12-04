@@ -141,3 +141,26 @@ func ValidScopes(scopes []string) bool {
 	}
 	return true
 }
+
+// ScopesCover reports whether every requested scope is within the parent scopes, so a
+// delegated token can never be broader than the token it was minted from.
+func ScopesCover(parent, requested []string) bool {
+	has := func(s string) bool { return slices.Contains(parent, s) || slices.Contains(parent, "*") }
+	for _, r := range requested {
+		switch {
+		case r == "*" || r == "read":
+			if !has(r) {
+				return false
+			}
+		case strings.HasSuffix(r, ":*"):
+			if !has(r) {
+				return false
+			}
+		default:
+			if !ScopeAllows(parent, r) {
+				return false
+			}
+		}
+	}
+	return true
+}
