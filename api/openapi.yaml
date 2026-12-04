@@ -34,6 +34,10 @@ tags:
   - { name: platform, description: Providers, catalog and policy }
   - { name: blueprints, description: Signed blueprint registry }
   - { name: environments, description: Environments installed from blueprints, TTL and verified teardown }
+  - { name: identity, description: Sessions, service accounts and token exchange }
+  - { name: admin, description: Organisation settings, member administration, notifications and activity }
+  - { name: projects, description: Projects and products with membership }
+  - { name: security, description: Access reviews and offboarding }
 
 paths:
   /meta:
@@ -123,6 +127,13 @@ paths:
       tags: [orgs]
       summary: Organisation with the caller's role and permissions
       x-permission: org:read
+      responses:
+        "200": { description: OK }
+    patch:
+      tags: [admin]
+      summary: "Rename the organisation (audited)"
+      x-permission: org:admin
+      requestBody: { content: { application/json: { schema: { type: object } } } }
       responses:
         "200": { description: OK }
   /orgs/{org}/summary:
@@ -270,6 +281,13 @@ paths:
       x-permission: connection:read
       responses:
         "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Connection" } } } }
+    patch:
+      tags: [connections]
+      summary: "Rename, re-tier, re-scope or change management mode"
+      x-permission: connection:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
   /orgs/{org}/connections/{id}/discover:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     post:
@@ -1151,6 +1169,234 @@ paths:
       responses:
         "200": { description: Event stream, content: { text/event-stream: {} } }
 
+  /me/sessions:
+    get:
+      tags: [identity]
+      summary: "Own login sessions of the last 30 days (never the token)"
+      responses:
+        "200": { description: OK }
+  /me/sessions/{id}:
+    parameters: [{ $ref: "#/components/parameters/id" }]
+    delete:
+      tags: [identity]
+      summary: "Revoke one of your sessions"
+      responses:
+        "204": { description: Revoked }
+  /me/sessions/revoke-others:
+    post:
+      tags: [identity]
+      summary: "Sign out every other session"
+      responses:
+        "200": { description: Number revoked }
+  /orgs/{org}/settings:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [admin]
+      summary: "Organisation settings enforced server-side"
+      x-permission: org:read
+      responses:
+        "200": { description: OK }
+    put:
+      tags: [admin]
+      summary: "Save settings (allowed providers, token TTL cap, default environment TTL, project requirement)"
+      x-permission: org:admin
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/members/{user_id}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { name: user_id, in: path, required: true, schema: { type: string } }]
+    patch:
+      tags: [admin]
+      summary: "Change a member's role (last owner protected)"
+      x-permission: members:manage
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+    delete:
+      tags: [admin]
+      summary: "Remove a member and revoke their tokens"
+      x-permission: members:manage
+      responses:
+        "204": { description: Removed }
+  /orgs/{org}/members/{user_id}/revoke-sessions:
+    parameters: [{ $ref: "#/components/parameters/org" }, { name: user_id, in: path, required: true, schema: { type: string } }]
+    post:
+      tags: [admin]
+      summary: "Sign a member out everywhere"
+      x-permission: members:manage
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/members/{user_id}/offboard:
+    parameters: [{ $ref: "#/components/parameters/org" }, { name: user_id, in: path, required: true, schema: { type: string } }]
+    post:
+      tags: [admin]
+      summary: "Offboard a person: revoke access, transfer ownership, evidence"
+      x-permission: org:admin
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/projects/{id}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      tags: [projects]
+      summary: "Project or product with members"
+      x-permission: project:read
+      responses:
+        "200": { description: OK }
+    patch:
+      tags: [projects]
+      summary: "Update kind, access, owner or archive state"
+      x-permission: project:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/projects/{id}/members/{user_id}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }, { name: user_id, in: path, required: true, schema: { type: string } }]
+    put:
+      tags: [projects]
+      summary: "Set a project role (lead, contributor, viewer)"
+      x-permission: project:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+    delete:
+      tags: [projects]
+      summary: "Remove a project member"
+      x-permission: project:write
+      responses:
+        "204": { description: Removed }
+  /orgs/{org}/tokens/delegate:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    post:
+      tags: [identity]
+      summary: "Token exchange: mint a short-lived token no broader than the caller"
+      x-permission: org:read
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "201": { description: Delegated token (shown once) }
+  /orgs/{org}/service-accounts:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [identity]
+      summary: "Service accounts with their tokens"
+      x-permission: members:manage
+      responses:
+        "200": { description: OK }
+    post:
+      tags: [identity]
+      summary: "Create a non-human service account with a role"
+      x-permission: members:manage
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "201": { description: Created }
+  /orgs/{org}/service-accounts/{id}/tokens:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      tags: [identity]
+      summary: "Issue a service-account token (TTL capped by settings)"
+      x-permission: members:manage
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "201": { description: Token (shown once) }
+  /orgs/{org}/service-accounts/{id}/tokens/{token_id}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }, { name: token_id, in: path, required: true, schema: { type: string } }]
+    delete:
+      tags: [identity]
+      summary: "Revoke a service-account token"
+      x-permission: members:manage
+      responses:
+        "204": { description: Revoked }
+  /orgs/{org}/service-accounts/{id}/disable:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      tags: [identity]
+      summary: "Disable a service account and revoke its tokens"
+      x-permission: members:manage
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "204": { description: Disabled }
+  /orgs/{org}/notifications:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [admin]
+      summary: "Your notifications in this organisation"
+      x-permission: org:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/notifications/read-all:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    post:
+      tags: [admin]
+      summary: "Mark all notifications read"
+      x-permission: org:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/notifications/{id}/read:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      tags: [admin]
+      summary: "Mark one notification read"
+      x-permission: org:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/activity:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [admin]
+      summary: "Organisation activity feed (audited actions, no payloads)"
+      x-permission: org:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/access-reviews:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [security]
+      summary: "Access review campaigns"
+      x-permission: org:admin
+      responses:
+        "200": { description: OK }
+    post:
+      tags: [security]
+      summary: "Start a review: snapshot members, service accounts and tokens"
+      x-permission: org:admin
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "201": { description: Started }
+  /orgs/{org}/access-reviews/{id}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      tags: [security]
+      summary: "Review with items"
+      x-permission: org:admin
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/access-reviews/{id}/items/{item_id}/decide:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }, { name: item_id, in: path, required: true, schema: { type: string } }]
+    post:
+      tags: [security]
+      summary: "Keep or revoke one grant (no self-certification)"
+      x-permission: org:admin
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/access-reviews/{id}/complete:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      tags: [security]
+      summary: "Apply revocations and seal the review as evidence"
+      x-permission: org:admin
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/connections/{id}/retire:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      tags: [connections]
+      summary: "Retire a connection (refused with work in flight)"
+      x-permission: connection:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
 components:
   securitySchemes:
     bearer:

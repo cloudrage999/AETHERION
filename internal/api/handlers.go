@@ -404,11 +404,16 @@ func (s *Server) createToken(w http.ResponseWriter, r *http.Request) {
 		httpx.Fail(w, r, err)
 		return
 	}
+	maxTTL := s.settings(r, t).MaxTokenTTLDays
 	if in.TTLDays <= 0 {
-		in.TTLDays = 30
+		in.TTLDays = min(30, maxTTL)
 	}
-	if in.Name == "" || len(in.Name) > 80 || in.TTLDays > 365 || !authz.ValidScopes(in.Scopes) {
-		httpx.Fail(w, r, httpx.Errorf(400, "invalid", "name (1-80), valid scopes and ttl_days (1-365) required"))
+	if in.Name == "" || len(in.Name) > 80 || !authz.ValidScopes(in.Scopes) {
+		httpx.Fail(w, r, httpx.Errorf(400, "invalid", "name (1-80) and valid scopes required"))
+		return
+	}
+	if in.TTLDays > maxTTL {
+		httpx.Fail(w, r, httpx.Errorf(400, "invalid", "ttl_days exceeds the organisation maximum of %d", maxTTL))
 		return
 	}
 	var plain string
@@ -515,6 +520,10 @@ func (s *Server) createConnection(w http.ResponseWriter, r *http.Request) {
 	p, ok := s.Registry.Get(in.Provider)
 	if !ok {
 		httpx.Fail(w, r, httpx.Errorf(400, "invalid", "unknown provider %q", in.Provider))
+		return
+	}
+	if st := s.settings(r, t); !st.ProviderAllowed(in.Provider) {
+		httpx.Fail(w, r, httpx.Errorf(403, "provider_not_allowed", "provider %q is not allowed by organisation settings", in.Provider))
 		return
 	}
 	if in.Config == nil {
@@ -798,10 +807,19 @@ func (s *Server) createChange(w http.ResponseWriter, r *http.Request) {
 		httpx.Fail(w, r, httpx.Errorf(400, "invalid", "Idempotency-Key too long"))
 		return
 	}
+	if in.ProjectID == "" && s.settings(r, t).RequireProjectForChanges {
+		httpx.Fail(w, r, httpx.Errorf(400, "project_required", "this organisation requires every change to name a project"))
+		return
+	}
 	var c *change.Change
 	var created bool
 	err := s.tx(r, t, func(tx pgx.Tx) error {
 		var err error
+		if in.ProjectID != "" {
+			if err := tenancy.CanUseProject(r.Context(), tx, in.ProjectID, t.P.UserID, t.Role); err != nil {
+				return err
+			}
+		}
 		c, created, err = s.Changes.Create(r.Context(), tx, t.Org.ID, t.Org.CellID, t.P.UserID, t.actor(), in, logx.RequestID(r.Context()))
 		return err
 	})

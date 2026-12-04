@@ -1,23 +1,40 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { FolderKanban, KeyRound, Plus, Settings as SettingsIcon, Trash2, Users } from "lucide-react";
-import { useState } from "react";
+import { Bot, Building2, ClipboardCheck, FolderKanban, KeyRound, Laptop, Plus, Settings as SettingsIcon, Trash2, Users } from "lucide-react";
+import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
 import { dateTime, timeAgo } from "@/lib/format";
 import { useOrg } from "@/lib/org";
-import type { Member, Page, Project, Token } from "@/lib/types";
+import type { Member, Page, ProjectDetail, Token } from "@/lib/types";
+import { AccessReviewsPanel, MemberActions, OrgSettingsPanel, ProjectAdmin, ServiceAccountsPanel, SessionsPanel } from "@/components/AdminPanels";
 import { Modal } from "@/components/Modal";
 import { Badge, Button, Card, CopyButton, Empty, ErrorBox, Mono, PageHeader, Spinner, Tabs } from "@/components/ui";
 
+type Tab = "org" | "members" | "service" | "tokens" | "projects" | "sessions" | "reviews";
+
+const tabLabel = (icon: ReactNode, text: string) => <span className="flex items-center gap-1.5">{icon}{text}</span>;
+
 export default function SettingsPage() {
-  const [tab, setTab] = useState<"members" | "tokens" | "projects">("members");
+  const [tab, setTab] = useState<Tab>("members");
   return (
     <div className="space-y-6">
-      <PageHeader icon={<SettingsIcon className="size-5" />} title="Settings" subtitle="Members and roles, API tokens and projects for this organization." />
-      <Tabs value={tab} onChange={setTab} tabs={[{ id: "members", label: <span className="flex items-center gap-1.5"><Users className="size-3.5" />Members</span> }, { id: "tokens", label: <span className="flex items-center gap-1.5"><KeyRound className="size-3.5" />API tokens</span> }, { id: "projects", label: <span className="flex items-center gap-1.5"><FolderKanban className="size-3.5" />Projects</span> }]} />
+      <PageHeader icon={<SettingsIcon className="size-5" />} title="Settings" subtitle="Organisation guardrails, people and service accounts, tokens, projects, sessions and access reviews." />
+      <Tabs value={tab} onChange={setTab} tabs={[
+        { id: "org", label: tabLabel(<Building2 className="size-3.5" />, "Organisation") },
+        { id: "members", label: tabLabel(<Users className="size-3.5" />, "Members") },
+        { id: "service", label: tabLabel(<Bot className="size-3.5" />, "Service accounts") },
+        { id: "tokens", label: tabLabel(<KeyRound className="size-3.5" />, "API tokens") },
+        { id: "projects", label: tabLabel(<FolderKanban className="size-3.5" />, "Projects") },
+        { id: "sessions", label: tabLabel(<Laptop className="size-3.5" />, "Sessions") },
+        { id: "reviews", label: tabLabel(<ClipboardCheck className="size-3.5" />, "Access reviews") },
+      ]} />
+      {tab === "org" && <OrgSettingsPanel />}
       {tab === "members" && <Members />}
+      {tab === "service" && <ServiceAccountsPanel />}
       {tab === "tokens" && <Tokens />}
       {tab === "projects" && <Projects />}
+      {tab === "sessions" && <SessionsPanel />}
+      {tab === "reviews" && <AccessReviewsPanel />}
     </div>
   );
 }
@@ -36,13 +53,14 @@ function Members() {
     <Card title="Members" subtitle="Deny-by-default RBAC. Roles: owner, admin, operator, developer, approver, viewer, auditor." actions={can("members:manage") && <Button size="sm" variant="primary" icon={<Plus className="size-3.5" />} onClick={() => setOpen(true)}>Add member</Button>} bodyClass="p-0">
       {q.isPending ? <Spinner /> : q.error ? <div className="p-4"><ErrorBox error={q.error} /></div> : (
         <table className="table-base">
-          <thead><tr><th>User</th><th>Role</th><th>Joined</th></tr></thead>
+          <thead><tr><th>User</th><th>Role</th><th>Joined</th><th /></tr></thead>
           <tbody>
             {q.data.items.map((m) => (
               <tr key={m.user_id}>
                 <td><div className="text-ink-100">{m.display_name || m.email}</div><div className="text-xs text-ink-500">{m.email}</div></td>
                 <td><Badge tone={m.role === "owner" || m.role === "admin" ? "violet" : m.role === "approver" ? "warning" : "neutral"}>{m.role}</Badge></td>
                 <td className="text-xs text-ink-400">{dateTime(m.created_at)}</td>
+                <td><MemberActions m={m} roles={q.data.roles} members={q.data.items} /></td>
               </tr>
             ))}
           </tbody>
@@ -121,9 +139,10 @@ function Tokens() {
 function Projects() {
   const { slug, can } = useOrg();
   const qc = useQueryClient();
-  const q = useQuery({ queryKey: [slug, "projects"], queryFn: () => api.get<Page<Project>>(`/orgs/${slug}/projects`) });
+  const q = useQuery({ queryKey: [slug, "projects"], queryFn: () => api.get<Page<ProjectDetail>>(`/orgs/${slug}/projects`) });
   const [open, setOpen] = useState(false);
   const [f, setF] = useState({ slug: "", name: "", description: "" });
+  const [sel, setSel] = useState<string | null>(null);
   const add = useMutation({
     mutationFn: () => api.post(`/orgs/${slug}/projects`, f),
     onSuccess: () => { toast.success("Project created"); setOpen(false); void qc.invalidateQueries({ queryKey: [slug, "projects"] }); },
@@ -132,14 +151,15 @@ function Projects() {
     <Card title="Projects" actions={can("project:write") && <Button size="sm" variant="primary" icon={<Plus className="size-3.5" />} onClick={() => setOpen(true)}>New project</Button>} bodyClass="p-0">
       {q.isPending ? <Spinner /> : q.error ? <div className="p-4"><ErrorBox error={q.error} /></div> : (
         <table className="table-base">
-          <thead><tr><th>Project</th><th>Slug</th><th>Owner</th><th>Created</th></tr></thead>
+          <thead><tr><th>Project</th><th>Slug</th><th>Kind</th><th>Access</th><th>Owner</th><th>Created</th></tr></thead>
           <tbody>
             {q.data.items.map((p) => (
-              <tr key={p.id}><td><div className="text-ink-100">{p.name}</div><div className="text-xs text-ink-500">{p.description}</div></td><td><Mono>{p.slug}</Mono></td><td className="text-xs text-ink-400">{p.owner_ref}</td><td className="text-xs text-ink-400">{dateTime(p.created_at)}</td></tr>
+              <tr key={p.id} className="cursor-pointer" onClick={() => setSel(p.id)}><td><div className="text-ink-100">{p.name}{p.archived_at && <Badge className="ml-2">archived</Badge>}</div><div className="text-xs text-ink-500">{p.description}</div></td><td><Mono>{p.slug}</Mono></td><td><Badge tone={p.kind === "product" ? "violet" : "neutral"}>{p.kind ?? "project"}</Badge></td><td className="text-xs text-ink-400">{p.access === "members" ? "members only" : "open"}</td><td className="text-xs text-ink-400">{p.owner_ref}</td><td className="text-xs text-ink-400">{dateTime(p.created_at)}</td></tr>
             ))}
           </tbody>
         </table>
       )}
+      <ProjectAdmin id={sel} onClose={() => setSel(null)} />
       <Modal open={open} onClose={() => setOpen(false)} title="New project" footer={<><Button variant="ghost" onClick={() => setOpen(false)}>Cancel</Button><Button variant="primary" loading={add.isPending} onClick={() => add.mutate()}>Create</Button></>}>
         <div className="space-y-4">
           <label className="block"><span className="label">Name</span><input className="input" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value, slug: f.slug || "" })} /></label>

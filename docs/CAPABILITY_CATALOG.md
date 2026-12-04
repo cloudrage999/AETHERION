@@ -8,22 +8,22 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 106 |
-| ⚪ planned | 488 |
+| 🟡 prototype | 118 |
+| ⚪ planned | 476 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
 ## Domains
 
 - [KRN — Platform Kernel](#krn-platform-kernel) (32, 24 started)
-- [TEN — Identity, Tenancy & Access](#ten-identity-tenancy--access) (17, 8 started)
-- [SEC — Security & Governance](#sec-security--governance) (30, 10 started)
+- [TEN — Identity, Tenancy & Access](#ten-identity-tenancy--access) (17, 12 started)
+- [SEC — Security & Governance](#sec-security--governance) (30, 12 started)
 - [RES — Unified Resource Model & Inventory](#res-unified-resource-model--inventory) (13, 10 started)
 - [PRV — Provider Framework](#prv-provider-framework) (10, 6 started)
 - [INT — Integration Catalog](#int-integration-catalog) (104, 1 started)
-- [CMD — Command Center](#cmd-command-center) (4, 0 started)
+- [CMD — Command Center](#cmd-command-center) (4, 1 started)
 - [UXW — Unified User Experience](#uxw-unified-user-experience) (6, 0 started)
-- [PRJ — Products & Projects](#prj-products--projects) (4, 0 started)
+- [PRJ — Products & Projects](#prj-products--projects) (4, 2 started)
 - [RPF — Resource & Product Factory](#rpf-resource--product-factory) (13, 7 started)
 - [S2P — Startup-to-Production Factory](#s2p-startup-to-production-factory) (17, 0 started)
 - [BRK — Cloud Resource Brokerage & Marketplace](#brk-cloud-resource-brokerage--marketplace) (12, 0 started)
@@ -43,7 +43,7 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [AIC — AI & Compute Factory](#aic-ai--compute-factory) (16, 0 started)
 - [AIF — AI Engineering Fabric & Autopilot](#aif-ai-engineering-fabric--autopilot) (13, 1 started)
 - [EXT — Extensions & Marketplace](#ext-extensions--marketplace) (17, 0 started)
-- [ADM — Administration](#adm-administration) (6, 1 started)
+- [ADM — Administration](#adm-administration) (6, 4 started)
 - [NEX — AETHERION NEXUS — Engineering Intelligence](#nex-aetherion-nexus--engineering-intelligence) (38, 10 started)
 - [CHG — Change Pipeline](#chg-change-pipeline) (9, 9 started)
 - [DPL — Deployment Profiles](#dpl-deployment-profiles) (10, 0 started)
@@ -101,17 +101,17 @@ _Source: v6 §19; v7 §4.9_
 | `CAP-TEN-004` | Local accounts with Argon2id password hashing<br/><sub>Argon2id with per-password salt; minimum length enforced.</sub> | native | 1 | 🟡 prototype | high |  |
 | `CAP-TEN-005` | Opaque revocable sessions<br/><sub>Opaque aes_ tokens stored hashed; revoked on logout.</sub> | native | 1 | 🟡 prototype | high |  |
 | `CAP-TEN-006` | Scoped, expiring API tokens<br/><sub>aet_ tokens bound to one org, scoped, expiring, revocable.</sub> | native | 1 | 🟡 prototype | high |  |
-| `CAP-TEN-007` | Service accounts and workload identities | native | 2 | ⚪ planned | high |  |
+| `CAP-TEN-007` | Service accounts and workload identities<br/><sub>Service accounts are non-human users bound to one org: no login, role via membership, scoped tokens capped by org TTL, disable revokes all tokens; audit names service:<name>.</sub> | native | 2 | 🟡 prototype | high |  |
 | `CAP-TEN-008` | OIDC single sign-on | connected | 2 | ⚪ planned | high | Keycloak, OIDC |
 | `CAP-TEN-009` | SAML federation | connected | 8 | ⚪ planned | high | SAML, Keycloak |
 | `CAP-TEN-010` | LDAP integration | connected | 8 | ⚪ planned | high | LDAP |
 | `CAP-TEN-011` | SCIM provisioning and deprovisioning | connected | 8 | ⚪ planned | high | SCIM |
-| `CAP-TEN-012` | Session revocation and forced logout | native | 1 | ⚪ planned | high |  |
+| `CAP-TEN-012` | Session revocation and forced logout<br/><sub>Users list and revoke their sessions or sign out all others; admins force sign-out of a member; offboarding revokes sessions; revocation is audited and effective on the next request.</sub> | native | 1 | 🟡 prototype | high |  |
 | `CAP-TEN-013` | PostgreSQL row-level security by tenant<br/><sub>Forced RLS on every tenant table; superuser connections drop to aether_app.</sub> | native | 1 | 🟡 prototype | critical |  |
 | `CAP-TEN-014` | Tenant-scoped data access layer<br/><sub>All tenant access goes through db.InTenant.</sub> | native | 1 | 🟡 prototype | critical |  |
-| `CAP-TEN-015` | Tenant isolation across events, cache, object storage and workers | native | 2 | ⚪ planned | critical |  |
+| `CAP-TEN-015` | Tenant isolation across events, cache, object storage and workers<br/><sub>Every per-tenant surface (settings, service accounts, notifications, activity, reviews, projects, dead letters, ledger, event stream, evidence) is 404 across orgs; RLS forced on all tenant tables; worker never touches the DB.</sub> | native | 2 | 🟡 prototype | critical |  |
 | `CAP-TEN-016` | Tenant placement registry and future tenant migration between cells | native | 14 | ⚪ planned | high |  |
-| `CAP-TEN-017` | Delegated authorization and short-lived credentials | native | 7 | ⚪ planned | high |  |
+| `CAP-TEN-017` | Delegated authorization and short-lived credentials<br/><sub>Token exchange mints tokens of at most 1h, never broader than the caller (role for sessions, scopes for tokens); delegated tokens chain to their parent and die with it.</sub> | native | 7 | 🟡 prototype | high |  |
 
 ## SEC Security & Governance
 
@@ -130,7 +130,7 @@ _Source: v6 §19,§28; v7 §4.9,§11_
 | `CAP-SEC-009` | Audit chain verification tool<br/><sub>GET /audit/verify, console button and aeth audit verify; tampering detected in tests.</sub> | native | 1 | 🟡 prototype | high |  |
 | `CAP-SEC-010` | Audit export and external anchoring | native | 8 | ⚪ planned | high |  |
 | `CAP-SEC-011` | Configurable audit and evidence retention | native | 8 | ⚪ planned | medium |  |
-| `CAP-SEC-012` | Access reviews | native | 8 | ⚪ planned | high |  |
+| `CAP-SEC-012` | Access reviews<br/><sub>Campaigns snapshot members, service accounts and tokens; no self-certification or certifying a service account you own; completion applies revocations and seals the decisions as evidence.</sub> | native | 8 | 🟡 prototype | high |  |
 | `CAP-SEC-013` | Secrets broker with secret references (no plaintext storage)<br/><sub>Secret references (local:, env:); local store AES-256-GCM; per-job brokering to workers. Vault references planned.</sub> | native | 2 | 🟡 prototype | critical |  |
 | `CAP-SEC-014` | OpenBao integration | managed | 7 | ⚪ planned | critical | OpenBao |
 | `CAP-SEC-015` | External secret managers via plugins | connected | 7 | ⚪ planned | critical |  |
@@ -148,7 +148,7 @@ _Source: v6 §19,§28; v7 §4.9,§11_
 | `CAP-SEC-027` | Framework mappings: ISO 27001, SOC 2, NIST CSF, NIST 800-53, CIS, SLSA, OWASP SAMM<br/><sub>Evidence mapping only; never claims certification</sub> | native | 8 | ⚪ planned | medium |  |
 | `CAP-SEC-028` | High-risk action classification with mandatory plan, blast radius and approval<br/><sub>Destructive and production changes require plan, blast radius and approval; unknown destructive targets are denied.</sub> | native | 3 | 🟡 prototype | critical |  |
 | `CAP-SEC-029` | Data classification and retention policies<br/><sub>Per-classification history retention (1-3650 days); apply prunes only closed history versions, is audited, and records last run and rows pruned. Not yet scheduled automatically.</sub> | native | 4 | 🟡 prototype | high |  |
-| `CAP-SEC-030` | Deprovisioning workflows | native | 8 | ⚪ planned | high |  |
+| `CAP-SEC-030` | Deprovisioning workflows<br/><sub>Offboarding in one transaction: membership and project roles removed, org tokens revoked, ownership of entities, projects, environments, resources and service accounts transferred, evidence recorded; sessions revoked when no other org remains.</sub> | native | 8 | 🟡 prototype | high |  |
 
 ## RES Unified Resource Model & Inventory
 
@@ -306,7 +306,7 @@ _Source: v6 §4; v7 §13_
 |---|---|---|---|---|---|---|
 | `CAP-CMD-001` | Unified command center dashboard with platform, inventory and change health<br/><sub>Implemented in the web console Command Center. Awaiting UI tests before status change.</sub> | native | 1 | ⚪ planned | low |  |
 | `CAP-CMD-002` | Role-aware contextual navigation | native | 3 | ⚪ planned | low |  |
-| `CAP-CMD-003` | Activity feed and notifications | native | 3 | ⚪ planned | low |  |
+| `CAP-CMD-003` | Activity feed and notifications<br/><sub>Event-driven personal inbox (approval requests, finished changes, environment and allocation outcomes, blueprint tests) with read state, plus an audit-backed activity feed without payloads; bell in the console header.</sub> | native | 3 | 🟡 prototype | low |  |
 | `CAP-CMD-004` | Global search across resources, changes and documentation | native | 5 | ⚪ planned | low |  |
 
 ## UXW Unified User Experience
@@ -328,10 +328,10 @@ _Source: v6 §4; v7 §4.1_
 
 | ID | Capability | Mode | Phase | Status | Security | Providers |
 |---|---|---|---|---|---|---|
-| `CAP-PRJ-001` | Projects and products with ownership<br/><sub>Projects API and console page exist; product modelling and ownership rules not yet.</sub> | native | 2 | ⚪ planned | medium |  |
+| `CAP-PRJ-001` | Projects and products with ownership<br/><sub>Projects and products with owner, kind, access mode and archiving; archived projects accept no new changes or environments.</sub> | native | 2 | 🟡 prototype | medium |  |
 | `CAP-PRJ-002` | Services with unified context (repo, pipelines, artifacts, deployments, environments, SLOs, incidents, costs) | native | 5 | ⚪ planned | low |  |
 | `CAP-PRJ-003` | Service catalog with owners and on-call | native | 5 | ⚪ planned | low |  |
-| `CAP-PRJ-004` | Project membership and roles | native | 2 | ⚪ planned | low |  |
+| `CAP-PRJ-004` | Project membership and roles<br/><sub>Project roles lead/contributor/viewer; members-only projects require lead or contributor to create changes or environments; only leads or org admins administer.</sub> | native | 2 | 🟡 prototype | low |  |
 
 ## RPF Resource & Product Factory
 
@@ -766,9 +766,9 @@ _Source: v6 §4_
 
 | ID | Capability | Mode | Phase | Status | Security | Providers |
 |---|---|---|---|---|---|---|
-| `CAP-ADM-001` | Organization settings | native | 1 | ⚪ planned | medium |  |
-| `CAP-ADM-002` | User and role administration<br/><sub>Member and role administration via API and console settings.</sub> | native | 1 | ⚪ planned | high |  |
-| `CAP-ADM-003` | Connection and provider administration | native | 2 | ⚪ planned | high |  |
+| `CAP-ADM-001` | Organization settings<br/><sub>Org rename and guardrails enforced server-side: allowed providers, max token TTL, default environment TTL, project required for changes.</sub> | native | 1 | 🟡 prototype | medium |  |
+| `CAP-ADM-002` | User and role administration<br/><sub>Role changes and removal with last-owner protection and owner-only owner changes; removal revokes the member's tokens; console, CLI and API.</sub> | native | 1 | 🟡 prototype | high |  |
+| `CAP-ADM-003` | Connection and provider administration<br/><sub>Connections can be renamed, re-tiered, re-scoped or re-moded (no secrets in config) and retired with a reason; retirement is refused with work in flight and blocks discovery, changes and environment bindings.</sub> | native | 2 | 🟡 prototype | high |  |
 | `CAP-ADM-004` | Platform diagnostics bundle<br/><sub>Org-admin support bundle (JSON): build, redacted config, migrations, database, pool, job/dead-letter/worker/outbox/connection/change summaries and recent failures. Refused if any configured secret appears in it; audited; aeth diagnostics downloads it.</sub> | native | 3 | 🟡 prototype | medium |  |
 | `CAP-ADM-005` | License and subscription management (non-billing) | native | 14 | ⚪ planned | low |  |
 | `CAP-ADM-006` | Offline signed updates | native | 14 | ⚪ planned | critical |  |

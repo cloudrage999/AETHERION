@@ -115,6 +115,9 @@ func (c *Connection) Ref() jobs.ConnectionRef {
 
 // Start schedules a discovery run. Idempotent per connection while a run is pending.
 func (s *Service) Start(ctx context.Context, tx pgx.Tx, tenantID, cellID string, c *Connection, actor, correlationID string) (string, error) {
+	if c.Status == "retired" {
+		return "", ErrRetired
+	}
 	var pending string
 	err := tx.QueryRow(ctx, `SELECT run_id::text FROM jobs WHERE kind=$1 AND status IN ('queued','leased') AND input->'connection'->>'id'=$2 LIMIT 1`,
 		jobs.KindDiscovery, c.ID).Scan(&pending)
