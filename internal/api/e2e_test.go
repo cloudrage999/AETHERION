@@ -17,6 +17,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"strings"
 	"testing"
@@ -177,6 +178,19 @@ func TestVerticalSlice(t *testing.T) {
 	tok := e.login(adminEmail, adminPass)
 	org := "acme"
 
+	// Health, readiness and metrics are served without authentication; every response carries a request ID.
+	e.do("GET", "/healthz", "", nil, 200)
+	e.do("GET", "/readyz", "", nil, 200)
+	mr, merr := http.Get(e.ts.URL + "/metrics")
+	if merr != nil {
+		t.Fatal(merr)
+	}
+	mb, _ := io.ReadAll(mr.Body)
+	mr.Body.Close()
+	if !strings.Contains(string(mb), "aether_") || mr.Header.Get("X-Request-Id") == "" {
+		t.Fatalf("metrics endpoint must expose aether_* series and a request id")
+	}
+
 	// Unauthenticated access is rejected everywhere.
 	e.do("GET", "/api/v1/orgs/acme/entities", "", nil, 401)
 	e.do("GET", "/api/v1/orgs/acme/entities", "aes_forged", nil, 401)
@@ -240,6 +254,11 @@ func TestVerticalSlice(t *testing.T) {
 		t.Fatalf("blast radius missing dependents: %v", names)
 	}
 
+	// Remember a point in time before the change, for time-travel queries below.
+	time.Sleep(10 * time.Millisecond)
+	beforeChange := time.Now().UTC().Format(time.RFC3339Nano)
+	time.Sleep(10 * time.Millisecond)
+
 	// Low-risk change in development: auto-approved, executed in the worker, independently verified.
 	ch := e.do("POST", "/api/v1/orgs/acme/changes", tok, map[string]any{"connection_id": connID, "operation": "postgres.create_schema",
 		"params": map[string]any{"database": dbname, "schema": "analytics"}, "environment": "development"}, 201)
@@ -258,6 +277,37 @@ func TestVerticalSlice(t *testing.T) {
 		r := e.do("GET", "/api/v1/orgs/acme/entities?type=postgres.schema&q=analytics", tok, nil, 200)
 		return r["total"].(float64) == 1
 	})
+
+	// TIME MACHINE: the graph as of before the change does not contain the new schema; the live graph does.
+	hasAnalytics := func(g map[string]any) bool {
+		for _, n := range g["nodes"].([]any) {
+			m := n.(map[string]any)
+			if m["type"] == "postgres.schema" && strings.Contains(m["name"].(string), "analytics") {
+				return true
+			}
+		}
+		return false
+	}
+	if hasAnalytics(e.do("GET", "/api/v1/orgs/acme/graph?limit=3000&as_of="+url.QueryEscape(beforeChange), tok, nil, 200)) {
+		t.Fatal("graph as_of before the change must not contain the new schema")
+	}
+	if !hasAnalytics(e.do("GET", "/api/v1/orgs/acme/graph?limit=3000", tok, nil, 200)) {
+		t.Fatal("live graph must contain the new schema")
+	}
+	e.do("GET", "/api/v1/orgs/acme/graph?as_of=yesterday", tok, nil, 400)
+	// Entity history is recorded with temporal validity.
+	sch := e.do("GET", "/api/v1/orgs/acme/entities?type=postgres.schema&q=analytics", tok, nil, 200)["items"].([]any)[0].(map[string]any)
+	hist := e.do("GET", "/api/v1/orgs/acme/entities/"+sch["id"].(string)+"/history", tok, nil, 200)["items"].([]any)
+	if len(hist) < 1 || hist[0].(map[string]any)["valid_from"] == nil {
+		t.Fatalf("entity history missing: %v", hist)
+	}
+
+	// Policy simulation explains its decision without creating anything.
+	sim := e.do("POST", "/api/v1/orgs/acme/policy/simulate", tok, map[string]any{"operation": "postgres.drop_schema", "operation_supported": true,
+		"destructive": true, "risk_level": "high", "environment": "production", "plan_exact": true, "impact_count": 3}, 200)["decision"].(map[string]any)
+	if sim["effect"] == "allow" || len(sim["reasons"].([]any)) == 0 {
+		t.Fatalf("simulated destructive production change must not be auto-allowed and must explain itself: %v", sim)
+	}
 
 	// Production change requires approval; requester cannot self-approve (separation of duties).
 	pc := e.do("POST", "/api/v1/orgs/acme/changes", tok, map[string]any{"connection_id": connID, "operation": "postgres.create_index",
@@ -338,6 +388,11 @@ func TestVerticalSlice(t *testing.T) {
 	if _, err := e.srv.DB.Pool.Exec(e.ctx, `UPDATE audit_log SET actor='x'`); err == nil || !strings.Contains(err.Error(), "append-only") {
 		t.Fatalf("audit log must be append-only, got %v", err)
 	}
+	// Sessions are opaque and revocable: after logout the token no longer works.
+	tmp := e.login(adminEmail, adminPass)
+	e.do("GET", "/api/v1/me", tmp, nil, 200)
+	e.do("POST", "/api/v1/auth/logout", tmp, nil, 204)
+	e.do("GET", "/api/v1/me", tmp, nil, 401)
 }
 
 func doIdem(e *env, tok, connID, key string) string {
@@ -380,6 +435,7 @@ func lastAuditSeqAction(e *env, tok, action string) float64 {
 		return 0
 	}
 	return items[0].(map[string]any)["seq"].(float64)
+
 }
 
 func TestTenantIsolation(t *testing.T) {
