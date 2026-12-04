@@ -45,6 +45,8 @@ AETHERION answers them with one model and one pipeline:
 |---|---|
 | **Resource graph + time machine.** Explore entities and evidence-backed relationships, then rewind the graph to any point in time. Select a node to see its blast radius with per-path confidence. | <img src="docs/assets/screenshots/graph-blast-radius.png" alt="Resource graph with blast radius" /> |
 | **Verified changes.** Every change shows its plan, impact, transparent risk factors, the policy rules that fired, approvals, and an independent verifier's checks. | <img src="docs/assets/screenshots/change-verified.png" alt="Verified change" /> |
+| **Signed blueprints.** Author a blueprint in YAML and it is validated live against the installed providers. Publishing signs it with the organisation's Ed25519 key; installs re-verify the digest and signature and refuse anything tampered. | <img src="docs/assets/screenshots/blueprint-signed.png" alt="Signed blueprint with resource graph" /> |
+| **Environments that clean up after themselves.** Each blueprint resource becomes an ordinary change, applied in dependency order. When the TTL expires, teardown runs in reverse and every removal is independently verified. | <img src="docs/assets/screenshots/environment-detail.png" alt="Environment with live resource graph" /> |
 | **Approvals with separation of duties.** Production and destructive changes wait for the right role. The requester cannot approve their own change. | <img src="docs/assets/screenshots/change-approval.png" alt="Change awaiting approval" /> |
 | **Evidence you don't have to trust us on.** Bundles are content-addressed; the console re-hashes every item in your browser with Web Crypto, and `aeth evidence verify` does the same offline. | <img src="docs/assets/screenshots/evidence-verified.png" alt="Evidence verified in the browser" /> |
 | **Honest capability catalog.** All 594 capabilities from the vision, each with a maturity status. Moving past `planned` requires test evidence, and CI rejects deletions. | <img src="docs/assets/screenshots/capability-catalog.png" alt="Capability catalog" /> |
@@ -104,7 +106,7 @@ export AETH_URL=http://localhost:8080
 
 AETHERION is **pre-alpha**. The vision is very large; this repository implements a deep, tested vertical
 slice of it and tracks everything else honestly in the [capability catalog](docs/CAPABILITY_CATALOG.md)
-(**61 of 594** capabilities at `prototype`, each citing the tests that prove it; the rest `planned`).
+(**69 of 594** capabilities at `prototype`, each citing the tests that prove it; the rest `planned`).
 
 ### Implemented and tested
 
@@ -123,19 +125,21 @@ slice of it and tracks everything else honestly in the [capability catalog](docs
 | Inventory | Idempotent discovery, entity history, relationship method + confidence, missing-entity tracking, as-of graph | e2e |
 | NEXUS | Blast radius with confidence, evidence, assumptions, freshness and unknowns | e2e |
 | Change pipeline | Full state machine; risk rules `aether.risk.v1`; policy `aether.change.v2`; approvals; cancel; independent verification | e2e |
+| Blueprints | `aetherion.io/v1` specs (typed inputs, constraints, bindings, resource DAG), validation against providers, Ed25519 signing, immutable published versions, provenance check on install | `spec_test.go`, environments e2e |
+| Environments | Install → per-resource changes in dependency order → ready; TTL reconciler; verified reverse-order teardown; policy rule R016 for owned teardown; evidence per environment | environments e2e against real PostgreSQL |
 | API | Versioned REST API, [OpenAPI 3.1](api/openapi.yaml) with a drift test, error envelope, idempotency keys, rate limiting, request IDs | e2e + unit |
 | Operability | Structured logs with secret redaction, Prometheus metrics, health/readiness, config validation at startup | e2e + unit |
 
 ### Built, awaiting automated tests
 
-- **Web console** (React 19, Vite 8, TypeScript 7, Tailwind 4, React Flow): 13 pages, live updates, command palette. Exercised manually in a real browser against the running stack.
+- **Web console** (React 19, Vite 8, TypeScript 7, Tailwind 4, React Flow): 16 pages including blueprints and environments, live updates, command palette. Exercised manually in a real browser against the running stack.
 - **`aeth` CLI**: login, contexts, connections, discovery, entities, impact, the change lifecycle, audit and offline evidence verification.
 - **Container images and Compose stack**: images build in CI; the stack has not been exercised end to end.
 
 ### Not built yet (planned, all tracked)
 
 Edge agent, out-of-process gRPC provider plugins, more providers (Kubernetes, Git, Prometheus, clouds), OIDC/SSO,
-Vault secrets, OPA/Rego policy, blueprints and environment factory, CI/CD and artifact lineage, migration center,
+Vault secrets, OPA/Rego policy, blueprint upgrade/rollback and test harness, environment quotas and isolation, CI/CD and artifact lineage, migration center,
 backup/DR, FinOps, AI & Autopilot, extensions marketplace, cells/HA/air-gap profiles, and more. See
 [ROADMAP.md](ROADMAP.md) for the order and [docs/CAPABILITY_CATALOG.md](docs/CAPABILITY_CATALOG.md) for every item.
 
@@ -186,6 +190,7 @@ pkg/provider    public provider contract (SDK)
 providers/      postgres (real), simulated (labelled)
 web/            React console
 api/            OpenAPI 3.1 spec
+blueprints/     example blueprints (embedded, seeded in demo mode)
 catalog/        capabilities.yaml (source of truth)
 deploy/         Docker Compose
 tools/archlint  module-boundary linter

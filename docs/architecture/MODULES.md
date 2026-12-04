@@ -44,6 +44,8 @@ internal/worker         execution-plane loop (no DB)
 internal/api            HTTP delivery layer (public API, worker API, SPA)
 internal/app            composition root
 internal/catalog        capability catalog model and renderer
+internal/blueprint      blueprint specs: parsing, validation against providers, templating, ordering, Ed25519 signing, registry
+internal/environment    installs blueprints as environments via change requests; terminal hooks, TTL reconciler, verified teardown
 ```
 
 ## Rules (enforced)

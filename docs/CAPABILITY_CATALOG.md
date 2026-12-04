@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 61 |
-| ⚪ planned | 533 |
+| 🟡 prototype | 69 |
+| ⚪ planned | 525 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -24,11 +24,11 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [CMD — Command Center](#cmd-command-center) (4, 0 started)
 - [UXW — Unified User Experience](#uxw-unified-user-experience) (6, 0 started)
 - [PRJ — Products & Projects](#prj-products--projects) (4, 0 started)
-- [RPF — Resource & Product Factory](#rpf-resource--product-factory) (13, 0 started)
+- [RPF — Resource & Product Factory](#rpf-resource--product-factory) (13, 1 started)
 - [S2P — Startup-to-Production Factory](#s2p-startup-to-production-factory) (17, 0 started)
 - [BRK — Cloud Resource Brokerage & Marketplace](#brk-cloud-resource-brokerage--marketplace) (12, 0 started)
 - [INF — Infrastructure & Cloud Orchestration](#inf-infrastructure--cloud-orchestration) (18, 0 started)
-- [ENV — Blueprint Engine & Environment Factory](#env-blueprint-engine--environment-factory) (15, 0 started)
+- [ENV — Blueprint Engine & Environment Factory](#env-blueprint-engine--environment-factory) (15, 7 started)
 - [DEV — Developer Experience & Workspaces](#dev-developer-experience--workspaces) (20, 0 started)
 - [CQS — Code Intelligence, Quality & DevSecOps](#cqs-code-intelligence-quality--devsecops) (18, 0 started)
 - [DEL — DevOps, CI/CD, Artifacts & Release](#del-devops-cicd-artifacts--release) (16, 0 started)
@@ -344,9 +344,9 @@ _Source: v7 §4.1, §3.3_
 | `CAP-RPF-003` | Resource availability tracking | native | 4 | ⚪ planned | medium |  |
 | `CAP-RPF-004` | Resource allocation to projects under explicit authorization | native | 4 | ⚪ planned | high |  |
 | `CAP-RPF-005` | Project and product provisioning from resources | native | 4 | ⚪ planned | high |  |
-| `CAP-RPF-006` | Architecture and blueprint selection for a product | native | 4 | ⚪ planned | medium |  |
+| `CAP-RPF-006` | Architecture and blueprint selection for a product<br/><sub>Blueprint registry and install flow exist; product-level architecture selection not started.</sub> | native | 4 | ⚪ planned | medium |  |
 | `CAP-RPF-007` | Budget allocation to projects<br/><sub>Visibility and policy only; no money movement</sub> | native | 4 | ⚪ planned | medium |  |
-| `CAP-RPF-008` | Environment creation from allocated resources | native | 4 | ⚪ planned | high |  |
+| `CAP-RPF-008` | Environment creation from allocated resources<br/><sub>Environments are created from connections bound at install time and checked against the blueprint's provider bindings.</sub> | native | 4 | 🟡 prototype | high |  |
 | `CAP-RPF-009` | Resource lifecycle management (onboard → allocate → reclaim → retire) | native | 4 | ⚪ planned | high |  |
 | `CAP-RPF-010` | Product delivery workflows | native | 4 | ⚪ planned | medium |  |
 | `CAP-RPF-011` | Product readiness evaluation | native | 4 | ⚪ planned | medium |  |
@@ -427,18 +427,18 @@ _Source: v6 §5-6_
 
 | ID | Capability | Mode | Phase | Status | Security | Providers |
 |---|---|---|---|---|---|---|
-| `CAP-ENV-001` | Blueprint package specification (identity, semver, inputs, constraints, graph, health, lifecycle) | native | 4 | ⚪ planned | high |  |
-| `CAP-ENV-002` | Blueprint signing and provenance | native | 4 | ⚪ planned | high |  |
-| `CAP-ENV-003` | Blueprint validation and test harness in ephemeral environments | native | 4 | ⚪ planned | medium |  |
-| `CAP-ENV-004` | Private blueprint registry | native | 4 | ⚪ planned | medium |  |
-| `CAP-ENV-005` | Blueprint lifecycle (draft → validate → test → sign → publish → install → plan → approve → apply → verify → upgrade/rollback → retire) | native | 4 | ⚪ planned | high |  |
-| `CAP-ENV-006` | Configuration mode: Ready-to-Run blueprint | native | 4 | ⚪ planned | high |  |
-| `CAP-ENV-007` | Configuration mode: Guided / selective | native | 4 | ⚪ planned | high |  |
+| `CAP-ENV-001` | Blueprint package specification (identity, semver, inputs, constraints, graph, health, lifecycle)<br/><sub>aetherion.io/v1 spec: identity + semver, typed inputs (enum/pattern/default), constraints (environment types, max/required TTL), connection bindings and a resource DAG of provider operations with optional teardown steps. Health checks and lifecycle hooks not yet in the spec.</sub> | native | 4 | 🟡 prototype | high |  |
+| `CAP-ENV-002` | Blueprint signing and provenance<br/><sub>Ed25519 signature over name, version and canonical SHA-256 digest; per-org key sealed with the master key; published versions immutable in the DB; install re-verifies and refuses tampered specs. External/Sigstore signing and key rotation not yet.</sub> | native | 4 | 🟡 prototype | high |  |
+| `CAP-ENV-003` | Blueprint validation and test harness in ephemeral environments<br/><sub>Static validation against installed providers is implemented (operations, parameter types, templates, cycles). Test harness in ephemeral environments not started.</sub> | native | 4 | ⚪ planned | medium |  |
+| `CAP-ENV-004` | Private blueprint registry<br/><sub>Per-organization registry with versions, drafts, publish and retire (never delete); RLS-protected.</sub> | native | 4 | 🟡 prototype | medium |  |
+| `CAP-ENV-005` | Blueprint lifecycle (draft → validate → test → sign → publish → install → plan → approve → apply → verify → upgrade/rollback → retire)<br/><sub>draft → validate → sign → publish → install → plan → approve → apply → verify → teardown → retire. Test-in-ephemeral-environment and upgrade/rollback steps not yet.</sub> | native | 4 | 🟡 prototype | high |  |
+| `CAP-ENV-006` | Configuration mode: Ready-to-Run blueprint<br/><sub>Published blueprints install with defaults and only required inputs and bindings; two example blueprints ship and are seeded in demo mode.</sub> | native | 4 | 🟡 prototype | high |  |
+| `CAP-ENV-007` | Configuration mode: Guided / selective<br/><sub>Guided install form renders blueprint inputs and bindings in the console. Selective resource choice not started.</sub> | native | 4 | ⚪ planned | high |  |
 | `CAP-ENV-008` | Configuration mode: Custom architecture | native | 4 | ⚪ planned | high |  |
 | `CAP-ENV-009` | Configuration mode: Hybrid (managed, observed, external, imported, customer-managed) | native | 4 | ⚪ planned | high |  |
-| `CAP-ENV-010` | Environment types: development, test/QA, staging, production, DR, preview, agent sandbox, performance | native | 4 | ⚪ planned | high |  |
-| `CAP-ENV-011` | Environments: desired state, owner, quota/budget, isolation, network policy, identity, TTL | native | 4 | ⚪ planned | high |  |
-| `CAP-ENV-012` | TTL reconciler and verified teardown for ephemeral environments | native | 4 | ⚪ planned | medium |  |
+| `CAP-ENV-010` | Environment types: development, test/QA, staging, production, DR, preview, agent sandbox, performance<br/><sub>All eight types accepted; blueprints constrain allowed types; the type flows into change policy (production/DR keep approvals).</sub> | native | 4 | 🟡 prototype | high |  |
+| `CAP-ENV-011` | Environments: desired state, owner, quota/budget, isolation, network policy, identity, TTL<br/><sub>Owner, bindings, inputs and TTL with extend are implemented (see environments e2e). Quota/budget, isolation, network policy and identity not started.</sub> | native | 4 | ⚪ planned | high |  |
+| `CAP-ENV-012` | TTL reconciler and verified teardown for ephemeral environments<br/><sub>Reconciler in aetherd (SKIP LOCKED, safe on every replica) tears down expired environments in reverse dependency order; every removal is an independently verified change; policy R016 auto-approves only owned, dependency-free, non-production teardown. Resources without teardown are reported as retained.</sub> | native | 4 | 🟡 prototype | medium |  |
 | `CAP-ENV-013` | Data masking for lower environments (no production secrets/data by default) | native | 4 | ⚪ planned | critical |  |
 | `CAP-ENV-014` | Promotion rules between environments | native | 4 | ⚪ planned | high |  |
 | `CAP-ENV-015` | Orphan detection | native | 4 | ⚪ planned | medium |  |
