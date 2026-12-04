@@ -88,6 +88,7 @@ type Environment struct {
 	PromotedFrom     *string           `json:"promoted_from,omitempty"`
 	ReadyAt          *time.Time        `json:"ready_at,omitempty"`
 	Revision         int               `json:"revision"`
+	Purpose          string            `json:"purpose"`
 	Error            *string           `json:"error,omitempty"`
 	EvidenceID       *string           `json:"evidence_id,omitempty"`
 	CreatedBy        string            `json:"created_by"`
@@ -140,6 +141,7 @@ type Request struct {
 	ProjectID        string            `json:"project_id,omitempty"`
 	Owner            string            `json:"owner,omitempty"`
 	promotedFrom     string
+	testOf           bool // blueprint test harness: drafts allowed, purpose blueprint_test
 }
 
 var nameRe = regexp.MustCompile(`^[a-z][a-z0-9-]{1,62}$`)
@@ -176,16 +178,22 @@ func (s *Service) Create(ctx context.Context, tx pgx.Tx, tenantID, cellID, userI
 	if err != nil {
 		return nil, invalid("blueprint not found (only published versions can be installed)")
 	}
-	if bp.Status != blueprint.StatusPublished {
+	draftTest := r.testOf && bp.Status == blueprint.StatusDraft
+	if bp.Status != blueprint.StatusPublished && !draftTest {
 		return nil, invalid("blueprint %s@%s is %s; only published versions can be installed", bp.Name, bp.Version, bp.Status)
 	}
 	// Provenance: refuse anything whose digest or signature does not verify (CAP-ENV-002).
-	v, err := s.Blueprints.Verify(ctx, tx, bp.ID)
-	if err != nil {
-		return nil, err
-	}
-	if !v.Valid {
-		return nil, invalid("blueprint %s@%s failed provenance verification: %s", bp.Name, bp.Version, strings.Join(v.Problems, "; "))
+	// Unsigned drafts may only be installed by the test harness, into ephemeral test environments.
+	keyID := "unsigned-draft"
+	if !draftTest {
+		v, err := s.Blueprints.Verify(ctx, tx, bp.ID)
+		if err != nil {
+			return nil, err
+		}
+		if !v.Valid {
+			return nil, invalid("blueprint %s@%s failed provenance verification: %s", bp.Name, bp.Version, strings.Join(v.Problems, "; "))
+		}
+		keyID = v.KeyID
 	}
 	spec, err := blueprint.FromJSON(bp.Spec)
 	if err != nil {
@@ -248,8 +256,12 @@ func (s *Service) Create(ctx context.Context, tx pgx.Tx, tenantID, cellID, userI
 	if r.promotedFrom != "" {
 		promotedFrom = &r.promotedFrom
 	}
-	if _, err := tx.Exec(ctx, `INSERT INTO environments(id,tenant_id,cell_id,project_id,name,type,blueprint_id,inputs,bindings,status,owner,expires_at,created_by,promoted_from)
-		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,'provisioning',$10,$11,$12,$13)`, id, tenantID, cellID, project, r.Name, r.Type, bp.ID, inputs, bindings, owner, expires, userID, promotedFrom); err != nil {
+	purpose := "standard"
+	if r.testOf {
+		purpose = "blueprint_test"
+	}
+	if _, err := tx.Exec(ctx, `INSERT INTO environments(id,tenant_id,cell_id,project_id,name,type,blueprint_id,inputs,bindings,status,owner,expires_at,created_by,promoted_from,purpose)
+		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,'provisioning',$10,$11,$12,$13,$14)`, id, tenantID, cellID, project, r.Name, r.Type, bp.ID, inputs, bindings, owner, expires, userID, promotedFrom, purpose); err != nil {
 		if db.IsUniqueViolation(err) {
 			return nil, conflict("an environment named %s already exists", r.Name)
 		}
@@ -276,7 +288,7 @@ func (s *Service) Create(ctx context.Context, tx pgx.Tx, tenantID, cellID, userI
 	}
 	if _, err := audit.Append(ctx, tx, tenantID, cellID, audit.Entry{Actor: actor, ActorKind: "user", Action: "environment.create",
 		Target: "environment:" + id, Outcome: "success", RequestID: requestID, Payload: map[string]any{"name": r.Name, "type": r.Type,
-			"blueprint": bp.Name, "version": bp.Version, "digest": bp.Digest, "key_id": v.KeyID, "inputs": inputs, "bindings": bindings, "ttl_hours": ttl}}); err != nil {
+			"blueprint": bp.Name, "version": bp.Version, "digest": bp.Digest, "key_id": keyID, "inputs": inputs, "bindings": bindings, "ttl_hours": ttl}}); err != nil {
 		return nil, err
 	}
 	if _, err := events.Publish(ctx, tx, tenantID, cellID, "environment.created", requestID, "", map[string]any{"environment_id": id, "name": r.Name}); err != nil {
@@ -815,13 +827,15 @@ func (s *Service) settle(ctx context.Context, tx pgx.Tx, tenantID, cellID, envID
 	if to == StatusFailed || to == StatusTeardownFailed {
 		outcome = "failure"
 	}
-	_, err = audit.Append(ctx, tx, tenantID, cellID, audit.Entry{Actor: "system", ActorKind: "system", Action: "environment." + to,
-		Target: "environment:" + envID, Outcome: outcome, Payload: map[string]any{"evidence_id": ev.ID, "evidence_sha256": ev.BlobSHA256}})
-	return err
+	if _, err = audit.Append(ctx, tx, tenantID, cellID, audit.Entry{Actor: "system", ActorKind: "system", Action: "environment." + to,
+		Target: "environment:" + envID, Outcome: outcome, Payload: map[string]any{"evidence_id": ev.ID, "evidence_sha256": ev.BlobSHA256}}); err != nil {
+		return err
+	}
+	return s.onTestSettled(ctx, tx, tenantID, cellID, envID, to)
 }
 
 const envCols = `e.id,e.project_id,e.name,e.type,e.blueprint_id,b.name,b.version,b.digest,e.inputs,e.bindings,e.status,e.owner,e.expires_at,
-	e.teardown_reason,e.promoted_from,e.ready_at,e.revision,e.error,e.evidence_id,e.created_by,e.created_at,e.updated_at,
+	e.teardown_reason,e.promoted_from,e.ready_at,e.revision,e.purpose,e.error,e.evidence_id,e.created_by,e.created_at,e.updated_at,
 	(SELECT count(*) FROM environment_resources r WHERE r.environment_id=e.id AND r.removed_at IS NULL AND NOT r.retire),
 	(SELECT count(*) FROM environment_resources r WHERE r.environment_id=e.id AND r.removed_at IS NULL AND NOT r.retire AND r.status='applied'),
 	(SELECT count(*) FROM environment_resources r WHERE r.environment_id=e.id AND r.removed_at IS NULL AND NOT r.retire AND r.status IN ('applied','failed','skipped','torn_down','teardown_failed','retained'))`
@@ -829,7 +843,7 @@ const envCols = `e.id,e.project_id,e.name,e.type,e.blueprint_id,b.name,b.version
 func scanEnv(r pgx.Row) (*Environment, error) {
 	e := &Environment{}
 	err := r.Scan(&e.ID, &e.ProjectID, &e.Name, &e.Type, &e.BlueprintID, &e.BlueprintName, &e.BlueprintVersion, &e.BlueprintDigest, &e.Inputs, &e.Bindings,
-		&e.Status, &e.Owner, &e.ExpiresAt, &e.TeardownReason, &e.PromotedFrom, &e.ReadyAt, &e.Revision, &e.Error, &e.EvidenceID, &e.CreatedBy, &e.CreatedAt, &e.UpdatedAt,
+		&e.Status, &e.Owner, &e.ExpiresAt, &e.TeardownReason, &e.PromotedFrom, &e.ReadyAt, &e.Revision, &e.Purpose, &e.Error, &e.EvidenceID, &e.CreatedBy, &e.CreatedAt, &e.UpdatedAt,
 		&e.Progress.Total, &e.Progress.Applied, &e.Progress.Done)
 	return e, err
 }

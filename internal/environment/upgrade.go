@@ -117,6 +117,9 @@ func (s *Service) upgrade(ctx context.Context, tx pgx.Tx, tenantID, cellID, user
 	if err != nil {
 		return nil, nil, err
 	}
+	if e.Purpose == "blueprint_test" {
+		return nil, nil, conflict("blueprint test environments cannot be upgraded")
+	}
 	if e.Status != StatusReady && e.Status != StatusFailed {
 		return nil, nil, conflict("only ready or failed environments can be upgraded; this one is %s", e.Status)
 	}

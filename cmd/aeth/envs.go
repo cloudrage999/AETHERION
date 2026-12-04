@@ -4,6 +4,7 @@ import (
 	"flag"
 	"fmt"
 	"os"
+	"strings"
 	"time"
 )
 
@@ -75,8 +76,44 @@ func cmdBlueprints(args []string) {
 		}
 		fmt.Printf("NOT VERIFIED  %v\n", r["problems"])
 		os.Exit(1)
+	case "test":
+		fs := flag.NewFlagSet("test", flag.ExitOnError)
+		typ := fs.String("type", "", "non-production environment type (default: first allowed)")
+		wait := fs.Bool("wait", false, "wait for the result; exit 1 if the test fails")
+		in, bind := kv{}, kv{}
+		fs.Var(in, "input", "input key=value (repeatable)")
+		fs.Var(bind, "bind", "binding=CONNECTION_ID (repeatable)")
+		need(args, 2, "aeth blueprints test ID --bind slot=CONN_ID [--input k=v] [--wait]")
+		_ = fs.Parse(args[2:])
+		bindings := map[string]any{}
+		for k, v := range bind {
+			bindings[k] = fmt.Sprint(v)
+		}
+		var r map[string]any
+		check(call("POST", org()+"/blueprints/"+args[1]+"/tests", map[string]any{"type": *typ, "inputs": map[string]any(in), "bindings": bindings}, &r))
+		fmt.Printf("test %s running in %s\n", s(r["id"]), s(r["environment_name"]))
+		if !*wait {
+			return
+		}
+		for range 1200 {
+			var l map[string]any
+			check(call("GET", org()+"/blueprints/"+args[1]+"/tests", nil, &l))
+			for _, it := range l["items"].([]any) {
+				m := it.(map[string]any)
+				if m["id"] != r["id"] || m["status"] == "running" {
+					continue
+				}
+				fmt.Printf("%s (applied=%v torn_down=%v) %s\n", strings.ToUpper(s(m["status"])), m["applied"], m["torn_down"], s(m["error"]))
+				if m["status"] != "passed" {
+					os.Exit(1)
+				}
+				return
+			}
+			time.Sleep(time.Second)
+		}
+		die("timed out waiting for the test")
 	default:
-		die("usage: aeth blueprints [list|validate FILE|push FILE|show ID|publish ID|retire ID|verify ID]")
+		die("usage: aeth blueprints [list|validate FILE|push FILE|show ID|publish ID|retire ID|verify ID|test ID ...]")
 	}
 }
 

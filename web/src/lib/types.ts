@@ -157,7 +157,7 @@ export interface EnvironmentResource {
 export interface Environment {
   id: string; project_id?: string; name: string; type: string; blueprint_id: string; blueprint_name: string; blueprint_version: string;
   blueprint_digest: string; inputs: Record<string, unknown>; bindings: Record<string, string>; status: EnvironmentStatus; owner: string;
-  expires_at?: string; teardown_reason?: string; promoted_from?: string; ready_at?: string; revision: number; error?: string; evidence_id?: string; created_by: string; created_at: string; updated_at: string;
+  expires_at?: string; teardown_reason?: string; promoted_from?: string; ready_at?: string; revision: number; purpose: "standard" | "blueprint_test"; error?: string; evidence_id?: string; created_by: string; created_at: string; updated_at: string;
   progress: { total: number; applied: number; done: number }; resources?: EnvironmentResource[];
 }
 
@@ -172,6 +172,10 @@ export interface EnvironmentRevision {
   revision: number; kind: "install" | "upgrade" | "rollback"; blueprint_id: string; blueprint_version: string; blueprint_digest: string;
   inputs: Record<string, unknown>; bindings: Record<string, string>; plan: PlanStep[]; status: "in_progress" | "succeeded" | "failed";
   reason: string; created_at: string; finished_at?: string;
+}
+export interface BlueprintTest {
+  id: string; blueprint_id: string; environment_id?: string; environment_name?: string; status: "running" | "passed" | "failed";
+  stage: "installing" | "tearing_down" | "done"; applied?: boolean; torn_down?: boolean; error?: string; created_at: string; finished_at?: string;
 }
 export interface EnvironmentQuota {
   id: string; env_type?: string; max_environments?: number; max_per_owner?: number; max_resources?: number; max_ttl_hours?: number;

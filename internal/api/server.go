@@ -129,6 +129,8 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST "+o+"/blueprints/{id}/retire", s.authn(s.retireBlueprint))
 	mux.HandleFunc("GET "+o+"/blueprints/{id}/verify", s.authn(s.verifyBlueprint))
 	mux.HandleFunc("GET "+o+"/signing-keys", s.authn(s.listSigningKeys))
+	mux.HandleFunc("GET "+o+"/blueprints/{id}/tests", s.authn(s.listBlueprintTests))
+	mux.HandleFunc("POST "+o+"/blueprints/{id}/tests", s.authn(s.startBlueprintTest))
 	mux.HandleFunc("GET "+o+"/environments", s.authn(s.listEnvironments))
 	mux.HandleFunc("POST "+o+"/environments", s.authn(s.createEnvironment))
 	mux.HandleFunc("GET "+o+"/environments/{id}", s.authn(s.getEnvironment))
