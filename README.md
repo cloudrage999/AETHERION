@@ -125,6 +125,7 @@ temporary environments really are temporary.
 | **Approvals with separation of duties.** Production and destructive changes wait for the right role. Requesters can't approve their own changes. | <img src="docs/assets/screenshots/change-approval.png" alt="Change awaiting approval" /> |
 | **Signed blueprints.** Write YAML and see validation, the digest and the resource graph update as you type. Publishing signs and freezes the version. | <img src="docs/assets/screenshots/blueprint-signed.png" alt="Signed blueprint with resource graph" /> |
 | **Live environments.** Watch each resource move through its change, check the TTL, and tear down with verification. | <img src="docs/assets/screenshots/environment-detail.png" alt="Environment with live resource graph" /> |
+| **Resources with explicit rights.** Record who provides each system and who holds IP, data and infrastructure rights; projects use it only through approved allocations. | <img src="docs/assets/screenshots/resources.png" alt="Resource with rights, usage and allocations" /> |
 | **Safe upgrades.** Preview exactly what moving to a new blueprint version does to each resource, then roll back to any earlier revision. | <img src="docs/assets/screenshots/environment-upgrade-plan.png" alt="Upgrade plan preview" /> |
 | **Evidence you can check yourself.** The console re-hashes every evidence item in your browser with Web Crypto. `aeth evidence verify` does the same offline. | <img src="docs/assets/screenshots/evidence-verified.png" alt="Evidence verified in the browser" /> |
 | **Honest capability catalog.** Every capability from the vision, with phase, maturity and the tests that back each claim. | <img src="docs/assets/screenshots/capability-catalog.png" alt="Capability catalog" /> |
@@ -210,7 +211,7 @@ export AETH_URL=http://localhost:8080
 
 AETHERION is **pre-alpha**. The [vision](docs/PRODUCT_VISION.md) is very large: it runs from idea to production
 and continuous evolution. This repository implements a deep, tested vertical slice of it, and tracks everything
-else in the [capability catalog](docs/CAPABILITY_CATALOG.md). **73 of 594** capabilities are at `prototype`, and
+else in the [capability catalog](docs/CAPABILITY_CATALOG.md). **79 of 594** capabilities are at `prototype`, and
 each one cites the tests that prove it. The rest are `planned`, and none are hidden.
 
 ### Implemented and tested
@@ -229,6 +230,7 @@ each one cites the tests that prove it. The rest are `planned`, and none are hid
 | Change pipeline | Full state machine, risk rules, policy, approvals, cancel, independent verification | e2e |
 | Blueprints | `aetherion.io/v1` specs, validation against providers, Ed25519 signing, immutable published versions, provenance check on install, test harness in ephemeral environments | `spec_test.go`, environments e2e |
 | Environments | Install as per-resource changes in dependency order, TTL reconciler, verified reverse-order teardown, evidence per environment; in-place upgrade and rollback with plan preview and revision history; quotas; masked data copies (deny-by-default rules, verified); deny-by-default promotion rules, production-connection isolation, orphan detection | environments, upgrade, quota, masking and promotion e2e against real PostgreSQL |
+| Resource factory | Resources with explicit owner and rights records, allocations to projects approved by someone other than the requester, availability, reclaim and retire, owner usage report | `resources_e2e_test.go` |
 | API and operations | Versioned REST API with [OpenAPI 3.1](api/openapi.yaml) and a drift test; idempotency keys, rate limiting, redacted structured logs, Prometheus metrics, health checks | e2e, unit |
 
 ### Built, awaiting automated tests

@@ -33,6 +33,7 @@ import (
 	"github.com/aetherion/aetherion/internal/platform/logx"
 	"github.com/aetherion/aetherion/internal/platform/metrics"
 	"github.com/aetherion/aetherion/internal/providers"
+	"github.com/aetherion/aetherion/internal/resource"
 	"github.com/aetherion/aetherion/internal/secrets"
 	"github.com/aetherion/aetherion/internal/tenancy"
 	"github.com/aetherion/aetherion/internal/workflow"
@@ -55,6 +56,7 @@ type Server struct {
 	Changes      *change.Service
 	Blueprints   *blueprint.Service
 	Environments *environment.Service
+	Resources    *resource.Service
 	Dispatcher   *events.Dispatcher
 	Catalog      *catalog.Catalog
 	StartedAt    time.Time
@@ -145,6 +147,15 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST "+o+"/promotion-rules", s.authn(s.createPromotionRule))
 	mux.HandleFunc("DELETE "+o+"/promotion-rules/{id}", s.authn(s.deletePromotionRule))
 	mux.HandleFunc("GET "+o+"/environment-quotas", s.authn(s.listQuotas))
+	mux.HandleFunc("GET "+o+"/resources", s.authn(s.listResources))
+	mux.HandleFunc("POST "+o+"/resources", s.authn(s.onboardResource))
+	mux.HandleFunc("GET "+o+"/resources/{id}", s.authn(s.getResource))
+	mux.HandleFunc("POST "+o+"/resources/{id}/retire", s.authn(s.retireResource))
+	mux.HandleFunc("POST "+o+"/resources/{id}/allocations", s.authn(s.requestAllocation))
+	mux.HandleFunc("GET "+o+"/resource-allocations", s.authn(s.listAllocations))
+	mux.HandleFunc("POST "+o+"/resource-allocations/{id}/approve", s.authn(s.approveAllocation))
+	mux.HandleFunc("POST "+o+"/resource-allocations/{id}/reject", s.authn(s.rejectAllocation))
+	mux.HandleFunc("POST "+o+"/resource-allocations/{id}/reclaim", s.authn(s.reclaimAllocation))
 	mux.HandleFunc("POST "+o+"/environment-quotas", s.authn(s.createQuota))
 	mux.HandleFunc("DELETE "+o+"/environment-quotas/{id}", s.authn(s.deleteQuota))
 	mux.HandleFunc("GET "+o+"/events/stream", s.authn(s.eventStream))
@@ -265,6 +276,7 @@ func mapErr(err error) error {
 	var conf *change.ErrConflict
 	var forb *change.ErrForbidden
 	var verr *blueprint.ValidationError
+	var rerr *resource.Error
 	switch {
 	case errors.Is(err, db.ErrNotFound), errors.Is(err, pgx.ErrNoRows):
 		return httpx.ErrNotFound
@@ -280,6 +292,9 @@ func mapErr(err error) error {
 		e := httpx.Errorf(400, "invalid_blueprint", "%s", verr.Error())
 		e.Details = map[string]any{"problems": verr.Problems}
 		return e
+	case errors.As(err, &rerr):
+		code := map[int]string{400: "invalid", 403: "forbidden", 409: "conflict"}[rerr.Code]
+		return httpx.Errorf(rerr.Code, code, "%s", rerr.Msg)
 	case errors.Is(err, blueprint.ErrState):
 		return httpx.Errorf(409, "conflict", "%s", err.Error())
 	}

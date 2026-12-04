@@ -37,15 +37,16 @@ var rules = []rule{
 	{From: []string{"internal/platform/"}, To: []string{
 		"internal/api", "internal/app", "internal/audit", "internal/authz", "internal/change", "internal/discovery",
 		"internal/events", "internal/evidence", "internal/identity", "internal/inventory", "internal/jobs", "internal/nexus",
-		"internal/secrets", "internal/tenancy", "internal/workflow", "internal/worker", "internal/providers", "internal/catalog", "internal/blueprint", "internal/environment",
+		"internal/secrets", "internal/tenancy", "internal/workflow", "internal/worker", "internal/providers", "internal/catalog", "internal/blueprint", "internal/environment", "internal/resource",
 	}, Why: "platform packages are infrastructure and must not know about domain modules"},
 	{From: []string{"internal/worker", "cmd/aeth-worker"}, To: []string{
 		"internal/platform/db", "internal/workflow", "internal/api", "internal/app", "internal/secrets", "internal/identity",
-		"internal/audit", "internal/evidence", "internal/inventory", "internal/change", "internal/discovery", "internal/tenancy", "internal/blueprint", "internal/environment",
+		"internal/audit", "internal/evidence", "internal/inventory", "internal/change", "internal/discovery", "internal/tenancy", "internal/blueprint", "internal/environment", "internal/resource",
 	}, Transitive: true, Why: "the execution plane has no database access and no control-plane state (ADR-0002, threat model T3)"},
 	{From: []string{"internal/"}, To: []string{"internal/api", "internal/app"}, Why: "domain modules must not depend on the delivery layer"},
 	{From: []string{"cmd/aeth"}, To: []string{"internal/"}, Why: "the CLI is a pure API client"},
 	{From: []string{"internal/blueprint"}, To: []string{"internal/change", "internal/environment", "internal/discovery"}, Why: "blueprints are packages; installing them is the environment module's job"},
+	{From: []string{"internal/resource"}, To: []string{"internal/environment", "internal/change", "internal/blueprint"}, Why: "resources are records and grants; environments consult them, not the other way round"},
 	{From: []string{"internal/nexus", "internal/authz", "internal/audit", "internal/catalog"}, To: []string{"internal/change", "internal/discovery"}, Why: "core analysis and trust modules must not depend on orchestration modules"},
 }
 

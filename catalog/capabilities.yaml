@@ -1850,27 +1850,37 @@ domains:
         status: planned
         security: high
         airgap: full
+        notes: "API onboarding and a three-step console form (what, who provides it, who holds which rights) are implemented; the form is checked manually, the API by the resource e2e test."
       - id: CAP-RPF-002
         title: "Resource inventory and ownership records"
         mode: native
         phase: 4
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/api/resources_e2e_test.go#TestResourceFactory"
+        notes: "Connections onboarded as resources with name, kind, owner party/contact and description; retired resources stay as records."
       - id: CAP-RPF-003
         title: "Resource availability tracking"
         mode: native
         phase: 4
-        status: planned
+        status: prototype
         security: medium
         airgap: full
+        evidence:
+          - "internal/api/resources_e2e_test.go#TestResourceFactory"
+        notes: "Availability derived from lifecycle, connection health and capacity (available, unhealthy, fully_allocated, reclaiming, retired)."
       - id: CAP-RPF-004
         title: "Resource allocation to projects under explicit authorization"
         mode: native
         phase: 4
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/api/resources_e2e_test.go#TestResourceFactory"
+        notes: "Allocations are requested for a project and granted only when a different person with resource:approve decides; capacity and expiry enforced; environments on a managed resource need an active allocation for their project."
       - id: CAP-RPF-005
         title: "Project and product provisioning from resources"
         mode: native
@@ -1903,14 +1913,17 @@ domains:
         airgap: full
         evidence:
           - "internal/api/environments_e2e_test.go#TestBlueprintEnvironmentLifecycle"
-        notes: "Environments are created from connections bound at install time and checked against the blueprint's provider bindings."
+        notes: "Environments are created from connections bound at install time and checked against the blueprint's provider bindings; connections onboarded as resources require an active allocation for the environment's project (resource e2e)."
       - id: CAP-RPF-009
         title: "Resource lifecycle management (onboard → allocate → reclaim → retire)"
         mode: native
         phase: 4
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/api/resources_e2e_test.go#TestResourceFactory"
+        notes: "onboard -> allocate -> reclaim (new environments refused at once; completes when the project's environments are gone) -> retire (only without open allocations)."
       - id: CAP-RPF-010
         title: "Product delivery workflows"
         mode: native
@@ -1929,17 +1942,22 @@ domains:
         title: "Contractual ownership records (IP, data, infrastructure rights explicit)"
         mode: native
         phase: 11
-        status: planned
+        status: prototype
         security: high
         airgap: full
-        notes: "Platform never assumes investor ownership"
+        evidence:
+          - "internal/api/resources_e2e_test.go#TestResourceFactory"
+        notes: "Rights record with IP, data and infrastructure holders, all required at onboarding; the platform never fills them in."
       - id: CAP-RPF-013
         title: "Resource-owner usage and performance reporting"
         mode: native
         phase: 11
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/api/resources_e2e_test.go#TestResourceFactory"
+        notes: "Per-resource 30-day changes, successes, failures, success rate, environments total and per-project breakdown."
   - code: S2P
     name: "Startup-to-Production Factory"
     source: "v7 §4.2; v6 §2.3"
