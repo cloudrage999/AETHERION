@@ -1,0 +1,101 @@
+package authz
+
+import "testing"
+
+func TestDenyByDefault(t *testing.T) {
+	if Check(Subject{Role: ""}, OrgRead).Allowed {
+		t.Fatal("non-member must be denied")
+	}
+	if Check(Subject{Role: "viewer"}, ChangeCreate).Allowed {
+		t.Fatal("viewer must not create changes")
+	}
+	if Check(Subject{Role: "viewer"}, AuditRead).Allowed {
+		t.Fatal("viewer must not read audit")
+	}
+	if !Check(Subject{Role: "auditor"}, AuditRead).Allowed {
+		t.Fatal("auditor reads audit")
+	}
+}
+
+func TestTokenScopesRestrictRole(t *testing.T) {
+	s := Subject{Role: "owner", Scopes: []string{"read"}}
+	if !Check(s, InventoryRead).Allowed {
+		t.Fatal("read scope allows reads")
+	}
+	if Check(s, ChangeCreate).Allowed {
+		t.Fatal("read scope must not allow writes even for owner")
+	}
+	if !Check(Subject{Role: "owner", Scopes: []string{"change:*"}}, ChangeApprove).Allowed {
+		t.Fatal("resource wildcard")
+	}
+}
+
+func TestEveryRoleIsSubsetOfAll(t *testing.T) {
+	all := map[string]bool{}
+	for _, p := range AllPermissions {
+		all[p] = true
+	}
+	for r, ps := range Roles {
+		for _, p := range ps {
+			if !all[p] {
+				t.Fatalf("role %s has unknown permission %s", r, p)
+			}
+		}
+	}
+}
+
+func TestValidScopes(t *testing.T) {
+	for _, ok := range [][]string{{"*"}, {"read"}, {"change:*", "inventory:read"}} {
+		if !ValidScopes(ok) {
+			t.Errorf("expected valid: %v", ok)
+		}
+	}
+	for _, bad := range [][]string{{}, {"root"}, {"bogus:*"}, {"change:explode"}} {
+		if ValidScopes(bad) {
+			t.Errorf("expected invalid: %v", bad)
+		}
+	}
+}
+
+func TestPolicyMatrix(t *testing.T) {
+	e := BuiltinEngine{}
+	cases := []struct {
+		name string
+		in   ChangeInput
+		want string
+	}{
+		{"low risk dev auto", ChangeInput{OperationSupported: true, RiskLevel: "low", Environment: "development", PlanExact: true}, EffectAllow},
+		{"production needs approval", ChangeInput{OperationSupported: true, RiskLevel: "low", Environment: "production", PlanExact: true}, EffectRequireApproval},
+		{"unsupported denied", ChangeInput{OperationSupported: false, RiskLevel: "low", PlanExact: true}, EffectDeny},
+		{"destructive prod unknown impact denied", ChangeInput{OperationSupported: true, Destructive: true, Environment: "production", ImpactUnknown: true, PlanExact: true}, EffectDeny},
+		{"destructive needs approval", ChangeInput{OperationSupported: true, Destructive: true, RiskLevel: "medium", Environment: "staging", PlanExact: true}, EffectRequireApproval},
+		{"approximate plan needs approval", ChangeInput{OperationSupported: true, RiskLevel: "low", PlanExact: false}, EffectRequireApproval},
+		{"restricted destructive denied", ChangeInput{OperationSupported: true, Destructive: true, RestrictedTargets: 1, PlanExact: true}, EffectDeny},
+	}
+	for _, c := range cases {
+		d := e.EvaluateChange(c.in)
+		if d.Effect != c.want {
+			t.Errorf("%s: got %s want %s (%+v)", c.name, d.Effect, c.want, d.Reasons)
+		}
+		if len(d.Reasons) == 0 || d.PolicyVersion == "" {
+			t.Errorf("%s: decision must carry reasons and version", c.name)
+		}
+	}
+	crit := e.EvaluateChange(ChangeInput{OperationSupported: true, RiskLevel: "critical", PlanExact: true})
+	if len(crit.RequiredRoles) != 2 {
+		t.Errorf("critical risk must require senior roles, got %v", crit.RequiredRoles)
+	}
+}
+
+func TestSeparationOfDuties(t *testing.T) {
+	d := ChangeDecision{Effect: EffectRequireApproval, RequiredRoles: []string{"approver", "admin", "owner"}}
+	if ok, _ := CanApprove(d, "owner", "u1", "u1"); ok {
+		t.Fatal("requester must not approve own change, even as owner")
+	}
+	if ok, _ := CanApprove(d, "approver", "u2", "u1"); !ok {
+		t.Fatal("approver should approve")
+	}
+	if ok, _ := CanApprove(d, "developer", "u2", "u1"); ok {
+		t.Fatal("developer cannot approve")
+	}
+}

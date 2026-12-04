@@ -1,0 +1,131 @@
+// Package authz implements deny-by-default RBAC and the change policy engine (ADR-0008).
+package authz
+
+import (
+	"slices"
+	"sort"
+	"strings"
+)
+
+// Permission strings.
+const (
+	OrgRead         = "org:read"
+	OrgAdmin        = "org:admin"
+	MembersManage   = "members:manage"
+	ProjectRead     = "project:read"
+	ProjectWrite    = "project:write"
+	TokenManage     = "token:manage"
+	ConnectionRead  = "connection:read"
+	ConnectionWrite = "connection:write"
+	DiscoveryRun    = "discovery:run"
+	InventoryRead   = "inventory:read"
+	InventoryWrite  = "inventory:write"
+	ChangeRead      = "change:read"
+	ChangeCreate    = "change:create"
+	ChangeApprove   = "change:approve"
+	ChangeCancel    = "change:cancel"
+	WorkflowRead    = "workflow:read"
+	AuditRead       = "audit:read"
+	EvidenceRead    = "evidence:read"
+	PolicySimulate  = "policy:simulate"
+)
+
+// AllPermissions lists every permission.
+var AllPermissions = []string{OrgRead, OrgAdmin, MembersManage, ProjectRead, ProjectWrite, TokenManage,
+	ConnectionRead, ConnectionWrite, DiscoveryRun, InventoryRead, InventoryWrite, ChangeRead, ChangeCreate,
+	ChangeApprove, ChangeCancel, WorkflowRead, AuditRead, EvidenceRead, PolicySimulate}
+
+var readOnly = []string{OrgRead, ProjectRead, ConnectionRead, InventoryRead, ChangeRead, WorkflowRead, PolicySimulate}
+
+// Roles maps organization roles to permissions.
+var Roles = map[string][]string{
+	"owner":     AllPermissions,
+	"admin":     AllPermissions,
+	"operator":  append(slices.Clone(readOnly), TokenManage, ConnectionWrite, DiscoveryRun, InventoryWrite, ChangeCreate, ChangeCancel, EvidenceRead, ProjectWrite),
+	"developer": append(slices.Clone(readOnly), TokenManage, DiscoveryRun, ChangeCreate, ChangeCancel, EvidenceRead),
+	"approver":  append(slices.Clone(readOnly), TokenManage, ChangeApprove, EvidenceRead),
+	"viewer":    append(slices.Clone(readOnly), TokenManage),
+	"auditor":   append(slices.Clone(readOnly), TokenManage, AuditRead, EvidenceRead),
+}
+
+// ValidRole reports whether r is a known role.
+func ValidRole(r string) bool { _, ok := Roles[r]; return ok }
+
+// RoleNames returns role names sorted.
+func RoleNames() []string {
+	var n []string
+	for r := range Roles {
+		n = append(n, r)
+	}
+	sort.Strings(n)
+	return n
+}
+
+// Subject is who is asking.
+type Subject struct {
+	Role   string
+	Scopes []string // nil for sessions; API tokens restrict permissions to their scopes
+}
+
+// Decision is an authorization outcome with a reason.
+type Decision struct {
+	Allowed    bool   `json:"allowed"`
+	Permission string `json:"permission"`
+	Reason     string `json:"reason"`
+}
+
+// Check evaluates a permission for a subject. Deny by default.
+func Check(s Subject, perm string) Decision {
+	perms, ok := Roles[s.Role]
+	if !ok {
+		return Decision{false, perm, "no membership in organization"}
+	}
+	if !slices.Contains(perms, perm) {
+		return Decision{false, perm, "role " + s.Role + " lacks " + perm}
+	}
+	if s.Scopes != nil && !ScopeAllows(s.Scopes, perm) {
+		return Decision{false, perm, "token scopes do not include " + perm}
+	}
+	return Decision{true, perm, "role " + s.Role + " grants " + perm}
+}
+
+// ScopeAllows reports whether token scopes include perm. "*" = all, "read" = all :read perms,
+// "<resource>:*" = all actions on a resource.
+func ScopeAllows(scopes []string, perm string) bool {
+	res, _, _ := strings.Cut(perm, ":")
+	for _, s := range scopes {
+		switch {
+		case s == "*", s == perm, s == res+":*":
+			return true
+		case s == "read" && strings.HasSuffix(perm, ":read"):
+			return true
+		}
+	}
+	return false
+}
+
+// ValidScopes checks requested token scopes.
+func ValidScopes(scopes []string) bool {
+	if len(scopes) == 0 {
+		return false
+	}
+	for _, s := range scopes {
+		if s == "*" || s == "read" || slices.Contains(AllPermissions, s) {
+			continue
+		}
+		res, act, ok := strings.Cut(s, ":")
+		if !ok || act != "*" {
+			return false
+		}
+		found := false
+		for _, p := range AllPermissions {
+			if strings.HasPrefix(p, res+":") {
+				found = true
+			}
+		}
+		if !found {
+			return false
+		}
+	}
+	return true
+}
