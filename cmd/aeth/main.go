@@ -213,6 +213,9 @@ Usage:
   aeth changes [list] [--status S]
   aeth changes create --connection ID --op OPERATION [--param k=v ...] [--env ENV] [--title T] [--wait]
   aeth changes show ID | approve ID [--comment C] | reject ID | cancel ID | wait ID
+  aeth blueprints [list] | validate FILE | push FILE | show ID | publish ID | retire ID | verify ID
+  aeth envs [list] | show ID | teardown ID [--wait] | extend ID HOURS
+  aeth envs create --name N --type T --blueprint B [--version V] [--input k=v ...] [--bind slot=CONN_ID ...] [--ttl H] [--wait]
   aeth runs                                      workflow runs
   aeth audit [--limit N] | aeth audit verify
   aeth evidence [list] | evidence download ID [-o FILE] | evidence verify FILE
@@ -379,6 +382,10 @@ func main() {
 		}
 	case "changes":
 		cmdChanges(rest)
+	case "blueprints":
+		cmdBlueprints(rest)
+	case "envs", "environments":
+		cmdEnvs(rest)
 	case "runs":
 		var r map[string]any
 		check(call("GET", org()+"/workflows", nil, &r))
