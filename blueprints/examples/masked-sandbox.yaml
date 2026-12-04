@@ -1,0 +1,68 @@
+# A sandbox with a masked copy of a table: personal data is transformed column by column on the
+# way in (deny by default), and verification proves no masked value matches the source.
+apiVersion: aetherion.io/v1
+kind: Blueprint
+metadata:
+  name: masked-sandbox
+  version: 1.0.0
+  title: Masked data sandbox
+  description: Copies one table into a short-lived schema with a masking rule on every column.
+  owner: data-platform
+  tags: [postgres, masking, privacy, ephemeral]
+inputs:
+  - name: database
+    type: string
+    required: true
+    description: Database holding the source table
+  - name: source_schema
+    type: string
+    default: shop
+    description: Schema of the source table
+  - name: table
+    type: string
+    default: customers
+    description: Table to copy
+  - name: rules
+    type: string_list
+    default: ["id:keep", "email:email"]
+    description: "column:rule for every column (keep, keep!, null, redact, hash, email, partial, fake_name, zero)"
+constraints:
+  environment_types: [development, test, sandbox, preview]
+  max_ttl_hours: 24
+  require_ttl: true
+bindings:
+  - name: warehouse
+    provider: postgresql
+    description: Non-production PostgreSQL server holding the source table
+resources:
+  - id: schema
+    title: Sandbox schema
+    binding: warehouse
+    operation: postgres.create_schema
+    params:
+      database: ${inputs.database}
+      schema: msk_${env.short_id}
+    teardown:
+      operation: postgres.drop_schema
+      params:
+        database: ${inputs.database}
+        schema: msk_${env.short_id}
+        cascade: true
+  - id: copy
+    title: Masked copy
+    binding: warehouse
+    operation: postgres.clone_table_masked
+    depends_on: [schema]
+    params:
+      database: ${inputs.database}
+      schema: msk_${env.short_id}
+      source_schema: ${inputs.source_schema}
+      table: ${inputs.table}
+      rules: ${inputs.rules}
+      salt: ${env.short_id}
+    teardown:
+      operation: postgres.drop_table
+      params:
+        database: ${inputs.database}
+        schema: msk_${env.short_id}
+        table: ${inputs.table}

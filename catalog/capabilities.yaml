@@ -2407,10 +2407,14 @@ domains:
         title: "Data masking for lower environments (no production secrets/data by default)"
         mode: native
         phase: 4
-        status: planned
+        status: prototype
         security: critical
         airgap: full
-        notes: "Isolation guard implemented: non-production environments cannot bind production-tier connections (promotion e2e). Data masking/subsetting not started."
+        evidence:
+          - "pkg/masking/masking_test.go#TestBuildDenyByDefault"
+          - "internal/api/masking_e2e_test.go#TestMaskedSandbox"
+          - "internal/api/promotion_e2e_test.go#TestEnvironmentPromotionIsolationOrphans"
+        notes: "Non-production environments cannot bind production-tier connections. postgres.clone_table_masked copies a table with a rule on every column (deny by default; personal-looking columns cannot be kept without an explicit keep! override) and verification proves no masked value matches the source. Rules: keep, keep!, null, redact, hash, email, partial, fake_name, zero. Limit: source and copy live on the same non-production server; masked transfer out of a production-tier connection is not yet available."
       - id: CAP-ENV-014
         title: "Promotion rules between environments"
         mode: native

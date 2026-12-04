@@ -30,6 +30,6 @@ pipeline slice (Phase 3) are implemented as a **pre-alpha** vertical slice.
 
 Phase 4 has started: signed blueprints, environment install through the change pipeline, the TTL
 reconciler, verified teardown, deny-by-default promotion rules, production-connection isolation and
-orphan detection, quotas, a blueprint test harness, and in-place upgrade/rollback with revision history are implemented and tested
-against real PostgreSQL. Still open in Phase 4: data masking for lower environments (the exit
+orphan detection, quotas, a blueprint test harness, masked data copies, and in-place upgrade/rollback with revision history are implemented and tested
+against real PostgreSQL. Still open in Phase 4: masked transfer out of production-tier sources (the rest of the exit
 criterion), budgets, and the resource and product factory. See the README "Status" section for exactly what is implemented, partial or planned.
