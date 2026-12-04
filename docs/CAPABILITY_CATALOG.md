@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 73 |
-| ⚪ planned | 521 |
+| 🟡 prototype | 79 |
+| ⚪ planned | 515 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -24,7 +24,7 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [CMD — Command Center](#cmd-command-center) (4, 0 started)
 - [UXW — Unified User Experience](#uxw-unified-user-experience) (6, 0 started)
 - [PRJ — Products & Projects](#prj-products--projects) (4, 0 started)
-- [RPF — Resource & Product Factory](#rpf-resource--product-factory) (13, 1 started)
+- [RPF — Resource & Product Factory](#rpf-resource--product-factory) (13, 7 started)
 - [S2P — Startup-to-Production Factory](#s2p-startup-to-production-factory) (17, 0 started)
 - [BRK — Cloud Resource Brokerage & Marketplace](#brk-cloud-resource-brokerage--marketplace) (12, 0 started)
 - [INF — Infrastructure & Cloud Orchestration](#inf-infrastructure--cloud-orchestration) (18, 0 started)
@@ -339,19 +339,19 @@ _Source: v7 §4.1, §3.3_
 
 | ID | Capability | Mode | Phase | Status | Security | Providers |
 |---|---|---|---|---|---|---|
-| `CAP-RPF-001` | Resource onboarding wizard | native | 4 | ⚪ planned | high |  |
-| `CAP-RPF-002` | Resource inventory and ownership records | native | 4 | ⚪ planned | high |  |
-| `CAP-RPF-003` | Resource availability tracking | native | 4 | ⚪ planned | medium |  |
-| `CAP-RPF-004` | Resource allocation to projects under explicit authorization | native | 4 | ⚪ planned | high |  |
+| `CAP-RPF-001` | Resource onboarding wizard<br/><sub>API onboarding and a three-step console form (what, who provides it, who holds which rights) are implemented; the form is checked manually, the API by the resource e2e test.</sub> | native | 4 | ⚪ planned | high |  |
+| `CAP-RPF-002` | Resource inventory and ownership records<br/><sub>Connections onboarded as resources with name, kind, owner party/contact and description; retired resources stay as records.</sub> | native | 4 | 🟡 prototype | high |  |
+| `CAP-RPF-003` | Resource availability tracking<br/><sub>Availability derived from lifecycle, connection health and capacity (available, unhealthy, fully_allocated, reclaiming, retired).</sub> | native | 4 | 🟡 prototype | medium |  |
+| `CAP-RPF-004` | Resource allocation to projects under explicit authorization<br/><sub>Allocations are requested for a project and granted only when a different person with resource:approve decides; capacity and expiry enforced; environments on a managed resource need an active allocation for their project.</sub> | native | 4 | 🟡 prototype | high |  |
 | `CAP-RPF-005` | Project and product provisioning from resources | native | 4 | ⚪ planned | high |  |
 | `CAP-RPF-006` | Architecture and blueprint selection for a product<br/><sub>Blueprint registry and install flow exist; product-level architecture selection not started.</sub> | native | 4 | ⚪ planned | medium |  |
 | `CAP-RPF-007` | Budget allocation to projects<br/><sub>Visibility and policy only; no money movement</sub> | native | 4 | ⚪ planned | medium |  |
-| `CAP-RPF-008` | Environment creation from allocated resources<br/><sub>Environments are created from connections bound at install time and checked against the blueprint's provider bindings.</sub> | native | 4 | 🟡 prototype | high |  |
-| `CAP-RPF-009` | Resource lifecycle management (onboard → allocate → reclaim → retire) | native | 4 | ⚪ planned | high |  |
+| `CAP-RPF-008` | Environment creation from allocated resources<br/><sub>Environments are created from connections bound at install time and checked against the blueprint's provider bindings; connections onboarded as resources require an active allocation for the environment's project (resource e2e).</sub> | native | 4 | 🟡 prototype | high |  |
+| `CAP-RPF-009` | Resource lifecycle management (onboard → allocate → reclaim → retire)<br/><sub>onboard -> allocate -> reclaim (new environments refused at once; completes when the project's environments are gone) -> retire (only without open allocations).</sub> | native | 4 | 🟡 prototype | high |  |
 | `CAP-RPF-010` | Product delivery workflows | native | 4 | ⚪ planned | medium |  |
 | `CAP-RPF-011` | Product readiness evaluation | native | 4 | ⚪ planned | medium |  |
-| `CAP-RPF-012` | Contractual ownership records (IP, data, infrastructure rights explicit)<br/><sub>Platform never assumes investor ownership</sub> | native | 11 | ⚪ planned | high |  |
-| `CAP-RPF-013` | Resource-owner usage and performance reporting | native | 11 | ⚪ planned | low |  |
+| `CAP-RPF-012` | Contractual ownership records (IP, data, infrastructure rights explicit)<br/><sub>Rights record with IP, data and infrastructure holders, all required at onboarding; the platform never fills them in.</sub> | native | 11 | 🟡 prototype | high |  |
+| `CAP-RPF-013` | Resource-owner usage and performance reporting<br/><sub>Per-resource 30-day changes, successes, failures, success rate, environments total and per-project breakdown.</sub> | native | 11 | 🟡 prototype | low |  |
 
 ## S2P Startup-to-Production Factory
 
