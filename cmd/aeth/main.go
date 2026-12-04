@@ -227,6 +227,13 @@ Usage:
   aeth runs                                      workflow runs
   aeth deadletters [replay JOB_ID REASON...]     failed jobs and controlled replay
   aeth ledger [verify]                           hash-chained change ledger
+  aeth settings [set --providers a,b --max-token-ttl N --default-env-ttl H --require-project]
+  aeth members [role ID ROLE | remove ID | signout ID | offboard ID TO REASON...]
+  aeth sa [create NAME [ROLE] | token ID NAME SCOPES [DAYS] | disable ID]   service accounts
+  aeth sessions [revoke ID | revoke-others]      your login sessions
+  aeth delegate [--ttl S] SCOPES PURPOSE...      short-lived delegated token
+  aeth inbox [read]                              your notifications
+  aeth reviews [start NAME | show ID | keep|revoke RID ITEM | complete ID]
   aeth diagnostics [-o FILE]                     support bundle (no secrets)
   aeth audit [--limit N] | aeth audit verify
   aeth evidence [list] | evidence download ID [-o FILE] | evidence verify FILE
@@ -399,6 +406,20 @@ func main() {
 		cmdResources(rest)
 	case "govern":
 		cmdGovern(rest)
+	case "settings":
+		cmdSettings(rest)
+	case "members":
+		cmdMembers(rest)
+	case "sa", "service-accounts":
+		cmdServiceAccounts(rest)
+	case "sessions":
+		cmdSessions(rest)
+	case "delegate":
+		cmdDelegate(rest)
+	case "inbox":
+		cmdInbox(rest)
+	case "reviews":
+		cmdReviews(rest)
 	case "deadletters":
 		cmdDeadLetters(rest)
 	case "ledger":
@@ -513,8 +534,20 @@ func cmdConnections(args []string) {
 		table([]string{"ID", "NAME", "PROVIDER", "STATUS", "ENTITIES", "LAST DISCOVERY", ""}, rows)
 		return
 	}
+	if args[0] == "retire" {
+		need(args, 3, "aeth connections retire ID REASON...")
+		check(call("POST", org()+"/connections/"+args[1]+"/retire", map[string]any{"reason": strings.Join(args[2:], " ")}, nil))
+		fmt.Println("connection retired; history and evidence are kept")
+		return
+	}
+	if args[0] == "rename" {
+		need(args, 3, "aeth connections rename ID NEW_NAME")
+		check(call("PATCH", org()+"/connections/"+args[1], map[string]any{"name": args[2]}, nil))
+		fmt.Println("connection renamed")
+		return
+	}
 	if args[0] != "create" {
-		die("usage: aeth connections [list|create]")
+		die("usage: aeth connections [list|create|rename|retire]")
 	}
 	fs := flag.NewFlagSet("create", flag.ExitOnError)
 	prov := fs.String("provider", "", "provider name")
