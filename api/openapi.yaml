@@ -133,6 +133,15 @@ paths:
       x-permission: org:read
       responses:
         "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Summary" } } } }
+  /orgs/{org}/diagnostics:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [platform]
+      summary: Support bundle (versions, redacted config, migrations, DB and queue health, recent failures); scanned for secrets; audited
+      x-permission: org:admin
+      responses:
+        "200": { description: Bundle (JSON attachment), content: { application/json: { schema: { type: object, additionalProperties: true } } } }
+        "403": { $ref: "#/components/responses/Error" }
   /orgs/{org}/members:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:

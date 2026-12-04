@@ -164,3 +164,28 @@ func TestDeadLetterReplayE2E(t *testing.T) {
 		t.Fatal("replay must be audited")
 	}
 }
+
+func TestDiagnosticsBundle(t *testing.T) {
+	e := setup(t)
+	tok := e.login(adminEmail, adminPass)
+	o := "/api/v1/orgs/acme"
+	e.do("POST", o+"/secrets", tok, map[string]any{"name": "s1", "value": "very-secret-connection-password"}, 201)
+	b := e.do("GET", o+"/diagnostics", tok, nil, 200)
+	if b["format"] != "aetherion.diagnostics/v1" || len(b["migrations"].([]any)) < 10 || b["database"] == nil || b["jobs_by_status"] == nil {
+		t.Fatalf("bundle: %v", b)
+	}
+	raw, _ := json.Marshal(b)
+	for _, secret := range []string{workerTok, adminPass, "very-secret-connection-password", "postgres://"} {
+		if strings.Contains(string(raw), secret) {
+			t.Fatalf("diagnostics must not contain %q", secret)
+		}
+	}
+	if b["config"].(map[string]any)["worker_token_set"] != true {
+		t.Fatal("config presence is reported as booleans")
+	}
+	e.do("POST", o+"/members", tok, map[string]any{"email": "op@example.test", "password": "operator-password-1", "role": "operator"}, 201)
+	e.do("GET", o+"/diagnostics", e.login("op@example.test", "operator-password-1"), nil, 403)
+	if len(e.do("GET", o+"/audit?action=diagnostics.export", tok, nil, 200)["items"].([]any)) != 1 {
+		t.Fatal("exports are audited")
+	}
+}

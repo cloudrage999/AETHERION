@@ -6,7 +6,7 @@ BIN := bin
 TEST_DB ?= postgres://postgres:postgres@localhost:5432/aether_test?sslmode=disable
 
 .DEFAULT_GOAL := help
-.PHONY: help build web test test-e2e lint vet fmt archlint eventcompat catalog catalog-docs check dev dev-web compose-up compose-down clean
+.PHONY: help build web test test-e2e lint vet fmt archlint eventcompat disclosure catalog catalog-docs check dev dev-web compose-up compose-down clean
 
 help: ## Show this help
 	@grep -hE '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN{FS=":.*?## "}{printf "  \033[36m%-14s\033[0m %s\n",$$1,$$2}'
@@ -36,6 +36,9 @@ fmt: ## Check gofmt
 
 archlint: ## Enforce module boundaries
 	go run ./tools/archlint
+
+disclosure: ## Regenerate docs/TEST_DISCLOSURE.md (real vs simulated vs syntactic tests)
+	go run ./tools/testdisclosure
 
 eventcompat: ## Event schemas stay compatible with BASE_REF
 	go run ./tools/eventcompat $(BASE_REF)
