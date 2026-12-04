@@ -26,6 +26,7 @@ import (
 	"github.com/aetherion/aetherion/internal/platform/config"
 	"github.com/aetherion/aetherion/internal/platform/db"
 	"github.com/aetherion/aetherion/internal/providers"
+	"github.com/aetherion/aetherion/internal/resource"
 	"github.com/aetherion/aetherion/internal/secrets"
 	"github.com/aetherion/aetherion/internal/tenancy"
 	"github.com/aetherion/aetherion/internal/workflow"
@@ -44,12 +45,13 @@ func Build(cfg *config.Config, d *db.DB, log *slog.Logger) (*api.Server, error) 
 	chg := &change.Service{DB: d, Engine: eng, Registry: reg, Evidence: ev, Discovery: disc, Policy: authz.BuiltinEngine{}}
 	sec := &secrets.Service{DB: d, Key: cfg.MasterKey}
 	bps := &blueprint.Service{DB: d, Registry: reg, Keys: sec}
-	envs := &environment.Service{DB: d, Blueprints: bps, Changes: chg, Discovery: disc, Registry: reg, Evidence: ev, Log: log}
+	res := &resource.Service{DB: d}
+	envs := &environment.Service{DB: d, Blueprints: bps, Changes: chg, Discovery: disc, Registry: reg, Evidence: ev, Resources: res, Log: log}
 	disc.Register()
 	chg.Register()
 	envs.Register()
 	return &api.Server{Cfg: cfg, DB: d, Log: log, Identity: &identity.Service{DB: d}, Engine: eng, Registry: reg, Evidence: ev,
-		Secrets: sec, Discovery: disc, Changes: chg, Blueprints: bps, Environments: envs,
+		Secrets: sec, Discovery: disc, Changes: chg, Blueprints: bps, Environments: envs, Resources: res,
 		Dispatcher: &events.Dispatcher{DB: d, Log: log}, Catalog: cat, StartedAt: time.Now().UTC()}, nil
 }
 
