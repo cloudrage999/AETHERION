@@ -370,6 +370,19 @@ func TestVerticalSlice(t *testing.T) {
 		t.Fatalf("idempotency key produced two changes: %s %s", k1, k2)
 	}
 
+	// A change waiting for approval can be cancelled; a terminal change cannot.
+	cc := e.do("POST", "/api/v1/orgs/acme/changes", tok, map[string]any{"connection_id": connID, "operation": "postgres.create_schema",
+		"params": map[string]any{"database": dbname, "schema": "to_cancel"}, "environment": "production"}, 201)
+	waiting := e.waitTerminal(tok, org, cc["id"].(string))
+	if waiting["status"] != "awaiting_approval" {
+		t.Fatalf("production change should await approval, got %v", waiting["status"])
+	}
+	e.do("POST", "/api/v1/orgs/acme/changes/"+cc["id"].(string)+"/cancel", tok, nil, 200)
+	if st := e.do("GET", "/api/v1/orgs/acme/changes/"+cc["id"].(string), tok, nil, 200)["status"]; st != "cancelled" {
+		t.Fatalf("cancelled change status = %v", st)
+	}
+	e.do("POST", "/api/v1/orgs/acme/changes/"+cc["id"].(string)+"/cancel", tok, nil, 409)
+
 	// Audit chain verifies, then detects tampering.
 	v := e.do("GET", "/api/v1/orgs/acme/audit/verify", tok, nil, 200)
 	if v["valid"] != true {
