@@ -453,6 +453,10 @@ func (s *Service) Suppress(ctx context.Context, tx pgx.Tx, tenantID, cellID, act
 		}
 	}
 	id := ids.New()
+	if in.ExpiresAt == nil { // every suppression expires
+		d := now.AddDate(0, 0, 90)
+		in.ExpiresAt = &d
+	}
 	if _, err := tx.Exec(ctx, `INSERT INTO cq_suppressions (id, tenant_id, cell_id, repo, fingerprint, rule_id, path_prefix, reason, expires_at, created_by) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
 		id, tenantID, cellID, in.Repo, in.Fingerprint, in.RuleID, in.PathPrefix, in.Reason, in.ExpiresAt, actor); err != nil {
 		return nil, err

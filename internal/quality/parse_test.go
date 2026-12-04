@@ -34,6 +34,8 @@ func TestSARIFTools(t *testing.T) {
 			sarif("osv-scanner", "1.7.0", `{"id":"GHSA-xxxx"}`, `{"ruleId":"GHSA-xxxx","level":"warning","message":{"text":"Package lodash@4.17.20 is vulnerable"},`+loc("package-lock.json", 1)+`}`)},
 		{"cppcheck", "sast", "high", "nullPointer",
 			sarif("Cppcheck", "2.13", `{"id":"nullPointer","defaultConfiguration":{"level":"error"}}`, `{"ruleId":"nullPointer","message":{"text":"Null pointer dereference: p"},`+loc("src/parser.c", 88)+`}`)},
+		{"checkov", "iac", "high", "CKV_AWS_20",
+			sarif("checkov", "3.2.0", `{"id":"CKV_AWS_20","defaultConfiguration":{"level":"error"}}`, `{"ruleId":"CKV_AWS_20","message":{"text":"S3 bucket allows public READ"},`+loc("infra/s3.tf", 4)+`}`)},
 		{"clang static analyzer", "sast", "medium", "core.DivideZero",
 			sarif("clang static analyzer", "17.0.6", `{"id":"core.DivideZero"}`, `{"ruleId":"core.DivideZero","message":{"text":"Division by zero"},`+loc("file:///src/math.c", 12)+`}`)},
 	}
