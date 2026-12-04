@@ -142,6 +142,9 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET "+o+"/promotion-rules", s.authn(s.listPromotionRules))
 	mux.HandleFunc("POST "+o+"/promotion-rules", s.authn(s.createPromotionRule))
 	mux.HandleFunc("DELETE "+o+"/promotion-rules/{id}", s.authn(s.deletePromotionRule))
+	mux.HandleFunc("GET "+o+"/environment-quotas", s.authn(s.listQuotas))
+	mux.HandleFunc("POST "+o+"/environment-quotas", s.authn(s.createQuota))
+	mux.HandleFunc("DELETE "+o+"/environment-quotas/{id}", s.authn(s.deleteQuota))
 	mux.HandleFunc("GET "+o+"/events/stream", s.authn(s.eventStream))
 	mux.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) { httpx.Fail(w, r, httpx.ErrNotFound) })
 

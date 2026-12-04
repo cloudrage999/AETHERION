@@ -208,6 +208,33 @@ func cmdEnvs(args []string) {
 		if *wait {
 			waitEnv(id, "ready", "failed")
 		}
+	case "quotas":
+		var r map[string]any
+		check(call("GET", org()+"/environment-quotas", nil, &r))
+		if jsonOut {
+			printJSON(r)
+			return
+		}
+		lim := func(v any, used any) string {
+			if v == nil {
+				return "—"
+			}
+			if used == nil {
+				return s(v)
+			}
+			return s(used) + "/" + s(v)
+		}
+		var rows [][]string
+		for _, it := range r["items"].([]any) {
+			m := it.(map[string]any)
+			u := m["usage"].(map[string]any)
+			scope := s(m["env_type"])
+			if scope == "" {
+				scope = "all types"
+			}
+			rows = append(rows, []string{scope, lim(m["max_environments"], u["environments"]), lim(m["max_per_owner"], nil), lim(m["max_resources"], u["resources"]), lim(m["max_ttl_hours"], nil)})
+		}
+		table([]string{"SCOPE", "ENVIRONMENTS", "PER OWNER", "RESOURCES", "MAX TTL (H)"}, rows)
 	case "revisions":
 		need(args, 2, "aeth envs revisions ID")
 		var r map[string]any
@@ -223,7 +250,7 @@ func cmdEnvs(args []string) {
 		}
 		table([]string{"REV", "KIND", "VERSION", "STATUS", "CREATED", "REASON"}, rows)
 	default:
-		die("usage: aeth envs [list|create ...|show ID|teardown ID [--wait]|extend ID HOURS|upgrade ID ...|rollback ID|revisions ID]")
+		die("usage: aeth envs [list|create ...|show ID|teardown ID [--wait]|extend ID HOURS|upgrade ID ...|rollback ID|revisions ID|quotas]")
 	}
 }
 

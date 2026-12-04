@@ -526,3 +526,63 @@ func (s *Server) environmentRevisions(w http.ResponseWriter, r *http.Request) {
 	}
 	httpx.JSON(w, 200, map[string]any{"items": out})
 }
+
+func (s *Server) listQuotas(w http.ResponseWriter, r *http.Request) {
+	t := s.org(w, r, authz.EnvironmentRead)
+	if t == nil {
+		return
+	}
+	var out []environment.Quota
+	if err := s.tx(r, t, func(tx pgx.Tx) error {
+		var err error
+		out, err = s.Environments.Quotas(r.Context(), tx)
+		return err
+	}); err != nil {
+		httpx.Fail(w, r, mapErr(err))
+		return
+	}
+	if out == nil {
+		out = []environment.Quota{}
+	}
+	httpx.JSON(w, 200, map[string]any{"items": out})
+}
+
+func (s *Server) createQuota(w http.ResponseWriter, r *http.Request) {
+	t := s.org(w, r, authz.OrgAdmin)
+	if t == nil {
+		return
+	}
+	var in environment.Quota
+	if err := httpx.Decode(r, &in); err != nil {
+		httpx.Fail(w, r, err)
+		return
+	}
+	var out *environment.Quota
+	if err := s.tx(r, t, func(tx pgx.Tx) error {
+		var err error
+		out, err = s.Environments.CreateQuota(r.Context(), tx, t.Org.ID, t.Org.CellID, t.P.UserID, t.actor(), in, logx.RequestID(r.Context()))
+		return err
+	}); err != nil {
+		httpx.Fail(w, r, mapErr(err))
+		return
+	}
+	httpx.JSON(w, 201, out)
+}
+
+func (s *Server) deleteQuota(w http.ResponseWriter, r *http.Request) {
+	t := s.org(w, r, authz.OrgAdmin)
+	if t == nil {
+		return
+	}
+	id, ok := s.entityID(w, r)
+	if !ok {
+		return
+	}
+	if err := s.tx(r, t, func(tx pgx.Tx) error {
+		return s.Environments.DeleteQuota(r.Context(), tx, t.Org.ID, t.Org.CellID, id, t.actor(), logx.RequestID(r.Context()))
+	}); err != nil {
+		httpx.Fail(w, r, mapErr(err))
+		return
+	}
+	w.WriteHeader(204)
+}

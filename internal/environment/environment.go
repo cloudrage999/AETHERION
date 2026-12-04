@@ -241,6 +241,9 @@ func (s *Service) Create(ctx context.Context, tx pgx.Tx, tenantID, cellID, userI
 	for k, c := range conns {
 		bindings[k] = c.ID
 	}
+	if err := s.checkQuotas(ctx, tx, tenantID, quotaCheck{envType: r.Type, owner: owner, newEnv: true, resources: len(rows), ttlHours: ttl}); err != nil {
+		return nil, err
+	}
 	var promotedFrom *string
 	if r.promotedFrom != "" {
 		promotedFrom = &r.promotedFrom
@@ -419,6 +422,9 @@ func (s *Service) Extend(ctx context.Context, tx pgx.Tx, tenantID, cellID, id, a
 	}
 	if spec.Constraints.MaxTTLHours > 0 && ttlHours > spec.Constraints.MaxTTLHours {
 		return nil, invalid("ttl_hours %d exceeds the blueprint maximum of %d", ttlHours, spec.Constraints.MaxTTLHours)
+	}
+	if err := s.checkQuotas(ctx, tx, tenantID, quotaCheck{envType: e.Type, owner: e.Owner, exclude: e.ID, ttlHours: ttlHours}); err != nil {
+		return nil, err
 	}
 	var expires *time.Time
 	if ttlHours > 0 {
