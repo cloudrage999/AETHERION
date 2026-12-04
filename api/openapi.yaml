@@ -473,7 +473,16 @@ paths:
                 simulated: { type: boolean }
                 restricted_targets: { type: integer }
       responses:
-        "200": { description: Decision, content: { application/json: { schema: { $ref: "#/components/schemas/Policy" } } } }
+        "200":
+          description: Decision (nothing is created)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  decision: { $ref: "#/components/schemas/Policy" }
+                  input: { type: object, description: The normalised input that was evaluated }
+                  simulated: { type: boolean, const: true }
   /orgs/{org}/events/stream:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:

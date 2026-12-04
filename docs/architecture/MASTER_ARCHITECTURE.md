@@ -39,7 +39,7 @@ flowchart TB
   end
   subgraph DP[Data plane]
     PG[(PostgreSQL<br/>system of record + graph)]:::ok
-    BLOB[(Blob store<br/>FS / S3)]:::ok
+    BLOB[(Blob store<br/>FS today · S3 planned)]:::partial
     TEL[(Telemetry via connectors)]:::plan
   end
   EXP --> GW
@@ -59,7 +59,7 @@ flowchart TB
 | Binary | Role | Status |
 |--------|------|--------|
 | `aetherd` | Control plane: API, identity, tenancy, authz, inventory, change, workflow scheduler, evidence, NEXUS, serves the web UI | ✅ |
-| `aeth-worker` | Execution plane: claims jobs by pool, runs provider operations, uploads evidence, reports results. Holds no DB credentials in the target design (today it uses the worker API) | ✅ |
+| `aeth-worker` | Execution plane: claims jobs by pool, runs provider operations, uploads evidence, reports results. Holds no database credentials: it talks only to the worker API and receives per-job credentials. `tools/archlint` proves it links no control-plane DB code | ✅ |
 | `aeth` | CLI over the public REST API | ✅ |
 | `aeth-agent` | Edge agent: outbound mTLS, hosts local providers, credentials never leave the customer network | 📐 |
 | provider plugins | One process per provider over versioned gRPC (go-plugin pattern) | 📐 (in-process registry with the same contract today) |
@@ -161,7 +161,7 @@ only; credentials never sent to the browser.
 
 | Profile | Shape | HA claim | Status |
 |---------|-------|----------|--------|
-| Local evaluation | `aetherd` + `aeth-worker` + PostgreSQL via Compose | None (stated plainly) | ✅ |
+| Local evaluation | `aetherd` + `aeth-worker` + PostgreSQL via Compose (or `make dev`) | None (stated plainly) | 🟡 `make dev` is tested; the Compose stack is written but not yet exercised in CI |
 | Small self-hosted | 2× aetherd, primary + replica PostgreSQL, workers, S3 | Limited, documented | 📐 |
 | Resilient multi-node | 3× aetherd, PostgreSQL failover, NATS, worker pools | After failover drills only | 📐 |
 | Enterprise private (K8s / VM / bare metal) | Separate failure domains, customer IdP and vault | Per design | 📐 |
