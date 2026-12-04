@@ -238,6 +238,7 @@ Usage:
   aeth ops [health|services|sla|slos|tasks]                service health, SLOs and SLAs
   aeth audit [export|verify-export|anchor|anchors]       signed exports and anchors
   aeth compliance [posture|assess|frameworks|retention|apply-retention]   controls and frameworks
+  aeth dr [plans|create|show|drill|result]                               disaster recovery plans and drills
   aeth settings [set --providers a,b --max-token-ttl N --default-env-ttl H --require-project]
   aeth members [role ID ROLE | remove ID | signout ID | offboard ID TO REASON...]
   aeth sa [create NAME [ROLE] | token ID NAME SCOPES [DAYS] | disable ID]   service accounts
@@ -478,6 +479,8 @@ func main() {
 		table([]string{"ID", "KIND", "SUBJECT", "STATUS", "CREATED"}, rows)
 	case "compliance":
 		cmdCompliance(rest)
+	case "dr":
+		cmdDR(rest)
 	case "audit":
 		if cmdAuditExtra(rest) {
 			return

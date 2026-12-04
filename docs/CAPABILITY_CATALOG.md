@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 172 |
-| ⚪ planned | 422 |
+| 🟡 prototype | 174 |
+| ⚪ planned | 420 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -37,7 +37,7 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [DAT — Data Services, Messaging, API & Data Studio](#dat-data-services-messaging-api--data-studio) (17, 3 started)
 - [MIG — Migration & Consolidation Center](#mig-migration--consolidation-center) (34, 17 started)
 - [TRF — Universal Transfer & Knowledge Center](#trf-universal-transfer--knowledge-center) (6, 0 started)
-- [BDR — Backup & Disaster Recovery](#bdr-backup--disaster-recovery) (16, 9 started)
+- [BDR — Backup & Disaster Recovery](#bdr-backup--disaster-recovery) (16, 11 started)
 - [FIN — FinOps & Capacity Intelligence](#fin-finops--capacity-intelligence) (14, 6 started)
 - [PMC — Project Management, Collaboration & ITSM](#pmc-project-management-collaboration--itsm) (11, 0 started)
 - [AIC — AI & Compute Factory](#aic-ai--compute-factory) (16, 0 started)
@@ -649,9 +649,9 @@ _Source: v6 §15; v7 §4.11_
 | `CAP-BDR-010` | Automated restore testing in isolated environments<br/><sub>After each backup (and on demand) the worker restores into fresh aeth_rt_* scratch schemas, reads back checksums and always drops the scratch schemas; the test proves none are left behind, including after a failed test.</sub> | native | 8 | 🟡 prototype | critical |  |
 | `CAP-BDR-011` | Backup verified only after successful restore<br/><sub>Status moves completed -> verified only when every restored table matches the manifest's row count and checksum; mismatches or failed restores mark verification_failed, notify owners and admins, and real restores require a verified backup unless explicitly overridden.</sub> | native | 8 | 🟡 prototype | critical |  |
 | `CAP-BDR-012` | RPO/RTO tracking and reporting<br/><sub>Per-policy report of current RPO exposure (age of newest good backup) and measured RTO (newest successful restore test duration) against targets, with 30-day success/verification counts and ok/at_risk/breached/unverified status.</sub> | native | 8 | 🟡 prototype | high |  |
-| `CAP-BDR-013` | DR plans and drills | native | 8 | ⚪ planned | high |  |
+| `CAP-BDR-013` | DR plans and drills<br/><sub>DR plans group backup policies with RPO/RTO targets and a drill interval; drills restore the newest restorable backup of each policy into isolated scratch schemas, measure achieved RPO (backup age) and RTO (restore duration), fail honestly when a policy has no backup or a target is missed, alert on failure and on overdue drills. Real cross-region failover is not built in.</sub> | native | 8 | 🟡 prototype | high |  |
 | `CAP-BDR-014` | Failover and failback workflows | native | 8 | ⚪ planned | critical |  |
-| `CAP-BDR-015` | Recovery runbooks and evidence | native | 8 | ⚪ planned | high |  |
+| `CAP-BDR-015` | Recovery runbooks and evidence<br/><sub>Plans link a versioned recovery runbook; each drill snapshots the runbook version it exercised and stores a hashed dr_drill evidence bundle (plan, per-policy results, outcome, runbook).</sub> | native | 8 | 🟡 prototype | high |  |
 | `CAP-BDR-016` | Coverage and limitation documentation per datastore<br/><sub>Providers declare backup support, method, consistency, scope, encryption and limitations; GET /backup-coverage lists every connection as protected/unverified/unprotected/unsupported with those limitations; docs/datastores/postgresql.md documents them.</sub> | native | 8 | 🟡 prototype | medium |  |
 
 ## FIN FinOps & Capacity Intelligence

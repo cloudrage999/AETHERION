@@ -45,6 +45,7 @@ tags:
   - { name: incidents, description: Alert ingestion with dedup and routing, incidents with timelines, change correlation, runbooks, postmortems and tracked actions }
   - { name: oncall, description: On-call rotations with overrides and escalation policies that page until acknowledged }
   - { name: compliance, description: Signed audit export and anchors, retention with legal hold, control checks, assessments and framework mappings }
+  - { name: dr, description: Disaster recovery plans and drills that restore into isolated schemas and measure achieved RPO and RTO }
 
 paths:
   /meta:
@@ -2359,6 +2360,45 @@ paths:
       tags: [compliance]
       summary: "Assessment with control results"
       x-permission: compliance:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/dr/plans:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [dr]
+      summary: "DR plans with last drill and next due date"
+      x-permission: backup:read
+      responses:
+        "200": { description: OK }
+    post:
+      tags: [dr]
+      summary: "Create a DR plan (backup policies, RPO/RTO targets, recovery runbook)"
+      x-permission: backup:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "201": { description: OK }
+  /orgs/{org}/dr/plans/{id}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      tags: [dr]
+      summary: "A DR plan and its drills"
+      x-permission: backup:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/dr/plans/{id}/drills:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      tags: [dr]
+      summary: "Start a DR drill: isolated restore tests with measured RPO/RTO"
+      x-permission: backup:write
+      responses:
+        "201": { description: OK }
+  /orgs/{org}/dr/drills/{id}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      tags: [dr]
+      summary: "A DR drill with per-policy results and evidence"
+      x-permission: backup:read
       responses:
         "200": { description: OK }
 components:
