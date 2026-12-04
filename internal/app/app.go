@@ -29,6 +29,7 @@ import (
 	"github.com/aetherion/aetherion/internal/identity"
 	"github.com/aetherion/aetherion/internal/migration"
 	"github.com/aetherion/aetherion/internal/notify"
+	"github.com/aetherion/aetherion/internal/ops"
 	"github.com/aetherion/aetherion/internal/platform/config"
 	"github.com/aetherion/aetherion/internal/platform/db"
 	"github.com/aetherion/aetherion/internal/providers"
@@ -63,9 +64,11 @@ func Build(cfg *config.Config, d *db.DB, log *slog.Logger) (*api.Server, error) 
 	envs.Register()
 	disp := &events.Dispatcher{DB: d, Log: log}
 	(&notify.Service{DB: d}).Register(disp)
+	opsSvc := &ops.Service{DB: d, Evidence: ev, Log: log}
+	opsSvc.Register(disp)
 	return &api.Server{Cfg: cfg, DB: d, Log: log, Identity: &identity.Service{DB: d}, Engine: eng, Registry: reg, Evidence: ev,
 		Secrets: sec, Discovery: disc, Changes: chg, Blueprints: bps, Environments: envs, Resources: res,
-		Dispatcher: disp, Catalog: cat, Access: &access.Service{Evidence: ev}, FinOps: fin, Backups: bk, Migrations: mig, StartedAt: time.Now().UTC()}, nil
+		Dispatcher: disp, Catalog: cat, Access: &access.Service{Evidence: ev}, FinOps: fin, Backups: bk, Migrations: mig, Ops: opsSvc, StartedAt: time.Now().UTC()}, nil
 }
 
 // Bootstrap registers the local cell and, when configured, the bootstrap admin and org.

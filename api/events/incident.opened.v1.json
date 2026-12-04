@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["incident_id", "number", "severity", "impact"],
+  "properties": {
+    "incident_id": { "type": "string" },
+    "number": { "type": "integer" },
+    "severity": { "type": "string", "enum": ["sev1", "sev2", "sev3", "sev4"] },
+    "impact": { "type": "string", "enum": ["outage", "degraded", "none"] },
+    "service_id": { "type": "string" }
+  },
+  "title": "incident.opened",
+  "description": "Payload of the incident.opened event (schema version 1)."
+}
