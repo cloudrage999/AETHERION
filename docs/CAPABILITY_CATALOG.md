@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 167 |
-| ⚪ planned | 427 |
+| 🟡 prototype | 172 |
+| ⚪ planned | 422 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -17,7 +17,7 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 
 - [KRN — Platform Kernel](#krn-platform-kernel) (32, 24 started)
 - [TEN — Identity, Tenancy & Access](#ten-identity-tenancy--access) (17, 12 started)
-- [SEC — Security & Governance](#sec-security--governance) (30, 12 started)
+- [SEC — Security & Governance](#sec-security--governance) (30, 17 started)
 - [RES — Unified Resource Model & Inventory](#res-unified-resource-model--inventory) (13, 11 started)
 - [PRV — Provider Framework](#prv-provider-framework) (10, 6 started)
 - [INT — Integration Catalog](#int-integration-catalog) (104, 1 started)
@@ -128,8 +128,8 @@ _Source: v6 §19,§28; v7 §4.9,§11_
 | `CAP-SEC-007` | Approval workflows with role requirements by risk<br/><sub>Policy states minimum approvals and required roles.</sub> | native | 1 | 🟡 prototype | critical |  |
 | `CAP-SEC-008` | Tamper-evident hash-chained audit log<br/><sub>Per-org SHA-256 chain; append-only trigger blocks UPDATE/DELETE.</sub> | native | 1 | 🟡 prototype | critical |  |
 | `CAP-SEC-009` | Audit chain verification tool<br/><sub>GET /audit/verify, console button and aeth audit verify; tampering detected in tests.</sub> | native | 1 | 🟡 prototype | high |  |
-| `CAP-SEC-010` | Audit export and external anchoring | native | 8 | ⚪ planned | high |  |
-| `CAP-SEC-011` | Configurable audit and evidence retention | native | 8 | ⚪ planned | medium |  |
+| `CAP-SEC-010` | Audit export and external anchoring<br/><sub>Signed JSON-lines export verifiable offline (aeth audit verify-export); ed25519-signed anchors of the verified chain head for publication outside AETHERION; anchor re-verification. Automatic publication to an external log is not built in.</sub> | native | 8 | 🟡 prototype | high |  |
+| `CAP-SEC-011` | Configurable audit and evidence retention<br/><sub>Configurable audit/evidence retention; audit pruned only behind an anchor and replaced by a checkpoint so the chain keeps verifying; referenced evidence kept; legal hold blocks deletion.</sub> | native | 8 | 🟡 prototype | medium |  |
 | `CAP-SEC-012` | Access reviews<br/><sub>Campaigns snapshot members, service accounts and tokens; no self-certification or certifying a service account you own; completion applies revocations and seals the decisions as evidence.</sub> | native | 8 | 🟡 prototype | high |  |
 | `CAP-SEC-013` | Secrets broker with secret references (no plaintext storage)<br/><sub>Secret references (local:, env:); local store AES-256-GCM; per-job brokering to workers. Vault references planned.</sub> | native | 2 | 🟡 prototype | critical |  |
 | `CAP-SEC-014` | OpenBao integration | managed | 7 | ⚪ planned | critical | OpenBao |
@@ -138,14 +138,14 @@ _Source: v6 §19,§28; v7 §4.9,§11_
 | `CAP-SEC-017` | Encryption in transit and at rest | native | 3 | ⚪ planned | critical |  |
 | `CAP-SEC-018` | Network segmentation and egress controls for execution | native | 3 | ⚪ planned | high |  |
 | `CAP-SEC-019` | Zero-trust service-to-service authentication (mTLS workload identity) | native | 7 | ⚪ planned | high |  |
-| `CAP-SEC-020` | Security posture monitoring | native | 8 | ⚪ planned | medium |  |
+| `CAP-SEC-020` | Security posture monitoring<br/><sub>20 deterministic control checks evaluated live and daily; newly failing controls raise alerts, regressions are reported, recoveries resolve alerts.</sub> | native | 8 | 🟡 prototype | medium |  |
 | `CAP-SEC-021` | Vulnerability management | native | 5 | ⚪ planned | high |  |
 | `CAP-SEC-022` | SBOM generation and tracking | native | 5 | ⚪ planned | medium | Syft |
 | `CAP-SEC-023` | Artifact signing and verification | native | 5 | ⚪ planned | high | cosign |
 | `CAP-SEC-024` | Provenance and attestations (SLSA, in-toto) | native | 5 | ⚪ planned | high |  |
 | `CAP-SEC-025` | License policy enforcement | native | 5 | ⚪ planned | medium |  |
-| `CAP-SEC-026` | Compliance evidence collection | native | 8 | ⚪ planned | high |  |
-| `CAP-SEC-027` | Framework mappings: ISO 27001, SOC 2, NIST CSF, NIST 800-53, CIS, SLSA, OWASP SAMM<br/><sub>Evidence mapping only; never claims certification</sub> | native | 8 | ⚪ planned | medium |  |
+| `CAP-SEC-026` | Compliance evidence collection<br/><sub>Assessments store control results with a hashed evidence bundle including framework coverage.</sub> | native | 8 | 🟡 prototype | high |  |
+| `CAP-SEC-027` | Framework mappings: ISO 27001, SOC 2, NIST CSF, NIST 800-53, CIS, SLSA, OWASP SAMM<br/><sub>Controls mapped to ISO 27001:2022 Annex A, SOC 2 TSC, NIST CSF 2.0, NIST 800-53 r5, CIS v8, SLSA 1.0 (blueprint signing only) and OWASP SAMM 2.0; coverage is supporting evidence, not certification.</sub> | native | 8 | 🟡 prototype | medium |  |
 | `CAP-SEC-028` | High-risk action classification with mandatory plan, blast radius and approval<br/><sub>Destructive and production changes require plan, blast radius and approval; unknown destructive targets are denied.</sub> | native | 3 | 🟡 prototype | critical |  |
 | `CAP-SEC-029` | Data classification and retention policies<br/><sub>Per-classification history retention (1-3650 days); apply prunes only closed history versions, is audited, and records last run and rows pruned. Not yet scheduled automatically.</sub> | native | 4 | 🟡 prototype | high |  |
 | `CAP-SEC-030` | Deprovisioning workflows<br/><sub>Offboarding in one transaction: membership and project roles removed, org tokens revoked, ownership of entities, projects, environments, resources and service accounts transferred, evidence recorded; sessions revoked when no other org remains.</sub> | native | 8 | 🟡 prototype | high |  |
