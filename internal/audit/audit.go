@@ -119,11 +119,21 @@ type VerifyResult struct {
 	HeadSeq     int64  `json:"head_seq"`
 	HeadHash    string `json:"head_hash"`
 	BrokenAtSeq int64  `json:"broken_at_seq,omitempty"`
-	Problem     string `json:"problem,omitempty"`
+	// PrunedThroughSeq is set when retention pruned the chain's prefix; verification then
+	// starts from the checkpoint hash recorded at that sequence.
+	PrunedThroughSeq int64  `json:"pruned_through_seq,omitempty"`
+	Problem          string `json:"problem,omitempty"`
 }
 
 // Verify recomputes the whole chain for a tenant, streaming in order.
 func Verify(ctx context.Context, tx pgx.Tx, tenantID string) (*VerifyResult, error) {
+	var cpSeq int64
+	var cpHash string
+	err := tx.QueryRow(ctx, `SELECT up_to_seq, entry_hash FROM audit_checkpoints WHERE tenant_id=$1 ORDER BY up_to_seq DESC LIMIT 1`, tenantID).Scan(&cpSeq, &cpHash)
+	if err != nil && err != pgx.ErrNoRows {
+		return nil, err
+	}
+	hasCP := err == nil
 	rows, err := tx.Query(ctx, `SELECT seq,ts,actor,actor_kind,action,target,outcome,request_id,payload,payload_hash,prev_hash,entry_hash
 		FROM audit_log WHERE tenant_id=$1 ORDER BY seq ASC`, tenantID)
 	if err != nil {
@@ -132,6 +142,10 @@ func Verify(ctx context.Context, tx pgx.Tx, tenantID string) (*VerifyResult, err
 	defer rows.Close()
 	res := &VerifyResult{Valid: true, HeadHash: GenesisHash}
 	prev, expectSeq := GenesisHash, int64(1)
+	if hasCP {
+		prev, expectSeq, res.PrunedThroughSeq = cpHash, cpSeq+1, cpSeq
+		res.HeadSeq, res.HeadHash = cpSeq, cpHash
+	}
 	for rows.Next() {
 		x, err := scanRecord(rows)
 		if err != nil {

@@ -361,3 +361,27 @@ func (s *Service) List(ctx context.Context, tx pgx.Tx, status string) ([]Bluepri
 	}
 	return out, rows.Err()
 }
+
+// SignWithOrgKey signs msg with the organization's active ed25519 key (created on first use).
+// Other modules use it for signed statements such as audit anchors and exports.
+func (s *Service) SignWithOrgKey(ctx context.Context, tx pgx.Tx, tenantID, cellID string, msg []byte) (string, []byte, error) {
+	keyID, priv, err := s.signingKey(ctx, tx, tenantID, cellID)
+	if err != nil {
+		return "", nil, err
+	}
+	return keyID, ed25519.Sign(priv, msg), nil
+}
+
+// VerifyOrgSignature checks a signature made by one of the organization's keys and reports
+// whether that key has since been revoked.
+func (s *Service) VerifyOrgSignature(ctx context.Context, tx pgx.Tx, tenantID, keyID string, msg, sig []byte) (ok, revoked bool, err error) {
+	var pub []byte
+	var rev *time.Time
+	if err := tx.QueryRow(ctx, `SELECT public_key,revoked_at FROM signing_keys WHERE tenant_id=$1 AND key_id=$2`, tenantID, keyID).Scan(&pub, &rev); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return false, false, nil
+		}
+		return false, false, err
+	}
+	return len(pub) == ed25519.PublicKeySize && ed25519.Verify(pub, msg, sig), rev != nil, nil
+}
