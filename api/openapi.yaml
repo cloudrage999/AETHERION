@@ -756,6 +756,43 @@ paths:
                 type: object
                 properties:
                   items: { type: array, items: { $ref: "#/components/schemas/EnvironmentRevision" } }
+  /orgs/{org}/environment-quotas:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [environments]
+      summary: Environment quotas with current usage
+      x-permission: environment:read
+      responses:
+        "200":
+          description: Quotas
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items: { type: array, items: { $ref: "#/components/schemas/EnvironmentQuota" } }
+    post:
+      tags: [environments]
+      summary: Add a quota for all environment types or one type
+      description: Enforced when environments are created, promoted, upgraded or extended. Torn-down environments do not count.
+      x-permission: org:admin
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/EnvironmentQuota" } } }
+      responses:
+        "201": { description: Created, content: { application/json: { schema: { $ref: "#/components/schemas/EnvironmentQuota" } } } }
+        "400": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /orgs/{org}/environment-quotas/{id}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    delete:
+      tags: [environments]
+      summary: Remove a quota
+      x-permission: org:admin
+      responses:
+        "204": { description: Deleted }
+        "404": { $ref: "#/components/responses/Error" }
   /orgs/{org}/environment-orphans:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
@@ -1099,6 +1136,18 @@ components:
     EnvironmentStatus:
       type: string
       enum: [provisioning, ready, failed, upgrading, tearing_down, torn_down, teardown_failed]
+    EnvironmentQuota:
+      type: object
+      properties:
+        id: { type: string, readOnly: true }
+        env_type: { type: string, description: Empty for all environment types }
+        max_environments: { type: integer }
+        max_per_owner: { type: integer }
+        max_resources: { type: integer }
+        max_ttl_hours: { type: integer }
+        description: { type: string }
+        created_at: { type: string, format: date-time, readOnly: true }
+        usage: { type: object, readOnly: true, properties: { environments: { type: integer }, resources: { type: integer } } }
     UpgradeRequest:
       type: object
       properties:

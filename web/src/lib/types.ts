@@ -173,6 +173,10 @@ export interface EnvironmentRevision {
   inputs: Record<string, unknown>; bindings: Record<string, string>; plan: PlanStep[]; status: "in_progress" | "succeeded" | "failed";
   reason: string; created_at: string; finished_at?: string;
 }
+export interface EnvironmentQuota {
+  id: string; env_type?: string; max_environments?: number; max_per_owner?: number; max_resources?: number; max_ttl_hours?: number;
+  description: string; created_at: string; usage: { environments: number; resources: number };
+}
 export interface PromotionRule { id: string; from_type: string; to_type: string; min_ready_minutes: number; require_same_inputs: boolean; description: string; created_at: string }
 export interface Orphan {
   kind: "retained" | "teardown_failed" | "still_observed" | "expired"; environment_id: string; environment_name: string; environment_type: string;

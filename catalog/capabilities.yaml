@@ -2388,7 +2388,7 @@ domains:
         status: planned
         security: high
         airgap: full
-        notes: "Owner, bindings, inputs, TTL with extend and connection-tier isolation (only production/DR environments may bind production connections) are implemented. Quota/budget, network policy and identity not started."
+        notes: "Owner, bindings, inputs, TTL with extend, connection-tier isolation (only production/DR environments may bind production connections) and quotas (live environments, per owner, resources, max TTL; org-wide or per type; enforced on create, promote, upgrade and extend; see internal/api/quota_e2e_test.go) are implemented. Budget, network policy and identity not started."
       - id: CAP-ENV-012
         title: "TTL reconciler and verified teardown for ephemeral environments"
         mode: native
