@@ -44,6 +44,7 @@ tags:
   - { name: operations, description: Service catalog, dependency map, unified health, SLOs with error budgets and SLA reports }
   - { name: incidents, description: Alert ingestion with dedup and routing, incidents with timelines, change correlation, runbooks, postmortems and tracked actions }
   - { name: oncall, description: On-call rotations with overrides and escalation policies that page until acknowledged }
+  - { name: compliance, description: Signed audit export and anchors, retention with legal hold, control checks, assessments and framework mappings }
 
 paths:
   /meta:
@@ -2260,6 +2261,106 @@ paths:
       requestBody: { content: { application/json: { schema: { type: object } } } }
       responses:
         "202": { description: OK }
+  /orgs/{org}/audit/export:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [compliance]
+      summary: "Signed JSON-lines audit export (verify offline)"
+      x-permission: audit:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/audit/anchors:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [compliance]
+      summary: "Signed audit chain anchors"
+      x-permission: compliance:read
+      responses:
+        "200": { description: OK }
+    post:
+      tags: [compliance]
+      summary: "Anchor the verified audit chain head with a signed statement"
+      x-permission: compliance:manage
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "201": { description: OK }
+  /orgs/{org}/audit/anchors/verify:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [compliance]
+      summary: "Verify the chain and every anchor"
+      x-permission: compliance:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/compliance/retention:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [compliance]
+      summary: "Audit and evidence retention settings"
+      x-permission: compliance:read
+      responses:
+        "200": { description: OK }
+    put:
+      tags: [compliance]
+      summary: "Set retention and legal hold"
+      x-permission: compliance:manage
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/compliance/retention/apply:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    post:
+      tags: [compliance]
+      summary: "Apply retention (prunes behind an anchor, keeps referenced evidence)"
+      x-permission: compliance:manage
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/compliance/posture:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [compliance]
+      summary: "Live control checks (security posture)"
+      x-permission: compliance:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/compliance/controls:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [compliance]
+      summary: "Controls and framework definitions"
+      x-permission: compliance:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/compliance/frameworks:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [compliance]
+      summary: "Framework requirements with control status"
+      x-permission: compliance:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/compliance/assessments:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [compliance]
+      summary: "Compliance assessments"
+      x-permission: compliance:read
+      responses:
+        "200": { description: OK }
+    post:
+      tags: [compliance]
+      summary: "Run and evidence a compliance assessment"
+      x-permission: compliance:manage
+      responses:
+        "201": { description: OK }
+  /orgs/{org}/compliance/assessments/{id}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      tags: [compliance]
+      summary: "Assessment with control results"
+      x-permission: compliance:read
+      responses:
+        "200": { description: OK }
 components:
   securitySchemes:
     bearer:

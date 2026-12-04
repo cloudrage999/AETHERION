@@ -24,6 +24,7 @@ import (
 	"github.com/aetherion/aetherion/internal/blueprint"
 	"github.com/aetherion/aetherion/internal/catalog"
 	"github.com/aetherion/aetherion/internal/change"
+	"github.com/aetherion/aetherion/internal/compliance"
 	"github.com/aetherion/aetherion/internal/discovery"
 	"github.com/aetherion/aetherion/internal/environment"
 	"github.com/aetherion/aetherion/internal/events"
@@ -71,6 +72,7 @@ type Server struct {
 	Backups      *backup.Service
 	Migrations   *migration.Service
 	Ops          *ops.Service
+	Compliance   *compliance.Service
 	StartedAt    time.Time
 }
 
@@ -249,6 +251,19 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET "+o+"/backup-report", s.authn(s.backupReport))
 	mux.HandleFunc("GET "+o+"/backup-coverage", s.authn(s.backupCoverage))
 	mux.HandleFunc("GET "+o+"/migration-modes", s.authn(s.migrationModes))
+	mux.HandleFunc("GET "+o+"/audit/export", s.authn(s.exportAudit))
+	mux.HandleFunc("GET "+o+"/audit/anchors", s.authn(s.listAnchors))
+	mux.HandleFunc("POST "+o+"/audit/anchors", s.authn(s.createAnchor))
+	mux.HandleFunc("GET "+o+"/audit/anchors/verify", s.authn(s.verifyAnchors))
+	mux.HandleFunc("GET "+o+"/compliance/retention", s.authn(s.getRetentionSettings))
+	mux.HandleFunc("PUT "+o+"/compliance/retention", s.authn(s.putRetentionSettings))
+	mux.HandleFunc("POST "+o+"/compliance/retention/apply", s.authn(s.applyComplianceRetention))
+	mux.HandleFunc("GET "+o+"/compliance/posture", s.authn(s.compliancePosture))
+	mux.HandleFunc("GET "+o+"/compliance/controls", s.authn(s.complianceControls))
+	mux.HandleFunc("GET "+o+"/compliance/frameworks", s.authn(s.complianceFrameworks))
+	mux.HandleFunc("GET "+o+"/compliance/assessments", s.authn(s.listAssessments))
+	mux.HandleFunc("POST "+o+"/compliance/assessments", s.authn(s.createAssessment))
+	mux.HandleFunc("GET "+o+"/compliance/assessments/{id}", s.authn(s.getAssessment))
 	mux.HandleFunc("GET "+o+"/ops/services", s.authn(s.listOpsServices))
 	mux.HandleFunc("POST "+o+"/ops/services", s.authn(s.createOpsService))
 	mux.HandleFunc("GET "+o+"/ops/services/{id}", s.authn(s.getOpsService))
@@ -456,7 +471,10 @@ func mapErr(err error) error {
 	var berr *backup.Error
 	var merr *migration.Error
 	var oerr *ops.Error
+	var cerr2 *compliance.Error
 	switch {
+	case errors.As(err, &cerr2):
+		return httpx.Errorf(cerr2.Code, errCode(cerr2.Code), "%s", cerr2.Msg)
 	case errors.As(err, &oerr):
 		return httpx.Errorf(oerr.Code, errCode(oerr.Code), "%s", oerr.Msg)
 	case errors.As(err, &merr):
