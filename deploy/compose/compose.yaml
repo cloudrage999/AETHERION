@@ -1,0 +1,58 @@
+# AETHERION local stack: PostgreSQL + control plane + execution plane.
+#   cp deploy/compose/.env.example deploy/compose/.env   # then edit secrets
+#   docker compose -f deploy/compose/compose.yaml up --build
+# Console: http://localhost:8080
+name: aetherion
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: aether
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: aetherion
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U aether -d aetherion"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  aetherd:
+    build: { context: ../.., target: aetherd }
+    image: aetherion/aetherd:dev
+    depends_on:
+      postgres: { condition: service_healthy }
+    environment:
+      AETHER_DATABASE_URL: postgres://aether:${POSTGRES_PASSWORD}@postgres:5432/aetherion?sslmode=disable
+      AETHER_MASTER_KEY: ${AETHER_MASTER_KEY:?set AETHER_MASTER_KEY (64 hex chars)}
+      AETHER_WORKER_TOKEN: ${AETHER_WORKER_TOKEN:?set AETHER_WORKER_TOKEN (32+ chars)}
+      AETHER_BOOTSTRAP_ADMIN_EMAIL: ${AETHER_BOOTSTRAP_ADMIN_EMAIL:-admin@aetherion.local}
+      AETHER_BOOTSTRAP_ADMIN_PASSWORD: ${AETHER_BOOTSTRAP_ADMIN_PASSWORD:?set AETHER_BOOTSTRAP_ADMIN_PASSWORD}
+      AETHER_BOOTSTRAP_ORG: ${AETHER_BOOTSTRAP_ORG:-acme}
+      AETHER_DEMO_SEED: ${AETHER_DEMO_SEED:-true}
+      AETHER_LOG_FORMAT: json
+    ports:
+      - "8080:8080"
+    volumes:
+      - blobs:/var/lib/aetherion/blobs
+    restart: unless-stopped
+
+  worker:
+    build: { context: ../.., target: aeth-worker }
+    image: aetherion/aeth-worker:dev
+    depends_on: [aetherd]
+    environment:
+      AETHER_CONTROL_PLANE_URL: http://aetherd:8080
+      AETHER_WORKER_TOKEN: ${AETHER_WORKER_TOKEN}
+      AETHER_WORKER_POOLS: discovery,changes
+      AETHER_WORKER_CONCURRENCY: "4"
+    restart: unless-stopped
+    deploy:
+      replicas: 2
+
+volumes:
+  pgdata:
+  blobs:

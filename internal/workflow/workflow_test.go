@@ -4,7 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"os"
+	"github.com/aetherion/aetherion/internal/platform/db/dbtest"
 	"testing"
 	"time"
 
@@ -16,19 +16,13 @@ import (
 )
 
 func setup(t *testing.T) (*db.DB, string) {
-	url := os.Getenv("AETHER_TEST_DATABASE_URL")
-	if url == "" {
-		t.Skip("AETHER_TEST_DATABASE_URL not set")
-	}
+	url := dbtest.Fresh(t, "workflow")
 	ctx := context.Background()
 	d, err := db.Open(ctx, url, 5)
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(d.Close)
-	if _, err := d.Pool.Exec(ctx, `DROP SCHEMA public CASCADE; CREATE SCHEMA public;`); err != nil {
-		t.Fatal(err)
-	}
 	if _, err := d.Migrate(ctx); err != nil {
 		t.Fatal(err)
 	}
