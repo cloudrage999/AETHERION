@@ -324,6 +324,22 @@ func TestRemoteOps(t *testing.T) {
 	if n := len(list(e.do("GET", o+"/remote/sessions?mine=true", dtok, nil, 200)["items"])); n != 4 {
 		t.Fatalf("my sessions: %d", n)
 	}
+	// VNC through the gateway with no stored credential.
+	vnc := m(e.do("POST", o+"/remote/targets", tok, map[string]any{"name": "lab-vnc", "protocol": "vnc", "host": "10.0.0.9", "gateway_id": gw, "credential_mode": "none", "require_approval": false}, 201)["target"])
+	gv := m(e.do("POST", o+"/remote/access-requests", dtok, map[string]any{"target_id": vnc["id"], "reason": "check the lab kiosk display"}, 201)["request"])
+	lv := e.do("POST", o+"/remote/sessions", dtok, map[string]any{"grant_id": gv["id"]}, 201)
+	guac.mu.Lock()
+	pv := guac.payloads[len(guac.payloads)-1]
+	guac.mu.Unlock()
+	for _, c := range pv.Connections {
+		if c.Protocol != "vnc" || c.Parameters["port"] != "5900" || c.Parameters["password"] != "" {
+			t.Fatalf("vnc payload: %+v", c)
+		}
+	}
+	if !strings.Contains(lv["url"].(string), "/#/client/") {
+		t.Fatalf("vnc url: %v", lv)
+	}
+	e.do("DELETE", o+"/remote/targets/"+vnc["id"].(string), tok, nil, 409) // active session
 	e.do("DELETE", o+"/remote/targets/"+build["id"].(string), tok, nil, 200)
 	for _, a := range []string{"remote.access_approved", "remote.session_started", "remote.session_revoked", "remote.session_expired"} {
 		if lastAuditSeqAction(e, tok, a) == 0 {

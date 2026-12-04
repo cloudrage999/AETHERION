@@ -244,6 +244,7 @@ Usage:
   aeth pipelines [list|create|runs|history|report-tests|link-artifact|template]   CI runs and tests
   aeth releases [list|create|approve] · aeth deploy · aeth deployments [advance|rollback] · aeth lineage
   aeth quality [upload|coverage|findings|suppress|suppressions|revoke|gate|check]   scans, findings, gates
+  aeth remote [targets|request|requests|approve|deny|open|sessions|revoke|ca] · aeth ssh TARGET   remote access
   aeth settings [set --providers a,b --max-token-ttl N --default-env-ttl H --require-project]
   aeth members [role ID ROLE | remove ID | signout ID | offboard ID TO REASON...]
   aeth sa [create NAME [ROLE] | token ID NAME SCOPES [DAYS] | disable ID]   service accounts
@@ -502,6 +503,10 @@ func main() {
 		cmdLineage(rest)
 	case "quality":
 		cmdQuality(rest)
+	case "remote":
+		cmdRemote(rest)
+	case "ssh":
+		cmdSSH(rest)
 	case "audit":
 		if cmdAuditExtra(rest) {
 			return
