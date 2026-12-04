@@ -234,3 +234,13 @@ export interface GraphHealth {
 }
 export interface RetentionPolicy { id: string; classification: Classification; history_days: number; description: string; last_applied_at?: string; last_pruned: number }
 export interface EntityType { type: string; title: string; category: string; description: string; schema: Record<string, unknown> }
+
+export interface ProjectDetail extends Project { kind?: "project" | "product"; access?: "open" | "members"; archived_at?: string | null }
+export interface ProjectMember { user_id: string; email: string; role: "lead" | "contributor" | "viewer"; added_by: string; created_at: string }
+export interface OrgSettings { allowed_providers: string[]; max_token_ttl_days: number; default_environment_ttl_hours: number; require_project_for_changes: boolean }
+export interface ServiceAccount { id: string; name: string; description: string; role: string; owner_email?: string | null; created_at: string; disabled_at?: string | null; tokens?: Token[] }
+export interface LoginSession { id: string; created_at: string; expires_at: string; last_seen_at?: string | null; revoked_at?: string | null; revoke_reason?: string | null; user_agent?: string | null; ip?: string | null; current: boolean }
+export interface AppNotification { id: string; kind: string; title: string; body: string; link: string; created_at: string; read_at?: string | null }
+export interface ActivityItem { seq: number; at: string; actor: string; action: string; target: string; outcome: string }
+export interface AccessReviewItem { id: string; subject_kind: "member" | "api_token" | "service_account"; subject_id: string; user_id?: string | null; label: string; access: string; last_used_at?: string | null; decision?: "keep" | "revoke" | null; decided_by?: string | null; note: string; applied: boolean }
+export interface AccessReview { id: string; name: string; status: "open" | "completed"; created_by: string; created_at: string; due_at?: string | null; completed_at?: string | null; evidence_id?: string | null; total: number; decided: number; revoke: number; items?: AccessReviewItem[] }

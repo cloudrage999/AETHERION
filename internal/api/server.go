@@ -17,6 +17,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
 
+	"github.com/aetherion/aetherion/internal/access"
 	"github.com/aetherion/aetherion/internal/audit"
 	"github.com/aetherion/aetherion/internal/authz"
 	"github.com/aetherion/aetherion/internal/blueprint"
@@ -61,6 +62,7 @@ type Server struct {
 	Resources    *resource.Service
 	Dispatcher   *events.Dispatcher
 	Catalog      *catalog.Catalog
+	Access       *access.Service
 	StartedAt    time.Time
 }
 
@@ -85,6 +87,9 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/v1/auth/login", s.login)
 	mux.HandleFunc("POST /api/v1/auth/logout", s.authn(s.logout))
 	mux.HandleFunc("GET /api/v1/me", s.authn(s.me))
+	mux.HandleFunc("GET /api/v1/me/sessions", s.authn(s.mySessions))
+	mux.HandleFunc("DELETE /api/v1/me/sessions/{id}", s.authn(s.revokeMySession))
+	mux.HandleFunc("POST /api/v1/me/sessions/revoke-others", s.authn(s.revokeOtherSessions))
 	mux.HandleFunc("GET /api/v1/catalog", s.authn(s.catalog))
 	mux.HandleFunc("GET /api/v1/event-types", s.authn(s.listEventTypes))
 	mux.HandleFunc("GET /api/v1/providers", s.authn(s.listProviders))
@@ -93,7 +98,33 @@ func (s *Server) Handler() http.Handler {
 
 	o := "/api/v1/orgs/{org}"
 	mux.HandleFunc("GET "+o, s.authn(s.getOrg))
+	mux.HandleFunc("PATCH "+o, s.authn(s.updateOrg))
 	mux.HandleFunc("GET "+o+"/summary", s.authn(s.summary))
+	mux.HandleFunc("GET "+o+"/settings", s.authn(s.getSettings))
+	mux.HandleFunc("PUT "+o+"/settings", s.authn(s.putSettings))
+	mux.HandleFunc("PATCH "+o+"/members/{user_id}", s.authn(s.updateMember))
+	mux.HandleFunc("DELETE "+o+"/members/{user_id}", s.authn(s.removeMember))
+	mux.HandleFunc("POST "+o+"/members/{user_id}/revoke-sessions", s.authn(s.revokeMemberSessions))
+	mux.HandleFunc("POST "+o+"/members/{user_id}/offboard", s.authn(s.offboardMember))
+	mux.HandleFunc("GET "+o+"/projects/{id}", s.authn(s.getProject))
+	mux.HandleFunc("PATCH "+o+"/projects/{id}", s.authn(s.updateProject))
+	mux.HandleFunc("PUT "+o+"/projects/{id}/members/{user_id}", s.authn(s.putProjectMember))
+	mux.HandleFunc("DELETE "+o+"/projects/{id}/members/{user_id}", s.authn(s.deleteProjectMember))
+	mux.HandleFunc("POST "+o+"/tokens/delegate", s.authn(s.delegateToken))
+	mux.HandleFunc("GET "+o+"/service-accounts", s.authn(s.listServiceAccounts))
+	mux.HandleFunc("POST "+o+"/service-accounts", s.authn(s.createServiceAccount))
+	mux.HandleFunc("POST "+o+"/service-accounts/{id}/tokens", s.authn(s.createServiceToken))
+	mux.HandleFunc("DELETE "+o+"/service-accounts/{id}/tokens/{token_id}", s.authn(s.revokeServiceToken))
+	mux.HandleFunc("POST "+o+"/service-accounts/{id}/disable", s.authn(s.disableServiceAccount))
+	mux.HandleFunc("GET "+o+"/notifications", s.authn(s.listNotifications))
+	mux.HandleFunc("POST "+o+"/notifications/read-all", s.authn(s.readNotification))
+	mux.HandleFunc("POST "+o+"/notifications/{id}/read", s.authn(s.readNotification))
+	mux.HandleFunc("GET "+o+"/activity", s.authn(s.activityFeed))
+	mux.HandleFunc("GET "+o+"/access-reviews", s.authn(s.listAccessReviews))
+	mux.HandleFunc("POST "+o+"/access-reviews", s.authn(s.startAccessReview))
+	mux.HandleFunc("GET "+o+"/access-reviews/{id}", s.authn(s.getAccessReview))
+	mux.HandleFunc("POST "+o+"/access-reviews/{id}/items/{item_id}/decide", s.authn(s.decideAccessItem))
+	mux.HandleFunc("POST "+o+"/access-reviews/{id}/complete", s.authn(s.completeAccessReview))
 	mux.HandleFunc("GET "+o+"/diagnostics", s.authn(s.diagnostics))
 	mux.HandleFunc("GET "+o+"/members", s.authn(s.listMembers))
 	mux.HandleFunc("POST "+o+"/members", s.authn(s.addMember))
@@ -107,6 +138,8 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST "+o+"/connections", s.authn(s.createConnection))
 	mux.HandleFunc("GET "+o+"/connections/{id}", s.authn(s.getConnection))
 	mux.HandleFunc("POST "+o+"/connections/{id}/discover", s.authn(s.discover))
+	mux.HandleFunc("PATCH "+o+"/connections/{id}", s.authn(s.updateConnection))
+	mux.HandleFunc("POST "+o+"/connections/{id}/retire", s.authn(s.retireConnection))
 	mux.HandleFunc("GET "+o+"/entities", s.authn(s.listEntities))
 	mux.HandleFunc("GET "+o+"/entities/{id}", s.authn(s.getEntity))
 	mux.HandleFunc("GET "+o+"/entities/{id}/history", s.authn(s.entityHistory))
@@ -298,6 +331,10 @@ func mapErr(err error) error {
 	var ierr *inventory.Error
 	var cerr *reconcile.Error
 	var nrep *workflow.ErrNotReplayable
+	var terr *tenancy.Error
+	var aerr *access.Error
+	var iinv *identity.ErrInvalid
+	var dadm *discovery.AdminError
 	switch {
 	case errors.Is(err, db.ErrNotFound), errors.Is(err, pgx.ErrNoRows):
 		return httpx.ErrNotFound
@@ -320,6 +357,21 @@ func mapErr(err error) error {
 		return httpx.Errorf(ierr.Code, errCode(ierr.Code), "%s", ierr.Msg)
 	case errors.As(err, &cerr):
 		return httpx.Errorf(cerr.Code, errCode(cerr.Code), "%s", cerr.Msg)
+	case errors.As(err, &terr):
+		return httpx.Errorf(terr.Code, errCode(terr.Code), "%s", terr.Msg)
+	case errors.As(err, &aerr):
+		return httpx.Errorf(aerr.Code, errCode(aerr.Code), "%s", aerr.Msg)
+	case errors.As(err, &iinv):
+		return httpx.Errorf(400, "invalid", "%s", iinv.Msg)
+	case errors.As(err, &dadm):
+		if dadm.Code == "conflict" {
+			return httpx.Errorf(409, "conflict", "%s", dadm.Msg)
+		}
+		return httpx.Errorf(400, "invalid", "%s", dadm.Msg)
+	case errors.Is(err, discovery.ErrRetired):
+		return httpx.Errorf(409, "connection_retired", "%s", err.Error())
+	case errors.Is(err, identity.ErrDelegation):
+		return httpx.Errorf(403, "delegation_refused", "%s", err.Error())
 	case errors.Is(err, workflow.ErrBackpressure):
 		return httpx.Errorf(429, "backpressure", "%s", err.Error())
 	case errors.As(err, &nrep):

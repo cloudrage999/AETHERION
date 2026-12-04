@@ -12,6 +12,7 @@ import { useOrg } from "@/lib/org";
 import type { Meta, Summary } from "@/lib/types";
 import { CommandPalette } from "./CommandPalette";
 import { Logo } from "./Logo";
+import { NotificationBell } from "./NotificationBell";
 import { cx } from "./ui";
 
 const nav = [
@@ -165,6 +166,7 @@ function Shell({ base }: { base: string }) {
             {meta.data && !meta.data.ai_enabled && (
               <span className="hidden text-[11px] text-ink-500 md:inline" title="AI is optional and disabled; every feature works without it">AI off</span>
             )}
+            <NotificationBell />
             <LiveIndicator />
           </div>
         </header>

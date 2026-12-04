@@ -10,7 +10,9 @@ import (
 	"github.com/aetherion/aetherion/internal/blueprint"
 	"github.com/aetherion/aetherion/internal/environment"
 	"github.com/aetherion/aetherion/internal/platform/httpx"
+	"github.com/aetherion/aetherion/internal/platform/ids"
 	"github.com/aetherion/aetherion/internal/platform/logx"
+	"github.com/aetherion/aetherion/internal/tenancy"
 )
 
 // blueprintInput accepts a spec as a JSON object or as YAML/JSON source text.
@@ -255,9 +257,15 @@ func (s *Server) createEnvironment(w http.ResponseWriter, r *http.Request) {
 		httpx.Fail(w, r, err)
 		return
 	}
+	in.DefaultTTLHours = s.settings(r, t).DefaultEnvironmentTTLHours
 	var e *environment.Environment
 	if err := s.tx(r, t, func(tx pgx.Tx) error {
 		var err error
+		if in.ProjectID != "" && ids.Valid(in.ProjectID) {
+			if err := tenancy.CanUseProject(r.Context(), tx, in.ProjectID, t.P.UserID, t.Role); err != nil {
+				return err
+			}
+		}
 		e, err = s.Environments.Create(r.Context(), tx, t.Org.ID, t.Org.CellID, t.P.UserID, t.actor(), in, logx.RequestID(r.Context()))
 		return err
 	}); err != nil {

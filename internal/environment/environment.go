@@ -162,6 +162,7 @@ type Request struct {
 	TTLHours         int               `json:"ttl_hours,omitempty"`
 	ProjectID        string            `json:"project_id,omitempty"`
 	Owner            string            `json:"owner,omitempty"`
+	DefaultTTLHours  int               `json:"-"` // organisation default, applied when neither request nor blueprint sets one
 	promotedFrom     string
 	testOf           bool // blueprint test harness: drafts allowed, purpose blueprint_test
 }
@@ -227,6 +228,9 @@ func (s *Service) Create(ctx context.Context, tx pgx.Tx, tenantID, cellID, userI
 	ttl := r.TTLHours
 	if ttl == 0 && spec.Constraints.MaxTTLHours > 0 {
 		ttl = spec.Constraints.MaxTTLHours
+	}
+	if ttl == 0 && r.DefaultTTLHours > 0 {
+		ttl = r.DefaultTTLHours
 	}
 	if spec.Constraints.MaxTTLHours > 0 && ttl > spec.Constraints.MaxTTLHours {
 		return nil, invalid("ttl_hours %d exceeds the blueprint maximum of %d", ttl, spec.Constraints.MaxTTLHours)
@@ -336,6 +340,9 @@ func (s *Service) bindConnections(ctx context.Context, tx pgx.Tx, spec *blueprin
 		c, err := s.Discovery.Get(ctx, tx, cid)
 		if err != nil {
 			return nil, invalid("binding %q: connection not found", b.Name)
+		}
+		if c.Status == "retired" {
+			return nil, invalid("binding %q: connection %s is retired", b.Name, c.Name)
 		}
 		if c.Provider != b.Provider {
 			return nil, invalid("binding %q needs a %s connection; %s is %s", b.Name, b.Provider, c.Name, c.Provider)

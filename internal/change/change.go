@@ -172,6 +172,9 @@ func (s *Service) Create(ctx context.Context, tx pgx.Tx, tenantID, cellID, userI
 	if err != nil {
 		return nil, false, &ErrInvalid{"connection not found"}
 	}
+	if conn.Status == "retired" {
+		return nil, false, &ErrInvalid{"connection is retired"}
+	}
 	caps, ok := s.Registry.Describe(conn.Provider)
 	if !ok {
 		return nil, false, &ErrInvalid{"provider not installed: " + conn.Provider}

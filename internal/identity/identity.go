@@ -30,13 +30,18 @@ type Principal struct {
 	SessionID     string
 	// For API tokens: the token is bound to one tenant and a set of scopes.
 	TokenTenantID string
+	TokenID       string
 	Scopes        []string
+	Service       bool // a service account acting through a token
 }
 
 // Actor returns a stable audit actor string.
 func (p *Principal) Actor() string {
 	if p.Kind == "worker" {
 		return "worker"
+	}
+	if p.Service {
+		return p.DisplayName // "service:<name>"
 	}
 	return "user:" + p.Email
 }
@@ -99,7 +104,7 @@ func (s *Service) Login(ctx context.Context, email, password, userAgent, ip stri
 		var hash *string
 		var disabled bool
 		err := tx.QueryRow(ctx, `SELECT id,email,display_name,is_platform_admin,created_at,password_hash,disabled
-			FROM users WHERE email=$1`, NormalizeEmail(email)).
+			FROM users WHERE email=$1 AND kind='human'`, NormalizeEmail(email)).
 			Scan(&u.ID, &u.Email, &u.DisplayName, &u.PlatformAdmin, &u.CreatedAt, &hash, &disabled)
 		if errors.Is(err, pgx.ErrNoRows) {
 			VerifyPassword(dummyHash, password)
@@ -140,20 +145,29 @@ func (s *Service) Resolve(ctx context.Context, token string) (*Principal, error)
 	err := s.DB.System(ctx, func(tx pgx.Tx) error {
 		if strings.HasPrefix(token, SessionPrefix) {
 			p.Kind = "user"
-			return tx.QueryRow(ctx, `SELECT u.id,u.email,u.display_name,u.is_platform_admin,s.id
+			if err := tx.QueryRow(ctx, `SELECT u.id,u.email,u.display_name,u.is_platform_admin,s.id
 				FROM sessions s JOIN users u ON u.id=s.user_id
-				WHERE s.token_hash=$1 AND s.revoked_at IS NULL AND s.expires_at > now() AND NOT u.disabled`,
-				hashToken(token)).Scan(&p.UserID, &p.Email, &p.DisplayName, &p.PlatformAdmin, &p.SessionID)
-		}
-		p.Kind = "api_token"
-		var tokID string
-		if err := tx.QueryRow(ctx, `SELECT u.id,u.email,u.display_name,t.tenant_id,t.scopes,t.id
-			FROM api_tokens t JOIN users u ON u.id=t.user_id
-			WHERE t.token_hash=$1 AND t.revoked_at IS NULL AND t.expires_at > now() AND NOT u.disabled`,
-			hashToken(token)).Scan(&p.UserID, &p.Email, &p.DisplayName, &p.TokenTenantID, &p.Scopes, &tokID); err != nil {
+				WHERE s.token_hash=$1 AND s.revoked_at IS NULL AND s.expires_at > now() AND NOT u.disabled AND u.kind='human'`,
+				hashToken(token)).Scan(&p.UserID, &p.Email, &p.DisplayName, &p.PlatformAdmin, &p.SessionID); err != nil {
+				return err
+			}
+			_, err := tx.Exec(ctx, `UPDATE sessions SET last_seen_at=now() WHERE id=$1 AND (last_seen_at IS NULL OR last_seen_at < now() - interval '1 minute')`, p.SessionID)
 			return err
 		}
-		_, err := tx.Exec(ctx, `UPDATE api_tokens SET last_used_at=now() WHERE id=$1 AND (last_used_at IS NULL OR last_used_at < now() - interval '1 minute')`, tokID)
+		p.Kind = "api_token"
+		// A delegated token is valid only while its whole parent chain is.
+		if err := tx.QueryRow(ctx, `SELECT u.id,u.email,u.display_name,t.tenant_id,t.scopes,t.id,u.kind='service'
+			FROM api_tokens t JOIN users u ON u.id=t.user_id
+			WHERE t.token_hash=$1 AND t.revoked_at IS NULL AND t.expires_at > now() AND NOT u.disabled
+			  AND NOT EXISTS (
+			    WITH RECURSIVE chain AS (
+			      SELECT parent_token_id AS id FROM api_tokens WHERE id=t.id
+			      UNION ALL SELECT a.parent_token_id FROM api_tokens a JOIN chain c ON a.id=c.id WHERE c.id IS NOT NULL)
+			    SELECT 1 FROM chain c JOIN api_tokens a ON a.id=c.id WHERE a.revoked_at IS NOT NULL OR a.expires_at <= now())`,
+			hashToken(token)).Scan(&p.UserID, &p.Email, &p.DisplayName, &p.TokenTenantID, &p.Scopes, &p.TokenID, &p.Service); err != nil {
+			return err
+		}
+		_, err := tx.Exec(ctx, `UPDATE api_tokens SET last_used_at=now() WHERE id=$1 AND (last_used_at IS NULL OR last_used_at < now() - interval '1 minute')`, p.TokenID)
 		return err
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -179,6 +193,7 @@ type APIToken struct {
 	ExpiresAt  time.Time  `json:"expires_at"`
 	RevokedAt  *time.Time `json:"revoked_at,omitempty"`
 	LastUsedAt *time.Time `json:"last_used_at,omitempty"`
+	ParentID   *string    `json:"parent_token_id,omitempty"`
 }
 
 // CreateAPIToken creates a tenant-bound token in tx and returns the plaintext once.
@@ -193,14 +208,14 @@ func (s *Service) CreateAPIToken(ctx context.Context, tx pgx.Tx, tenantID, cellI
 
 // ListAPITokens lists a user's tokens in a tenant.
 func (s *Service) ListAPITokens(ctx context.Context, tx pgx.Tx, userID string) ([]APIToken, error) {
-	rows, err := tx.Query(ctx, `SELECT id,name,scopes,created_at,expires_at,revoked_at,last_used_at
+	rows, err := tx.Query(ctx, `SELECT id,name,scopes,created_at,expires_at,revoked_at,last_used_at,parent_token_id::text
 		FROM api_tokens WHERE user_id=$1 ORDER BY created_at DESC`, userID)
 	if err != nil {
 		return nil, err
 	}
 	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (APIToken, error) {
 		var t APIToken
-		err := r.Scan(&t.ID, &t.Name, &t.Scopes, &t.CreatedAt, &t.ExpiresAt, &t.RevokedAt, &t.LastUsedAt)
+		err := r.Scan(&t.ID, &t.Name, &t.Scopes, &t.CreatedAt, &t.ExpiresAt, &t.RevokedAt, &t.LastUsedAt, &t.ParentID)
 		return t, err
 	})
 }

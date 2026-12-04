@@ -127,3 +127,24 @@ func TestEnvironmentOwnedTeardownRule(t *testing.T) {
 		t.Errorf("restricted targets still deny destructive changes: %+v", d)
 	}
 }
+
+func TestScopesCover(t *testing.T) {
+	cases := []struct {
+		parent, req []string
+		ok          bool
+	}{
+		{[]string{"*"}, []string{"change:create", "read"}, true},
+		{[]string{"read"}, []string{"inventory:read"}, true},
+		{[]string{"read"}, []string{"read"}, true},
+		{[]string{"inventory:read"}, []string{"read"}, false},
+		{[]string{"change:*"}, []string{"change:create"}, true},
+		{[]string{"change:create"}, []string{"change:*"}, false},
+		{[]string{"change:create"}, []string{"change:approve"}, false},
+		{[]string{"read"}, []string{"*"}, false},
+	}
+	for _, c := range cases {
+		if got := ScopesCover(c.parent, c.req); got != c.ok {
+			t.Errorf("%v covers %v = %v, want %v", c.parent, c.req, got, c.ok)
+		}
+	}
+}

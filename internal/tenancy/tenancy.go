@@ -34,12 +34,16 @@ type Member struct {
 
 // Project groups products, services and resources.
 type Project struct {
-	ID          string    `json:"id"`
-	Slug        string    `json:"slug"`
-	Name        string    `json:"name"`
-	Description string    `json:"description"`
-	OwnerRef    string    `json:"owner_ref"`
-	CreatedAt   time.Time `json:"created_at"`
+	ID          string     `json:"id"`
+	Slug        string     `json:"slug"`
+	Name        string     `json:"name"`
+	Description string     `json:"description"`
+	OwnerRef    string     `json:"owner_ref"`
+	Kind        string     `json:"kind"`   // project | product
+	Access      string     `json:"access"` // open | members
+	ArchivedAt  *time.Time `json:"archived_at,omitempty"`
+	Members     int        `json:"members"`
+	CreatedAt   time.Time  `json:"created_at"`
 }
 
 var slugRe = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{1,62}$`)
@@ -133,7 +137,7 @@ func CreateProject(ctx context.Context, tx pgx.Tx, tenantID, cellID, slug, name,
 	if !ValidSlug(slug) {
 		return nil, errors.New("invalid slug")
 	}
-	p := &Project{ID: ids.New(), Slug: slug, Name: name, Description: desc, OwnerRef: owner}
+	p := &Project{ID: ids.New(), Slug: slug, Name: name, Description: desc, OwnerRef: owner, Kind: "project", Access: "open"}
 	err := tx.QueryRow(ctx, `INSERT INTO projects(id,tenant_id,cell_id,slug,name,description,owner_ref) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING created_at`,
 		p.ID, tenantID, cellID, slug, name, desc, owner).Scan(&p.CreatedAt)
 	return p, err
@@ -141,13 +145,9 @@ func CreateProject(ctx context.Context, tx pgx.Tx, tenantID, cellID, slug, name,
 
 // ListProjects lists projects in the tenant.
 func ListProjects(ctx context.Context, tx pgx.Tx) ([]Project, error) {
-	rows, err := tx.Query(ctx, `SELECT id,slug,name,description,owner_ref,created_at FROM projects ORDER BY name`)
+	rows, err := tx.Query(ctx, `SELECT `+projectCols+` FROM projects p ORDER BY archived_at NULLS FIRST, name`)
 	if err != nil {
 		return nil, err
 	}
-	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (Project, error) {
-		var p Project
-		err := r.Scan(&p.ID, &p.Slug, &p.Name, &p.Description, &p.OwnerRef, &p.CreatedAt)
-		return p, err
-	})
+	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (Project, error) { return scanProject(r) })
 }
