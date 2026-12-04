@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 228 |
-| ⚪ planned | 366 |
+| 🟡 prototype | 240 |
+| ⚪ planned | 354 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -17,10 +17,10 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 
 - [KRN — Platform Kernel](#krn-platform-kernel) (32, 24 started)
 - [TEN — Identity, Tenancy & Access](#ten-identity-tenancy--access) (17, 12 started)
-- [SEC — Security & Governance](#sec-security--governance) (30, 22 started)
+- [SEC — Security & Governance](#sec-security--governance) (30, 23 started)
 - [RES — Unified Resource Model & Inventory](#res-unified-resource-model--inventory) (13, 11 started)
 - [PRV — Provider Framework](#prv-provider-framework) (10, 6 started)
-- [INT — Integration Catalog](#int-integration-catalog) (104, 19 started)
+- [INT — Integration Catalog](#int-integration-catalog) (104, 24 started)
 - [CMD — Command Center](#cmd-command-center) (4, 1 started)
 - [UXW — Unified User Experience](#uxw-unified-user-experience) (6, 0 started)
 - [PRJ — Products & Projects](#prj-products--projects) (4, 4 started)
@@ -33,7 +33,7 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [CQS — Code Intelligence, Quality & DevSecOps](#cqs-code-intelligence-quality--devsecops) (18, 14 started)
 - [DEL — DevOps, CI/CD, Artifacts & Release](#del-devops-cicd-artifacts--release) (16, 12 started)
 - [OBS — Operate & Observe](#obs-operate--observe) (15, 13 started)
-- [ROC — Remote Operations Center](#roc-remote-operations-center) (6, 0 started)
+- [ROC — Remote Operations Center](#roc-remote-operations-center) (6, 6 started)
 - [DAT — Data Services, Messaging, API & Data Studio](#dat-data-services-messaging-api--data-studio) (17, 3 started)
 - [MIG — Migration & Consolidation Center](#mig-migration--consolidation-center) (34, 17 started)
 - [TRF — Universal Transfer & Knowledge Center](#trf-universal-transfer--knowledge-center) (6, 0 started)
@@ -132,7 +132,7 @@ _Source: v6 §19,§28; v7 §4.9,§11_
 | `CAP-SEC-011` | Configurable audit and evidence retention<br/><sub>Configurable audit/evidence retention; audit pruned only behind an anchor and replaced by a checkpoint so the chain keeps verifying; referenced evidence kept; legal hold blocks deletion.</sub> | native | 8 | 🟡 prototype | medium |  |
 | `CAP-SEC-012` | Access reviews<br/><sub>Campaigns snapshot members, service accounts and tokens; no self-certification or certifying a service account you own; completion applies revocations and seals the decisions as evidence.</sub> | native | 8 | 🟡 prototype | high |  |
 | `CAP-SEC-013` | Secrets broker with secret references (no plaintext storage)<br/><sub>Secret references (local:, env:); local store AES-256-GCM; per-job brokering to workers. Vault references planned.</sub> | native | 2 | 🟡 prototype | critical |  |
-| `CAP-SEC-014` | OpenBao integration | managed | 7 | ⚪ planned | critical | OpenBao |
+| `CAP-SEC-014` | OpenBao integration<br/><sub>vault: references resolve from OpenBao KV v2 anywhere a secret reference is accepted (connections, gateways, targets). Token auth only; AppRole and dynamic secrets are not implemented.</sub> | managed | 7 | 🟡 prototype | critical | OpenBao |
 | `CAP-SEC-015` | External secret managers via plugins | connected | 7 | ⚪ planned | critical |  |
 | `CAP-SEC-016` | Customer-managed keys (BYOK) | native | 14 | ⚪ planned | critical |  |
 | `CAP-SEC-017` | Encryption in transit and at rest | native | 3 | ⚪ planned | critical |  |
@@ -234,12 +234,12 @@ _Source: v6 §28; v7 §10_
 | `CAP-INT-039` | Alertmanager | connected | 7 | ⚪ planned | low | Alertmanager |
 | `CAP-INT-040` | Zabbix | connected | 7 | ⚪ planned | low | Zabbix |
 | `CAP-INT-041` | Nagios Core | connected | 7 | ⚪ planned | low | Nagios |
-| `CAP-INT-042` | Apache Guacamole | connected | 7 | ⚪ planned | critical | Guacamole |
+| `CAP-INT-042` | Apache Guacamole<br/><sub>guacamole-auth-json payload signing/encryption, POST /api/tokens login and token logout. Tested against a stand-in implementing the documented API, not yet against a live Guacamole.</sub> | connected | 7 | 🟡 prototype | critical | Guacamole |
 | `CAP-INT-043` | MeshCentral | connected | 7 | ⚪ planned | critical | MeshCentral |
-| `CAP-INT-044` | SSH | connected | 7 | ⚪ planned | critical | SSH |
-| `CAP-INT-045` | RDP | connected | 7 | ⚪ planned | critical | RDP |
-| `CAP-INT-046` | VNC | connected | 7 | ⚪ planned | critical | VNC |
-| `CAP-INT-047` | OpenBao | managed | 7 | ⚪ planned | critical | OpenBao |
+| `CAP-INT-044` | SSH<br/><sub>OpenSSH user certificates from the organization CA, sshd TrustedUserCAKeys/RevokedKeys configuration, aeth ssh wrapper; tested with a golang.org/x/crypto/ssh server enforcing the CA, principal and revocation.</sub> | connected | 7 | 🟡 prototype | critical | SSH |
+| `CAP-INT-045` | RDP<br/><sub>RDP sessions through Guacamole with brokered credentials and recording.</sub> | connected | 7 | 🟡 prototype | critical | RDP |
+| `CAP-INT-046` | VNC<br/><sub>VNC sessions through Guacamole with an optional brokered password and recording.</sub> | connected | 7 | 🟡 prototype | critical | VNC |
+| `CAP-INT-047` | OpenBao<br/><sub>OpenBao/Vault KV v2 secret references vault:<mount>/<path>#<field> with token and namespace from the control plane environment; deleted or destroyed versions refused.</sub> | managed | 7 | 🟡 prototype | critical | OpenBao |
 | `CAP-INT-048` | PostgreSQL<br/><sub>Connected PostgreSQL provider: discovery plus create/drop schema, create index, drop table and masked table clone, each with plan, verification and rollback notes.</sub> | connected | 2 | 🟡 prototype | high | PostgreSQL |
 | `CAP-INT-049` | MySQL / MariaDB | connected | 6 | ⚪ planned | high | MySQL, MariaDB |
 | `CAP-INT-050` | Oracle Database | connected | 6 | ⚪ planned | high | Oracle |
@@ -546,12 +546,12 @@ _Source: v6 §12; v7 §4.10_
 
 | ID | Capability | Mode | Phase | Status | Security | Providers |
 |---|---|---|---|---|---|---|
-| `CAP-ROC-001` | Remote target inventory | native | 7 | ⚪ planned | high |  |
-| `CAP-ROC-002` | Session launch (SSH, RDP, VNC, terminal gateways) | connected | 7 | ⚪ planned | critical |  |
-| `CAP-ROC-003` | Just-in-time access with approval and expiry | native | 7 | ⚪ planned | critical |  |
-| `CAP-ROC-004` | Credential brokering (never exposed to browser or agent) | native | 7 | ⚪ planned | critical |  |
-| `CAP-ROC-005` | Session revocation | native | 7 | ⚪ planned | critical |  |
-| `CAP-ROC-006` | Session audit and recording where provider and policy allow | connected | 7 | ⚪ planned | high |  |
+| `CAP-ROC-001` | Remote target inventory<br/><sub>Targets (SSH, RDP, VNC) with host, port, login, tier, optional inventory entity link, labels, credential mode, approval and recording policy, maximum session length, and live session counts; search by name or host.</sub> | native | 7 | 🟡 prototype | high |  |
+| `CAP-ROC-002` | Session launch (SSH, RDP, VNC, terminal gateways)<br/><sub>Sessions start from an approved grant: direct SSH with a short-lived certificate (aeth ssh runs ssh with a throwaway key) or a Guacamole browser session for RDP, VNC and SSH. The platform does not proxy terminals itself.</sub> | connected | 7 | 🟡 prototype | critical |  |
+| `CAP-ROC-003` | Just-in-time access with approval and expiry<br/><sub>Access requests with reason and minutes; auto-approved only where the target allows it and never for production; approval by someone other than the requester; grants expire, pending requests expire after 24h; revoking a grant ends its sessions.</sub> | native | 7 | 🟡 prototype | critical |  |
+| `CAP-ROC-004` | Credential brokering (never exposed to browser or agent)<br/><sub>SSH: per-organization Ed25519 CA signs the caller's own public key for one principal until the grant ends. Gateway: the credential is resolved server-side and encrypted (HMAC-SHA256 + AES-128-CBC) for Guacamole only; the browser gets a session token. Credentials never appear in API responses, audit or evidence.</sub> | native | 7 | 🟡 prototype | critical |  |
+| `CAP-ROC-005` | Session revocation<br/><sub>Revoke a session or a grant: Guacamole tokens are logged out (DELETE /api/tokens), SSH certificate keys are published in an sshd RevokedKeys file until they expire; verified against a real SSH server in tests.</sub> | native | 7 | 🟡 prototype | critical |  |
+| `CAP-ROC-006` | Session audit and recording where provider and policy allow<br/><sub>Every request, decision, start and end is audited; ended sessions are sealed as remote_session evidence. Guacamole recordings (and SSH typescripts) are requested per session when the target's policy requires recording; direct SSH targets cannot be marked as recorded.</sub> | connected | 7 | 🟡 prototype | high |  |
 
 ## DAT Data Services, Messaging, API & Data Studio
 

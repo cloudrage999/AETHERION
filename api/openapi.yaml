@@ -49,6 +49,7 @@ tags:
   - { name: supply-chain, description: Artifacts, SBOMs, OSV vulnerability matching, org-key signatures, in-toto DSSE attestations and license policy }
   - { name: delivery, description: CI pipelines and runs, test reports, releases, gated progressive deployments with rollback, and lineage }
   - { name: quality, description: Code quality and security scan ingestion, findings, suppressions, coverage and quality gates }
+  - { name: remote, description: Remote operations - targets, just-in-time access, brokered SSH/RDP/VNC sessions, revocation and recording }
 
 paths:
   /meta:
@@ -2858,6 +2859,148 @@ paths:
       tags: [quality]
       summary: "Evaluate the quality gate for a repo and commit"
       x-permission: quality:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/remote/gateways:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [remote]
+      summary: "List session gateways"
+      x-permission: remote:read
+      responses:
+        "200": { description: OK }
+    post:
+      tags: [remote]
+      summary: "Register an Apache Guacamole gateway (shared key as a secret reference)"
+      x-permission: remote:manage
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "201": { description: OK }
+  /orgs/{org}/remote/targets:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [remote]
+      summary: "List remote targets (filter by protocol, tier, q)"
+      x-permission: remote:read
+      responses:
+        "200": { description: OK }
+    post:
+      tags: [remote]
+      summary: "Add an SSH, RDP or VNC target"
+      x-permission: remote:manage
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "201": { description: OK }
+  /orgs/{org}/remote/targets/{id}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      tags: [remote]
+      summary: "Get a remote target"
+      x-permission: remote:read
+      responses:
+        "200": { description: OK }
+    delete:
+      tags: [remote]
+      summary: "Delete a target without active sessions"
+      x-permission: remote:manage
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/remote/access-requests:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [remote]
+      summary: "List just-in-time access requests (mine, status)"
+      x-permission: remote:read
+      responses:
+        "200": { description: OK }
+    post:
+      tags: [remote]
+      summary: "Request time-boxed access to a target with a reason"
+      x-permission: remote:request
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "201": { description: OK }
+  /orgs/{org}/remote/access-requests/{id}/approve:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      tags: [remote]
+      summary: "Approve someone else's access request"
+      x-permission: remote:approve
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/remote/access-requests/{id}/deny:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      tags: [remote]
+      summary: "Deny an access request"
+      x-permission: remote:approve
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/remote/access-requests/{id}/revoke:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      tags: [remote]
+      summary: "Revoke a grant and end its sessions"
+      x-permission: remote:approve
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/remote/sessions:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [remote]
+      summary: "List sessions (mine, target, grant, status)"
+      x-permission: remote:read
+      responses:
+        "200": { description: OK }
+    post:
+      tags: [remote]
+      summary: "Start a session: an SSH certificate for your public key, or a Guacamole session URL"
+      x-permission: remote:request
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "201": { description: OK }
+  /orgs/{org}/remote/sessions/{id}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      tags: [remote]
+      summary: "Get a session"
+      x-permission: remote:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/remote/sessions/{id}/close:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      tags: [remote]
+      summary: "Close your own session"
+      x-permission: remote:request
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/remote/sessions/{id}/revoke:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      tags: [remote]
+      summary: "Revoke a session now"
+      x-permission: remote:approve
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/remote/ssh-ca:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [remote]
+      summary: "Organization SSH CA public key and sshd configuration"
+      x-permission: remote:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/remote/ssh-ca/revoked-keys:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [remote]
+      summary: "RevokedKeys file for sshd (text/plain)"
+      x-permission: remote:read
       responses:
         "200": { description: OK }
 components:
