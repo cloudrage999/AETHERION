@@ -636,10 +636,15 @@ domains:
         title: "OpenBao integration"
         mode: managed
         phase: 7
-        status: planned
+        status: prototype
         security: critical
         airgap: full
         providers: ["OpenBao"]
+        evidence:
+          - "internal/secrets/openbao.go"
+          - "internal/secrets/secrets.go"
+          - "internal/secrets/openbao_test.go#TestOpenBaoKV2"
+        notes: "vault: references resolve from OpenBao KV v2 anywhere a secret reference is accepted (connections, gateways, targets). Token auth only; AppRole and dynamic secrets are not implemented."
       - id: CAP-SEC-015
         title: "External secret managers via plugins"
         mode: connected
@@ -1383,10 +1388,15 @@ domains:
         title: "Apache Guacamole"
         mode: connected
         phase: 7
-        status: planned
+        status: prototype
         security: critical
         airgap: full
         providers: ["Guacamole"]
+        evidence:
+          - "internal/remote/guacamole.go"
+          - "internal/remote/remote_test.go#TestGuacPayloadRoundTrip"
+          - "internal/api/remote_e2e_test.go#TestRemoteOps"
+        notes: "guacamole-auth-json payload signing/encryption, POST /api/tokens login and token logout. Tested against a stand-in implementing the documented API, not yet against a live Guacamole."
       - id: CAP-INT-043
         title: "MeshCentral"
         mode: connected
@@ -1399,34 +1409,53 @@ domains:
         title: "SSH"
         mode: connected
         phase: 7
-        status: planned
+        status: prototype
         security: critical
         airgap: full
         providers: ["SSH"]
+        evidence:
+          - "internal/remote/sshca.go"
+          - "cmd/aeth/remote.go"
+          - "internal/api/remote_e2e_test.go#TestRemoteOps"
+        notes: "OpenSSH user certificates from the organization CA, sshd TrustedUserCAKeys/RevokedKeys configuration, aeth ssh wrapper; tested with a golang.org/x/crypto/ssh server enforcing the CA, principal and revocation."
       - id: CAP-INT-045
         title: "RDP"
         mode: connected
         phase: 7
-        status: planned
+        status: prototype
         security: critical
         airgap: full
         providers: ["RDP"]
+        evidence:
+          - "internal/remote/access.go"
+          - "internal/remote/guacamole.go"
+          - "internal/api/remote_e2e_test.go#TestRemoteOps"
+        notes: "RDP sessions through Guacamole with brokered credentials and recording."
       - id: CAP-INT-046
         title: "VNC"
         mode: connected
         phase: 7
-        status: planned
+        status: prototype
         security: critical
         airgap: full
         providers: ["VNC"]
+        evidence:
+          - "internal/remote/access.go"
+          - "internal/remote/guacamole.go"
+          - "internal/api/remote_e2e_test.go#TestRemoteOps"
+        notes: "VNC sessions through Guacamole with an optional brokered password and recording."
       - id: CAP-INT-047
         title: "OpenBao"
         mode: managed
         phase: 7
-        status: planned
+        status: prototype
         security: critical
         airgap: full
         providers: ["OpenBao"]
+        evidence:
+          - "internal/secrets/openbao.go"
+          - "internal/secrets/openbao_test.go#TestOpenBaoKV2"
+        notes: "OpenBao/Vault KV v2 secret references vault:<mount>/<path>#<field> with token and namespace from the control plane environment; deleted or destroyed versions refused."
       - id: CAP-INT-048
         title: "PostgreSQL"
         mode: connected
@@ -3403,44 +3432,73 @@ domains:
         title: "Remote target inventory"
         mode: native
         phase: 7
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/remote/remote.go"
+          - "internal/api/remote_e2e_test.go#TestRemoteOps"
+        notes: "Targets (SSH, RDP, VNC) with host, port, login, tier, optional inventory entity link, labels, credential mode, approval and recording policy, maximum session length, and live session counts; search by name or host."
       - id: CAP-ROC-002
         title: "Session launch (SSH, RDP, VNC, terminal gateways)"
         mode: connected
         phase: 7
-        status: planned
+        status: prototype
         security: critical
         airgap: full
+        evidence:
+          - "internal/remote/access.go"
+          - "internal/remote/guacamole.go"
+          - "cmd/aeth/remote.go"
+          - "internal/api/remote_e2e_test.go#TestRemoteOps"
+        notes: "Sessions start from an approved grant: direct SSH with a short-lived certificate (aeth ssh runs ssh with a throwaway key) or a Guacamole browser session for RDP, VNC and SSH. The platform does not proxy terminals itself."
       - id: CAP-ROC-003
         title: "Just-in-time access with approval and expiry"
         mode: native
         phase: 7
-        status: planned
+        status: prototype
         security: critical
         airgap: full
+        evidence:
+          - "internal/remote/access.go"
+          - "internal/api/remote_e2e_test.go#TestRemoteOps"
+        notes: "Access requests with reason and minutes; auto-approved only where the target allows it and never for production; approval by someone other than the requester; grants expire, pending requests expire after 24h; revoking a grant ends its sessions."
       - id: CAP-ROC-004
         title: "Credential brokering (never exposed to browser or agent)"
         mode: native
         phase: 7
-        status: planned
+        status: prototype
         security: critical
         airgap: full
+        evidence:
+          - "internal/remote/sshca.go"
+          - "internal/remote/guacamole.go"
+          - "internal/remote/access.go"
+          - "internal/api/remote_e2e_test.go#TestRemoteOps"
+          - "internal/remote/remote_test.go#TestGuacPayloadRoundTrip"
+        notes: "SSH: per-organization Ed25519 CA signs the caller's own public key for one principal until the grant ends. Gateway: the credential is resolved server-side and encrypted (HMAC-SHA256 + AES-128-CBC) for Guacamole only; the browser gets a session token. Credentials never appear in API responses, audit or evidence."
       - id: CAP-ROC-005
         title: "Session revocation"
         mode: native
         phase: 7
-        status: planned
+        status: prototype
         security: critical
         airgap: full
+        evidence:
+          - "internal/remote/access.go"
+          - "internal/api/remote_e2e_test.go#TestRemoteOps"
+        notes: "Revoke a session or a grant: Guacamole tokens are logged out (DELETE /api/tokens), SSH certificate keys are published in an sshd RevokedKeys file until they expire; verified against a real SSH server in tests."
       - id: CAP-ROC-006
         title: "Session audit and recording where provider and policy allow"
         mode: connected
         phase: 7
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/remote/access.go"
+          - "internal/api/remote_e2e_test.go#TestRemoteOps"
+        notes: "Every request, decision, start and end is audited; ended sessions are sealed as remote_session evidence. Guacamole recordings (and SSH typescripts) are requested per session when the target's policy requires recording; direct SSH targets cannot be marked as recorded."
   - code: DAT
     name: "Data Services, Messaging, API & Data Studio"
     source: "v6 §13"
