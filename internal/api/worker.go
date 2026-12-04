@@ -1,0 +1,133 @@
+package api
+
+import (
+	"encoding/json"
+	"errors"
+	"io"
+	"net/http"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+
+	"github.com/aetherion/aetherion/internal/audit"
+	"github.com/aetherion/aetherion/internal/jobs"
+	"github.com/aetherion/aetherion/internal/platform/httpx"
+	"github.com/aetherion/aetherion/internal/workflow"
+)
+
+const workerLease = 60 * time.Second
+
+func workerID(r *http.Request) string { return r.Header.Get("X-Aether-Worker-ID") }
+
+func (s *Server) workerClaim(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Pools []string `json:"pools"`
+	}
+	if err := httpx.Decode(r, &in); err != nil {
+		httpx.Fail(w, r, err)
+		return
+	}
+	if len(in.Pools) == 0 || len(in.Pools) > 16 {
+		httpx.Fail(w, r, httpx.Errorf(400, "invalid", "1-16 pools required"))
+		return
+	}
+	job, err := s.Engine.Claim(r.Context(), in.Pools, workerID(r), workerLease)
+	if err != nil {
+		httpx.Fail(w, r, err)
+		return
+	}
+	if job == nil {
+		w.WriteHeader(204)
+		return
+	}
+	httpx.JSON(w, 200, map[string]any{"job": job, "lease_seconds": int(workerLease.Seconds())})
+}
+
+func (s *Server) leaseErr(w http.ResponseWriter, r *http.Request, err error) {
+	if errors.Is(err, workflow.ErrLeaseLost) {
+		httpx.Fail(w, r, httpx.Errorf(409, "lease_lost", "job lease is no longer held by this worker"))
+		return
+	}
+	httpx.Fail(w, r, err)
+}
+
+func (s *Server) workerHeartbeat(w http.ResponseWriter, r *http.Request) {
+	if err := s.Engine.Heartbeat(r.Context(), r.PathValue("id"), workerID(r), workerLease); err != nil {
+		s.leaseErr(w, r, err)
+		return
+	}
+	w.WriteHeader(204)
+}
+
+// workerCredentials brokers the connection secret for exactly the job the worker holds.
+func (s *Server) workerCredentials(w http.ResponseWriter, r *http.Request) {
+	job, err := s.Engine.LeasedJob(r.Context(), r.PathValue("id"), workerID(r))
+	if err != nil {
+		s.leaseErr(w, r, err)
+		return
+	}
+	var in struct {
+		Connection jobs.ConnectionRef `json:"connection"`
+	}
+	if err := json.Unmarshal(job.Input, &in); err != nil || in.Connection.ID == "" {
+		httpx.Fail(w, r, httpx.Errorf(400, "invalid", "job has no connection"))
+		return
+	}
+	// Re-read the reference from the connection row so a tampered job input cannot redirect it.
+	var ref string
+	if err := s.DB.InTenant(r.Context(), job.TenantID, func(tx pgx.Tx) error {
+		return tx.QueryRow(r.Context(), `SELECT secret_ref FROM connections WHERE id=$1 AND tenant_id=$2`, in.Connection.ID, job.TenantID).Scan(&ref)
+	}); err != nil {
+		httpx.Fail(w, r, httpx.ErrNotFound)
+		return
+	}
+	secret, err := s.Secrets.Resolve(r.Context(), job.TenantID, ref)
+	if err != nil {
+		httpx.Fail(w, r, httpx.Errorf(424, "credential_unavailable", "%v", err))
+		return
+	}
+	_ = s.DB.InTenant(r.Context(), job.TenantID, func(tx pgx.Tx) error {
+		_, err := audit.Append(r.Context(), tx, job.TenantID, job.CellID, audit.Entry{Actor: "worker:" + workerID(r), ActorKind: "worker",
+			Action: "credential.issued", Target: "connection:" + in.Connection.ID, Outcome: "success",
+			Payload: map[string]any{"job_id": job.ID, "job_kind": job.Kind, "has_secret": secret != ""}})
+		return err
+	})
+	w.Header().Set("Cache-Control", "no-store")
+	httpx.JSON(w, 200, map[string]any{"secret": secret})
+}
+
+func (s *Server) workerComplete(w http.ResponseWriter, r *http.Request) {
+	body, err := io.ReadAll(io.LimitReader(r.Body, 32<<20))
+	if err != nil {
+		httpx.Fail(w, r, err)
+		return
+	}
+	var in struct {
+		Result json.RawMessage `json:"result"`
+	}
+	if err := json.Unmarshal(body, &in); err != nil || len(in.Result) == 0 {
+		httpx.Fail(w, r, httpx.Errorf(400, "invalid", "result required"))
+		return
+	}
+	if err := s.Engine.Complete(r.Context(), r.PathValue("id"), workerID(r), in.Result); err != nil {
+		s.leaseErr(w, r, err)
+		return
+	}
+	w.WriteHeader(204)
+}
+
+func (s *Server) workerFail(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Class   string `json:"class"`
+		Message string `json:"message"`
+	}
+	if err := httpx.Decode(r, &in); err != nil {
+		httpx.Fail(w, r, err)
+		return
+	}
+	if err := s.Engine.Fail(r.Context(), r.PathValue("id"), workerID(r), in.Class, in.Message); err != nil {
+		s.leaseErr(w, r, err)
+		return
+	}
+	w.WriteHeader(204)
+}

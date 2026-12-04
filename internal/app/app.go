@@ -1,0 +1,90 @@
+// Package app composes the control plane: it wires every module into an api.Server.
+package app
+
+import (
+	"context"
+	"fmt"
+	"log/slog"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+
+	catalogdata "github.com/aetherion/aetherion/catalog"
+	"github.com/aetherion/aetherion/internal/api"
+	"github.com/aetherion/aetherion/internal/audit"
+	"github.com/aetherion/aetherion/internal/authz"
+	"github.com/aetherion/aetherion/internal/catalog"
+	"github.com/aetherion/aetherion/internal/change"
+	"github.com/aetherion/aetherion/internal/discovery"
+	"github.com/aetherion/aetherion/internal/events"
+	"github.com/aetherion/aetherion/internal/evidence"
+	"github.com/aetherion/aetherion/internal/identity"
+	"github.com/aetherion/aetherion/internal/platform/config"
+	"github.com/aetherion/aetherion/internal/platform/db"
+	"github.com/aetherion/aetherion/internal/providers"
+	"github.com/aetherion/aetherion/internal/secrets"
+	"github.com/aetherion/aetherion/internal/tenancy"
+	"github.com/aetherion/aetherion/internal/workflow"
+)
+
+// Build wires the server from config and an open database.
+func Build(cfg *config.Config, d *db.DB, log *slog.Logger) (*api.Server, error) {
+	cat, err := catalog.Parse(catalogdata.YAML)
+	if err != nil {
+		return nil, fmt.Errorf("embedded catalog: %w", err)
+	}
+	reg := providers.Default()
+	eng := workflow.New(d)
+	ev := &evidence.Service{Store: evidence.FSStore{Dir: cfg.BlobDir}}
+	disc := &discovery.Service{DB: d, Engine: eng, Registry: reg, Evidence: ev}
+	chg := &change.Service{DB: d, Engine: eng, Registry: reg, Evidence: ev, Discovery: disc, Policy: authz.BuiltinEngine{}}
+	disc.Register()
+	chg.Register()
+	return &api.Server{Cfg: cfg, DB: d, Log: log, Identity: &identity.Service{DB: d}, Engine: eng, Registry: reg, Evidence: ev,
+		Secrets: &secrets.Service{DB: d, Key: cfg.MasterKey}, Discovery: disc, Changes: chg,
+		Dispatcher: &events.Dispatcher{DB: d, Log: log}, Catalog: cat, StartedAt: time.Now().UTC()}, nil
+}
+
+// Bootstrap registers the local cell and, when configured, the bootstrap admin and org.
+func Bootstrap(ctx context.Context, s *api.Server) error {
+	return s.DB.System(ctx, func(tx pgx.Tx) error {
+		if err := tenancy.EnsureCell(ctx, tx, s.Cfg.CellID, s.Cfg.CellRegion); err != nil {
+			return err
+		}
+		if s.Cfg.BootstrapEmail == "" {
+			return nil
+		}
+		if _, err := s.Identity.FindUserByEmail(ctx, tx, s.Cfg.BootstrapEmail); err == nil {
+			return nil // already bootstrapped; never reset an existing admin
+		}
+		u, err := s.Identity.CreateUser(ctx, tx, s.Cfg.BootstrapEmail, "Platform Administrator", s.Cfg.BootstrapPass, true)
+		if err != nil {
+			return fmt.Errorf("bootstrap admin: %w", err)
+		}
+		org, err := tenancy.CreateOrg(ctx, tx, s.Cfg.BootstrapOrg, "Default Organization", s.Cfg.CellID, u.ID)
+		if err != nil {
+			return fmt.Errorf("bootstrap org: %w", err)
+		}
+		if _, err := audit.Append(ctx, tx, org.ID, org.CellID, audit.Entry{Actor: "system", ActorKind: "system", Action: "platform.bootstrap",
+			Target: "org:" + org.ID, Outcome: "success", Payload: map[string]any{"admin": u.Email}}); err != nil {
+			return err
+		}
+		s.Log.Info("bootstrapped platform administrator and organization", "org", org.Slug)
+		if s.Cfg.DemoSeed {
+			if _, err := tx.Exec(ctx, `SELECT set_config('app.tenant_id',$1,true)`, org.ID); err != nil {
+				return err
+			}
+			c := &discovery.Connection{Name: "demo-platform (simulated)", Provider: "simulated", Config: map[string]any{"scenario": "shop"}, ManagementMode: "observed"}
+			if err := s.Discovery.Create(ctx, tx, org.ID, org.CellID, c, "system"); err != nil {
+				return err
+			}
+			if _, err := s.Discovery.Start(ctx, tx, org.ID, org.CellID, c, "system", "bootstrap"); err != nil {
+				return err
+			}
+			if _, err := tenancy.CreateProject(ctx, tx, org.ID, org.CellID, "storefront", "Storefront", "Demo product built on the simulated platform", "user:"+u.Email); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}

@@ -1,0 +1,262 @@
+// Package worker is the execution plane runtime (aeth-worker). It has no database access:
+// it claims jobs over the worker API, obtains per-job credentials from the broker, runs
+// provider operations and reports classified results.
+package worker
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"log/slog"
+	"math/rand/v2"
+	"net/http"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/aetherion/aetherion/internal/jobs"
+	"github.com/aetherion/aetherion/internal/providers"
+	"github.com/aetherion/aetherion/internal/workflow"
+	"github.com/aetherion/aetherion/pkg/provider"
+)
+
+// Config configures a worker.
+type Config struct {
+	ControlPlane string
+	Token        string
+	ID           string
+	Pools        []string
+	Concurrency  int
+	PollInterval time.Duration
+	JobTimeout   time.Duration
+}
+
+// Worker runs jobs.
+type Worker struct {
+	Cfg      Config
+	Registry *providers.Registry
+	Log      *slog.Logger
+	HTTP     *http.Client
+}
+
+// New creates a worker with defaults.
+func New(cfg Config, reg *providers.Registry, log *slog.Logger) *Worker {
+	if cfg.Concurrency <= 0 {
+		cfg.Concurrency = 4
+	}
+	if cfg.PollInterval <= 0 {
+		cfg.PollInterval = time.Second
+	}
+	if cfg.JobTimeout <= 0 {
+		cfg.JobTimeout = 10 * time.Minute
+	}
+	return &Worker{Cfg: cfg, Registry: reg, Log: log, HTTP: &http.Client{Timeout: 60 * time.Second}}
+}
+
+var errNoJob = errors.New("no job")
+
+type apiError struct {
+	Status int
+	Body   string
+}
+
+func (e *apiError) Error() string {
+	return fmt.Sprintf("control plane returned %d: %s", e.Status, e.Body)
+}
+
+func (w *Worker) call(ctx context.Context, path string, body any, out any) error {
+	b, _ := json.Marshal(body)
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, strings.TrimRight(w.Cfg.ControlPlane, "/")+path, bytes.NewReader(b))
+	if err != nil {
+		return err
+	}
+	req.Header.Set("Authorization", "Bearer "+w.Cfg.Token)
+	req.Header.Set("X-Aether-Worker-ID", w.Cfg.ID)
+	req.Header.Set("Content-Type", "application/json")
+	resp, err := w.HTTP.Do(req)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode == 204 {
+		if out != nil {
+			return errNoJob
+		}
+		return nil
+	}
+	data, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
+	if resp.StatusCode >= 300 {
+		return &apiError{resp.StatusCode, string(data)}
+	}
+	if out != nil {
+		return json.Unmarshal(data, out)
+	}
+	return nil
+}
+
+// Run processes jobs until ctx is cancelled.
+func (w *Worker) Run(ctx context.Context) {
+	var wg sync.WaitGroup
+	for i := 0; i < w.Cfg.Concurrency; i++ {
+		wg.Add(1)
+		go func(slot int) {
+			defer wg.Done()
+			w.loop(ctx, slot)
+		}(i)
+	}
+	wg.Wait()
+}
+
+func (w *Worker) loop(ctx context.Context, slot int) {
+	backoff := w.Cfg.PollInterval
+	for ctx.Err() == nil {
+		processed, err := w.Once(ctx)
+		if err != nil && ctx.Err() == nil {
+			w.Log.Warn("worker cycle failed", "slot", slot, "err", err)
+			backoff = min(backoff*2, 30*time.Second)
+		} else {
+			backoff = w.Cfg.PollInterval
+		}
+		if processed {
+			continue
+		}
+		jitter := time.Duration(rand.Int64N(int64(backoff)/2 + 1))
+		select {
+		case <-ctx.Done():
+		case <-time.After(backoff + jitter):
+		}
+	}
+}
+
+// Once claims and processes at most one job. It reports whether a job was processed.
+func (w *Worker) Once(ctx context.Context) (bool, error) {
+	var claim struct {
+		Job          workflow.Job `json:"job"`
+		LeaseSeconds int          `json:"lease_seconds"`
+	}
+	if err := w.call(ctx, "/worker/v1/claim", map[string]any{"pools": w.Cfg.Pools}, &claim); err != nil {
+		if errors.Is(err, errNoJob) {
+			return false, nil
+		}
+		return false, err
+	}
+	w.process(ctx, &claim.Job, time.Duration(claim.LeaseSeconds)*time.Second)
+	return true, nil
+}
+
+func (w *Worker) process(parent context.Context, job *workflow.Job, lease time.Duration) {
+	log := w.Log.With("job_id", job.ID, "kind", job.Kind, "attempt", job.Attempt, "tenant_id", job.TenantID)
+	ctx, cancel := context.WithTimeout(parent, w.Cfg.JobTimeout)
+	defer cancel()
+	lost := make(chan struct{})
+	hbDone := make(chan struct{})
+	go func() { // heartbeat
+		defer close(hbDone)
+		if lease <= 0 {
+			lease = time.Minute
+		}
+		t := time.NewTicker(lease / 3)
+		defer t.Stop()
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case <-t.C:
+				if err := w.call(context.Background(), "/worker/v1/jobs/"+job.ID+"/heartbeat", map[string]any{}, nil); err != nil {
+					var ae *apiError
+					if errors.As(err, &ae) && ae.Status == 409 {
+						log.Warn("lease lost; abandoning job")
+						close(lost)
+						cancel()
+						return
+					}
+				}
+			}
+		}
+	}()
+	start := time.Now()
+	result, err := w.execute(ctx, job)
+	cancel()
+	<-hbDone
+	select {
+	case <-lost:
+		return // another worker owns it now; reporting would be rejected anyway
+	default:
+	}
+	rctx, rcancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer rcancel()
+	if err != nil {
+		class := provider.ClassOf(err)
+		if errors.Is(err, context.DeadlineExceeded) {
+			class = provider.ClassTransient
+		}
+		log.Warn("job failed", "class", class, "err", err, "duration_ms", time.Since(start).Milliseconds())
+		if rerr := w.call(rctx, "/worker/v1/jobs/"+job.ID+"/fail", map[string]any{"class": class, "message": err.Error()}, nil); rerr != nil {
+			log.Error("could not report failure", "err", rerr)
+		}
+		return
+	}
+	if rerr := w.call(rctx, "/worker/v1/jobs/"+job.ID+"/complete", map[string]any{"result": result}, nil); rerr != nil {
+		log.Error("could not report completion", "err", rerr)
+		return
+	}
+	log.Info("job completed", "duration_ms", time.Since(start).Milliseconds())
+}
+
+func (w *Worker) connection(ctx context.Context, job *workflow.Job, ref jobs.ConnectionRef) (provider.Provider, provider.Connection, error) {
+	p, ok := w.Registry.Get(ref.Provider)
+	if !ok {
+		return nil, provider.Connection{}, provider.Permanent("provider not installed on this worker: "+ref.Provider, nil)
+	}
+	conn := provider.Connection{ID: ref.ID, Config: ref.Config}
+	if ref.SecretRef != "" {
+		var cred struct {
+			Secret string `json:"secret"`
+		}
+		if err := w.call(ctx, "/worker/v1/jobs/"+job.ID+"/credentials", map[string]any{}, &cred); err != nil {
+			var ae *apiError
+			if errors.As(err, &ae) && ae.Status == 424 {
+				return nil, conn, provider.Permanent("credential unavailable", err)
+			}
+			return nil, conn, provider.Transient("credential broker", err)
+		}
+		conn.Secret = cred.Secret
+	}
+	return p, conn, nil
+}
+
+func (w *Worker) execute(ctx context.Context, job *workflow.Job) (any, error) {
+	switch job.Kind {
+	case jobs.KindDiscovery:
+		var in jobs.DiscoveryInput
+		if err := json.Unmarshal(job.Input, &in); err != nil {
+			return nil, provider.Permanent("bad input", err)
+		}
+		p, conn, err := w.connection(ctx, job, in.Connection)
+		if err != nil {
+			return nil, err
+		}
+		return p.Discover(ctx, conn)
+	case jobs.KindChangePlan, jobs.KindChangeApply, jobs.KindChangeVerify:
+		var in jobs.ChangeInput
+		if err := json.Unmarshal(job.Input, &in); err != nil {
+			return nil, provider.Permanent("bad input", err)
+		}
+		p, conn, err := w.connection(ctx, job, in.Connection)
+		if err != nil {
+			return nil, err
+		}
+		switch job.Kind {
+		case jobs.KindChangePlan:
+			return p.Plan(ctx, conn, in.Request)
+		case jobs.KindChangeApply:
+			return p.Apply(ctx, conn, in.Request)
+		default:
+			return p.Verify(ctx, conn, in.Request)
+		}
+	}
+	return nil, provider.Permanent("unknown job kind "+job.Kind, nil)
+}
