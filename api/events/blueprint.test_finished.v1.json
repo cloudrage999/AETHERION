@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "test_id",
+    "blueprint_id",
+    "status"
+  ],
+  "properties": {
+    "test_id": {
+      "type": "string"
+    },
+    "blueprint_id": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string"
+    }
+  },
+  "title": "blueprint.test_finished",
+  "description": "Payload of the blueprint.test_finished event (schema version 1)."
+}

@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "environment_id",
+    "name"
+  ],
+  "properties": {
+    "environment_id": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string"
+    }
+  },
+  "title": "environment.created",
+  "description": "Payload of the environment.created event (schema version 1)."
+}

@@ -86,6 +86,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/v1/auth/logout", s.authn(s.logout))
 	mux.HandleFunc("GET /api/v1/me", s.authn(s.me))
 	mux.HandleFunc("GET /api/v1/catalog", s.authn(s.catalog))
+	mux.HandleFunc("GET /api/v1/event-types", s.authn(s.listEventTypes))
 	mux.HandleFunc("GET /api/v1/providers", s.authn(s.listProviders))
 	mux.HandleFunc("GET /api/v1/orgs", s.authn(s.listOrgs))
 	mux.HandleFunc("POST /api/v1/orgs", s.authn(s.createOrg))
@@ -127,6 +128,10 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST "+o+"/changes/{id}/cancel", s.authn(s.cancelChange))
 	mux.HandleFunc("GET "+o+"/workflows", s.authn(s.listRuns))
 	mux.HandleFunc("GET "+o+"/workflows/{id}", s.authn(s.getRun))
+	mux.HandleFunc("GET "+o+"/dead-letters", s.authn(s.listDeadLetters))
+	mux.HandleFunc("POST "+o+"/dead-letters/{id}/replay", s.authn(s.replayDeadLetter))
+	mux.HandleFunc("GET "+o+"/change-ledger", s.authn(s.changeLedger))
+	mux.HandleFunc("GET "+o+"/change-ledger/verify", s.authn(s.verifyChangeLedger))
 	mux.HandleFunc("GET "+o+"/audit", s.authn(s.listAudit))
 	mux.HandleFunc("GET "+o+"/audit/verify", s.authn(s.verifyAudit))
 	mux.HandleFunc("GET "+o+"/evidence", s.authn(s.listEvidence))
@@ -182,7 +187,8 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("/", s.web())
 
 	rl := httpx.NewRateLimiter(s.Cfg.RateLimitPerMin, time.Minute)
-	return httpx.Chain(mux, httpx.RequestContext(s.Log), httpx.SecurityHeaders, httpx.CORS(s.Cfg.AllowedOrigins), rl.Middleware)
+	shed := &httpx.LoadShedder{Max: int64(s.Cfg.MaxInFlight)}
+	return httpx.Chain(mux, httpx.RequestContext(s.Log), shed.Middleware, httpx.SecurityHeaders, httpx.CORS(s.Cfg.AllowedOrigins), rl.Middleware)
 }
 
 func bearer(r *http.Request) string {
@@ -290,6 +296,7 @@ func mapErr(err error) error {
 	var rerr *resource.Error
 	var ierr *inventory.Error
 	var cerr *reconcile.Error
+	var nrep *workflow.ErrNotReplayable
 	switch {
 	case errors.Is(err, db.ErrNotFound), errors.Is(err, pgx.ErrNoRows):
 		return httpx.ErrNotFound
@@ -312,6 +319,10 @@ func mapErr(err error) error {
 		return httpx.Errorf(ierr.Code, errCode(ierr.Code), "%s", ierr.Msg)
 	case errors.As(err, &cerr):
 		return httpx.Errorf(cerr.Code, errCode(cerr.Code), "%s", cerr.Msg)
+	case errors.Is(err, workflow.ErrBackpressure):
+		return httpx.Errorf(429, "backpressure", "%s", err.Error())
+	case errors.As(err, &nrep):
+		return httpx.Errorf(409, "not_replayable", "%s", nrep.Msg)
 	case db.IsForeignKeyViolation(err):
 		return httpx.Errorf(400, "invalid", "referenced record does not exist")
 	case errors.Is(err, blueprint.ErrState):

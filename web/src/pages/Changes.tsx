@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { api, qs } from "@/lib/api";
 import { newIdempotencyKey, timeAgo } from "@/lib/format";
 import { useOrg } from "@/lib/org";
-import type { Change, Connection, Page, Provider } from "@/lib/types";
+import type { Change, Connection, Page, Provider, LedgerVerification } from "@/lib/types";
 import { Modal } from "@/components/Modal";
 import { cleanParams, ParamForm } from "@/components/ParamForm";
 import { Badge, Button, Card, Empty, ErrorBox, Mono, PageHeader, RiskBadge, SimulatedBadge, Spinner, StatusBadge, Tabs } from "@/components/ui";
@@ -31,6 +31,7 @@ export default function Changes() {
     queryFn: () => api.get<Page<Change>>(`/orgs/${slug}/changes${qs({ status, limit: 200 })}`),
     refetchInterval: 15_000,
   });
+  const ledger = useQuery({ queryKey: [slug, "change-ledger", "verify"], queryFn: () => api.get<LedgerVerification>(`/orgs/${slug}/change-ledger/verify`), refetchInterval: 60_000 });
   const open = sp.get("new") === "1";
   const setOpen = (v: boolean) => {
     const n = new URLSearchParams(sp);
@@ -45,7 +46,11 @@ export default function Changes() {
         icon={<GitPullRequestArrow className="size-5" />}
         title="Changes"
         subtitle="Intent → plan → impact → risk → policy → approval → execution → independent verification → evidence."
-        actions={can("change:create") && <Button variant="primary" icon={<Plus className="size-4" />} onClick={() => setOpen(true)}>Request change</Button>}
+        actions={<>
+          {ledger.data && <Badge tone={ledger.data.valid ? "success" : "danger"} dot title={ledger.data.valid ? `head ${ledger.data.head_hash.slice(0, 16)}…` : ledger.data.problem}>
+            {ledger.data.valid ? `Ledger verified · ${ledger.data.entries} entries` : `Ledger broken at #${ledger.data.broken_at_seq}`}</Badge>}
+          {can("change:create") && <Button variant="primary" icon={<Plus className="size-4" />} onClick={() => setOpen(true)}>Request change</Button>}
+        </>}
       />
       <div className="mb-4 overflow-x-auto">
         <Tabs

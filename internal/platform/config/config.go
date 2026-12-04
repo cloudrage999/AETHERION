@@ -33,6 +33,7 @@ type Config struct {
 	AIEnabled       bool
 	DemoSeed        bool
 	TTLReconcileSec int
+	MaxInFlight     int // load shedding bound on concurrent requests
 }
 
 // Load reads AETHER_* environment variables.
@@ -53,6 +54,7 @@ func Load() (*Config, error) {
 		BootstrapOrg:    env("AETHER_BOOTSTRAP_ORG", "acme"),
 		WorkerToken:     os.Getenv("AETHER_WORKER_TOKEN"),
 		RateLimitPerMin: envInt("AETHER_RATE_LIMIT_PER_MIN", 600),
+		MaxInFlight:     envInt("AETHER_MAX_IN_FLIGHT", 512),
 		AIEnabled:       env("AETHER_AI_ENABLED", "false") == "true",
 		DemoSeed:        env("AETHER_DEMO_SEED", "false") == "true",
 		TTLReconcileSec: envInt("AETHER_TTL_RECONCILE_SECONDS", 30),

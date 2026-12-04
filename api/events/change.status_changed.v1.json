@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "change_id",
+    "from",
+    "to"
+  ],
+  "properties": {
+    "change_id": {
+      "type": "string"
+    },
+    "from": {
+      "type": "string"
+    },
+    "to": {
+      "type": "string"
+    },
+    "note": {
+      "type": "string"
+    }
+  },
+  "title": "change.status_changed",
+  "description": "Payload of the change.status_changed event (schema version 1)."
+}

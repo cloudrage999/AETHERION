@@ -136,7 +136,7 @@ func (s *Service) Start(ctx context.Context, tx pgx.Tx, tenantID, cellID string,
 
 // Register installs the discovery job handlers on the engine.
 func (s *Service) Register() {
-	s.Engine.Register(jobs.KindDiscovery, workflow.Handler{OnSuccess: s.onSuccess, OnFailure: s.onFailure})
+	s.Engine.Register(jobs.KindDiscovery, workflow.Handler{OnSuccess: s.onSuccess, OnFailure: s.onFailure, Replayable: true})
 }
 
 func (s *Service) onSuccess(ctx context.Context, tx pgx.Tx, job *workflow.Job, result json.RawMessage) error {
