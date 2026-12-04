@@ -39,6 +39,7 @@ type Connection struct {
 	HasSecret       bool           `json:"has_secret"`
 	SecretRef       string         `json:"-"`
 	ManagementMode  string         `json:"management_mode"`
+	Tier            string         `json:"tier"` // unspecified | production | non_production
 	Status          string         `json:"status"`
 	LastDiscoveryAt *string        `json:"last_discovery_at,omitempty"`
 	LastError       *string        `json:"last_error,omitempty"`
@@ -48,14 +49,14 @@ type Connection struct {
 	EntityCount     int            `json:"entity_count"`
 }
 
-const connCols = `c.id,c.project_id,c.provider,c.name,c.config,c.secret_ref,c.management_mode,c.status,
+const connCols = `c.id,c.project_id,c.provider,c.name,c.config,c.secret_ref,c.management_mode,c.tier,c.status,
 	to_char(c.last_discovery_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS"Z"'),c.last_error,c.created_by,
 	to_char(c.created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS"Z"'),
 	(SELECT count(*) FROM entities e WHERE e.connection_id=c.id AND e.lifecycle_state<>'missing')`
 
 func (s *Service) scan(r pgx.Row) (*Connection, error) {
 	c := &Connection{}
-	err := r.Scan(&c.ID, &c.ProjectID, &c.Provider, &c.Name, &c.Config, &c.SecretRef, &c.ManagementMode, &c.Status, &c.LastDiscoveryAt,
+	err := r.Scan(&c.ID, &c.ProjectID, &c.Provider, &c.Name, &c.Config, &c.SecretRef, &c.ManagementMode, &c.Tier, &c.Status, &c.LastDiscoveryAt,
 		&c.LastError, &c.CreatedBy, &c.CreatedAt, &c.EntityCount)
 	if err != nil {
 		return nil, err
@@ -99,9 +100,12 @@ func (s *Service) Create(ctx context.Context, tx pgx.Tx, tenantID, cellID string
 	if c.ManagementMode == "" {
 		c.ManagementMode = "observed"
 	}
-	return tx.QueryRow(ctx, `INSERT INTO connections(id,tenant_id,cell_id,project_id,provider,name,config,secret_ref,management_mode,created_by)
-		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING to_char(created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS"Z"')`,
-		c.ID, tenantID, cellID, c.ProjectID, c.Provider, c.Name, c.Config, c.SecretRef, c.ManagementMode, createdBy).Scan(&c.CreatedAt)
+	if c.Tier == "" {
+		c.Tier = "unspecified"
+	}
+	return tx.QueryRow(ctx, `INSERT INTO connections(id,tenant_id,cell_id,project_id,provider,name,config,secret_ref,management_mode,tier,created_by)
+		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING to_char(created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS"Z"')`,
+		c.ID, tenantID, cellID, c.ProjectID, c.Provider, c.Name, c.Config, c.SecretRef, c.ManagementMode, c.Tier, createdBy).Scan(&c.CreatedAt)
 }
 
 // Ref builds the worker-facing connection reference.
