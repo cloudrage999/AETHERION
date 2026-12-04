@@ -2387,7 +2387,7 @@ domains:
         status: planned
         security: high
         airgap: full
-        notes: "Owner, bindings, inputs and TTL with extend are implemented (see environments e2e). Quota/budget, isolation, network policy and identity not started."
+        notes: "Owner, bindings, inputs, TTL with extend and connection-tier isolation (only production/DR environments may bind production connections) are implemented. Quota/budget, network policy and identity not started."
       - id: CAP-ENV-012
         title: "TTL reconciler and verified teardown for ephemeral environments"
         mode: native
@@ -2406,20 +2406,27 @@ domains:
         status: planned
         security: critical
         airgap: full
+        notes: "Isolation guard implemented: non-production environments cannot bind production-tier connections (promotion e2e). Data masking/subsetting not started."
       - id: CAP-ENV-014
         title: "Promotion rules between environments"
         mode: native
         phase: 4
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/api/promotion_e2e_test.go#TestEnvironmentPromotionIsolationOrphans"
+        notes: "Deny-by-default promotion rules per org (from type -> to type, optional same-inputs and minimum ready time); promotion pins the same signed blueprint digest and records promoted_from; each promotion runs the full change pipeline."
       - id: CAP-ENV-015
         title: "Orphan detection"
         mode: native
         phase: 4
-        status: planned
+        status: prototype
         security: medium
         airgap: full
+        evidence:
+          - "internal/api/promotion_e2e_test.go#TestEnvironmentPromotionIsolationOrphans"
+        notes: "Detects retained resources, failed teardowns, resources still observed by discovery after teardown, and environments stuck past TTL; shown in the console and API."
   - code: DEV
     name: "Developer Experience & Workspaces"
     source: "v6 §8; v7 §4.5"

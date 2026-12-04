@@ -240,6 +240,7 @@ paths:
                 config: { type: object, additionalProperties: true }
                 secret_ref: { type: string }
                 management_mode: { type: string, enum: [observed, managed], default: observed }
+                tier: { type: string, enum: [unspecified, production, non_production], default: unspecified, description: "production-tier connections can only be bound by production and DR environments" }
                 project_id: { type: string }
                 discover: { type: boolean, default: false }
       responses:
@@ -676,6 +677,90 @@ paths:
         "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Environment" } } } }
         "400": { $ref: "#/components/responses/Error" }
         "409": { $ref: "#/components/responses/Error" }
+  /orgs/{org}/environments/{id}/promote:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      tags: [environments]
+      summary: Promote a ready environment to another type (same signed blueprint version)
+      description: Deny-by-default. A promotion rule must allow from_type → to_type; rules may require identical inputs and a minimum time ready. Isolation and change policy still apply to the new environment.
+      x-permission: environment:write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, type]
+              properties:
+                name: { type: string }
+                type: { type: string }
+                inputs: { type: object, additionalProperties: true, description: Overrides of the source inputs }
+                bindings: { type: object, additionalProperties: { type: string }, description: Overrides of the source bindings }
+                ttl_hours: { type: integer }
+                owner: { type: string }
+      responses:
+        "201": { description: Created, content: { application/json: { schema: { $ref: "#/components/schemas/Environment" } } } }
+        "400": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /orgs/{org}/environment-orphans:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [environments]
+      summary: Resources environments may have left behind
+      description: "Kinds: retained (no teardown step), teardown_failed, still_observed (seen by discovery after a verified teardown), expired (TTL passed, not torn down)."
+      x-permission: environment:read
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        kind: { type: string, enum: [retained, teardown_failed, still_observed, expired] }
+                        environment_id: { type: string }
+                        environment_name: { type: string }
+                        environment_type: { type: string }
+                        environment_status: { type: string }
+                        resource_id: { type: string }
+                        operation: { type: string }
+                        connection_name: { type: string }
+                        entity_id: { type: string }
+                        entity_name: { type: string }
+                        observed_at: { type: string, format: date-time }
+                        detail: { type: string }
+  /orgs/{org}/promotion-rules:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [environments]
+      summary: List promotion rules
+      x-permission: environment:read
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: object, properties: { items: { type: array, items: { $ref: "#/components/schemas/PromotionRule" } } } } } } }
+    post:
+      tags: [environments]
+      summary: Allow promotion from one environment type to another
+      x-permission: org:admin
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/PromotionRule" } } } }
+      responses:
+        "201": { description: Created, content: { application/json: { schema: { $ref: "#/components/schemas/PromotionRule" } } } }
+        "400": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /orgs/{org}/promotion-rules/{id}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    delete:
+      tags: [environments]
+      summary: Remove a promotion rule
+      x-permission: org:admin
+      responses:
+        "204": { description: Deleted }
+        "404": { $ref: "#/components/responses/Error" }
   /orgs/{org}/events/stream:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
@@ -818,6 +903,7 @@ components:
         config: { type: object, additionalProperties: true }
         has_secret: { type: boolean }
         management_mode: { type: string }
+        tier: { type: string, enum: [unspecified, production, non_production] }
         status: { type: string }
         last_discovery_at: { type: [string, "null"], format: date-time }
         simulated: { type: boolean }
@@ -946,6 +1032,17 @@ components:
         order: { type: array, items: { type: string } }
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }
+    PromotionRule:
+      type: object
+      required: [from_type, to_type]
+      properties:
+        id: { type: string, readOnly: true }
+        from_type: { type: string }
+        to_type: { type: string }
+        min_ready_minutes: { type: integer, minimum: 0 }
+        require_same_inputs: { type: boolean }
+        description: { type: string }
+        created_at: { type: string, format: date-time, readOnly: true }
     EnvironmentStatus:
       type: string
       enum: [provisioning, ready, failed, tearing_down, torn_down, teardown_failed]
@@ -966,6 +1063,8 @@ components:
         owner: { type: string }
         expires_at: { type: string, format: date-time }
         teardown_reason: { type: string }
+        promoted_from: { type: string, description: Source environment when created by promotion }
+        ready_at: { type: string, format: date-time }
         error: { type: string }
         evidence_id: { type: string }
         progress: { type: object, properties: { total: { type: integer }, applied: { type: integer }, done: { type: integer } } }

@@ -29,3 +29,7 @@ web/.vite/
 !.vscode/extensions.json
 .DS_Store
 Thumbs.db
+
+# local delivery artifacts
+aetherion.bundle
+sync-git.ps1
