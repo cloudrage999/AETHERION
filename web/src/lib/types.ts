@@ -40,7 +40,7 @@ export interface Provider {
 
 export interface Connection {
   id: string; provider: string; name: string; config: Record<string, unknown>; has_secret: boolean;
-  management_mode: string; status: string; status_detail?: string; last_discovery_at?: string | null;
+  management_mode: string; tier?: "unspecified" | "production" | "non_production"; status: string; status_detail?: string; last_discovery_at?: string | null;
   created_by: string; created_at: string; simulated: boolean; entity_count: number;
 }
 
@@ -157,6 +157,12 @@ export interface EnvironmentResource {
 export interface Environment {
   id: string; project_id?: string; name: string; type: string; blueprint_id: string; blueprint_name: string; blueprint_version: string;
   blueprint_digest: string; inputs: Record<string, unknown>; bindings: Record<string, string>; status: EnvironmentStatus; owner: string;
-  expires_at?: string; teardown_reason?: string; error?: string; evidence_id?: string; created_by: string; created_at: string; updated_at: string;
+  expires_at?: string; teardown_reason?: string; promoted_from?: string; ready_at?: string; error?: string; evidence_id?: string; created_by: string; created_at: string; updated_at: string;
   progress: { total: number; applied: number; done: number }; resources?: EnvironmentResource[];
+}
+
+export interface PromotionRule { id: string; from_type: string; to_type: string; min_ready_minutes: number; require_same_inputs: boolean; description: string; created_at: string }
+export interface Orphan {
+  kind: "retained" | "teardown_failed" | "still_observed" | "expired"; environment_id: string; environment_name: string; environment_type: string;
+  environment_status: string; resource_id?: string; operation?: string; connection_name?: string; entity_id?: string; entity_name?: string; observed_at?: string; detail: string;
 }

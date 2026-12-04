@@ -1,12 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Container, FileCheck2, Hourglass, Package, Trash2 } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, Container, FileCheck2, Hourglass, Package, Trash2 } from "lucide-react";
 import { useState } from "react";
-import { Link, useParams } from "react-router";
+import { Link, useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
 import { dateTime, humanize } from "@/lib/format";
 import { useOrg } from "@/lib/org";
-import type { Environment } from "@/lib/types";
+import type { Connection, Environment, Page, PromotionRule } from "@/lib/types";
 import { Modal } from "@/components/Modal";
 import { ResourceDag } from "@/components/ResourceDag";
 import { Badge, Button, Card, ErrorBox, Hash, JsonView, KV, Mono, SimulatedBadge, Spinner, StatusBadge } from "@/components/ui";
@@ -18,6 +18,7 @@ export default function EnvironmentDetail() {
   const qc = useQueryClient();
   const [confirm, setConfirm] = useState(false);
   const [extend, setExtend] = useState(false);
+  const [promote, setPromote] = useState(false);
   const q = useQuery({
     queryKey: [slug, "environment", id],
     queryFn: () => api.get<Environment>(`/orgs/${slug}/environments/${id}`),
@@ -58,12 +59,14 @@ export default function EnvironmentDetail() {
             <div className="mt-1.5 flex flex-wrap items-center gap-3 text-[12.5px] text-ink-400">
               <Link to={`${base}/blueprints/${e.blueprint_id}`} className="inline-flex items-center gap-1 hover:text-aether-300"><Package className="size-3.5" />{e.blueprint_name}@{e.blueprint_version}</Link>
               <span>owner {e.owner}</span>
+              {e.promoted_from && <Link to={`${base}/environments/${e.promoted_from}`} className="inline-flex items-center gap-1 hover:text-aether-300"><ArrowUpRight className="size-3.5" />promoted</Link>}
               <ProgressBar env={e} />
             </div>
           </div>
           <div className="flex flex-wrap gap-2">
             {e.evidence_id && <Link to={`${base}/evidence/${e.evidence_id}`}><Button icon={<FileCheck2 className="size-4" />}>Evidence</Button></Link>}
             {can("environment:write") && ["ready", "provisioning", "failed"].includes(e.status) && <Button icon={<Hourglass className="size-4" />} onClick={() => setExtend(true)}>Set TTL</Button>}
+            {can("environment:write") && e.status === "ready" && <Button icon={<ArrowUpRight className="size-4" />} onClick={() => setPromote(true)}>Promote</Button>}
             {canTeardown && <Button variant="danger" icon={<Trash2 className="size-4" />} onClick={() => setConfirm(true)}>{e.status === "teardown_failed" ? "Retry teardown" : "Tear down"}</Button>}
           </div>
         </div>
@@ -115,6 +118,7 @@ export default function EnvironmentDetail() {
         {teardown.error && <div className="mt-3"><ErrorBox error={teardown.error} /></div>}
       </Modal>
       {extend && <ExtendModal env={e} onClose={() => { setExtend(false); refresh(); }} />}
+      {promote && <PromoteModal env={e} onClose={() => setPromote(false)} />}
     </div>
   );
 }
@@ -134,6 +138,61 @@ function ExtendModal({ env, onClose }: { env: Environment; onClose: () => void }
         <input className="input" type="number" min={0} value={hours} onChange={(e) => setHours(parseInt(e.target.value || "0", 10))} />
       </label>
       {m.error && <div className="mt-3"><ErrorBox error={m.error} /></div>}
+    </Modal>
+  );
+}
+
+function PromoteModal({ env, onClose }: { env: Environment; onClose: () => void }) {
+  const { slug, base } = useOrg();
+  const navigate = useNavigate();
+  const rules = useQuery({ queryKey: [slug, "environments", "rules"], queryFn: () => api.get<Page<PromotionRule>>(`/orgs/${slug}/promotion-rules`) });
+  const conns = useQuery({ queryKey: [slug, "connections"], queryFn: () => api.get<Page<Connection>>(`/orgs/${slug}/connections`) });
+  const allowed = (rules.data?.items ?? []).filter((r) => r.from_type === env.type);
+  const [to, setTo] = useState("");
+  const [name, setName] = useState(`${env.name}-next`);
+  const [ttl, setTtl] = useState<number | "">("");
+  const [bindings, setBindings] = useState<Record<string, string>>({});
+  const target = to || allowed[0]?.to_type || "";
+  const rule = allowed.find((r) => r.to_type === target);
+  const m = useMutation({
+    mutationFn: () => api.post<Environment>(`/orgs/${slug}/environments/${env.id}/promote`, { name, type: target, bindings, ...(ttl !== "" ? { ttl_hours: ttl } : {}) }),
+    onSuccess: (n) => { toast.success("Promotion started", { description: `${n.name} (${n.type}) is provisioning from the same signed blueprint.` }); onClose(); navigate(`${base}/environments/${n.id}`); },
+  });
+  const conn = (id: string) => conns.data?.items.find((c) => c.id === id);
+  return (
+    <Modal open onClose={onClose} wide title={`Promote ${env.name}`}
+      subtitle={`Installs ${env.blueprint_name}@${env.blueprint_version} (same digest) as a new environment. Production-tier connections need a production or DR target.`}
+      footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button variant="primary" icon={<ArrowUpRight className="size-4" />} disabled={!target || !name} loading={m.isPending} onClick={() => m.mutate()}>Promote</Button></>}>
+      {rules.isPending ? <Spinner /> : !allowed.length ? (
+        <p className="text-[13px] text-amber-200">No promotion rule allows promoting a {env.type} environment. An org admin can add one on the Environments page.</p>
+      ) : (
+        <div className="space-y-4">
+          <div className="grid gap-4 sm:grid-cols-3">
+            <label><span className="label">Target type</span><select className="input" value={target} onChange={(e) => setTo(e.target.value)}>{allowed.map((r) => <option key={r.id}>{r.to_type}</option>)}</select></label>
+            <label><span className="label">Name</span><input className="input" value={name} onChange={(e) => setName(e.target.value.toLowerCase())} /></label>
+            <label><span className="label">TTL (hours)</span><input className="input" type="number" min={0} value={ttl} placeholder="blueprint default" onChange={(e) => setTtl(e.target.value === "" ? "" : parseInt(e.target.value, 10))} /></label>
+          </div>
+          {rule && <p className="text-[12px] text-ink-400">Rule: {[rule.min_ready_minutes ? `ready for at least ${rule.min_ready_minutes} minutes` : "", rule.require_same_inputs ? "inputs must stay identical" : ""].filter(Boolean).join(", ") || "no extra conditions"}.</p>}
+          <div className="rounded-lg border border-white/[0.06] bg-ink-950/40 p-4">
+            <div className="mb-3 text-[13px] font-medium text-white">Bindings</div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              {Object.entries(env.bindings).map(([slot, cid]) => {
+                const cur = conn(cid);
+                const opts = (conns.data?.items ?? []).filter((c) => c.provider === cur?.provider);
+                return (
+                  <label key={slot}>
+                    <span className="label">{slot}</span>
+                    <select className="input" value={bindings[slot] ?? cid} onChange={(e) => setBindings({ ...bindings, [slot]: e.target.value })}>
+                      {opts.map((c) => <option key={c.id} value={c.id}>{c.name}{c.tier === "production" ? " (production)" : ""}</option>)}
+                    </select>
+                  </label>
+                );
+              })}
+            </div>
+          </div>
+          {m.error && <ErrorBox error={m.error} />}
+        </div>
+      )}
     </Modal>
   );
 }

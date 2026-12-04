@@ -1,12 +1,12 @@
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { Container, Hourglass, Plus, Rocket } from "lucide-react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ArrowRight, ArrowUpRight, Container, Ghost, Hourglass, Plus, Rocket, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
 import { timeAgo } from "@/lib/format";
 import { useOrg } from "@/lib/org";
-import type { Blueprint, Connection, Environment, Page, ParamSpec } from "@/lib/types";
+import type { Blueprint, Connection, Environment, Orphan, Page, ParamSpec, PromotionRule } from "@/lib/types";
 import { Modal } from "@/components/Modal";
 import { cleanParams, ParamForm } from "@/components/ParamForm";
 import { Badge, Button, Card, cx, Empty, ErrorBox, Mono, PageHeader, SimulatedBadge, Spinner, StatusBadge, Tabs } from "@/components/ui";
@@ -105,8 +105,84 @@ export default function Environments() {
           </div>
         )}
       </Card>
+      <div className="mt-5 grid gap-5 lg:grid-cols-2">
+        <PromotionRules />
+        <Orphans />
+      </div>
       {open && <InstallModal open onClose={() => setOpen(false)} />}
     </div>
+  );
+}
+
+function PromotionRules() {
+  const { slug, can } = useOrg();
+  const qc = useQueryClient();
+  const q = useQuery({ queryKey: [slug, "environments", "rules"], queryFn: () => api.get<Page<PromotionRule>>(`/orgs/${slug}/promotion-rules`) });
+  const [from, setFrom] = useState("test");
+  const [to, setTo] = useState("staging");
+  const [mins, setMins] = useState(0);
+  const [same, setSame] = useState(true);
+  const refresh = () => void qc.invalidateQueries({ queryKey: [slug, "environments", "rules"] });
+  const add = useMutation({
+    mutationFn: () => api.post(`/orgs/${slug}/promotion-rules`, { from_type: from, to_type: to, min_ready_minutes: mins, require_same_inputs: same }),
+    onSuccess: () => { toast.success("Promotion rule added"); refresh(); },
+    onError: (e) => toast.error("Could not add rule", { description: (e as Error).message }),
+  });
+  const del = useMutation({ mutationFn: (id: string) => api.del(`/orgs/${slug}/promotion-rules/${id}`), onSuccess: refresh });
+  return (
+    <Card title={<span className="inline-flex items-center gap-2"><ArrowUpRight className="size-4 text-aether-300" />Promotion rules</span>}
+      subtitle="Deny-by-default. A promoted environment pins the same signed blueprint version; isolation and change policy still apply.">
+      {q.data?.items.length ? (
+        <ul className="space-y-2">
+          {q.data.items.map((r) => (
+            <li key={r.id} className="flex items-center gap-2 rounded-lg border border-white/[0.06] bg-ink-950/40 px-3 py-2 text-[12.5px]">
+              <Badge>{r.from_type}</Badge><ArrowRight className="size-3.5 text-ink-500" /><Badge tone={r.to_type === "production" ? "danger" : "info"}>{r.to_type}</Badge>
+              <span className="text-ink-400">{[r.min_ready_minutes ? `ready ≥ ${r.min_ready_minutes} min` : "", r.require_same_inputs ? "identical inputs" : ""].filter(Boolean).join(" · ") || "no extra conditions"}</span>
+              {can("org:admin") && <button className="ml-auto text-ink-500 hover:text-rose-300" title="Remove rule" onClick={() => del.mutate(r.id)}><X className="size-3.5" /></button>}
+            </li>
+          ))}
+        </ul>
+      ) : <p className="text-[13px] text-ink-400">No rules: no environment can be promoted.</p>}
+      {can("org:admin") && (
+        <div className="mt-4 flex flex-wrap items-end gap-2 border-t border-white/[0.06] pt-4">
+          <label><span className="label">From</span><select className="input" value={from} onChange={(e) => setFrom(e.target.value)}>{ENV_TYPES.map((t) => <option key={t}>{t}</option>)}</select></label>
+          <label><span className="label">To</span><select className="input" value={to} onChange={(e) => setTo(e.target.value)}>{ENV_TYPES.map((t) => <option key={t}>{t}</option>)}</select></label>
+          <label className="w-28"><span className="label">Ready ≥ min</span><input className="input" type="number" min={0} value={mins} onChange={(e) => setMins(parseInt(e.target.value || "0", 10))} /></label>
+          <label className="flex h-9 items-center gap-2 text-[12.5px] text-ink-200"><input type="checkbox" className="size-4 accent-aether-400" checked={same} onChange={(e) => setSame(e.target.checked)} />Identical inputs</label>
+          <Button size="sm" variant="primary" icon={<Plus className="size-3.5" />} loading={add.isPending} onClick={() => add.mutate()}>Add</Button>
+        </div>
+      )}
+    </Card>
+  );
+}
+
+const orphanTone = { retained: "warning", teardown_failed: "danger", still_observed: "danger", expired: "warning" } as const;
+
+function Orphans() {
+  const { slug, base } = useOrg();
+  const navigate = useNavigate();
+  const q = useQuery({ queryKey: [slug, "environments", "orphans"], queryFn: () => api.get<Page<Orphan>>(`/orgs/${slug}/environment-orphans`), refetchInterval: 30_000 });
+  return (
+    <Card title={<span className="inline-flex items-center gap-2"><Ghost className="size-4 text-amber-300" />Possible orphans</span>}
+      subtitle="Resources environments may have left behind: retained, failed teardown, seen again after a verified teardown, or past their TTL.">
+      {q.isPending ? <Spinner /> : !q.data?.items.length ? (
+        <p className="text-[13px] text-emerald-300/90">Nothing left behind.</p>
+      ) : (
+        <ul className="space-y-2">
+          {q.data.items.map((o, i) => (
+            <li key={i} className="cursor-pointer rounded-lg border border-white/[0.06] bg-ink-950/40 px-3 py-2 hover:border-white/15" onClick={() => navigate(`${base}/environments/${o.environment_id}`)}>
+              <div className="flex flex-wrap items-center gap-2 text-[12.5px]">
+                <Badge tone={orphanTone[o.kind]}>{o.kind.replace("_", " ")}</Badge>
+                <span className="font-medium text-ink-100">{o.environment_name}</span>
+                {o.resource_id && <Mono className="text-[11px]">{o.resource_id}</Mono>}
+                {o.connection_name && <span className="text-ink-500">on {o.connection_name}</span>}
+              </div>
+              <div className="mt-0.5 text-[11.5px] text-ink-400">{o.detail}</div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
   );
 }
 

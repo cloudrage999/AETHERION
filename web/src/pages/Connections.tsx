@@ -56,6 +56,7 @@ export default function Connections() {
               <div className="mt-3 flex flex-wrap gap-1.5">
                 {c.simulated && <SimulatedBadge />}
                 <Badge>{c.management_mode}</Badge>
+                {c.tier === "production" && <Badge tone="danger">production</Badge>}
                 {c.has_secret && <Badge tone="info"><KeyRound className="size-3" /> credential ref</Badge>}
               </div>
               {c.status_detail && <p className="mt-3 text-[12px] text-rose-300">{c.status_detail}</p>}
@@ -92,6 +93,7 @@ function ConnectionWizard({ onClose }: { onClose: () => void }) {
   const [secretValue, setSecretValue] = useState("");
   const [secretRef, setSecretRef] = useState("");
   const [discoverNow, setDiscoverNow] = useState(true);
+  const [tier, setTier] = useState<"unspecified" | "production" | "non_production">("unspecified");
 
   const create = useMutation({
     mutationFn: async () => {
@@ -101,7 +103,7 @@ function ConnectionWizard({ onClose }: { onClose: () => void }) {
         ref = r.ref;
       }
       return api.post<{ connection: Connection; discovery_run_id?: string }>(`/orgs/${slug}/connections`, {
-        name, provider: prov!.name, config: cleanParams(prov!.config, config), secret_ref: ref, management_mode: "observed", discover: discoverNow,
+        name, provider: prov!.name, config: cleanParams(prov!.config, config), secret_ref: ref, management_mode: "observed", tier, discover: discoverNow,
       });
     },
     onSuccess: (r) => {
@@ -156,6 +158,17 @@ function ConnectionWizard({ onClose }: { onClose: () => void }) {
         <div className="space-y-4">
           <label className="block"><span className="label">Name</span><input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. orders-db-prod" autoFocus /></label>
           <ParamForm params={prov.config} values={config} onChange={setConfig} />
+          <div>
+            <span className="label">Tier</span>
+            <div className="flex gap-2">
+              {(["unspecified", "non_production", "production"] as const).map((t) => (
+                <button key={t} type="button" onClick={() => setTier(t)} className={cx("flex-1 rounded-lg border px-3 py-2 text-[12.5px]", tier === t ? "border-aether-400/60 bg-aether-400/[0.06] text-white" : "border-white/[0.08] text-ink-300 hover:border-white/20")}>
+                  {t === "unspecified" ? "Unspecified" : t === "production" ? "Production" : "Non-production"}
+                </button>
+              ))}
+            </div>
+            <span className="mt-1 block text-[11px] text-ink-500">Production-tier connections can only be bound by production and DR environments, so lower environments never touch production data.</span>
+          </div>
           {prov.limitations.length > 0 && (
             <ul className="rounded-lg border border-amber-400/20 bg-amber-400/[0.05] p-3 text-[12px] text-amber-200">
               {prov.limitations.map((l) => <li key={l}>• {l}</li>)}
