@@ -1230,18 +1230,27 @@ domains:
         title: "GitHub"
         mode: connected
         phase: 2
-        status: planned
+        status: prototype
         security: medium
         airgap: connected-only
         providers: ["GitHub"]
+        evidence:
+          - "internal/delivery/webhooks.go"
+          - "internal/delivery/junit_test.go"
+          - "internal/api/delivery_e2e_test.go#TestDelivery"
+        notes: "GitHub Actions workflow_run webhooks with HMAC-SHA256 signature verification record pipeline runs; generated workflows report tests and artifacts. Repository discovery and checks API are not built."
       - id: CAP-INT-025
         title: "GitLab"
         mode: connected
         phase: 2
-        status: planned
+        status: prototype
         security: medium
         airgap: full
         providers: ["GitLab"]
+        evidence:
+          - "internal/delivery/webhooks.go"
+          - "internal/delivery/junit_test.go"
+        notes: "GitLab pipeline webhooks (X-Gitlab-Token) record runs with per-job stages; generated .gitlab-ci.yml reports tests and artifacts. Repository discovery is not built."
       - id: CAP-INT-026
         title: "Forgejo"
         mode: connected
@@ -1660,42 +1669,63 @@ domains:
         title: "GoogleTest"
         mode: connected
         phase: 5
-        status: planned
+        status: prototype
         security: low
         airgap: connected-only
         providers: ["GoogleTest"]
+        evidence:
+          - "internal/delivery/junit.go"
+          - "internal/delivery/junit_test.go"
+        notes: "GoogleTest --gtest_output=xml reports ingested (status/result attributes, disabled tests counted as skipped)."
       - id: CAP-INT-078
         title: "Catch2"
         mode: connected
         phase: 5
-        status: planned
+        status: prototype
         security: low
         airgap: full
         providers: ["Catch2"]
+        evidence:
+          - "internal/delivery/junit.go"
+          - "internal/delivery/junit_test.go"
+        notes: "Catch2 JUnit reporter output ingested and detected."
       - id: CAP-INT-079
         title: "pytest"
         mode: connected
         phase: 5
-        status: planned
+        status: prototype
         security: low
         airgap: full
         providers: ["pytest"]
+        evidence:
+          - "internal/delivery/junit.go"
+          - "internal/delivery/junit_test.go"
+          - "internal/api/delivery_e2e_test.go#TestDelivery"
+        notes: "pytest --junitxml reports ingested, including setup errors and skips."
       - id: CAP-INT-080
         title: "JUnit"
         mode: connected
         phase: 5
-        status: planned
+        status: prototype
         security: low
         airgap: full
         providers: ["JUnit"]
+        evidence:
+          - "internal/delivery/junit.go"
+          - "internal/delivery/junit_test.go"
+        notes: "JUnit XML from Maven Surefire / Gradle ingested (single testsuite root)."
       - id: CAP-INT-081
         title: "Playwright"
         mode: connected
         phase: 5
-        status: planned
+        status: prototype
         security: low
         airgap: full
         providers: ["Playwright"]
+        evidence:
+          - "internal/delivery/junit.go"
+          - "internal/delivery/junit_test.go"
+        notes: "Playwright junit reporter output ingested and detected."
       - id: CAP-INT-082
         title: "Doxygen"
         mode: connected
@@ -1984,16 +2014,26 @@ domains:
         title: "Services with unified context (repo, pipelines, artifacts, deployments, environments, SLOs, incidents, costs)"
         mode: native
         phase: 5
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/delivery/lineage.go"
+          - "internal/api/delivery_e2e_test.go#TestDelivery"
+        notes: "Service context in one call: owner, first responders, health, pipelines, releases, what runs in each stage, open incidents and 30-day cost by service."
       - id: CAP-PRJ-003
         title: "Service catalog with owners and on-call"
         mode: native
         phase: 5
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/ops/oncall.go"
+          - "internal/delivery/lineage.go"
+          - "internal/api/delivery_e2e_test.go#TestDelivery"
+          - "internal/api/ops_e2e_test.go#TestOperationsIncidents"
+        notes: "Service catalog (ops services with owner, team, tier, dependencies) with who is paged first right now via the escalation policy."
       - id: CAP-PRJ-004
         title: "Project membership and roles"
         mode: native
@@ -2198,9 +2238,13 @@ domains:
         title: "CI/CD generation"
         mode: native
         phase: 5
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/delivery/lineage.go"
+          - "internal/api/delivery_e2e_test.go#TestDelivery"
+        notes: "CI/CD configuration generated from templates for GitHub Actions and GitLab CI; only trusted branches get the reporting token."
       - id: CAP-S2P-011
         title: "Automated testing setup"
         mode: native
@@ -2212,9 +2256,13 @@ domains:
         title: "Security scanning setup"
         mode: native
         phase: 5
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/delivery/lineage.go"
+          - "internal/api/delivery_e2e_test.go#TestDelivery"
+        notes: "Generated pipelines can include secret scanning (Gitleaks), SBOM generation (Syft) uploaded to AETHERION, and vulnerability scanning (Grype) failing on critical findings."
       - id: CAP-S2P-013
         title: "Staging deployment"
         mode: native
@@ -2747,9 +2795,13 @@ domains:
         title: "Build and test history"
         mode: native
         phase: 5
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/delivery/delivery.go"
+          - "internal/api/delivery_e2e_test.go#TestDelivery"
+        notes: "Pipeline history: success rate, mean duration, per-run test trend, and tests failing in more than one run."
       - id: CAP-DEV-018
         title: "Architecture visualization"
         mode: native
@@ -2910,16 +2962,25 @@ domains:
         title: "Pipeline visualization and run history"
         mode: connected
         phase: 5
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/delivery/delivery.go"
+          - "internal/delivery/webhooks.go"
+          - "internal/api/delivery_e2e_test.go#TestDelivery"
+        notes: "Pipelines with run history from the API or signed webhooks; stages, durations, success rate; late events never regress a finished run. Console visualization is a run list, not a DAG."
       - id: CAP-DEL-002
         title: "CI/CD orchestration and pipeline templates"
         mode: connected
         phase: 5
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/delivery/lineage.go"
+          - "internal/api/delivery_e2e_test.go#TestDelivery"
+        notes: "Pipeline templates generate GitHub Actions or GitLab CI configuration (build, test, report, sign) for Go, Node, Python, Java or generic builds. AETHERION does not orchestrate CI runs itself."
       - id: CAP-DEL-003
         title: "Build agents"
         mode: connected
@@ -2931,9 +2992,14 @@ domains:
         title: "Test reports and approvals"
         mode: connected
         phase: 5
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/delivery/junit.go"
+          - "internal/delivery/releases.go"
+          - "internal/api/delivery_e2e_test.go#TestDelivery"
+        notes: "JUnit XML reports stored as evidence and counted from test cases; failing tests on the build run block deployment; releases need approval by someone other than their creator."
       - id: CAP-DEL-005
         title: "Artifact repositories and container registries"
         mode: connected
@@ -2945,44 +3011,68 @@ domains:
         title: "Artifact lineage (commit → pipeline → tests → artifact → release → deployment → runtime)"
         mode: native
         phase: 5
-        status: planned
+        status: prototype
         security: medium
         airgap: full
+        evidence:
+          - "internal/delivery/lineage.go"
+          - "internal/api/delivery_e2e_test.go#TestDelivery"
+        notes: "Lineage by commit or artifact: runs, tests, artifacts, releases, deployments, and inventory entities whose observed state names the digest; missing links are reported as gaps."
       - id: CAP-DEL-007
         title: "Release management"
         mode: native
         phase: 5
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/delivery/releases.go"
+          - "internal/api/delivery_e2e_test.go#TestDelivery"
+        notes: "Versioned releases per service from artifacts or a build run, separated approval, and per-stage deployment state."
       - id: CAP-DEL-008
         title: "Environment promotion"
         mode: native
         phase: 5
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/delivery/releases.go"
+          - "internal/api/delivery_e2e_test.go#TestDelivery"
+        notes: "Per-service promotion paths; a release must succeed in the previous stage before the next; blocked attempts are recorded with every failing gate."
       - id: CAP-DEL-009
         title: "Deployment strategies: blue-green"
         mode: native
         phase: 5
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/delivery/releases.go"
+          - "internal/api/delivery_e2e_test.go#TestDelivery"
+        notes: "Blue-green as a three-step deployment (deploy green, switch traffic, retire blue) whose steps the CD system reports; a failed step fails the deployment and rolls back."
       - id: CAP-DEL-010
         title: "Deployment strategies: canary and progressive delivery"
         mode: native
         phase: 5
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/delivery/releases.go"
+          - "internal/api/delivery_e2e_test.go#TestDelivery"
+        notes: "Canary with configurable traffic steps; before each traffic increase the service's health (open incidents, firing alerts, SLO burn) is checked and a degraded service fails the canary and rolls back. Traffic shifting itself is done by the CD system."
       - id: CAP-DEL-011
         title: "Rollback orchestration and compensation"
         mode: native
         phase: 5
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/delivery/releases.go"
+          - "internal/api/delivery_e2e_test.go#TestDelivery"
+        notes: "Automatic rollback to the previous release in the stage when a step fails; manual rollback with a reason; rolled-back deployments are marked and evidenced."
       - id: CAP-DEL-012
         title: "Deployment verification from outside the cluster"
         mode: native
@@ -2994,23 +3084,36 @@ domains:
         title: "Database migration gates"
         mode: native
         phase: 5
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/delivery/releases.go"
+          - "internal/api/delivery_e2e_test.go#TestDelivery"
+        notes: "Releases that declare a schema migration require a restore-verified backup of the configured policy within a maximum age; irreversible migrations must succeed in an earlier stage before the last."
       - id: CAP-DEL-014
         title: "Reproducible build guidance and pinned dependencies"
         mode: native
         phase: 5
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/delivery/lineage.go"
+          - "internal/api/delivery_e2e_test.go#TestDelivery"
+        notes: "Reproducibility checks per artifact: exact dependency versions in the SBOM, verified SLSA provenance with digest-pinned resolved dependencies, recorded build commit; guidance for each failed check."
       - id: CAP-DEL-015
         title: "Software supply-chain security gates (SBOM, signature, provenance)"
         mode: native
         phase: 5
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/delivery/releases.go"
+          - "internal/supplychain/trust.go"
+          - "internal/api/delivery_e2e_test.go#TestDelivery"
+        notes: "Every artifact of a release must pass the supply-chain admission decision (signature, SBOM, provenance, vulnerabilities, licenses) before deployment."
       - id: CAP-DEL-016
         title: "Treat repository code and build scripts as untrusted"
         mode: native
