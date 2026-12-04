@@ -232,6 +232,10 @@ Usage:
   aeth rates [set PROVIDER OPERATION MONTHLY CURRENCY]
   aeth backups [list|show|run|verify|restore|policies|policy|report|coverage]   database backups and restore tests
   aeth migrations [list|modes|create|assess|map|wave|run|status|rejects|redrive|cutover|decide|rollback|report]   data migrations
+  aeth incidents [list|open|show|ack|mitigate|resolve|note|correlate|close|postmortem]   incidents
+  aeth alerts [list|send]                                  deduplicated, routed alerts
+  aeth oncall                                              who is on call now
+  aeth ops [health|services|sla|slos|tasks]                service health, SLOs and SLAs
   aeth settings [set --providers a,b --max-token-ttl N --default-env-ttl H --require-project]
   aeth members [role ID ROLE | remove ID | signout ID | offboard ID TO REASON...]
   aeth sa [create NAME [ROLE] | token ID NAME SCOPES [DAYS] | disable ID]   service accounts
@@ -421,6 +425,14 @@ func main() {
 		cmdBackups(rest)
 	case "migrations", "migrate":
 		cmdMigrations(rest)
+	case "incidents", "incident":
+		cmdIncidents(rest)
+	case "alerts":
+		cmdAlerts(rest)
+	case "oncall":
+		cmdOnCall(rest)
+	case "ops":
+		cmdOps(rest)
 	case "settings":
 		cmdSettings(rest)
 	case "members":

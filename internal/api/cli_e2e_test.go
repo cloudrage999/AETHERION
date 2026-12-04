@@ -121,6 +121,13 @@ func TestCLI(t *testing.T) {
 	run(1, "backups", "run", "--connection", "nope", "--schemas", "shop")
 	expect(run(0, "migrations", "modes"), "offline", "supported", "full_load_cdc")
 	expect(run(0, "migrations"), "NAME")
+	expect(run(0, "alerts", "send", "Disk", "almost", "full", "--severity", "high", "--label", "team=infra"), "alert created")
+	expect(run(0, "alerts", "send", "Disk", "almost", "full", "--severity", "high", "--label", "team=infra"), "alert deduplicated")
+	expect(run(0, "alerts", "--status", "firing"), "Disk almost full", "high")
+	expect(run(0, "incidents", "open", "Checkout", "slow", "--sev", "sev3"), "incident #1 opened")
+	expect(run(0, "incidents", "--open"), "Checkout slow", "triggered")
+	expect(run(0, "oncall"), "SCHEDULE")
+	expect(run(0, "ops", "health"), "SERVICE")
 	// Identity and administration.
 	expect(run(0, "settings", "set", "--max-token-ttl", "30"), "settings saved")
 	expect(run(0, "settings"), "max token TTL (days):       30")
