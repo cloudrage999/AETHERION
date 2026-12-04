@@ -118,14 +118,17 @@ func (s *Server) workerComplete(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) workerFail(w http.ResponseWriter, r *http.Request) {
 	var in struct {
-		Class   string `json:"class"`
-		Message string `json:"message"`
+		Class        string `json:"class"`
+		Code         string `json:"code"`
+		Message      string `json:"message"`
+		RetryAfterMS int64  `json:"retry_after_ms"`
 	}
 	if err := httpx.Decode(r, &in); err != nil {
 		httpx.Fail(w, r, err)
 		return
 	}
-	if err := s.Engine.Fail(r.Context(), r.PathValue("id"), workerID(r), in.Class, in.Message); err != nil {
+	f := workflow.Failure{Class: in.Class, Code: in.Code, Msg: in.Message, RetryAfter: time.Duration(min(max(in.RetryAfterMS, 0), 3_600_000)) * time.Millisecond}
+	if err := s.Engine.FailWith(r.Context(), r.PathValue("id"), workerID(r), f); err != nil {
 		s.leaseErr(w, r, err)
 		return
 	}

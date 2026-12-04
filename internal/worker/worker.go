@@ -39,6 +39,7 @@ type Worker struct {
 	Registry *providers.Registry
 	Log      *slog.Logger
 	HTTP     *http.Client
+	Breaker  *Breaker
 }
 
 // New creates a worker with defaults.
@@ -52,7 +53,7 @@ func New(cfg Config, reg *providers.Registry, log *slog.Logger) *Worker {
 	if cfg.JobTimeout <= 0 {
 		cfg.JobTimeout = 10 * time.Minute
 	}
-	return &Worker{Cfg: cfg, Registry: reg, Log: log, HTTP: &http.Client{Timeout: 60 * time.Second}}
+	return &Worker{Cfg: cfg, Registry: reg, Log: log, HTTP: &http.Client{Timeout: 60 * time.Second}, Breaker: NewBreaker(3, 30*time.Second)}
 }
 
 var errNoJob = errors.New("no job")
@@ -177,7 +178,16 @@ func (w *Worker) process(parent context.Context, job *jobs.Job, lease time.Durat
 		}
 	}()
 	start := time.Now()
-	result, err := w.execute(ctx, job)
+	key := connectionKey(job)
+	var result any
+	var err error
+	if ok, wait := w.Breaker.Allow(key); !ok {
+		err = provider.RateLimited(fmt.Sprintf("circuit open for connection %s after repeated failures; retrying in %s", key, wait.Round(time.Second)), wait, nil)
+		err = provider.WithCode(err, provider.CodeUnavailable)
+	} else {
+		result, err = w.execute(ctx, job)
+		w.Breaker.Record(key, err)
+	}
 	cancel()
 	<-hbDone
 	select {
@@ -188,12 +198,10 @@ func (w *Worker) process(parent context.Context, job *jobs.Job, lease time.Durat
 	rctx, rcancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer rcancel()
 	if err != nil {
-		class := provider.ClassOf(err)
-		if errors.Is(err, context.DeadlineExceeded) {
-			class = provider.ClassTransient
-		}
-		log.Warn("job failed", "class", class, "err", err, "duration_ms", time.Since(start).Milliseconds())
-		if rerr := w.call(rctx, "/worker/v1/jobs/"+job.ID+"/fail", map[string]any{"class": class, "message": err.Error()}, nil); rerr != nil {
+		n := provider.Normalize(err)
+		log.Warn("job failed", "class", n.Class, "code", n.Code, "err", err, "duration_ms", time.Since(start).Milliseconds())
+		body := map[string]any{"class": n.Class, "code": n.Code, "message": err.Error(), "retry_after_ms": n.RetryAfter.Milliseconds()}
+		if rerr := w.call(rctx, "/worker/v1/jobs/"+job.ID+"/fail", body, nil); rerr != nil {
 			log.Error("could not report failure", "err", rerr)
 		}
 		return
@@ -203,6 +211,17 @@ func (w *Worker) process(parent context.Context, job *jobs.Job, lease time.Durat
 		return
 	}
 	log.Info("job completed", "duration_ms", time.Since(start).Milliseconds())
+}
+
+// connectionKey extracts the target connection of a job for circuit breaking.
+func connectionKey(job *jobs.Job) string {
+	var in struct {
+		Connection jobs.ConnectionRef `json:"connection"`
+	}
+	if json.Unmarshal(job.Input, &in) != nil {
+		return ""
+	}
+	return in.Connection.ID
 }
 
 func (w *Worker) connection(ctx context.Context, job *jobs.Job, ref jobs.ConnectionRef) (provider.Provider, provider.Connection, error) {

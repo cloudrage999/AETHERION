@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "entity_id"
+  ],
+  "properties": {
+    "entity_id": {
+      "type": "string"
+    }
+  },
+  "title": "entity.governed",
+  "description": "Payload of the entity.governed event (schema version 1)."
+}

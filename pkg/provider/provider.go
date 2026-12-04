@@ -191,11 +191,26 @@ const (
 	ClassBusiness  = "business"
 )
 
+// Normalized error codes (CAP-PRV-009): providers map their native errors onto these so
+// retry, circuit-breaking and user messages behave the same for every provider.
+const (
+	CodeAuth        = "auth_failed"
+	CodeNotFound    = "not_found"
+	CodeConflict    = "conflict"
+	CodeRateLimited = "rate_limited"
+	CodeUnavailable = "unavailable"
+	CodeTimeout     = "timeout"
+	CodeInvalid     = "invalid"
+	CodeInternal    = "internal"
+)
+
 // Error is a classified provider error.
 type Error struct {
-	Class string
-	Msg   string
-	Err   error
+	Class      string
+	Code       string // normalized code; empty means derive from Class
+	Msg        string
+	Err        error
+	RetryAfter time.Duration // minimum delay before a retry (rate limits)
 }
 
 func (e *Error) Error() string {
@@ -215,6 +230,42 @@ func Permanent(msg string, err error) error { return &Error{Class: ClassPermanen
 // Business wraps a domain-negative outcome (e.g. precondition not met).
 func Business(format string, a ...any) error {
 	return &Error{Class: ClassBusiness, Msg: fmt.Sprintf(format, a...)}
+}
+
+// RateLimited wraps a throttling error; the retry waits at least after.
+func RateLimited(msg string, after time.Duration, err error) error {
+	return &Error{Class: ClassTransient, Code: CodeRateLimited, Msg: msg, Err: err, RetryAfter: after}
+}
+
+// WithCode sets the normalized code of a classified error.
+func WithCode(err error, code string) error {
+	var e *Error
+	if errors.As(err, &e) {
+		c := *e
+		c.Code = code
+		return &c
+	}
+	return &Error{Class: ClassPermanent, Code: code, Msg: err.Error(), Err: err}
+}
+
+// Normalize returns the classified view of any error: deadline and cancellation are
+// transient timeouts, unclassified errors are permanent internal errors.
+func Normalize(err error) Error {
+	var e *Error
+	if errors.As(err, &e) {
+		n := *e
+		if n.Code == "" {
+			n.Code = map[string]string{ClassTransient: CodeUnavailable, ClassBusiness: CodeConflict}[n.Class]
+			if n.Code == "" {
+				n.Code = CodeInternal
+			}
+		}
+		return n
+	}
+	if errors.Is(err, context.DeadlineExceeded) {
+		return Error{Class: ClassTransient, Code: CodeTimeout, Msg: "timed out", Err: err}
+	}
+	return Error{Class: ClassPermanent, Code: CodeInternal, Msg: err.Error(), Err: err}
 }
 
 // ClassOf returns the class of err (permanent if unclassified).

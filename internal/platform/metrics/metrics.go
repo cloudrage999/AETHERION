@@ -32,9 +32,12 @@ var (
 	ChangesByOutcome = prometheus.NewCounterVec(prometheus.CounterOpts{
 		Name: "aether_changes_terminal_total", Help: "Changes reaching a terminal state.",
 	}, []string{"status"})
+	HTTPShed = prometheus.NewCounter(prometheus.CounterOpts{
+		Name: "aether_http_shed_total", Help: "Requests rejected by load shedding.",
+	})
 )
 
 func init() {
 	Registry.MustRegister(collectors.NewGoCollector(), collectors.NewProcessCollector(collectors.ProcessCollectorOpts{}),
-		HTTPRequests, HTTPDuration, AuthzDecisions, JobsEnqueued, JobsFinished, OutboxDelivered, ChangesByOutcome)
+		HTTPRequests, HTTPDuration, AuthzDecisions, JobsEnqueued, JobsFinished, OutboxDelivered, ChangesByOutcome, HTTPShed)
 }

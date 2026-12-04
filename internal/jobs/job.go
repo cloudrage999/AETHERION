@@ -13,6 +13,7 @@ type Job struct {
 	RunID          string          `json:"run_id"`
 	Pool           string          `json:"pool"`
 	Kind           string          `json:"kind"`
+	Version        int             `json:"definition_version"`
 	IdempotencyKey string          `json:"idempotency_key"`
 	Input          json.RawMessage `json:"input"`
 	Result         json.RawMessage `json:"result,omitempty"`

@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "resource_id"
+  ],
+  "properties": {
+    "resource_id": {
+      "type": "string"
+    }
+  },
+  "title": "resource.onboarded",
+  "description": "Payload of the resource.onboarded event (schema version 1)."
+}
