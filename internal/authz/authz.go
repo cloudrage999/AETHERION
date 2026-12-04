@@ -9,40 +9,46 @@ import (
 
 // Permission strings.
 const (
-	OrgRead         = "org:read"
-	OrgAdmin        = "org:admin"
-	MembersManage   = "members:manage"
-	ProjectRead     = "project:read"
-	ProjectWrite    = "project:write"
-	TokenManage     = "token:manage"
-	ConnectionRead  = "connection:read"
-	ConnectionWrite = "connection:write"
-	DiscoveryRun    = "discovery:run"
-	InventoryRead   = "inventory:read"
-	InventoryWrite  = "inventory:write"
-	ChangeRead      = "change:read"
-	ChangeCreate    = "change:create"
-	ChangeApprove   = "change:approve"
-	ChangeCancel    = "change:cancel"
-	WorkflowRead    = "workflow:read"
-	AuditRead       = "audit:read"
-	EvidenceRead    = "evidence:read"
-	PolicySimulate  = "policy:simulate"
+	OrgRead          = "org:read"
+	OrgAdmin         = "org:admin"
+	MembersManage    = "members:manage"
+	ProjectRead      = "project:read"
+	ProjectWrite     = "project:write"
+	TokenManage      = "token:manage"
+	ConnectionRead   = "connection:read"
+	ConnectionWrite  = "connection:write"
+	DiscoveryRun     = "discovery:run"
+	InventoryRead    = "inventory:read"
+	InventoryWrite   = "inventory:write"
+	ChangeRead       = "change:read"
+	ChangeCreate     = "change:create"
+	ChangeApprove    = "change:approve"
+	ChangeCancel     = "change:cancel"
+	WorkflowRead     = "workflow:read"
+	AuditRead        = "audit:read"
+	EvidenceRead     = "evidence:read"
+	PolicySimulate   = "policy:simulate"
+	BlueprintRead    = "blueprint:read"
+	BlueprintWrite   = "blueprint:write"
+	BlueprintPublish = "blueprint:publish"
+	EnvironmentRead  = "environment:read"
+	EnvironmentWrite = "environment:write"
 )
 
 // AllPermissions lists every permission.
 var AllPermissions = []string{OrgRead, OrgAdmin, MembersManage, ProjectRead, ProjectWrite, TokenManage,
 	ConnectionRead, ConnectionWrite, DiscoveryRun, InventoryRead, InventoryWrite, ChangeRead, ChangeCreate,
-	ChangeApprove, ChangeCancel, WorkflowRead, AuditRead, EvidenceRead, PolicySimulate}
+	ChangeApprove, ChangeCancel, WorkflowRead, AuditRead, EvidenceRead, PolicySimulate,
+	BlueprintRead, BlueprintWrite, BlueprintPublish, EnvironmentRead, EnvironmentWrite}
 
-var readOnly = []string{OrgRead, ProjectRead, ConnectionRead, InventoryRead, ChangeRead, WorkflowRead, PolicySimulate}
+var readOnly = []string{OrgRead, ProjectRead, ConnectionRead, InventoryRead, ChangeRead, WorkflowRead, PolicySimulate, BlueprintRead, EnvironmentRead}
 
 // Roles maps organization roles to permissions.
 var Roles = map[string][]string{
 	"owner":     AllPermissions,
 	"admin":     AllPermissions,
-	"operator":  append(slices.Clone(readOnly), TokenManage, ConnectionWrite, DiscoveryRun, InventoryWrite, ChangeCreate, ChangeCancel, EvidenceRead, ProjectWrite),
-	"developer": append(slices.Clone(readOnly), TokenManage, DiscoveryRun, ChangeCreate, ChangeCancel, EvidenceRead),
+	"operator":  append(slices.Clone(readOnly), TokenManage, ConnectionWrite, DiscoveryRun, InventoryWrite, ChangeCreate, ChangeCancel, EvidenceRead, ProjectWrite, BlueprintWrite, EnvironmentWrite),
+	"developer": append(slices.Clone(readOnly), TokenManage, DiscoveryRun, ChangeCreate, ChangeCancel, EvidenceRead, BlueprintWrite, EnvironmentWrite),
 	"approver":  append(slices.Clone(readOnly), TokenManage, ChangeApprove, EvidenceRead),
 	"viewer":    append(slices.Clone(readOnly), TokenManage),
 	"auditor":   append(slices.Clone(readOnly), TokenManage, AuditRead, EvidenceRead),

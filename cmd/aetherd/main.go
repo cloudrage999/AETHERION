@@ -64,6 +64,9 @@ func main() {
 		os.Exit(1)
 	}
 	go srv.Dispatcher.Run(ctx, 500*time.Millisecond)
+	if cfg.TTLReconcileSec > 0 {
+		go srv.Environments.RunReconciler(ctx, time.Duration(cfg.TTLReconcileSec)*time.Second)
+	}
 
 	hs := &http.Server{Addr: cfg.Listen, Handler: srv.Handler(), ReadHeaderTimeout: 10 * time.Second,
 		ReadTimeout: 60 * time.Second, IdleTimeout: 120 * time.Second, MaxHeaderBytes: 64 << 10}

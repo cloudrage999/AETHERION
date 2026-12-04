@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Ban, Check, CheckCircle2, Circle, FileCheck2, Gavel, Loader2, ShieldAlert, ShieldCheck, Terminal, Workflow as WorkflowIcon, X, XCircle } from "lucide-react";
+import { ArrowLeft, Ban, Check, Container, CheckCircle2, Circle, FileCheck2, Gavel, Loader2, ShieldAlert, ShieldCheck, Terminal, Workflow as WorkflowIcon, X, XCircle } from "lucide-react";
 import { useState } from "react";
 import { Link, useParams } from "react-router";
 import { toast } from "sonner";
@@ -85,6 +85,7 @@ export default function ChangeDetail() {
             </div>
           </div>
           <div className="flex items-center gap-2">
+            {c.environment_id && <Link to={`${base}/environments/${c.environment_id}`}><Button size="sm" icon={<Container className="size-3.5" />}>{c.origin === "environment_teardown" ? "Environment teardown" : "Environment"}</Button></Link>}
             {c.run_id && <Link to={`${base}/workflows/${c.run_id}`}><Button size="sm" icon={<WorkflowIcon className="size-3.5" />}>Workflow</Button></Link>}
             {c.evidence_id && <Link to={`${base}/evidence/${c.evidence_id}`}><Button size="sm" icon={<FileCheck2 className="size-3.5" />}>Evidence</Button></Link>}
             {canCancel && <Button size="sm" variant="danger" icon={<Ban className="size-3.5" />} loading={act.isPending && act.variables === "cancel"} onClick={() => act.mutate("cancel")}>Cancel</Button>}

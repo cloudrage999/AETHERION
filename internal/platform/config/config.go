@@ -32,6 +32,7 @@ type Config struct {
 	AllowedOrigins  []string
 	AIEnabled       bool
 	DemoSeed        bool
+	TTLReconcileSec int
 }
 
 // Load reads AETHER_* environment variables.
@@ -54,6 +55,7 @@ func Load() (*Config, error) {
 		RateLimitPerMin: envInt("AETHER_RATE_LIMIT_PER_MIN", 600),
 		AIEnabled:       env("AETHER_AI_ENABLED", "false") == "true",
 		DemoSeed:        env("AETHER_DEMO_SEED", "false") == "true",
+		TTLReconcileSec: envInt("AETHER_TTL_RECONCILE_SECONDS", 30),
 	}
 	if o := os.Getenv("AETHER_ALLOWED_ORIGINS"); o != "" {
 		c.AllowedOrigins = strings.Split(o, ",")

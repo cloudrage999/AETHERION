@@ -38,6 +38,17 @@ export function LiveProvider({ org, children }: { org: string; children: ReactNo
           if (e.type === "discovery.completed") toast.success("Discovery completed", { description: `${p.entities_observed ?? 0} entities observed` });
           if (e.type === "discovery.failed") toast.error("Discovery failed", { description: String(p.error ?? "") });
         }
+        if (e.type.startsWith("environment.") || e.type.startsWith("change.")) {
+          void qc.invalidateQueries({ queryKey: [org, "environments"] });
+          if (p.environment_id) void qc.invalidateQueries({ queryKey: [org, "environment", p.environment_id] });
+          if (e.type === "environment.status_changed") {
+            const to = String(p.to ?? "");
+            if (to === "ready") toast.success("Environment ready", { description: "Every resource was applied and verified." });
+            else if (to === "torn_down") toast.success("Environment torn down", { description: "Teardown verified." });
+            else if (to === "failed" || to === "teardown_failed") toast.error(`Environment ${humanize(to).toLowerCase()}`);
+          }
+        }
+        if (e.type.startsWith("blueprint.")) void qc.invalidateQueries({ queryKey: [org, "blueprints"] });
         void qc.invalidateQueries({ queryKey: [org, "summary"] });
         void qc.invalidateQueries({ queryKey: [org, "workflows"] });
         void qc.invalidateQueries({ queryKey: [org, "audit"] });

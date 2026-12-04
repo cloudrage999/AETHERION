@@ -4,18 +4,22 @@ package app
 import (
 	"context"
 	"fmt"
+	"io/fs"
 	"log/slog"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/aetherion/aetherion/blueprints/examples"
 	catalogdata "github.com/aetherion/aetherion/catalog"
 	"github.com/aetherion/aetherion/internal/api"
 	"github.com/aetherion/aetherion/internal/audit"
 	"github.com/aetherion/aetherion/internal/authz"
+	"github.com/aetherion/aetherion/internal/blueprint"
 	"github.com/aetherion/aetherion/internal/catalog"
 	"github.com/aetherion/aetherion/internal/change"
 	"github.com/aetherion/aetherion/internal/discovery"
+	"github.com/aetherion/aetherion/internal/environment"
 	"github.com/aetherion/aetherion/internal/events"
 	"github.com/aetherion/aetherion/internal/evidence"
 	"github.com/aetherion/aetherion/internal/identity"
@@ -38,10 +42,14 @@ func Build(cfg *config.Config, d *db.DB, log *slog.Logger) (*api.Server, error) 
 	ev := &evidence.Service{Store: evidence.FSStore{Dir: cfg.BlobDir}}
 	disc := &discovery.Service{DB: d, Engine: eng, Registry: reg, Evidence: ev}
 	chg := &change.Service{DB: d, Engine: eng, Registry: reg, Evidence: ev, Discovery: disc, Policy: authz.BuiltinEngine{}}
+	sec := &secrets.Service{DB: d, Key: cfg.MasterKey}
+	bps := &blueprint.Service{DB: d, Registry: reg, Keys: sec}
+	envs := &environment.Service{DB: d, Blueprints: bps, Changes: chg, Discovery: disc, Registry: reg, Evidence: ev, Log: log}
 	disc.Register()
 	chg.Register()
+	envs.Register()
 	return &api.Server{Cfg: cfg, DB: d, Log: log, Identity: &identity.Service{DB: d}, Engine: eng, Registry: reg, Evidence: ev,
-		Secrets: &secrets.Service{DB: d, Key: cfg.MasterKey}, Discovery: disc, Changes: chg,
+		Secrets: sec, Discovery: disc, Changes: chg, Blueprints: bps, Environments: envs,
 		Dispatcher: &events.Dispatcher{DB: d, Log: log}, Catalog: cat, StartedAt: time.Now().UTC()}, nil
 }
 
@@ -84,7 +92,36 @@ func Bootstrap(ctx context.Context, s *api.Server) error {
 			if _, err := tenancy.CreateProject(ctx, tx, org.ID, org.CellID, "storefront", "Storefront", "Demo product built on the simulated platform", "user:"+u.Email); err != nil {
 				return err
 			}
+			if err := seedBlueprints(ctx, tx, s, org.ID, org.CellID, u.ID, "user:"+u.Email); err != nil {
+				return fmt.Errorf("seed blueprints: %w", err)
+			}
 		}
 		return nil
 	})
+}
+
+// seedBlueprints publishes the shipped example blueprints into a demo organization.
+func seedBlueprints(ctx context.Context, tx pgx.Tx, s *api.Server, orgID, cellID, userID, actor string) error {
+	files, err := fs.Glob(examples.FS, "*.yaml")
+	if err != nil {
+		return err
+	}
+	for _, f := range files {
+		src, err := fs.ReadFile(examples.FS, f)
+		if err != nil {
+			return err
+		}
+		spec, digest, canon, err := s.Blueprints.Prepare(string(src), nil)
+		if err != nil {
+			return fmt.Errorf("%s: %w", f, err)
+		}
+		b, err := s.Blueprints.Create(ctx, tx, orgID, cellID, userID, actor, spec, digest, canon, "bootstrap")
+		if err != nil {
+			return err
+		}
+		if _, err := s.Blueprints.Publish(ctx, tx, orgID, cellID, b.ID, userID, actor, "bootstrap"); err != nil {
+			return err
+		}
+	}
+	return nil
 }

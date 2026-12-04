@@ -1,0 +1,42 @@
+# SIMULATED: scales the demo checkout path up for a performance run and back down on teardown.
+# Runs against the simulated provider only; no real system is changed.
+apiVersion: aetherion.io/v1
+kind: Blueprint
+metadata:
+  name: checkout-load-test
+  version: 1.0.0
+  title: Checkout load test (simulated)
+  description: Scales checkout and payments for a load test window, then restores the baseline.
+  owner: sre
+  tags: [simulated, performance]
+inputs:
+  - name: replicas
+    type: int
+    default: 6
+    description: Replicas for checkout during the test
+  - name: baseline
+    type: int
+    default: 2
+    description: Replica count restored on teardown
+constraints:
+  environment_types: [performance, staging, test]
+  max_ttl_hours: 8
+bindings:
+  - name: platform
+    provider: simulated
+resources:
+  - id: payments
+    binding: platform
+    operation: simulated.scale_deployment
+    params: {deployment: payments, replicas: "${inputs.replicas}"}
+    teardown:
+      operation: simulated.scale_deployment
+      params: {deployment: payments, replicas: "${inputs.baseline}"}
+  - id: checkout
+    binding: platform
+    operation: simulated.scale_deployment
+    depends_on: [payments]
+    params: {deployment: checkout, replicas: "${inputs.replicas}"}
+    teardown:
+      operation: simulated.scale_deployment
+      params: {deployment: checkout, replicas: "${inputs.baseline}"}

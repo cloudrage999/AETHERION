@@ -88,6 +88,7 @@ export interface Change {
   status: ChangeStatus; risk_level?: string; risk?: Risk; plan?: Plan; impact?: Impact; policy?: Policy;
   verification?: Verification; outcome?: string; requested_by: string; requester_email: string;
   run_id?: string; evidence_id?: string; created_at: string; updated_at: string;
+  origin?: "user" | "environment_apply" | "environment_teardown"; environment_id?: string;
   timeline?: { from: string; to: string; actor: string; note: string; at: string }[];
   approvals?: { decided_by: string; email: string; decision: string; comment: string; decided_at: string }[];
 }
@@ -121,3 +122,41 @@ export interface Token { id: string; name: string; prefix?: string; scopes: stri
 
 export interface Page<T> { items: T[]; total?: number; limit?: number; offset?: number }
 export interface AetherEvent { id: string; type: string; correlation_id: string; occurred_at: string; payload: Record<string, unknown> }
+
+export interface BlueprintInput { name: string; type: string; required?: boolean; default?: unknown; enum?: string[]; pattern?: string; description?: string }
+export interface BlueprintResource {
+  id: string; title?: string; binding: string; operation: string; params?: Record<string, unknown>; depends_on?: string[];
+  teardown?: { operation: string; params?: Record<string, unknown> };
+}
+export interface BlueprintSpec {
+  apiVersion: string; kind: string;
+  metadata: { name: string; version: string; title?: string; description?: string; owner?: string; tags?: string[] };
+  inputs?: BlueprintInput[];
+  constraints: { environment_types?: string[]; max_ttl_hours?: number; require_ttl?: boolean };
+  bindings: { name: string; provider: string; description?: string }[];
+  resources: BlueprintResource[];
+}
+export interface Blueprint {
+  id: string; name: string; version: string; title: string; description: string; spec?: BlueprintSpec; digest: string;
+  status: "draft" | "published" | "retired"; signature?: string; key_id?: string; published_at?: string; retired_reason?: string;
+  resources: number; order?: string[]; created_at: string; updated_at: string;
+}
+export interface BlueprintProblem { path: string; message: string }
+export interface BlueprintValidation { valid: boolean; problems: BlueprintProblem[]; digest?: string; order?: string[]; spec?: BlueprintSpec }
+export interface BlueprintVerification { valid: boolean; digest: string; computed_digest: string; key_id?: string; algorithm?: string; problems?: string[] }
+export interface SigningKey { key_id: string; algorithm: string; public_key: string; created_at: string; revoked_at?: string }
+
+export type EnvironmentStatus = "provisioning" | "ready" | "failed" | "tearing_down" | "torn_down" | "teardown_failed";
+export interface EnvironmentResource {
+  resource_id: string; position: number; title: string; binding: string; connection_id: string; connection_name: string;
+  provider: string; simulated: boolean; operation: string; params: Record<string, unknown>; depends_on: string[];
+  teardown_operation?: string; teardown_params?: Record<string, unknown>;
+  status: "pending" | "applying" | "applied" | "failed" | "skipped" | "tearing_down" | "torn_down" | "teardown_failed" | "retained";
+  change_id?: string; change_status?: ChangeStatus; teardown_change_id?: string; teardown_change_status?: ChangeStatus;
+}
+export interface Environment {
+  id: string; project_id?: string; name: string; type: string; blueprint_id: string; blueprint_name: string; blueprint_version: string;
+  blueprint_digest: string; inputs: Record<string, unknown>; bindings: Record<string, string>; status: EnvironmentStatus; owner: string;
+  expires_at?: string; teardown_reason?: string; error?: string; evidence_id?: string; created_by: string; created_at: string; updated_at: string;
+  progress: { total: number; applied: number; done: number }; resources?: EnvironmentResource[];
+}

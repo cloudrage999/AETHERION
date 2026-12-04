@@ -1,0 +1,57 @@
+# A short-lived analytics sandbox on PostgreSQL: a raw landing schema and a mart schema that
+# depends on it. Teardown drops both (mart first) and is independently verified.
+apiVersion: aetherion.io/v1
+kind: Blueprint
+metadata:
+  name: analytics-sandbox
+  version: 1.0.0
+  title: Analytics sandbox
+  description: Raw + mart schemas for an isolated analytics experiment, torn down automatically when the TTL expires.
+  owner: data-platform
+  tags: [postgres, analytics, ephemeral]
+inputs:
+  - name: database
+    type: string
+    required: true
+    description: Database to create the schemas in
+  - name: team
+    type: string
+    default: data
+    pattern: "^[a-z][a-z0-9_]{1,20}$"
+    description: Team suffix used in schema names
+constraints:
+  environment_types: [development, test, sandbox, preview]
+  max_ttl_hours: 72
+  require_ttl: true
+bindings:
+  - name: warehouse
+    provider: postgresql
+    description: PostgreSQL server that hosts the sandbox
+resources:
+  - id: raw
+    title: Raw landing schema
+    binding: warehouse
+    operation: postgres.create_schema
+    params:
+      database: ${inputs.database}
+      schema: sbx_${inputs.team}_${env.short_id}_raw
+    teardown:
+      operation: postgres.drop_schema
+      params:
+        database: ${inputs.database}
+        schema: sbx_${inputs.team}_${env.short_id}_raw
+        cascade: true
+  - id: mart
+    title: Mart schema
+    binding: warehouse
+    operation: postgres.create_schema
+    depends_on: [raw]
+    params:
+      database: ${inputs.database}
+      schema: sbx_${inputs.team}_${env.short_id}_mart
+    teardown:
+      operation: postgres.drop_schema
+      params:
+        database: ${inputs.database}
+        schema: sbx_${inputs.team}_${env.short_id}_mart
+        cascade: true
