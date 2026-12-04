@@ -38,6 +38,8 @@ const (
 	ResourceWrite    = "resource:write"
 	ResourceRequest  = "resource:request"
 	ResourceApprove  = "resource:approve"
+	CostRead         = "cost:read"
+	CostWrite        = "cost:write"
 )
 
 // AllPermissions lists every permission.
@@ -45,15 +47,15 @@ var AllPermissions = []string{OrgRead, OrgAdmin, MembersManage, ProjectRead, Pro
 	ConnectionRead, ConnectionWrite, DiscoveryRun, InventoryRead, InventoryWrite, ChangeRead, ChangeCreate,
 	ChangeApprove, ChangeCancel, WorkflowRead, WorkflowOperate, AuditRead, EvidenceRead, PolicySimulate,
 	BlueprintRead, BlueprintWrite, BlueprintPublish, EnvironmentRead, EnvironmentWrite,
-	ResourceRead, ResourceWrite, ResourceRequest, ResourceApprove}
+	ResourceRead, ResourceWrite, ResourceRequest, ResourceApprove, CostRead, CostWrite}
 
-var readOnly = []string{OrgRead, ProjectRead, ConnectionRead, InventoryRead, ChangeRead, WorkflowRead, PolicySimulate, BlueprintRead, EnvironmentRead, ResourceRead}
+var readOnly = []string{OrgRead, ProjectRead, ConnectionRead, InventoryRead, ChangeRead, WorkflowRead, PolicySimulate, BlueprintRead, EnvironmentRead, ResourceRead, CostRead}
 
 // Roles maps organization roles to permissions.
 var Roles = map[string][]string{
 	"owner":     AllPermissions,
 	"admin":     AllPermissions,
-	"operator":  append(slices.Clone(readOnly), WorkflowOperate, TokenManage, ConnectionWrite, DiscoveryRun, InventoryWrite, ChangeCreate, ChangeCancel, EvidenceRead, ProjectWrite, BlueprintWrite, EnvironmentWrite, ResourceWrite, ResourceRequest),
+	"operator":  append(slices.Clone(readOnly), WorkflowOperate, TokenManage, ConnectionWrite, DiscoveryRun, InventoryWrite, ChangeCreate, ChangeCancel, EvidenceRead, ProjectWrite, BlueprintWrite, EnvironmentWrite, ResourceWrite, ResourceRequest, CostWrite),
 	"developer": append(slices.Clone(readOnly), TokenManage, DiscoveryRun, ChangeCreate, ChangeCancel, EvidenceRead, BlueprintWrite, EnvironmentWrite, ResourceRequest),
 	"approver":  append(slices.Clone(readOnly), TokenManage, ChangeApprove, EvidenceRead, ResourceApprove),
 	"viewer":    append(slices.Clone(readOnly), TokenManage),

@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["import_id", "source", "kind", "accepted", "updated", "rejected"],
+  "properties": {
+    "import_id": { "type": "string" },
+    "source": { "type": "string" },
+    "kind": { "type": "string" },
+    "accepted": { "type": "integer" },
+    "updated": { "type": "integer" },
+    "rejected": { "type": "integer" }
+  },
+  "title": "cost.imported",
+  "description": "Payload of the cost.imported event (schema version 1)."
+}

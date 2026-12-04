@@ -93,6 +93,21 @@ func (s *Service) handle(ctx context.Context, e events.Event) error {
 				return nil
 			}
 			return add([]string{*requester}, "allocation_"+str("status"), fmt.Sprintf("Allocation of %s: %s", resource, str("status")), "", "resources")
+		case "budget.threshold_crossed":
+			var owner *string
+			_ = tx.QueryRow(ctx, `SELECT owner_id::text FROM budgets WHERE id=$1`, str("budget_id")).Scan(&owner)
+			admins, err := withPermission(ctx, tx, authz.OrgAdmin)
+			if err != nil {
+				return err
+			}
+			if owner != nil && !slices.Contains(admins, *owner) {
+				admins = append(admins, *owner)
+			}
+			th, _ := p["threshold"].(float64)
+			spent, _ := p["spent"].(float64)
+			amount, _ := p["amount"].(float64)
+			return add(admins, "budget_threshold", fmt.Sprintf("Budget %s reached %.0f%%", str("name"), th),
+				fmt.Sprintf("%.2f of %.2f %s spent this period.", spent, amount, str("currency")), "costs")
 		case "blueprint.test_finished":
 			var by string
 			if err := tx.QueryRow(ctx, `SELECT created_by::text FROM blueprint_tests WHERE id=$1 AND created_by IS NOT NULL`, str("test_id")).Scan(&by); err != nil {
