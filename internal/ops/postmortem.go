@@ -318,7 +318,7 @@ func (s *Service) UpdateTask(ctx context.Context, tx pgx.Tx, tenantID, cellID, a
 }
 
 const taskCols = `t.id,t.incident_id::text,i.number,t.alert_id::text,t.title,t.description,t.owner_id::text,t.due_at,t.status,t.source,
-	(t.status IN ('open','in_progress') AND t.due_at < now()),t.created_by,t.created_at,t.completed_at`
+	coalesce(t.status IN ('open','in_progress') AND t.due_at < now(), false),t.created_by,t.created_at,t.completed_at`
 
 func scanTask(row pgx.Row) (*Task, error) {
 	t := &Task{}
