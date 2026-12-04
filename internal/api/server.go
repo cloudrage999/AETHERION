@@ -1,0 +1,300 @@
+// Package api exposes the public REST API (/api/v1), the worker API (/worker/v1) and
+// operational endpoints. Every protected route authenticates, resolves the tenant,
+// authorizes server-side and audits mutations.
+package api
+
+import (
+	"context"
+	"crypto/subtle"
+	"errors"
+	"log/slog"
+	"net/http"
+	"os"
+	"path/filepath"
+	"strings"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/prometheus/client_golang/prometheus/promhttp"
+
+	"github.com/aetherion/aetherion/internal/audit"
+	"github.com/aetherion/aetherion/internal/authz"
+	"github.com/aetherion/aetherion/internal/catalog"
+	"github.com/aetherion/aetherion/internal/change"
+	"github.com/aetherion/aetherion/internal/discovery"
+	"github.com/aetherion/aetherion/internal/events"
+	"github.com/aetherion/aetherion/internal/evidence"
+	"github.com/aetherion/aetherion/internal/identity"
+	"github.com/aetherion/aetherion/internal/platform/config"
+	"github.com/aetherion/aetherion/internal/platform/db"
+	"github.com/aetherion/aetherion/internal/platform/httpx"
+	"github.com/aetherion/aetherion/internal/platform/logx"
+	"github.com/aetherion/aetherion/internal/platform/metrics"
+	"github.com/aetherion/aetherion/internal/providers"
+	"github.com/aetherion/aetherion/internal/secrets"
+	"github.com/aetherion/aetherion/internal/tenancy"
+	"github.com/aetherion/aetherion/internal/workflow"
+)
+
+// Version is set at build time.
+var Version = "0.1.0-dev"
+
+// Server holds dependencies.
+type Server struct {
+	Cfg        *config.Config
+	DB         *db.DB
+	Log        *slog.Logger
+	Identity   *identity.Service
+	Engine     *workflow.Engine
+	Registry   *providers.Registry
+	Evidence   *evidence.Service
+	Secrets    *secrets.Service
+	Discovery  *discovery.Service
+	Changes    *change.Service
+	Dispatcher *events.Dispatcher
+	Catalog    *catalog.Catalog
+	StartedAt  time.Time
+}
+
+type ctxKey int
+
+const keyPrincipal ctxKey = 1
+
+func principal(r *http.Request) *identity.Principal {
+	p, _ := r.Context().Value(keyPrincipal).(*identity.Principal)
+	return p
+}
+
+// Handler builds the full HTTP handler.
+func (s *Server) Handler() http.Handler {
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /healthz", s.healthz)
+	mux.HandleFunc("GET /readyz", s.readyz)
+	mux.Handle("GET /metrics", promhttp.HandlerFor(metrics.Registry, promhttp.HandlerOpts{}))
+
+	// Public API.
+	mux.HandleFunc("GET /api/v1/meta", s.meta)
+	mux.HandleFunc("POST /api/v1/auth/login", s.login)
+	mux.HandleFunc("POST /api/v1/auth/logout", s.authn(s.logout))
+	mux.HandleFunc("GET /api/v1/me", s.authn(s.me))
+	mux.HandleFunc("GET /api/v1/catalog", s.authn(s.catalog))
+	mux.HandleFunc("GET /api/v1/providers", s.authn(s.listProviders))
+	mux.HandleFunc("GET /api/v1/orgs", s.authn(s.listOrgs))
+	mux.HandleFunc("POST /api/v1/orgs", s.authn(s.createOrg))
+
+	o := "/api/v1/orgs/{org}"
+	mux.HandleFunc("GET "+o, s.authn(s.getOrg))
+	mux.HandleFunc("GET "+o+"/summary", s.authn(s.summary))
+	mux.HandleFunc("GET "+o+"/members", s.authn(s.listMembers))
+	mux.HandleFunc("POST "+o+"/members", s.authn(s.addMember))
+	mux.HandleFunc("GET "+o+"/projects", s.authn(s.listProjects))
+	mux.HandleFunc("POST "+o+"/projects", s.authn(s.createProject))
+	mux.HandleFunc("GET "+o+"/tokens", s.authn(s.listTokens))
+	mux.HandleFunc("POST "+o+"/tokens", s.authn(s.createToken))
+	mux.HandleFunc("DELETE "+o+"/tokens/{id}", s.authn(s.revokeToken))
+	mux.HandleFunc("POST "+o+"/secrets", s.authn(s.putSecret))
+	mux.HandleFunc("GET "+o+"/connections", s.authn(s.listConnections))
+	mux.HandleFunc("POST "+o+"/connections", s.authn(s.createConnection))
+	mux.HandleFunc("GET "+o+"/connections/{id}", s.authn(s.getConnection))
+	mux.HandleFunc("POST "+o+"/connections/{id}/discover", s.authn(s.discover))
+	mux.HandleFunc("GET "+o+"/entities", s.authn(s.listEntities))
+	mux.HandleFunc("GET "+o+"/entities/{id}", s.authn(s.getEntity))
+	mux.HandleFunc("GET "+o+"/entities/{id}/history", s.authn(s.entityHistory))
+	mux.HandleFunc("GET "+o+"/entities/{id}/impact", s.authn(s.entityImpact))
+	mux.HandleFunc("GET "+o+"/graph", s.authn(s.graph))
+	mux.HandleFunc("GET "+o+"/changes", s.authn(s.listChanges))
+	mux.HandleFunc("POST "+o+"/changes", s.authn(s.createChange))
+	mux.HandleFunc("GET "+o+"/changes/{id}", s.authn(s.getChange))
+	mux.HandleFunc("POST "+o+"/changes/{id}/approve", s.authn(s.decide("approve")))
+	mux.HandleFunc("POST "+o+"/changes/{id}/reject", s.authn(s.decide("reject")))
+	mux.HandleFunc("POST "+o+"/changes/{id}/cancel", s.authn(s.cancelChange))
+	mux.HandleFunc("GET "+o+"/workflows", s.authn(s.listRuns))
+	mux.HandleFunc("GET "+o+"/workflows/{id}", s.authn(s.getRun))
+	mux.HandleFunc("GET "+o+"/audit", s.authn(s.listAudit))
+	mux.HandleFunc("GET "+o+"/audit/verify", s.authn(s.verifyAudit))
+	mux.HandleFunc("GET "+o+"/evidence", s.authn(s.listEvidence))
+	mux.HandleFunc("GET "+o+"/evidence/{id}", s.authn(s.getEvidence))
+	mux.HandleFunc("GET "+o+"/evidence/{id}/download", s.authn(s.downloadEvidence))
+	mux.HandleFunc("POST "+o+"/policy/simulate", s.authn(s.simulatePolicy))
+	mux.HandleFunc("GET "+o+"/events/stream", s.authn(s.eventStream))
+	mux.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) { httpx.Fail(w, r, httpx.ErrNotFound) })
+
+	// Worker API (execution plane → control plane).
+	mux.HandleFunc("POST /worker/v1/claim", s.worker(s.workerClaim))
+	mux.HandleFunc("POST /worker/v1/jobs/{id}/heartbeat", s.worker(s.workerHeartbeat))
+	mux.HandleFunc("POST /worker/v1/jobs/{id}/credentials", s.worker(s.workerCredentials))
+	mux.HandleFunc("POST /worker/v1/jobs/{id}/complete", s.worker(s.workerComplete))
+	mux.HandleFunc("POST /worker/v1/jobs/{id}/fail", s.worker(s.workerFail))
+
+	mux.Handle("/", s.web())
+
+	rl := httpx.NewRateLimiter(s.Cfg.RateLimitPerMin, time.Minute)
+	return httpx.Chain(mux, httpx.RequestContext(s.Log), httpx.SecurityHeaders, httpx.CORS(s.Cfg.AllowedOrigins), rl.Middleware)
+}
+
+func bearer(r *http.Request) string {
+	a := r.Header.Get("Authorization")
+	if len(a) > 7 && strings.EqualFold(a[:7], "bearer ") {
+		return strings.TrimSpace(a[7:])
+	}
+	return ""
+}
+
+// authn requires a valid session or API token.
+func (s *Server) authn(next http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		tok := bearer(r)
+		if tok == "" && r.Method == http.MethodGet && strings.HasSuffix(r.URL.Path, "/events/stream") {
+			tok = r.URL.Query().Get("access_token") // EventSource cannot set headers
+		}
+		if tok == "" {
+			httpx.Fail(w, r, httpx.ErrUnauthenticated)
+			return
+		}
+		p, err := s.Identity.Resolve(r.Context(), tok)
+		if err != nil {
+			httpx.Fail(w, r, httpx.ErrUnauthenticated)
+			return
+		}
+		next(w, r.WithContext(context.WithValue(r.Context(), keyPrincipal, p)))
+	}
+}
+
+// tenantCtx is a resolved, authorized organization context.
+type tenantCtx struct {
+	Org  *tenancy.Org
+	P    *identity.Principal
+	Role string
+}
+
+func (t *tenantCtx) actor() string { return t.P.Actor() }
+
+func (t *tenantCtx) actorKind() string { return t.P.Kind }
+
+// org resolves the {org} path segment and checks perm. On denial it writes the response,
+// audits the denial and returns nil.
+func (s *Server) org(w http.ResponseWriter, r *http.Request, perm string) *tenantCtx {
+	p := principal(r)
+	var o *tenancy.Org
+	err := s.DB.System(r.Context(), func(tx pgx.Tx) error {
+		var err error
+		o, err = tenancy.ResolveMembership(r.Context(), tx, r.PathValue("org"), p.UserID)
+		return err
+	})
+	if err != nil {
+		httpx.Fail(w, r, httpx.ErrNotFound)
+		return nil
+	}
+	if p.Kind == "api_token" && p.TokenTenantID != o.ID {
+		httpx.Fail(w, r, httpx.ErrNotFound)
+		return nil
+	}
+	var scopes []string
+	if p.Kind == "api_token" {
+		scopes = p.Scopes
+	}
+	d := authz.Check(authz.Subject{Role: o.Role, Scopes: scopes}, perm)
+	metrics.AuthzDecisions.WithLabelValues(perm, map[bool]string{true: "allow", false: "deny"}[d.Allowed]).Inc()
+	if !d.Allowed {
+		_ = s.DB.InTenant(r.Context(), o.ID, func(tx pgx.Tx) error {
+			_, err := audit.Append(r.Context(), tx, o.ID, o.CellID, audit.Entry{Actor: p.Actor(), ActorKind: p.Kind, Action: "authz.denied",
+				Target: r.Method + " " + r.URL.Path, Outcome: "denied", RequestID: logx.RequestID(r.Context()), Payload: map[string]any{"permission": perm, "reason": d.Reason}})
+			return err
+		})
+		e := httpx.Errorf(403, "forbidden", "%s", d.Reason)
+		e.Details = map[string]any{"permission": perm}
+		httpx.Fail(w, r, e)
+		return nil
+	}
+	return &tenantCtx{Org: o, P: p, Role: o.Role}
+}
+
+// tx runs fn in the tenant's RLS-scoped transaction.
+func (s *Server) tx(r *http.Request, t *tenantCtx, fn func(tx pgx.Tx) error) error {
+	return s.DB.InTenant(r.Context(), t.Org.ID, fn)
+}
+
+func (s *Server) auditTx(r *http.Request, tx pgx.Tx, t *tenantCtx, action, target string, payload map[string]any) error {
+	_, err := audit.Append(r.Context(), tx, t.Org.ID, t.Org.CellID, audit.Entry{Actor: t.actor(), ActorKind: t.actorKind(), Action: action,
+		Target: target, Outcome: "success", RequestID: logx.RequestID(r.Context()), Payload: payload})
+	return err
+}
+
+// mapErr converts domain errors to API errors.
+func mapErr(err error) error {
+	var inv *change.ErrInvalid
+	var conf *change.ErrConflict
+	var forb *change.ErrForbidden
+	switch {
+	case errors.Is(err, db.ErrNotFound), errors.Is(err, pgx.ErrNoRows):
+		return httpx.ErrNotFound
+	case errors.As(err, &inv):
+		return httpx.Errorf(400, "invalid", "%s", inv.Msg)
+	case errors.As(err, &conf):
+		return httpx.Errorf(409, "conflict", "%s", conf.Msg)
+	case errors.As(err, &forb):
+		return httpx.Errorf(403, "forbidden", "%s", forb.Msg)
+	case db.IsUniqueViolation(err):
+		return httpx.Errorf(409, "conflict", "already exists")
+	}
+	return err
+}
+
+// worker authenticates execution-plane workers with the shared worker token.
+func (s *Server) worker(next http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		tok := bearer(r)
+		if tok == "" || subtle.ConstantTimeCompare([]byte(tok), []byte(s.Cfg.WorkerToken)) != 1 {
+			httpx.Fail(w, r, httpx.ErrUnauthenticated)
+			return
+		}
+		wid := r.Header.Get("X-Aether-Worker-ID")
+		if wid == "" || len(wid) > 128 {
+			httpx.Fail(w, r, httpx.Errorf(400, "invalid_worker", "X-Aether-Worker-ID header required"))
+			return
+		}
+		next(w, r)
+	}
+}
+
+func (s *Server) healthz(w http.ResponseWriter, _ *http.Request) {
+	httpx.JSON(w, 200, map[string]any{"status": "ok"})
+}
+
+func (s *Server) readyz(w http.ResponseWriter, r *http.Request) {
+	ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
+	defer cancel()
+	if err := s.DB.Pool.Ping(ctx); err != nil {
+		httpx.JSON(w, 503, map[string]any{"status": "unavailable", "database": "unreachable"})
+		return
+	}
+	httpx.JSON(w, 200, map[string]any{"status": "ready", "database": "ok"})
+}
+
+func (s *Server) meta(w http.ResponseWriter, _ *http.Request) {
+	httpx.JSON(w, 200, map[string]any{"product": "AETHERION", "version": Version, "cell_id": s.Cfg.CellID,
+		"ai_enabled": s.Cfg.AIEnabled, "started_at": s.StartedAt, "api_version": "v1", "stage": "pre-alpha"})
+}
+
+// web serves the SPA from WebDir with index.html fallback.
+func (s *Server) web() http.Handler {
+	dir := s.Cfg.WebDir
+	fs := http.FileServer(http.Dir(dir))
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		index := filepath.Join(dir, "index.html")
+		if _, err := os.Stat(index); err != nil {
+			httpx.JSON(w, 200, map[string]any{"product": "AETHERION", "message": "Web console not built. Run `make web` or use the API at /api/v1."})
+			return
+		}
+		clean := filepath.Clean("/" + r.URL.Path)
+		if st, err := os.Stat(filepath.Join(dir, clean)); err == nil && !st.IsDir() {
+			if strings.HasPrefix(clean, "/assets/") {
+				w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+			}
+			fs.ServeHTTP(w, r)
+			return
+		}
+		w.Header().Set("Cache-Control", "no-cache")
+		http.ServeFile(w, r, index)
+	})
+}
