@@ -225,6 +225,9 @@ Usage:
   aeth blueprints test ID --bind slot=CONN_ID [--input k=v ...] [--type T] [--wait]
   aeth envs create --name N --type T --blueprint B [--version V] [--input k=v ...] [--bind slot=CONN_ID ...] [--ttl H] [--wait]
   aeth runs                                      workflow runs
+  aeth deadletters [replay JOB_ID REASON...]     failed jobs and controlled replay
+  aeth ledger [verify]                           hash-chained change ledger
+  aeth diagnostics [-o FILE]                     support bundle (no secrets)
   aeth audit [--limit N] | aeth audit verify
   aeth evidence [list] | evidence download ID [-o FILE] | evidence verify FILE
   aeth version
@@ -396,6 +399,12 @@ func main() {
 		cmdResources(rest)
 	case "govern":
 		cmdGovern(rest)
+	case "deadletters":
+		cmdDeadLetters(rest)
+	case "ledger":
+		cmdLedger(rest)
+	case "diagnostics":
+		cmdDiagnostics(rest)
 	case "drift":
 		cmdDrift(rest)
 	case "health":

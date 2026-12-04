@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "environment_id",
+    "from",
+    "to"
+  ],
+  "properties": {
+    "environment_id": {
+      "type": "string"
+    },
+    "from": {
+      "type": "string"
+    },
+    "to": {
+      "type": "string"
+    },
+    "note": {
+      "type": "string"
+    }
+  },
+  "title": "environment.status_changed",
+  "description": "Payload of the environment.status_changed event (schema version 1)."
+}

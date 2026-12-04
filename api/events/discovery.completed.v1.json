@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "connection_id",
+    "provider",
+    "simulated"
+  ],
+  "properties": {
+    "connection_id": {
+      "type": "string"
+    },
+    "provider": {
+      "type": "string"
+    },
+    "simulated": {
+      "type": "boolean"
+    },
+    "evidence_id": {
+      "type": "string"
+    }
+  },
+  "title": "discovery.completed",
+  "description": "Payload of the discovery.completed event (schema version 1)."
+}

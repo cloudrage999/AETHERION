@@ -20,15 +20,15 @@ const steps = [
   { id: "done", label: "Evidence" },
 ] as const;
 
-const terminal: ChangeStatus[] = ["succeeded", "verification_failed", "inconclusive", "failed", "rejected", "cancelled", "policy_denied"];
+const terminal: ChangeStatus[] = ["succeeded", "verification_failed", "inconclusive", "failed", "rejected", "cancelled", "policy_denied", "partially_applied"];
 
 function stepState(c: Change): { idx: number; failedAt?: number } {
   const order: Record<string, number> = {
     planning: 0, policy_denied: 1, awaiting_approval: 2, rejected: 2, approved: 3, executing: 3, executed: 4, verifying: 4,
-    succeeded: 6, verification_failed: 4, inconclusive: 4, failed: 3, cancelled: 2,
+    succeeded: 6, verification_failed: 4, inconclusive: 4, failed: 3, cancelled: 2, partially_applied: 4,
   };
   const idx = order[c.status] ?? 0;
-  const failed = ["policy_denied", "rejected", "verification_failed", "failed", "cancelled", "inconclusive"].includes(c.status);
+  const failed = ["policy_denied", "rejected", "verification_failed", "failed", "cancelled", "inconclusive", "partially_applied"].includes(c.status);
   if (c.status === "failed" && !c.plan) return { idx: 0, failedAt: 0 };
   return failed ? { idx, failedAt: idx } : { idx };
 }
@@ -63,7 +63,7 @@ export default function ChangeDetail() {
   const st = stepState(c);
   const isRequester = me?.user.id === c.requested_by;
   const canDecide = c.status === "awaiting_approval" && can("change:approve");
-  const canCancel = ["planning", "awaiting_approval", "approved"].includes(c.status) && can("change:cancel");
+  const canCancel = ["planning", "awaiting_approval", "approved", "executing"].includes(c.status) && can("change:cancel");
 
   return (
     <div className="space-y-6">
@@ -88,7 +88,7 @@ export default function ChangeDetail() {
             {c.environment_id && <Link to={`${base}/environments/${c.environment_id}`}><Button size="sm" icon={<Container className="size-3.5" />}>{c.origin === "environment_teardown" ? "Environment teardown" : "Environment"}</Button></Link>}
             {c.run_id && <Link to={`${base}/workflows/${c.run_id}`}><Button size="sm" icon={<WorkflowIcon className="size-3.5" />}>Workflow</Button></Link>}
             {c.evidence_id && <Link to={`${base}/evidence/${c.evidence_id}`}><Button size="sm" icon={<FileCheck2 className="size-3.5" />}>Evidence</Button></Link>}
-            {canCancel && <Button size="sm" variant="danger" icon={<Ban className="size-3.5" />} loading={act.isPending && act.variables === "cancel"} onClick={() => act.mutate("cancel")}>Cancel</Button>}
+            {canCancel && <Button size="sm" variant="danger" icon={<Ban className="size-3.5" />} loading={act.isPending && act.variables === "cancel"} onClick={() => act.mutate("cancel")} title={c.status === "executing" ? "If a worker already runs the step it cannot be stopped; the change will end as partially applied" : undefined}>{c.status === "executing" ? "Request cancel" : "Cancel"}</Button>}
           </div>
         </div>
       </div>

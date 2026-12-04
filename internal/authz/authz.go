@@ -25,6 +25,7 @@ const (
 	ChangeApprove    = "change:approve"
 	ChangeCancel     = "change:cancel"
 	WorkflowRead     = "workflow:read"
+	WorkflowOperate  = "workflow:operate"
 	AuditRead        = "audit:read"
 	EvidenceRead     = "evidence:read"
 	PolicySimulate   = "policy:simulate"
@@ -42,7 +43,7 @@ const (
 // AllPermissions lists every permission.
 var AllPermissions = []string{OrgRead, OrgAdmin, MembersManage, ProjectRead, ProjectWrite, TokenManage,
 	ConnectionRead, ConnectionWrite, DiscoveryRun, InventoryRead, InventoryWrite, ChangeRead, ChangeCreate,
-	ChangeApprove, ChangeCancel, WorkflowRead, AuditRead, EvidenceRead, PolicySimulate,
+	ChangeApprove, ChangeCancel, WorkflowRead, WorkflowOperate, AuditRead, EvidenceRead, PolicySimulate,
 	BlueprintRead, BlueprintWrite, BlueprintPublish, EnvironmentRead, EnvironmentWrite,
 	ResourceRead, ResourceWrite, ResourceRequest, ResourceApprove}
 
@@ -52,7 +53,7 @@ var readOnly = []string{OrgRead, ProjectRead, ConnectionRead, InventoryRead, Cha
 var Roles = map[string][]string{
 	"owner":     AllPermissions,
 	"admin":     AllPermissions,
-	"operator":  append(slices.Clone(readOnly), TokenManage, ConnectionWrite, DiscoveryRun, InventoryWrite, ChangeCreate, ChangeCancel, EvidenceRead, ProjectWrite, BlueprintWrite, EnvironmentWrite, ResourceWrite, ResourceRequest),
+	"operator":  append(slices.Clone(readOnly), WorkflowOperate, TokenManage, ConnectionWrite, DiscoveryRun, InventoryWrite, ChangeCreate, ChangeCancel, EvidenceRead, ProjectWrite, BlueprintWrite, EnvironmentWrite, ResourceWrite, ResourceRequest),
 	"developer": append(slices.Clone(readOnly), TokenManage, DiscoveryRun, ChangeCreate, ChangeCancel, EvidenceRead, BlueprintWrite, EnvironmentWrite, ResourceRequest),
 	"approver":  append(slices.Clone(readOnly), TokenManage, ChangeApprove, EvidenceRead, ResourceApprove),
 	"viewer":    append(slices.Clone(readOnly), TokenManage),

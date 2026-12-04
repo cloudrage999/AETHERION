@@ -13,15 +13,22 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-KRN-004` | Durable workflow engine on PostgreSQL (leases, retries with jitter, cancellation) | 🟡 prototype |  | `internal/workflow/workflow_test.go#TestCrashResumeNoDuplicateSideEffects`<br/>`internal/workflow/workflow_test.go#TestTransientRetryBackoffAndBudget` |
 | `CAP-KRN-006` | Transactional outbox and inbox deduplication | 🟡 prototype |  | `internal/api/e2e_test.go#TestVerticalSlice` |
 | `CAP-KRN-007` | Event envelope with correlation, causation, schema version, tenant and cell | 🟡 prototype |  | `internal/api/e2e_test.go#TestVerticalSlice` |
+| `CAP-KRN-008` | Event schema registry with compatibility checks in CI | 🟡 prototype |  | `api/events/change.created.v1.json`<br/>`internal/events/registry.go`<br/>`internal/events/registry_test.go#TestCompatibility`<br/>`tools/eventcompat/main.go` |
+| `CAP-KRN-009` | Dead-letter queue and controlled replay | 🟡 prototype |  | `internal/workflow/deadletter.go`<br/>`internal/workflow/reliability_test.go#TestDeadLetterReplay`<br/>`internal/api/kernel_e2e_test.go#TestDeadLetterReplayE2E` |
+| `CAP-KRN-012` | Saga and compensation support in workflows | 🟡 prototype |  | `internal/workflow/saga.go`<br/>`internal/workflow/reliability_test.go#TestSagaCompensatesInReverse` |
+| `CAP-KRN-013` | Workflow versioning (instances finish on their start version) | 🟡 prototype |  | `internal/workflow/workflow.go`<br/>`internal/workflow/reliability_test.go#TestVersionedRunsFinishOnStartVersion` |
+| `CAP-KRN-014` | Backpressure, admission control and per-tenant fair scheduling | 🟡 prototype |  | `internal/workflow/workflow.go`<br/>`internal/workflow/reliability_test.go#TestBackpressureAndFairness`<br/>`internal/platform/httpx/shed.go` |
 | `CAP-KRN-015` | Idempotency keys on API mutations and jobs | 🟡 prototype |  | `internal/workflow/workflow_test.go#TestEnqueueIsIdempotent`<br/>`internal/api/e2e_test.go#TestVerticalSlice` |
 | `CAP-KRN-016` | Bounded retries with transient/permanent/business error classification | 🟡 prototype |  | `internal/workflow/workflow_test.go#TestTransientRetryBackoffAndBudget`<br/>`internal/workflow/workflow_test.go#TestBackoffBounded` |
 | `CAP-KRN-017` | Versioned REST API with OpenAPI 3.1 contract | 🟡 prototype |  | `internal/api/openapi_test.go#TestOpenAPICoversRoutes` |
 | `CAP-KRN-018` | Consistent error model, pagination, filtering and optimistic concurrency | 🟡 prototype |  | `internal/api/e2e_test.go#TestVerticalSlice` |
 | `CAP-KRN-019` | Rate limiting per client and per token | 🟡 prototype |  | `internal/platform/httpx/ratelimit_test.go#TestRateLimiterMiddleware` |
+| `CAP-KRN-020` | aeth CLI (login, context, discovery, plan, approve, run, logs, evidence, diagnostics) | 🟡 prototype |  | `cmd/aeth/main.go`<br/>`internal/api/cli_e2e_test.go#TestCLI` |
 | `CAP-KRN-024` | Self-observability: structured logs with correlation IDs | 🟡 prototype |  | `internal/platform/logx/logx_test.go#TestRedactsSensitiveAttributes` |
 | `CAP-KRN-025` | Self-observability: Prometheus metrics endpoint | 🟡 prototype |  | `internal/api/e2e_test.go#TestVerticalSlice` |
 | `CAP-KRN-027` | Health and readiness endpoints | 🟡 prototype |  | `internal/api/e2e_test.go#TestVerticalSlice` |
 | `CAP-KRN-028` | Database migrations with forward-only versioning and rollback plan | 🟡 prototype |  | `internal/api/e2e_test.go#TestVerticalSlice` |
+| `CAP-KRN-029` | Platform database backup and restore procedure (tested) | 🟡 prototype |  | `scripts/backup.sh`<br/>`scripts/restore.sh`<br/>`internal/api/backup_e2e_test.go#TestPlatformBackupRestore` |
 | `CAP-KRN-030` | Configuration validation at startup | 🟡 prototype |  | `internal/platform/config/config_test.go#TestValidateFailsFast` |
 | `CAP-KRN-031` | Blob store interface (filesystem and S3-compatible) with content addressing | 🟡 prototype |  | `internal/evidence/evidence_test.go#TestFSStoreContentAddressingAndIntegrity` |
 | `CAP-KRN-032` | Architecture lint enforcing module dependency rules | 🟡 prototype |  | `tools/archlint/main.go` |
@@ -58,6 +65,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-PRV-003` | Provider registry and connection management | 🟡 prototype |  | `internal/api/e2e_test.go#TestVerticalSlice` |
 | `CAP-PRV-004` | Credential references for connections (never returned to clients) | 🟡 prototype |  | `internal/api/e2e_test.go#TestVerticalSlice` |
 | `CAP-PRV-008` | Labeled simulated provider for demos and CI | 🟡 prototype |  | `internal/api/e2e_test.go#TestVerticalSlice` |
+| `CAP-PRV-009` | Error normalization, rate-limit and retry semantics per provider | 🟡 prototype |  | `pkg/provider/provider.go`<br/>`providers/postgres/classify_test.go#TestClassify`<br/>`internal/workflow/reliability_test.go#TestDeadLetterReplay` |
 | `CAP-INT-048` | PostgreSQL | 🟡 prototype |  | `providers/postgres/postgres.go`<br/>`internal/api/e2e_test.go#TestVerticalSlice`<br/>`internal/api/masking_e2e_test.go#TestMaskedSandbox` |
 | `CAP-RPF-002` | Resource inventory and ownership records | 🟡 prototype |  | `internal/api/resources_e2e_test.go#TestResourceFactory` |
 | `CAP-RPF-003` | Resource availability tracking | 🟡 prototype |  | `internal/api/resources_e2e_test.go#TestResourceFactory` |
@@ -80,6 +88,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-ENV-015` | Orphan detection | 🟡 prototype |  | `internal/api/promotion_e2e_test.go#TestEnvironmentPromotionIsolationOrphans` |
 | `CAP-DAT-015` | Database discovery (databases, schemas, tables, objects) | 🟡 prototype |  | `providers/postgres/postgres.go`<br/>`internal/api/e2e_test.go#TestVerticalSlice` |
 | `CAP-AIF-001` | Mode: traditional (no model) — all core workflows usable with AI disabled | 🟡 prototype |  | `internal/api/e2e_test.go#TestVerticalSlice` |
+| `CAP-ADM-004` | Platform diagnostics bundle | 🟡 prototype |  | `internal/api/diagnostics.go`<br/>`internal/api/kernel_e2e_test.go#TestDiagnosticsBundle` |
 | `CAP-NEX-001` | Living System Model: temporal resource graph with canonical IDs | 🟡 prototype |  | `internal/api/e2e_test.go#TestVerticalSlice` |
 | `CAP-NEX-002` | Living System Model: graph freshness and coverage indicators | 🟡 prototype |  | `internal/nexus/health.go`<br/>`internal/api/governance_e2e_test.go#TestInventoryGovernance` |
 | `CAP-NEX-003` | Change Intelligence: dependency and impact analysis | 🟡 prototype |  | `internal/api/e2e_test.go#TestVerticalSlice` |
@@ -97,17 +106,21 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-CHG-005` | Operation state machine (executed never becomes succeeded without verification) | 🟡 prototype |  | `internal/api/e2e_test.go#TestVerticalSlice` |
 | `CAP-CHG-006` | Verifier framework with verified / failed / inconclusive outcomes | 🟡 prototype |  | `internal/api/e2e_test.go#TestVerticalSlice` |
 | `CAP-CHG-007` | Content-addressed evidence bundles with independent hash verification | 🟡 prototype |  | `internal/evidence/evidence_test.go#TestBundleItemsVerifyIndependently`<br/>`internal/api/e2e_test.go#TestVerticalSlice`<br/>`web/src/lib/integrity.test.ts` |
+| `CAP-CHG-008` | Engineering change ledger (immutable record of proposed, approved, executed, verified changes) | 🟡 prototype |  | `internal/change/ledger.go`<br/>`internal/api/kernel_e2e_test.go#TestChangeLedgerAndCancellation` |
+| `CAP-CHG-009` | Cancellation semantics (cancel after non-compensable step yields partially_applied) | 🟡 prototype |  | `internal/change/cancel.go`<br/>`internal/api/kernel_e2e_test.go#TestChangeLedgerAndCancellation` |
+| `CAP-REL-001` | Circuit breakers, bulkheads, load shedding, timeouts and retry budgets | 🟡 prototype |  | `internal/worker/breaker.go`<br/>`internal/worker/breaker_test.go#TestBreaker`<br/>`internal/platform/httpx/shed_test.go#TestLoadShedder`<br/>`internal/workflow/workflow.go` |
 | `CAP-REL-004` | Authorization test matrix (deny on every endpoint) | 🟡 prototype |  | `internal/authz/authz_test.go#TestDenyByDefault`<br/>`internal/api/e2e_test.go#TestVerticalSlice` |
 | `CAP-REL-005` | Tenant isolation property tests | 🟡 prototype |  | `internal/api/e2e_test.go#TestTenantIsolation` |
 | `CAP-REL-006` | Workflow crash-resume fault tests | 🟡 prototype |  | `internal/workflow/workflow_test.go#TestCrashResumeNoDuplicateSideEffects` |
 | `CAP-REL-007` | Provider conformance tests against real systems | 🟡 prototype |  | `internal/api/e2e_test.go#TestVerticalSlice` |
+| `CAP-REL-008` | Honest release test disclosure (real vs simulated vs syntactic) | 🟡 prototype |  | `tools/testdisclosure/main.go`<br/>`docs/TEST_DISCLOSURE.md` |
 
 ## Planned capabilities by phase
 
 - **Phase 0** (2): CAP-DPL-001, CAP-REL-009
-- **Phase 1** (7): CAP-KRN-008, CAP-KRN-020, CAP-KRN-029, CAP-TEN-012, CAP-CMD-001, CAP-ADM-001, CAP-ADM-002
-- **Phase 2** (22): CAP-KRN-003, CAP-KRN-009, CAP-KRN-026, CAP-TEN-007, CAP-TEN-008, CAP-TEN-015, CAP-PRV-006, CAP-INT-001, CAP-INT-002, CAP-INT-020, CAP-INT-024, CAP-INT-025, CAP-INT-026, CAP-INT-033, CAP-PRJ-001, CAP-PRJ-004, CAP-INF-006, CAP-INF-016, CAP-OBS-003, CAP-DAT-002, CAP-ADM-003, CAP-XPR-006
-- **Phase 3** (27): CAP-KRN-012, CAP-KRN-013, CAP-KRN-014, CAP-SEC-003, CAP-SEC-017, CAP-SEC-018, CAP-PRV-005, CAP-PRV-007, CAP-PRV-009, CAP-INT-014, CAP-INT-015, CAP-INT-019, CAP-INT-021, CAP-CMD-002, CAP-CMD-003, CAP-UXW-001, CAP-INF-008, CAP-INF-018, CAP-DEL-012, CAP-DEL-016, CAP-ADM-004, CAP-CHG-008, CAP-CHG-009, CAP-DPL-002, CAP-REL-001, CAP-REL-008, CAP-XPR-005
+- **Phase 1** (4): CAP-TEN-012, CAP-CMD-001, CAP-ADM-001, CAP-ADM-002
+- **Phase 2** (21): CAP-KRN-003, CAP-KRN-026, CAP-TEN-007, CAP-TEN-008, CAP-TEN-015, CAP-PRV-006, CAP-INT-001, CAP-INT-002, CAP-INT-020, CAP-INT-024, CAP-INT-025, CAP-INT-026, CAP-INT-033, CAP-PRJ-001, CAP-PRJ-004, CAP-INF-006, CAP-INF-016, CAP-OBS-003, CAP-DAT-002, CAP-ADM-003, CAP-XPR-006
+- **Phase 3** (18): CAP-SEC-003, CAP-SEC-017, CAP-SEC-018, CAP-PRV-005, CAP-PRV-007, CAP-INT-014, CAP-INT-015, CAP-INT-019, CAP-INT-021, CAP-CMD-002, CAP-CMD-003, CAP-UXW-001, CAP-INF-008, CAP-INF-018, CAP-DEL-012, CAP-DEL-016, CAP-DPL-002, CAP-XPR-005
 - **Phase 4** (28): CAP-INT-007, CAP-INT-010, CAP-INT-011, CAP-INT-016, CAP-INT-017, CAP-RPF-001, CAP-RPF-005, CAP-RPF-006, CAP-RPF-007, CAP-RPF-010, CAP-RPF-011, CAP-S2P-005, CAP-S2P-008, CAP-S2P-009, CAP-BRK-001, CAP-INF-001, CAP-INF-003, CAP-INF-009, CAP-INF-010, CAP-INF-011, CAP-INF-012, CAP-INF-014, CAP-INF-015, CAP-ENV-007, CAP-ENV-008, CAP-ENV-009, CAP-ENV-011, CAP-DEV-012
 - **Phase 5** (103): CAP-KRN-021, CAP-KRN-022, CAP-KRN-023, CAP-SEC-021, CAP-SEC-022, CAP-SEC-023, CAP-SEC-024, CAP-SEC-025, CAP-PRV-010, CAP-INT-022, CAP-INT-023, CAP-INT-027, CAP-INT-028, CAP-INT-029, CAP-INT-030, CAP-INT-031, CAP-INT-065, CAP-INT-066, CAP-INT-067, CAP-INT-068, CAP-INT-069, CAP-INT-070, CAP-INT-071, CAP-INT-072, CAP-INT-073, CAP-INT-074, CAP-INT-075, CAP-INT-076, CAP-INT-077, CAP-INT-078, CAP-INT-079, CAP-INT-080, CAP-INT-081, CAP-INT-082, CAP-INT-083, CAP-INT-084, CAP-INT-085, CAP-INT-086, CAP-INT-087, CAP-INT-088, CAP-CMD-004, CAP-PRJ-002, CAP-PRJ-003, CAP-S2P-006, CAP-S2P-007, CAP-S2P-010, CAP-S2P-011, CAP-S2P-012, CAP-S2P-013, CAP-S2P-014, CAP-S2P-015, CAP-INF-007, CAP-DEV-001, CAP-DEV-002, CAP-DEV-003, CAP-DEV-004, CAP-DEV-005, CAP-DEV-006, CAP-DEV-007, CAP-DEV-008, CAP-DEV-009, CAP-DEV-010, CAP-DEV-011, CAP-DEV-013, CAP-DEV-014, CAP-DEV-015, CAP-DEV-016, CAP-DEV-017, CAP-DEV-018, CAP-DEV-019, CAP-DEV-020, CAP-CQS-001, CAP-CQS-002, CAP-CQS-003, CAP-CQS-004, CAP-CQS-005, CAP-CQS-006, CAP-CQS-007, CAP-CQS-008, CAP-CQS-009, CAP-CQS-010, CAP-CQS-011, CAP-CQS-012, CAP-CQS-013, CAP-CQS-014, CAP-CQS-017, CAP-CQS-018, CAP-DEL-001, CAP-DEL-002, CAP-DEL-003, CAP-DEL-004, CAP-DEL-005, CAP-DEL-006, CAP-DEL-007, CAP-DEL-008, CAP-DEL-009, CAP-DEL-010, CAP-DEL-011, CAP-DEL-013, CAP-DEL-014, CAP-DEL-015, CAP-DAT-011, CAP-DPL-009
 - **Phase 6** (46): CAP-INT-049, CAP-INT-050, CAP-INT-051, CAP-INT-052, CAP-INT-053, CAP-INT-054, CAP-INT-055, CAP-INT-056, CAP-INT-057, CAP-INT-059, CAP-INT-060, CAP-INT-061, CAP-INT-062, CAP-INT-063, CAP-INT-064, CAP-DAT-001, CAP-DAT-005, CAP-DAT-007, CAP-DAT-008, CAP-DAT-017, CAP-MIG-001, CAP-MIG-002, CAP-MIG-003, CAP-MIG-004, CAP-MIG-005, CAP-MIG-006, CAP-MIG-007, CAP-MIG-008, CAP-MIG-009, CAP-MIG-010, CAP-MIG-011, CAP-MIG-012, CAP-MIG-013, CAP-MIG-014, CAP-MIG-015, CAP-MIG-016, CAP-MIG-017, CAP-MIG-018, CAP-MIG-019, CAP-MIG-020, CAP-MIG-021, CAP-MIG-022, CAP-MIG-025, CAP-MIG-026, CAP-MIG-027, CAP-REL-002

@@ -47,6 +47,7 @@ type Run struct {
 	FinishedAt        *time.Time `json:"finished_at,omitempty"`
 	Error             *string    `json:"error,omitempty"`
 	Jobs              []Job      `json:"jobs,omitempty"`
+	Saga              []SagaStep `json:"saga,omitempty"`
 }
 
 // Spec describes a job to enqueue.
@@ -63,41 +64,81 @@ type Spec struct {
 type Handler struct {
 	OnSuccess func(ctx context.Context, tx pgx.Tx, job *Job, result json.RawMessage) error
 	OnFailure func(ctx context.Context, tx pgx.Tx, job *Job, class, msg string) error
+	// Replayable marks kinds whose dead letters may be re-driven: the work is idempotent and
+	// its handlers accept a fresh run. Kinds that advance a terminal state machine are not.
+	Replayable bool
 }
 
 // Engine is the PostgreSQL-backed engine. A Temporal adapter could implement the same surface.
 type Engine struct {
-	DB                *db.DB
-	TenantConcurrency int // max leased jobs per tenant (admission control)
-	BackoffBase       time.Duration
-	BackoffCap        time.Duration
-	mu                sync.RWMutex
-	handlers          map[string]Handler
+	DB                 *db.DB
+	TenantConcurrency  int // max leased jobs per tenant (admission control)
+	MaxQueuedPerTenant int // backpressure: Enqueue refuses new jobs beyond this queue depth
+	BackoffBase        time.Duration
+	BackoffCap         time.Duration
+	mu                 sync.RWMutex
+	handlers           map[string]map[int]Handler // kind -> definition version -> handler
+	versions           map[string]int             // run kind -> current definition version
 }
+
+// ErrBackpressure means the tenant's queue is full; callers should retry later.
+var ErrBackpressure = errors.New("job queue for this tenant is full; retry later")
 
 // New returns an engine with sane bounds.
 func New(d *db.DB) *Engine {
-	return &Engine{DB: d, TenantConcurrency: 8, BackoffBase: 2 * time.Second, BackoffCap: 5 * time.Minute, handlers: map[string]Handler{}}
+	return &Engine{DB: d, TenantConcurrency: 8, MaxQueuedPerTenant: 10000, BackoffBase: 2 * time.Second, BackoffCap: 5 * time.Minute,
+		handlers: map[string]map[int]Handler{}, versions: map[string]int{}}
 }
 
-// Register sets the control-plane handler for a job kind.
-func (e *Engine) Register(kind string, h Handler) {
+// Register sets the version-1 control-plane handler for a job kind.
+func (e *Engine) Register(kind string, h Handler) { e.RegisterVersion(kind, 1, h) }
+
+// RegisterVersion sets the handler for jobs of kind that belong to runs started on definition
+// version v. Older versions stay registered so in-flight runs finish on the version they
+// started with (CAP-KRN-013).
+func (e *Engine) RegisterVersion(kind string, v int, h Handler) {
 	e.mu.Lock()
 	defer e.mu.Unlock()
-	e.handlers[kind] = h
+	if e.handlers[kind] == nil {
+		e.handlers[kind] = map[int]Handler{}
+	}
+	e.handlers[kind][v] = h
 }
 
-func (e *Engine) handler(kind string) Handler {
+// SetVersion declares the definition version new runs of runKind start on.
+func (e *Engine) SetVersion(runKind string, v int) {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	e.versions[runKind] = v
+}
+
+func (e *Engine) version(runKind string) int {
 	e.mu.RLock()
 	defer e.mu.RUnlock()
-	return e.handlers[kind]
+	if v := e.versions[runKind]; v > 0 {
+		return v
+	}
+	return 1
+}
+
+// handler returns the handler of the highest registered version not newer than v.
+func (e *Engine) handler(kind string, v int) Handler {
+	e.mu.RLock()
+	defer e.mu.RUnlock()
+	best, h := 0, Handler{}
+	for hv, hh := range e.handlers[kind] {
+		if hv <= v && hv > best {
+			best, h = hv, hh
+		}
+	}
+	return h
 }
 
 // StartRun creates a run inside tx.
 func (e *Engine) StartRun(ctx context.Context, tx pgx.Tx, tenantID, cellID, kind, subject, correlationID, startedBy string) (string, error) {
 	id := ids.New()
-	_, err := tx.Exec(ctx, `INSERT INTO workflow_runs(id,tenant_id,cell_id,kind,subject,status,correlation_id,started_by)
-		VALUES ($1,$2,$3,$4,$5,'running',$6,$7)`, id, tenantID, cellID, kind, subject, correlationID, startedBy)
+	_, err := tx.Exec(ctx, `INSERT INTO workflow_runs(id,tenant_id,cell_id,kind,subject,status,correlation_id,started_by,definition_version)
+		VALUES ($1,$2,$3,$4,$5,'running',$6,$7,$8)`, id, tenantID, cellID, kind, subject, correlationID, startedBy, e.version(kind))
 	return id, err
 }
 
@@ -124,26 +165,46 @@ func (e *Engine) Enqueue(ctx context.Context, tx pgx.Tx, s Spec) (string, error)
 		s.MaxAttempts = 5
 	}
 	var runID *string
+	version := 1
 	if s.RunID != "" {
 		runID = &s.RunID
+		if err := tx.QueryRow(ctx, `SELECT definition_version FROM workflow_runs WHERE id=$1`, s.RunID).Scan(&version); err != nil {
+			return "", fmt.Errorf("run %s: %w", s.RunID, err)
+		}
+	}
+	var existing string
+	if err := tx.QueryRow(ctx, `SELECT id FROM jobs WHERE tenant_id=$1 AND idempotency_key=$2`, s.TenantID, s.Key).Scan(&existing); err == nil {
+		return existing, nil
+	} else if !errors.Is(err, pgx.ErrNoRows) {
+		return "", err
+	}
+	if e.MaxQueuedPerTenant > 0 {
+		var queued int
+		if err := tx.QueryRow(ctx, `SELECT count(*) FROM jobs WHERE tenant_id=$1 AND status='queued'`, s.TenantID).Scan(&queued); err != nil {
+			return "", err
+		}
+		if queued >= e.MaxQueuedPerTenant {
+			metrics.JobsFinished.WithLabelValues(s.Kind, "rejected").Inc()
+			return "", ErrBackpressure
+		}
 	}
 	id := ids.New()
 	var got string
-	err = tx.QueryRow(ctx, `INSERT INTO jobs(id,tenant_id,cell_id,run_id,pool,kind,idempotency_key,input,status,max_attempts,next_run_at)
-		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,'queued',$9, now() + $10::interval)
+	err = tx.QueryRow(ctx, `INSERT INTO jobs(id,tenant_id,cell_id,run_id,pool,kind,idempotency_key,input,status,max_attempts,next_run_at,definition_version)
+		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,'queued',$9, now() + $10::interval, $11)
 		ON CONFLICT (tenant_id,idempotency_key) DO UPDATE SET idempotency_key=EXCLUDED.idempotency_key
-		RETURNING id`, id, s.TenantID, s.CellID, runID, s.Pool, s.Kind, s.Key, in, s.MaxAttempts, fmt.Sprintf("%d milliseconds", s.Delay.Milliseconds())).Scan(&got)
+		RETURNING id`, id, s.TenantID, s.CellID, runID, s.Pool, s.Kind, s.Key, in, s.MaxAttempts, fmt.Sprintf("%d milliseconds", s.Delay.Milliseconds()), version).Scan(&got)
 	if err == nil && got == id {
 		metrics.JobsEnqueued.WithLabelValues(s.Kind).Inc()
 	}
 	return got, err
 }
 
-const jobCols = `id,tenant_id,cell_id,COALESCE(run_id::text,''),pool,kind,idempotency_key,input,result,status,attempt,max_attempts,next_run_at,lease_owner,lease_expires_at,error_class,error,created_at,finished_at`
+const jobCols = `id,tenant_id,cell_id,COALESCE(run_id::text,''),pool,kind,definition_version,idempotency_key,input,result,status,attempt,max_attempts,next_run_at,lease_owner,lease_expires_at,error_class,error,created_at,finished_at`
 
 func scanJob(r pgx.Row) (*Job, error) {
 	j := &Job{}
-	err := r.Scan(&j.ID, &j.TenantID, &j.CellID, &j.RunID, &j.Pool, &j.Kind, &j.IdempotencyKey, &j.Input, &j.Result, &j.Status,
+	err := r.Scan(&j.ID, &j.TenantID, &j.CellID, &j.RunID, &j.Pool, &j.Kind, &j.Version, &j.IdempotencyKey, &j.Input, &j.Result, &j.Status,
 		&j.Attempt, &j.MaxAttempts, &j.NextRunAt, &j.LeaseOwner, &j.LeaseExpiresAt, &j.ErrorClass, &j.Error, &j.CreatedAt, &j.FinishedAt)
 	return j, err
 }
@@ -163,7 +224,8 @@ func (e *Engine) Claim(ctx context.Context, pools []string, workerID string, lea
 			    AND ((status='queued' AND next_run_at <= now())
 			      OR (status='leased' AND lease_expires_at < now() AND attempt < max_attempts))
 			    AND (SELECT count(*) FROM jobs l WHERE l.tenant_id=j.tenant_id AND l.status='leased' AND l.lease_expires_at >= now()) < $4
-			  ORDER BY next_run_at
+			  -- per-tenant fairness: the tenant with the fewest jobs in flight goes first
+			  ORDER BY (SELECT count(*) FROM jobs l WHERE l.tenant_id=j.tenant_id AND l.status='leased' AND l.lease_expires_at >= now()), next_run_at
 			  FOR UPDATE SKIP LOCKED
 			  LIMIT 1)
 			UPDATE jobs SET status='leased', attempt=attempt+1, lease_owner=$2, lease_expires_at=now() + $3::interval
@@ -234,10 +296,13 @@ func (e *Engine) expire(ctx context.Context, tx pgx.Tx) error {
 	rows.Close()
 	for _, j := range expired {
 		metrics.JobsFinished.WithLabelValues(j.Kind, "failed").Inc()
-		if h := e.handler(j.Kind); h.OnFailure != nil {
+		if h := e.handler(j.Kind, j.Version); h.OnFailure != nil {
 			if err := h.OnFailure(ctx, tx, j, ClassTransient, "lease expired on final attempt"); err != nil {
 				return err
 			}
+		}
+		if err := e.sagaProgress(ctx, tx, j, false, "lease expired on final attempt"); err != nil {
+			return err
 		}
 	}
 	return nil
@@ -287,10 +352,12 @@ func (e *Engine) Complete(ctx context.Context, jobID, workerID string, result js
 		if _, err := tx.Exec(ctx, `SELECT set_config('app.tenant_id', $1, true)`, j.TenantID); err != nil {
 			return err
 		}
-		if h := e.handler(j.Kind); h.OnSuccess != nil {
-			return h.OnSuccess(ctx, tx, j, result)
+		if h := e.handler(j.Kind, j.Version); h.OnSuccess != nil {
+			if err := h.OnSuccess(ctx, tx, j, result); err != nil {
+				return err
+			}
 		}
-		return nil
+		return e.sagaProgress(ctx, tx, j, true, "")
 	})
 }
 
@@ -306,6 +373,24 @@ func (e *Engine) Backoff(attempt int) time.Duration {
 // Fail records a failure. Transient failures with attempts left are re-queued with backoff;
 // otherwise the job fails and OnFailure runs atomically.
 func (e *Engine) Fail(ctx context.Context, jobID, workerID, class, msg string) error {
+	return e.FailWith(ctx, jobID, workerID, Failure{Class: class, Msg: msg})
+}
+
+// Failure is a classified job failure reported by a worker.
+type Failure struct {
+	Class      string
+	Code       string // normalized provider error code
+	Msg        string
+	RetryAfter time.Duration // minimum delay before a retry, e.g. from a rate limit
+}
+
+// FailWith records a classified failure. A retry waits for the larger of the backoff and
+// RetryAfter (bounded by BackoffCap).
+func (e *Engine) FailWith(ctx context.Context, jobID, workerID string, f Failure) error {
+	class, msg := f.Class, f.Msg
+	if len(f.Code) > 32 {
+		f.Code = f.Code[:32]
+	}
 	if class != ClassTransient && class != ClassPermanent && class != ClassBusiness {
 		class = ClassPermanent
 	}
@@ -322,22 +407,27 @@ func (e *Engine) Fail(ctx context.Context, jobID, workerID, class, msg string) e
 		}
 		if class == ClassTransient && j.Attempt < j.MaxAttempts {
 			delay := e.Backoff(j.Attempt)
+			if f.RetryAfter > delay {
+				delay = min(f.RetryAfter, e.BackoffCap)
+			}
 			_, err := tx.Exec(ctx, `UPDATE jobs SET status='queued', lease_owner=NULL, lease_expires_at=NULL, error_class=$2, error=$3,
-				next_run_at=now() + $4::interval WHERE id=$1`, jobID, class, msg, fmt.Sprintf("%d milliseconds", delay.Milliseconds()))
+				next_run_at=now() + $4::interval, error_code=NULLIF($5,'') WHERE id=$1`, jobID, class, msg, fmt.Sprintf("%d milliseconds", delay.Milliseconds()), f.Code)
 			metrics.JobsFinished.WithLabelValues(j.Kind, "retry").Inc()
 			return err
 		}
-		if _, err := tx.Exec(ctx, `UPDATE jobs SET status='failed', error_class=$2, error=$3, finished_at=now(), lease_expires_at=NULL WHERE id=$1`, jobID, class, msg); err != nil {
+		if _, err := tx.Exec(ctx, `UPDATE jobs SET status='failed', error_class=$2, error=$3, finished_at=now(), lease_expires_at=NULL, error_code=NULLIF($4,'') WHERE id=$1`, jobID, class, msg, f.Code); err != nil {
 			return err
 		}
 		metrics.JobsFinished.WithLabelValues(j.Kind, "failed").Inc()
 		if _, err := tx.Exec(ctx, `SELECT set_config('app.tenant_id', $1, true)`, j.TenantID); err != nil {
 			return err
 		}
-		if h := e.handler(j.Kind); h.OnFailure != nil {
-			return h.OnFailure(ctx, tx, j, class, msg)
+		if h := e.handler(j.Kind, j.Version); h.OnFailure != nil {
+			if err := h.OnFailure(ctx, tx, j, class, msg); err != nil {
+				return err
+			}
 		}
-		return nil
+		return e.sagaProgress(ctx, tx, j, false, msg)
 	})
 }
 
@@ -383,5 +473,10 @@ func (e *Engine) GetRun(ctx context.Context, tx pgx.Tx, id string) (*Run, error)
 		}
 		x.Jobs = append(x.Jobs, *j)
 	}
-	return x, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	rows.Close()
+	x.Saga, err = e.SagaSteps(ctx, tx, id)
+	return x, err
 }

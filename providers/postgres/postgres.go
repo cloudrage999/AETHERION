@@ -168,21 +168,39 @@ func (p *Provider) connect(ctx context.Context, c provider.Connection, database 
 
 func validDBName(s string) bool { return s != "" && len(s) <= 63 && !strings.ContainsAny(s, "/?#\x00") }
 
-// classify maps PostgreSQL errors to transient/permanent classes.
+// classify maps PostgreSQL errors onto the normalized provider error model (CAP-PRV-009).
 func classify(op string, err error) error {
 	var pg *pgconn.PgError
 	if errors.As(err, &pg) {
+		msg := op + " failed (" + pg.Code + ")"
+		inner := errors.New(pg.Message)
+		e := &provider.Error{Class: provider.ClassPermanent, Code: provider.CodeInternal, Msg: msg, Err: inner}
 		switch {
-		case pg.Code == "28P01" || pg.Code == "28000" || strings.HasPrefix(pg.Code, "42"):
-			return provider.Permanent(op+" failed ("+pg.Code+")", errors.New(pg.Message))
-		case strings.HasPrefix(pg.Code, "08") || pg.Code == "57P01" || pg.Code == "53300" || pg.Code == "55P03" || pg.Code == "40001" || pg.Code == "40P01":
-			return provider.Transient(op+" failed ("+pg.Code+")", errors.New(pg.Message))
+		case pg.Code == "28P01" || pg.Code == "28000" || pg.Code == "42501":
+			e.Code = provider.CodeAuth
+		case pg.Code == "53300" || pg.Code == "53400":
+			e.Class, e.Code, e.RetryAfter = provider.ClassTransient, provider.CodeRateLimited, 5*time.Second
+		case pg.Code == "57014":
+			e.Class, e.Code = provider.ClassTransient, provider.CodeTimeout
+		case strings.HasPrefix(pg.Code, "08") || pg.Code == "57P01" || pg.Code == "57P03" || pg.Code == "53200":
+			e.Class, e.Code = provider.ClassTransient, provider.CodeUnavailable
+		case pg.Code == "55P03" || pg.Code == "40001" || pg.Code == "40P01":
+			e.Class, e.Code = provider.ClassTransient, provider.CodeConflict
+		case pg.Code == "3D000" || pg.Code == "3F000" || pg.Code == "42P01" || pg.Code == "42704":
+			e.Code = provider.CodeNotFound
+		case strings.HasPrefix(pg.Code, "23") || pg.Code == "42P06" || pg.Code == "42P07" || pg.Code == "2BP01":
+			e.Code = provider.CodeConflict
+		case strings.HasPrefix(pg.Code, "42") || strings.HasPrefix(pg.Code, "22"):
+			e.Code = provider.CodeInvalid
 		}
-		return provider.Permanent(op+" failed ("+pg.Code+")", errors.New(pg.Message))
+		return e
+	}
+	if errors.Is(err, context.DeadlineExceeded) {
+		return &provider.Error{Class: provider.ClassTransient, Code: provider.CodeTimeout, Msg: op + " timed out", Err: err}
 	}
 	var ne net.Error
-	if errors.As(err, &ne) || errors.Is(err, context.DeadlineExceeded) || strings.Contains(err.Error(), "connect") {
-		return provider.Transient(op+" failed", err)
+	if errors.As(err, &ne) || strings.Contains(err.Error(), "connect") {
+		return &provider.Error{Class: provider.ClassTransient, Code: provider.CodeUnavailable, Msg: op + " failed", Err: err}
 	}
 	return provider.Permanent(op+" failed", err)
 }

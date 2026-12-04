@@ -43,6 +43,10 @@ jobs:
         run: make vet
       - name: Architecture boundaries
         run: make archlint
+      - name: Test disclosure is current
+        run: go run ./tools/testdisclosure -check
+      - name: Event schema compatibility vs base
+        run: make eventcompat BASE_REF=origin/${{ github.base_ref || 'main' }}
       - name: Capability catalog (no deletions vs base)
         run: make catalog BASE_REF=origin/${{ github.base_ref || 'main' }}
       - name: Catalog docs are up to date

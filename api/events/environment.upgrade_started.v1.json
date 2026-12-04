@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "environment_id",
+    "revision",
+    "to_version"
+  ],
+  "properties": {
+    "environment_id": {
+      "type": "string"
+    },
+    "revision": {
+      "type": "integer"
+    },
+    "to_version": {
+      "type": "string"
+    }
+  },
+  "title": "environment.upgrade_started",
+  "description": "Payload of the environment.upgrade_started event (schema version 1)."
+}

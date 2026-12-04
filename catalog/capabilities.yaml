@@ -79,16 +79,27 @@ domains:
         title: "Event schema registry with compatibility checks in CI"
         mode: native
         phase: 1
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "api/events/change.created.v1.json"
+          - "internal/events/registry.go"
+          - "internal/events/registry_test.go#TestCompatibility"
+          - "tools/eventcompat/main.go"
+        notes: "Every event type has a versioned JSON Schema in api/events; Publish validates the payload and refuses unregistered types; outbox rows carry the schema version. CI runs tools/eventcompat against the base branch: removed versions or properties, type changes and new required fields fail the build."
       - id: CAP-KRN-009
         title: "Dead-letter queue and controlled replay"
         mode: native
         phase: 2
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/workflow/deadletter.go"
+          - "internal/workflow/reliability_test.go#TestDeadLetterReplay"
+          - "internal/api/kernel_e2e_test.go#TestDeadLetterReplayE2E"
+        notes: "Failed jobs are dead letters (GET /dead-letters). Replay needs workflow:operate and a reason, runs once in a new run with a fresh attempt budget, links back to the original and is audited. Only kinds registered as replayable (idempotent: discovery) can be replayed; change steps cannot."
       - id: CAP-KRN-010
         title: "NATS JetStream event adapter for multi-node fan-out"
         mode: managed
@@ -109,23 +120,36 @@ domains:
         title: "Saga and compensation support in workflows"
         mode: native
         phase: 3
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/workflow/saga.go"
+          - "internal/workflow/reliability_test.go#TestSagaCompensatesInReverse"
+        notes: "Runs record completed steps with an optional compensation job; Compensate undoes them newest-first, one at a time, marks steps that cannot be undone as not_compensable and settles the run as compensated or compensation_failed. Not yet used by environment installs, which still use their own teardown."
       - id: CAP-KRN-013
         title: "Workflow versioning (instances finish on their start version)"
         mode: native
         phase: 3
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/workflow/workflow.go"
+          - "internal/workflow/reliability_test.go#TestVersionedRunsFinishOnStartVersion"
+        notes: "Runs record the definition version they started on; jobs inherit it; handlers are registered per version and resolved to the highest version not newer than the run's, so in-flight runs finish on their start version after an upgrade."
       - id: CAP-KRN-014
         title: "Backpressure, admission control and per-tenant fair scheduling"
         mode: native
         phase: 3
-        status: planned
+        status: prototype
         security: medium
         airgap: full
+        evidence:
+          - "internal/workflow/workflow.go"
+          - "internal/workflow/reliability_test.go#TestBackpressureAndFairness"
+          - "internal/platform/httpx/shed.go"
+        notes: "Admission control (per-tenant in-flight cap), fair claiming (fewest in-flight first), backpressure (Enqueue refuses beyond the tenant queue limit; API answers 429) and HTTP load shedding (503 with Retry-After)."
       - id: CAP-KRN-015
         title: "Idempotency keys on API mutations and jobs"
         mode: native
@@ -182,10 +206,13 @@ domains:
         title: "aeth CLI (login, context, discovery, plan, approve, run, logs, evidence, diagnostics)"
         mode: native
         phase: 1
-        status: planned
+        status: prototype
         security: medium
         airgap: full
-        notes: "Implemented in cmd/aeth (login, context, connections, discover, entities, impact, changes, approve, audit verify, offline evidence verify). Awaiting automated tests before status change."
+        evidence:
+          - "cmd/aeth/main.go"
+          - "internal/api/cli_e2e_test.go#TestCLI"
+        notes: "The test builds the real aeth binary and drives login, context, providers, connections, entities, impact, govern, health, drift, changes create --wait, ledger, audit verify, evidence download/verify, dead letters, diagnostics and retention against a live control plane and worker."
       - id: CAP-KRN-021
         title: "Go SDK for automation and extension authors"
         mode: native
@@ -260,9 +287,14 @@ domains:
         title: "Platform database backup and restore procedure (tested)"
         mode: native
         phase: 1
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "scripts/backup.sh"
+          - "scripts/restore.sh"
+          - "internal/api/backup_e2e_test.go#TestPlatformBackupRestore"
+        notes: "pg_dump plus evidence blobs with a checksummed manifest; restore verifies checksums, refuses non-empty targets and checks the migration set. The test boots a control plane on the restored copy and verifies audit chain, change ledger, evidence and secret decryption. The master key must be backed up separately."
       - id: CAP-KRN-030
         title: "Configuration validation at startup"
         mode: native
@@ -913,9 +945,14 @@ domains:
         title: "Error normalization, rate-limit and retry semantics per provider"
         mode: native
         phase: 3
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "pkg/provider/provider.go"
+          - "providers/postgres/classify_test.go#TestClassify"
+          - "internal/workflow/reliability_test.go#TestDeadLetterReplay"
+        notes: "Normalized error codes (auth_failed, not_found, conflict, rate_limited, unavailable, timeout, invalid, internal) with retry-after; PostgreSQL maps SQLSTATE classes onto them; the engine honours retry-after and stores the code on the job."
       - id: CAP-PRV-010
         title: "Provider upgrade and deprecation policy"
         mode: native
@@ -4127,9 +4164,13 @@ domains:
         title: "Platform diagnostics bundle"
         mode: native
         phase: 3
-        status: planned
+        status: prototype
         security: medium
         airgap: full
+        evidence:
+          - "internal/api/diagnostics.go"
+          - "internal/api/kernel_e2e_test.go#TestDiagnosticsBundle"
+        notes: "Org-admin support bundle (JSON): build, redacted config, migrations, database, pool, job/dead-letter/worker/outbox/connection/change summaries and recent failures. Refused if any configured secret appears in it; audited; aeth diagnostics downloads it."
       - id: CAP-ADM-005
         title: "License and subscription management (non-billing)"
         mode: native
@@ -4528,17 +4569,24 @@ domains:
         title: "Engineering change ledger (immutable record of proposed, approved, executed, verified changes)"
         mode: native
         phase: 3
-        status: planned
+        status: prototype
         security: high
         airgap: full
-        notes: "EXPERT RECOMMENDATION"
+        evidence:
+          - "internal/change/ledger.go"
+          - "internal/api/kernel_e2e_test.go#TestChangeLedgerAndCancellation"
+        notes: "Every change status transition is a hash-chained ledger entry per organisation, protected by an append-only trigger; GET /change-ledger/verify recomputes the chain and detects tampering done below the trigger."
       - id: CAP-CHG-009
         title: "Cancellation semantics (cancel after non-compensable step yields partially_applied)"
         mode: native
         phase: 3
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/change/cancel.go"
+          - "internal/api/kernel_e2e_test.go#TestChangeLedgerAndCancellation"
+        notes: "Cancel while the apply step is still queued withdraws it (cancelled). Once a worker holds the step the request is recorded and the change ends as partially_applied with evidence; cancelling during verification is refused."
   - code: DPL
     name: "Deployment Profiles"
     source: "v6 §27; v7 §12"
@@ -4622,9 +4670,15 @@ domains:
         title: "Circuit breakers, bulkheads, load shedding, timeouts and retry budgets"
         mode: native
         phase: 3
-        status: planned
+        status: prototype
         security: medium
         airgap: full
+        evidence:
+          - "internal/worker/breaker.go"
+          - "internal/worker/breaker_test.go#TestBreaker"
+          - "internal/platform/httpx/shed_test.go#TestLoadShedder"
+          - "internal/workflow/workflow.go"
+        notes: "Per-connection circuit breaker in the worker (3 availability failures open it for 30s, one half-open probe), HTTP load shedding, per-job timeouts, bounded retries with jittered backoff, worker pools as bulkheads. Per-tenant retry budgets are not implemented."
       - id: CAP-REL-002
         title: "SPOF register with failure modes, detection, degraded behavior and recovery"
         mode: native
@@ -4684,9 +4738,13 @@ domains:
         title: "Honest release test disclosure (real vs simulated vs syntactic)"
         mode: native
         phase: 3
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "tools/testdisclosure/main.go"
+          - "docs/TEST_DISCLOSURE.md"
+        notes: "Every Go test is classified (real-target, real-platform, simulated-target, unit, syntactic) by a source heuristic; CI fails when docs/TEST_DISCLOSURE.md is stale."
       - id: CAP-REL-009
         title: "CI: build, lint, tests, SBOM, vulnerability scan, release signing"
         mode: native
