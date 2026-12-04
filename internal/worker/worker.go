@@ -19,7 +19,6 @@ import (
 
 	"github.com/aetherion/aetherion/internal/jobs"
 	"github.com/aetherion/aetherion/internal/providers"
-	"github.com/aetherion/aetherion/internal/workflow"
 	"github.com/aetherion/aetherion/pkg/provider"
 )
 
@@ -134,8 +133,8 @@ func (w *Worker) loop(ctx context.Context, slot int) {
 // Once claims and processes at most one job. It reports whether a job was processed.
 func (w *Worker) Once(ctx context.Context) (bool, error) {
 	var claim struct {
-		Job          workflow.Job `json:"job"`
-		LeaseSeconds int          `json:"lease_seconds"`
+		Job          jobs.Job `json:"job"`
+		LeaseSeconds int      `json:"lease_seconds"`
 	}
 	if err := w.call(ctx, "/worker/v1/claim", map[string]any{"pools": w.Cfg.Pools}, &claim); err != nil {
 		if errors.Is(err, errNoJob) {
@@ -147,7 +146,7 @@ func (w *Worker) Once(ctx context.Context) (bool, error) {
 	return true, nil
 }
 
-func (w *Worker) process(parent context.Context, job *workflow.Job, lease time.Duration) {
+func (w *Worker) process(parent context.Context, job *jobs.Job, lease time.Duration) {
 	log := w.Log.With("job_id", job.ID, "kind", job.Kind, "attempt", job.Attempt, "tenant_id", job.TenantID)
 	ctx, cancel := context.WithTimeout(parent, w.Cfg.JobTimeout)
 	defer cancel()
@@ -206,7 +205,7 @@ func (w *Worker) process(parent context.Context, job *workflow.Job, lease time.D
 	log.Info("job completed", "duration_ms", time.Since(start).Milliseconds())
 }
 
-func (w *Worker) connection(ctx context.Context, job *workflow.Job, ref jobs.ConnectionRef) (provider.Provider, provider.Connection, error) {
+func (w *Worker) connection(ctx context.Context, job *jobs.Job, ref jobs.ConnectionRef) (provider.Provider, provider.Connection, error) {
 	p, ok := w.Registry.Get(ref.Provider)
 	if !ok {
 		return nil, provider.Connection{}, provider.Permanent("provider not installed on this worker: "+ref.Provider, nil)
@@ -228,7 +227,7 @@ func (w *Worker) connection(ctx context.Context, job *workflow.Job, ref jobs.Con
 	return p, conn, nil
 }
 
-func (w *Worker) execute(ctx context.Context, job *workflow.Job) (any, error) {
+func (w *Worker) execute(ctx context.Context, job *jobs.Job) (any, error) {
 	switch job.Kind {
 	case jobs.KindDiscovery:
 		var in jobs.DiscoveryInput
