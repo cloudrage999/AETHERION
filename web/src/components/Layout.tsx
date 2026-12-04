@@ -1,5 +1,5 @@
 import {
-  Activity, ArrowRightLeft, Scale, Siren, BookOpenCheck, Boxes, ChevronDown, Container, DatabaseBackup, LifeBuoy, FileCheck2, GitPullRequestArrow, LayoutDashboard, LogOut,
+  Activity, ArrowRightLeft, Scale, Siren, BookOpenCheck, Boxes, ChevronDown, Container, DatabaseBackup, LifeBuoy, PackageSearch, FileCheck2, GitPullRequestArrow, LayoutDashboard, LogOut,
   Network, Package, Plug, Puzzle, ScrollText, Search, Server, Settings, ShieldCheck, Wallet, Workflow,
 } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -31,6 +31,7 @@ const nav = [
     { to: "migrations", label: "Data Migrations", icon: ArrowRightLeft },
     { to: "incidents", label: "Incidents & Reliability", icon: Siren },
     { to: "compliance", label: "Compliance", icon: Scale },
+    { to: "supply-chain", label: "Supply Chain", icon: PackageSearch },
   ] },
   { section: "Understand", items: [
     { to: "graph", label: "Resource Graph", icon: Network },

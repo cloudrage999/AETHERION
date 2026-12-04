@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 174 |
-| ⚪ planned | 420 |
+| 🟡 prototype | 179 |
+| ⚪ planned | 415 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -17,7 +17,7 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 
 - [KRN — Platform Kernel](#krn-platform-kernel) (32, 24 started)
 - [TEN — Identity, Tenancy & Access](#ten-identity-tenancy--access) (17, 12 started)
-- [SEC — Security & Governance](#sec-security--governance) (30, 17 started)
+- [SEC — Security & Governance](#sec-security--governance) (30, 22 started)
 - [RES — Unified Resource Model & Inventory](#res-unified-resource-model--inventory) (13, 11 started)
 - [PRV — Provider Framework](#prv-provider-framework) (10, 6 started)
 - [INT — Integration Catalog](#int-integration-catalog) (104, 1 started)
@@ -139,11 +139,11 @@ _Source: v6 §19,§28; v7 §4.9,§11_
 | `CAP-SEC-018` | Network segmentation and egress controls for execution | native | 3 | ⚪ planned | high |  |
 | `CAP-SEC-019` | Zero-trust service-to-service authentication (mTLS workload identity) | native | 7 | ⚪ planned | high |  |
 | `CAP-SEC-020` | Security posture monitoring<br/><sub>20 deterministic control checks evaluated live and daily; newly failing controls raise alerts, regressions are reported, recoveries resolve alerts.</sub> | native | 8 | 🟡 prototype | medium |  |
-| `CAP-SEC-021` | Vulnerability management | native | 5 | ⚪ planned | high |  |
-| `CAP-SEC-022` | SBOM generation and tracking | native | 5 | ⚪ planned | medium | Syft |
-| `CAP-SEC-023` | Artifact signing and verification | native | 5 | ⚪ planned | high | cosign |
-| `CAP-SEC-024` | Provenance and attestations (SLSA, in-toto) | native | 5 | ⚪ planned | high |  |
-| `CAP-SEC-025` | License policy enforcement | native | 5 | ⚪ planned | medium |  |
+| `CAP-SEC-021` | Vulnerability management<br/><sub>OSV advisories imported (air-gap friendly, newer copies only); components matched by purl-derived ecosystem/package with OSV range semantics (introduced/fixed/last_affected/limit, explicit versions); severity from GHSA rating or computed CVSS v3 base score; time-boxed, audited exceptions mark findings without hiding them. Advisory feeds are not fetched automatically; non-semver ecosystems are compared approximately.</sub> | native | 5 | 🟡 prototype | high |  |
+| `CAP-SEC-022` | SBOM generation and tracking<br/><sub>CycloneDX and SPDX JSON SBOMs ingested per artifact digest, stored as evidence, indexed by component and diffed against the previous SBOM; where-used search. SBOM generation itself is left to tools such as Syft.</sub> | native | 5 | 🟡 prototype | medium | Syft |
+| `CAP-SEC-023` | Artifact signing and verification<br/><sub>Artifacts signed with the organization ed25519 key using the cosign simple-signing payload; signatures re-verified on read (digest match, key revocation) and verifiable offline with the published key. Signatures are not pushed to OCI registries.</sub> | native | 5 | 🟡 prototype | high | cosign |
+| `CAP-SEC-024` | Provenance and attestations (SLSA, in-toto)<br/><sub>in-toto Statement v1 in DSSE envelopes (PAE per spec) signed with the org key, including SLSA provenance v1; external envelopes can be imported but only org-key signatures count as verified; offline verification via pkg/attest.</sub> | native | 5 | 🟡 prototype | high |  |
+| `CAP-SEC-025` | License policy enforcement<br/><sub>SPDX expressions (AND/OR/WITH, parentheses) evaluated against allow/deny lists with unknown-license warn or deny; enforced in the admission decision together with signature, provenance, SBOM and blocking vulnerability severity.</sub> | native | 5 | 🟡 prototype | medium |  |
 | `CAP-SEC-026` | Compliance evidence collection<br/><sub>Assessments store control results with a hashed evidence bundle including framework coverage.</sub> | native | 8 | 🟡 prototype | high |  |
 | `CAP-SEC-027` | Framework mappings: ISO 27001, SOC 2, NIST CSF, NIST 800-53, CIS, SLSA, OWASP SAMM<br/><sub>Controls mapped to ISO 27001:2022 Annex A, SOC 2 TSC, NIST CSF 2.0, NIST 800-53 r5, CIS v8, SLSA 1.0 (blueprint signing only) and OWASP SAMM 2.0; coverage is supporting evidence, not certification.</sub> | native | 8 | 🟡 prototype | medium |  |
 | `CAP-SEC-028` | High-risk action classification with mandatory plan, blast radius and approval<br/><sub>Destructive and production changes require plan, blast radius and approval; unknown destructive targets are denied.</sub> | native | 3 | 🟡 prototype | critical |  |

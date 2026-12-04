@@ -46,6 +46,7 @@ tags:
   - { name: oncall, description: On-call rotations with overrides and escalation policies that page until acknowledged }
   - { name: compliance, description: Signed audit export and anchors, retention with legal hold, control checks, assessments and framework mappings }
   - { name: dr, description: Disaster recovery plans and drills that restore into isolated schemas and measure achieved RPO and RTO }
+  - { name: supply-chain, description: Artifacts, SBOMs, OSV vulnerability matching, org-key signatures, in-toto DSSE attestations and license policy }
 
 paths:
   /meta:
@@ -2399,6 +2400,159 @@ paths:
       tags: [dr]
       summary: "A DR drill with per-policy results and evidence"
       x-permission: backup:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/artifacts:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [supply-chain]
+      summary: "Tracked artifacts"
+      x-permission: supplychain:read
+      responses:
+        "200": { description: OK }
+    post:
+      tags: [supply-chain]
+      summary: "Register an artifact by digest (idempotent)"
+      x-permission: supplychain:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "201": { description: OK }
+  /orgs/{org}/artifacts/{id}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      tags: [supply-chain]
+      summary: "An artifact with its SBOM, signatures and attestations"
+      x-permission: supplychain:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/artifacts/{id}/sbom:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      tags: [supply-chain]
+      summary: "Upload a CycloneDX or SPDX JSON SBOM (diffed against the previous one)"
+      x-permission: supplychain:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "201": { description: OK }
+  /orgs/{org}/artifacts/{id}/components:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      tags: [supply-chain]
+      summary: "Components of the latest SBOM"
+      x-permission: supplychain:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/artifacts/{id}/vulnerabilities:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      tags: [supply-chain]
+      summary: "Components matched against imported OSV advisories"
+      x-permission: supplychain:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/artifacts/{id}/licenses:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      tags: [supply-chain]
+      summary: "Component licenses evaluated against the license policy"
+      x-permission: supplychain:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/artifacts/{id}/signatures:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      tags: [supply-chain]
+      summary: "Sign the artifact with the organization key"
+      x-permission: supplychain:manage
+      responses:
+        "201": { description: OK }
+  /orgs/{org}/artifacts/{id}/attestations:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      tags: [supply-chain]
+      summary: "Sign an in-toto attestation (DSSE), e.g. SLSA provenance"
+      x-permission: supplychain:manage
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "201": { description: OK }
+  /orgs/{org}/artifacts/{id}/attestations/import:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      tags: [supply-chain]
+      summary: "Import an external DSSE envelope naming this artifact"
+      x-permission: supplychain:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "201": { description: OK }
+  /orgs/{org}/artifacts/{id}/attestations/{aid}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }, { name: aid, in: path, required: true, schema: { type: string } }]
+    get:
+      tags: [supply-chain]
+      summary: "An attestation with its DSSE envelope"
+      x-permission: supplychain:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/artifacts/{id}/verify:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      tags: [supply-chain]
+      summary: "Admission decision against the supply-chain policy"
+      x-permission: supplychain:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/advisories:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [supply-chain]
+      summary: "Imported vulnerability advisories"
+      x-permission: supplychain:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/advisories/import:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    post:
+      tags: [supply-chain]
+      summary: "Import OSV advisories (newer copies only)"
+      x-permission: supplychain:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/vulnerability-exceptions:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [supply-chain]
+      summary: "Time-boxed vulnerability risk acceptances"
+      x-permission: supplychain:read
+      responses:
+        "200": { description: OK }
+    post:
+      tags: [supply-chain]
+      summary: "Accept a vulnerability risk for up to 180 days"
+      x-permission: supplychain:manage
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "201": { description: OK }
+  /orgs/{org}/supply-chain/policy:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [supply-chain]
+      summary: "Supply-chain admission and license policy"
+      x-permission: supplychain:read
+      responses:
+        "200": { description: OK }
+    put:
+      tags: [supply-chain]
+      summary: "Set the supply-chain admission and license policy"
+      x-permission: supplychain:manage
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/supply-chain/where-used:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [supply-chain]
+      summary: "Artifacts whose latest SBOM contains a package"
+      x-permission: supplychain:read
       responses:
         "200": { description: OK }
 components:

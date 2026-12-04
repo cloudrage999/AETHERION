@@ -44,6 +44,7 @@ import (
 	"github.com/aetherion/aetherion/internal/reconcile"
 	"github.com/aetherion/aetherion/internal/resource"
 	"github.com/aetherion/aetherion/internal/secrets"
+	"github.com/aetherion/aetherion/internal/supplychain"
 	"github.com/aetherion/aetherion/internal/tenancy"
 	"github.com/aetherion/aetherion/internal/workflow"
 )
@@ -75,6 +76,7 @@ type Server struct {
 	Ops          *ops.Service
 	Compliance   *compliance.Service
 	DR           *dr.Service
+	SupplyChain  *supplychain.Service
 	StartedAt    time.Time
 }
 
@@ -271,6 +273,25 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET "+o+"/dr/plans/{id}", s.authn(s.getDRPlan))
 	mux.HandleFunc("POST "+o+"/dr/plans/{id}/drills", s.authn(s.startDRDrill))
 	mux.HandleFunc("GET "+o+"/dr/drills/{id}", s.authn(s.getDRDrill))
+	mux.HandleFunc("GET "+o+"/artifacts", s.authn(s.listArtifacts))
+	mux.HandleFunc("POST "+o+"/artifacts", s.authn(s.createArtifact))
+	mux.HandleFunc("GET "+o+"/artifacts/{id}", s.authn(s.getArtifact))
+	mux.HandleFunc("POST "+o+"/artifacts/{id}/sbom", s.authn(s.uploadSBOM))
+	mux.HandleFunc("GET "+o+"/artifacts/{id}/components", s.authn(s.artifactComponents))
+	mux.HandleFunc("GET "+o+"/artifacts/{id}/vulnerabilities", s.authn(s.artifactVulnerabilities))
+	mux.HandleFunc("GET "+o+"/artifacts/{id}/licenses", s.authn(s.artifactLicenses))
+	mux.HandleFunc("POST "+o+"/artifacts/{id}/signatures", s.authn(s.signArtifact))
+	mux.HandleFunc("POST "+o+"/artifacts/{id}/attestations", s.authn(s.attestArtifact))
+	mux.HandleFunc("POST "+o+"/artifacts/{id}/attestations/import", s.authn(s.importAttestation))
+	mux.HandleFunc("GET "+o+"/artifacts/{id}/attestations/{aid}", s.authn(s.getAttestation))
+	mux.HandleFunc("GET "+o+"/artifacts/{id}/verify", s.authn(s.verifyArtifact))
+	mux.HandleFunc("GET "+o+"/advisories", s.authn(s.listAdvisories))
+	mux.HandleFunc("POST "+o+"/advisories/import", s.authn(s.importAdvisories))
+	mux.HandleFunc("GET "+o+"/vulnerability-exceptions", s.authn(s.listVulnExceptions))
+	mux.HandleFunc("POST "+o+"/vulnerability-exceptions", s.authn(s.createVulnException))
+	mux.HandleFunc("GET "+o+"/supply-chain/policy", s.authn(s.getSupplyChainPolicy))
+	mux.HandleFunc("PUT "+o+"/supply-chain/policy", s.authn(s.putSupplyChainPolicy))
+	mux.HandleFunc("GET "+o+"/supply-chain/where-used", s.authn(s.whereUsed))
 	mux.HandleFunc("GET "+o+"/ops/services", s.authn(s.listOpsServices))
 	mux.HandleFunc("POST "+o+"/ops/services", s.authn(s.createOpsService))
 	mux.HandleFunc("GET "+o+"/ops/services/{id}", s.authn(s.getOpsService))
@@ -480,7 +501,10 @@ func mapErr(err error) error {
 	var oerr *ops.Error
 	var cerr2 *compliance.Error
 	var drerr *dr.Error
+	var scerr *supplychain.Error
 	switch {
+	case errors.As(err, &scerr):
+		return httpx.Errorf(scerr.Code, errCode(scerr.Code), "%s", scerr.Msg)
 	case errors.As(err, &drerr):
 		return httpx.Errorf(drerr.Code, errCode(drerr.Code), "%s", drerr.Msg)
 	case errors.As(err, &cerr2):
