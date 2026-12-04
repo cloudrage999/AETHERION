@@ -1,12 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowRight, ArrowUpRight, Container, Ghost, Hourglass, Plus, Rocket, X } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Container, Gauge, Ghost, Hourglass, Plus, Rocket, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
 import { timeAgo } from "@/lib/format";
 import { useOrg } from "@/lib/org";
-import type { Blueprint, Connection, Environment, Orphan, Page, ParamSpec, PromotionRule } from "@/lib/types";
+import type { Blueprint, Connection, Environment, EnvironmentQuota, Orphan, Page, ParamSpec, PromotionRule } from "@/lib/types";
 import { Modal } from "@/components/Modal";
 import { cleanParams, ParamForm } from "@/components/ParamForm";
 import { Badge, Button, Card, cx, Empty, ErrorBox, Mono, PageHeader, SimulatedBadge, Spinner, StatusBadge, Tabs } from "@/components/ui";
@@ -109,6 +109,7 @@ export default function Environments() {
       <div className="mt-5 grid gap-5 lg:grid-cols-2">
         <PromotionRules />
         <Orphans />
+        <Quotas />
       </div>
       {open && <InstallModal open onClose={() => setOpen(false)} />}
     </div>
@@ -150,6 +151,70 @@ function PromotionRules() {
           <label><span className="label">To</span><select className="input" value={to} onChange={(e) => setTo(e.target.value)}>{ENV_TYPES.map((t) => <option key={t}>{t}</option>)}</select></label>
           <label className="w-28"><span className="label">Ready ≥ min</span><input className="input" type="number" min={0} value={mins} onChange={(e) => setMins(parseInt(e.target.value || "0", 10))} /></label>
           <label className="flex h-9 items-center gap-2 text-[12.5px] text-ink-200"><input type="checkbox" className="size-4 accent-aether-400" checked={same} onChange={(e) => setSame(e.target.checked)} />Identical inputs</label>
+          <Button size="sm" variant="primary" icon={<Plus className="size-3.5" />} loading={add.isPending} onClick={() => add.mutate()}>Add</Button>
+        </div>
+      )}
+    </Card>
+  );
+}
+
+function Meter({ label, used, max }: { label: string; used: number; max: number }) {
+  const pct = max > 0 ? Math.min(100, Math.round((used / max) * 100)) : 100;
+  const at = used >= max;
+  return (
+    <div className="min-w-[9rem] flex-1">
+      <div className="flex items-baseline justify-between text-[11.5px]"><span className="text-ink-400">{label}</span>
+        <span className="font-mono tabular-nums text-ink-200">{used}/{max}{at && <span className="ml-1.5 text-rose-300">at limit</span>}</span></div>
+      <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-white/10" role="meter" aria-valuenow={used} aria-valuemax={max} aria-label={label}>
+        <div className={cx("h-full rounded-full", at ? "bg-rose-400" : pct >= 80 ? "bg-amber-400" : "bg-aether-400")} style={{ width: `${Math.max(pct, 3)}%` }} />
+      </div>
+    </div>
+  );
+}
+
+function Quotas() {
+  const { slug, can } = useOrg();
+  const qc = useQueryClient();
+  const q = useQuery({ queryKey: [slug, "environments", "quotas"], queryFn: () => api.get<Page<EnvironmentQuota>>(`/orgs/${slug}/environment-quotas`), refetchInterval: 30_000 });
+  const [scope, setScope] = useState("");
+  const [envs, setEnvs] = useState<number | "">(10);
+  const [owner, setOwner] = useState<number | "">("");
+  const [res, setRes] = useState<number | "">("");
+  const [ttl, setTtl] = useState<number | "">("");
+  const refresh = () => void qc.invalidateQueries({ queryKey: [slug, "environments", "quotas"] });
+  const n = (v: number | "") => (v === "" ? undefined : v);
+  const add = useMutation({
+    mutationFn: () => api.post(`/orgs/${slug}/environment-quotas`, { env_type: scope, max_environments: n(envs), max_per_owner: n(owner), max_resources: n(res), max_ttl_hours: n(ttl) }),
+    onSuccess: () => { toast.success("Quota added"); refresh(); },
+    onError: (e) => toast.error("Could not add quota", { description: (e as Error).message }),
+  });
+  const del = useMutation({ mutationFn: (id: string) => api.del(`/orgs/${slug}/environment-quotas/${id}`), onSuccess: refresh });
+  const num = (v: number | "", set: (x: number | "") => void, label: string, ph = "no limit") => (
+    <label className="w-28"><span className="label">{label}</span><input className="input" type="number" min={0} placeholder={ph} value={v} onChange={(e) => set(e.target.value === "" ? "" : parseInt(e.target.value, 10))} /></label>
+  );
+  return (
+    <Card className="lg:col-span-2" title={<span className="inline-flex items-center gap-2"><Gauge className="size-4 text-aether-300" />Quotas</span>}
+      subtitle="Limits on live environments, checked when environments are created, promoted, upgraded or extended. Torn-down environments free their share.">
+      {q.isPending ? <Spinner /> : q.data?.items.length ? (
+        <ul className="space-y-2">
+          {q.data.items.map((x) => (
+            <li key={x.id} className="flex flex-wrap items-center gap-4 rounded-lg border border-white/[0.06] bg-ink-950/40 px-3 py-2.5">
+              <Badge tone={x.env_type ? "info" : "neutral"}>{x.env_type || "all types"}</Badge>
+              {x.max_environments != null && <Meter label="Environments" used={x.usage.environments} max={x.max_environments} />}
+              {x.max_resources != null && <Meter label="Resources" used={x.usage.resources} max={x.max_resources} />}
+              <span className="text-[12px] text-ink-400">{[x.max_per_owner != null ? `${x.max_per_owner} per owner` : "", x.max_ttl_hours != null ? `TTL ≤ ${x.max_ttl_hours}h` : ""].filter(Boolean).join(" · ")}</span>
+              {can("org:admin") && <button className="ml-auto text-ink-500 hover:text-rose-300" title="Remove quota" onClick={() => del.mutate(x.id)}><X className="size-3.5" /></button>}
+            </li>
+          ))}
+        </ul>
+      ) : <p className="text-[13px] text-ink-400">No quotas: environments are limited only by blueprint constraints and policy.</p>}
+      {can("org:admin") && (
+        <div className="mt-4 flex flex-wrap items-end gap-2 border-t border-white/[0.06] pt-4">
+          <label><span className="label">Scope</span><select className="input" value={scope} onChange={(e) => setScope(e.target.value)}><option value="">all types</option>{ENV_TYPES.map((t) => <option key={t}>{t}</option>)}</select></label>
+          {num(envs, setEnvs, "Environments")}
+          {num(owner, setOwner, "Per owner")}
+          {num(res, setRes, "Resources")}
+          {num(ttl, setTtl, "Max TTL (h)")}
           <Button size="sm" variant="primary" icon={<Plus className="size-3.5" />} loading={add.isPending} onClick={() => add.mutate()}>Add</Button>
         </div>
       )}

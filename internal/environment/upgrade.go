@@ -200,6 +200,9 @@ func (s *Service) upgrade(ctx context.Context, tx pgx.Tx, tenantID, cellID, user
 	if err != nil {
 		return nil, nil, err
 	}
+	if err := s.checkQuotas(ctx, tx, tenantID, quotaCheck{envType: e.Type, owner: e.Owner, exclude: e.ID, resources: len(target), ttlHours: -1}); err != nil {
+		return nil, nil, err
+	}
 	bindings := map[string]string{}
 	for k, c := range conns {
 		bindings[k] = c.ID
