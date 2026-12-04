@@ -19,9 +19,11 @@ import (
 
 	"github.com/aetherion/aetherion/internal/audit"
 	"github.com/aetherion/aetherion/internal/authz"
+	"github.com/aetherion/aetherion/internal/blueprint"
 	"github.com/aetherion/aetherion/internal/catalog"
 	"github.com/aetherion/aetherion/internal/change"
 	"github.com/aetherion/aetherion/internal/discovery"
+	"github.com/aetherion/aetherion/internal/environment"
 	"github.com/aetherion/aetherion/internal/events"
 	"github.com/aetherion/aetherion/internal/evidence"
 	"github.com/aetherion/aetherion/internal/identity"
@@ -41,19 +43,21 @@ var Version = "0.1.0-dev"
 
 // Server holds dependencies.
 type Server struct {
-	Cfg        *config.Config
-	DB         *db.DB
-	Log        *slog.Logger
-	Identity   *identity.Service
-	Engine     *workflow.Engine
-	Registry   *providers.Registry
-	Evidence   *evidence.Service
-	Secrets    *secrets.Service
-	Discovery  *discovery.Service
-	Changes    *change.Service
-	Dispatcher *events.Dispatcher
-	Catalog    *catalog.Catalog
-	StartedAt  time.Time
+	Cfg          *config.Config
+	DB           *db.DB
+	Log          *slog.Logger
+	Identity     *identity.Service
+	Engine       *workflow.Engine
+	Registry     *providers.Registry
+	Evidence     *evidence.Service
+	Secrets      *secrets.Service
+	Discovery    *discovery.Service
+	Changes      *change.Service
+	Blueprints   *blueprint.Service
+	Environments *environment.Service
+	Dispatcher   *events.Dispatcher
+	Catalog      *catalog.Catalog
+	StartedAt    time.Time
 }
 
 type ctxKey int
@@ -116,6 +120,20 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET "+o+"/evidence/{id}", s.authn(s.getEvidence))
 	mux.HandleFunc("GET "+o+"/evidence/{id}/download", s.authn(s.downloadEvidence))
 	mux.HandleFunc("POST "+o+"/policy/simulate", s.authn(s.simulatePolicy))
+	mux.HandleFunc("GET "+o+"/blueprints", s.authn(s.listBlueprints))
+	mux.HandleFunc("POST "+o+"/blueprints", s.authn(s.createBlueprint))
+	mux.HandleFunc("POST "+o+"/blueprints/validate", s.authn(s.validateBlueprint))
+	mux.HandleFunc("GET "+o+"/blueprints/{id}", s.authn(s.getBlueprint))
+	mux.HandleFunc("PUT "+o+"/blueprints/{id}", s.authn(s.updateBlueprint))
+	mux.HandleFunc("POST "+o+"/blueprints/{id}/publish", s.authn(s.publishBlueprint))
+	mux.HandleFunc("POST "+o+"/blueprints/{id}/retire", s.authn(s.retireBlueprint))
+	mux.HandleFunc("GET "+o+"/blueprints/{id}/verify", s.authn(s.verifyBlueprint))
+	mux.HandleFunc("GET "+o+"/signing-keys", s.authn(s.listSigningKeys))
+	mux.HandleFunc("GET "+o+"/environments", s.authn(s.listEnvironments))
+	mux.HandleFunc("POST "+o+"/environments", s.authn(s.createEnvironment))
+	mux.HandleFunc("GET "+o+"/environments/{id}", s.authn(s.getEnvironment))
+	mux.HandleFunc("POST "+o+"/environments/{id}/teardown", s.authn(s.teardownEnvironment))
+	mux.HandleFunc("POST "+o+"/environments/{id}/extend", s.authn(s.extendEnvironment))
 	mux.HandleFunc("GET "+o+"/events/stream", s.authn(s.eventStream))
 	mux.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) { httpx.Fail(w, r, httpx.ErrNotFound) })
 
@@ -171,6 +189,14 @@ func (t *tenantCtx) actor() string { return t.P.Actor() }
 
 func (t *tenantCtx) actorKind() string { return t.P.Kind }
 
+// scopes returns API-token scopes (nil for sessions) for secondary permission checks.
+func (t *tenantCtx) scopes() []string {
+	if t.P.Kind == "api_token" {
+		return t.P.Scopes
+	}
+	return nil
+}
+
 // org resolves the {org} path segment and checks perm. On denial it writes the response,
 // audits the denial and returns nil.
 func (s *Server) org(w http.ResponseWriter, r *http.Request, perm string) *tenantCtx {
@@ -225,6 +251,7 @@ func mapErr(err error) error {
 	var inv *change.ErrInvalid
 	var conf *change.ErrConflict
 	var forb *change.ErrForbidden
+	var verr *blueprint.ValidationError
 	switch {
 	case errors.Is(err, db.ErrNotFound), errors.Is(err, pgx.ErrNoRows):
 		return httpx.ErrNotFound
@@ -236,6 +263,12 @@ func mapErr(err error) error {
 		return httpx.Errorf(403, "forbidden", "%s", forb.Msg)
 	case db.IsUniqueViolation(err):
 		return httpx.Errorf(409, "conflict", "already exists")
+	case errors.As(err, &verr):
+		e := httpx.Errorf(400, "invalid_blueprint", "%s", verr.Error())
+		e.Details = map[string]any{"problems": verr.Problems}
+		return e
+	case errors.Is(err, blueprint.ErrState):
+		return httpx.Errorf(409, "conflict", "%s", err.Error())
 	}
 	return err
 }

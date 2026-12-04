@@ -122,7 +122,7 @@ slice of it and tracks everything else honestly in the [capability catalog](docs
 | Providers | Contract: Describe, ValidateConfig, Health, Discover, Plan, Apply, Verify. **PostgreSQL** (real) and **Simulated** (labelled) | e2e against real PostgreSQL |
 | Inventory | Idempotent discovery, entity history, relationship method + confidence, missing-entity tracking, as-of graph | e2e |
 | NEXUS | Blast radius with confidence, evidence, assumptions, freshness and unknowns | e2e |
-| Change pipeline | Full state machine; risk rules `aether.risk.v1`; policy `aether.change.v1`; approvals; cancel; independent verification | e2e |
+| Change pipeline | Full state machine; risk rules `aether.risk.v1`; policy `aether.change.v2`; approvals; cancel; independent verification | e2e |
 | API | Versioned REST API, [OpenAPI 3.1](api/openapi.yaml) with a drift test, error envelope, idempotency keys, rate limiting, request IDs | e2e + unit |
 | Operability | Structured logs with secret redaction, Prometheus metrics, health/readiness, config validation at startup | e2e + unit |
 
