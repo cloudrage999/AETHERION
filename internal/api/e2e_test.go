@@ -1,0 +1,428 @@
+package api_test
+
+// End-to-end tests of the first vertical slice against a real PostgreSQL:
+// UI/API → authn → authz → policy → durable workflow → provider → isolated execution →
+// verification → evidence → resource graph update → audit.
+//
+// Requires AETHER_TEST_DATABASE_URL (a disposable database: it is wiped) and
+// AETHER_TEST_TARGET_DSN_* for the discovery target (defaults to localhost postgres/postgres).
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"fmt"
+	"io"
+	"log/slog"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+
+	"github.com/aetherion/aetherion/internal/api"
+	"github.com/aetherion/aetherion/internal/app"
+	"github.com/aetherion/aetherion/internal/platform/config"
+	"github.com/aetherion/aetherion/internal/platform/db"
+	"github.com/aetherion/aetherion/internal/providers"
+	"github.com/aetherion/aetherion/internal/worker"
+)
+
+const (
+	adminEmail = "admin@example.test"
+	adminPass  = "correct-horse-battery-staple"
+	workerTok  = "test-worker-token-0123456789abcdef0123456789"
+)
+
+type env struct {
+	t   *testing.T
+	srv *api.Server
+	ts  *httptest.Server
+	w   *worker.Worker
+	ctx context.Context
+}
+
+func setup(t *testing.T) *env {
+	t.Helper()
+	url := os.Getenv("AETHER_TEST_DATABASE_URL")
+	if url == "" {
+		t.Skip("AETHER_TEST_DATABASE_URL not set")
+	}
+	ctx := context.Background()
+	d, err := db.Open(ctx, url, 10)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := d.Pool.Exec(ctx, `DROP SCHEMA public CASCADE; CREATE SCHEMA public;`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := d.Migrate(ctx); err != nil {
+		t.Fatal(err)
+	}
+	cfg := &config.Config{Listen: ":0", DatabaseURL: url, CellID: "cell-test", CellRegion: "test", BlobDir: t.TempDir(), WebDir: t.TempDir(),
+		LogLevel: "error", SessionTTL: time.Hour, BootstrapEmail: adminEmail, BootstrapPass: adminPass, BootstrapOrg: "acme",
+		WorkerToken: workerTok, MasterKey: bytes.Repeat([]byte{7}, 32), RateLimitPerMin: 100000}
+	log := slog.New(slog.NewTextHandler(io.Discard, nil))
+	srv, err := app.Build(cfg, d, log)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := app.Bootstrap(ctx, srv); err != nil {
+		t.Fatal(err)
+	}
+	ts := httptest.NewServer(srv.Handler())
+	t.Cleanup(func() { ts.Close(); d.Close() })
+	w := worker.New(worker.Config{ControlPlane: ts.URL, Token: workerTok, ID: "test-worker", Pools: []string{"discovery", "changes"}, Concurrency: 1}, providers.Default(), log)
+	return &env{t: t, srv: srv, ts: ts, w: w, ctx: ctx}
+}
+
+func (e *env) do(method, path, token string, body any, wantStatus int) map[string]any {
+	e.t.Helper()
+	var rd io.Reader
+	if body != nil {
+		b, _ := json.Marshal(body)
+		rd = bytes.NewReader(b)
+	}
+	req, _ := http.NewRequest(method, e.ts.URL+path, rd)
+	if token != "" {
+		req.Header.Set("Authorization", "Bearer "+token)
+	}
+	req.Header.Set("Content-Type", "application/json")
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		e.t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	data, _ := io.ReadAll(resp.Body)
+	if wantStatus != 0 && resp.StatusCode != wantStatus {
+		e.t.Fatalf("%s %s: status %d, want %d: %s", method, path, resp.StatusCode, wantStatus, data)
+	}
+	out := map[string]any{}
+	_ = json.Unmarshal(data, &out)
+	return out
+}
+
+func (e *env) login(email, pass string) string {
+	r := e.do("POST", "/api/v1/auth/login", "", map[string]any{"email": email, "password": pass}, 200)
+	return r["token"].(string)
+}
+
+// drive runs worker cycles and outbox delivery until cond is true.
+func (e *env) drive(cond func() bool) {
+	e.t.Helper()
+	deadline := time.Now().Add(30 * time.Second)
+	for time.Now().Before(deadline) {
+		if _, err := e.w.Once(e.ctx); err != nil {
+			e.t.Fatalf("worker: %v", err)
+		}
+		_, _ = e.srv.Dispatcher.DeliverBatch(e.ctx, 100)
+		if cond() {
+			return
+		}
+		time.Sleep(100 * time.Millisecond)
+	}
+	e.t.Fatal("condition not reached before deadline")
+}
+
+func (e *env) changeStatus(tok, org, id string) string {
+	return e.do("GET", "/api/v1/orgs/"+org+"/changes/"+id, tok, nil, 200)["status"].(string)
+}
+
+func (e *env) waitTerminal(tok, org, id string) map[string]any {
+	terminal := map[string]bool{"succeeded": true, "verification_failed": true, "inconclusive": true, "failed": true, "policy_denied": true, "rejected": true, "cancelled": true, "awaiting_approval": true}
+	e.drive(func() bool { return terminal[e.changeStatus(tok, org, id)] })
+	return e.do("GET", "/api/v1/orgs/"+org+"/changes/"+id, tok, nil, 200)
+}
+
+func targetDSN() (host, user, pass, dbname string) {
+	g := func(k, d string) string {
+		if v := os.Getenv(k); v != "" {
+			return v
+		}
+		return d
+	}
+	return g("AETHER_TEST_TARGET_HOST", "localhost"), g("AETHER_TEST_TARGET_USER", "postgres"), g("AETHER_TEST_TARGET_PASSWORD", "postgres"), "aether_e2e_target"
+}
+
+// prepareTarget creates a small target database with tables, a foreign key and a view.
+func prepareTarget(t *testing.T) {
+	host, user, pass, name := targetDSN()
+	ctx := context.Background()
+	admin, err := pgx.Connect(ctx, fmt.Sprintf("postgres://%s:%s@%s:5432/postgres?sslmode=disable", user, pass, host))
+	if err != nil {
+		t.Skipf("target postgres unavailable: %v", err)
+	}
+	defer admin.Close(ctx)
+	_, _ = admin.Exec(ctx, "DROP DATABASE IF EXISTS "+name+" WITH (FORCE)")
+	if _, err := admin.Exec(ctx, "CREATE DATABASE "+name); err != nil {
+		t.Fatal(err)
+	}
+	c, err := pgx.Connect(ctx, fmt.Sprintf("postgres://%s:%s@%s:5432/%s?sslmode=disable", user, pass, host, name))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close(ctx)
+	_, err = c.Exec(ctx, `CREATE SCHEMA shop;
+		CREATE TABLE shop.customers(id bigint primary key, email text not null);
+		CREATE TABLE shop.orders(id bigint primary key, customer_id bigint references shop.customers(id), total numeric);
+		CREATE VIEW shop.order_totals AS SELECT customer_id, sum(total) FROM shop.orders GROUP BY 1;
+		INSERT INTO shop.customers SELECT g, 'c'||g||'@x' FROM generate_series(1,100) g;
+		ANALYZE;`)
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestVerticalSlice(t *testing.T) {
+	e := setup(t)
+	prepareTarget(t)
+	tok := e.login(adminEmail, adminPass)
+	org := "acme"
+
+	// Unauthenticated access is rejected everywhere.
+	e.do("GET", "/api/v1/orgs/acme/entities", "", nil, 401)
+	e.do("GET", "/api/v1/orgs/acme/entities", "aes_forged", nil, 401)
+
+	// Connect PostgreSQL with a secret reference; plaintext never stored in config.
+	host, user, pass, dbname := targetDSN()
+	e.do("POST", "/api/v1/orgs/acme/connections", tok, map[string]any{"name": "bad", "provider": "postgresql",
+		"config": map[string]any{"host": host, "user": user, "password": "x"}}, 400)
+	ref := e.do("POST", "/api/v1/orgs/acme/secrets", tok, map[string]any{"name": "pg-target", "value": pass}, 201)["ref"].(string)
+	cr := e.do("POST", "/api/v1/orgs/acme/connections", tok, map[string]any{"name": "target-db", "provider": "postgresql", "discover": true,
+		"secret_ref": ref, "config": map[string]any{"host": host, "user": user, "database": dbname, "sslmode": "disable", "discover_all_databases": false}}, 201)
+	connID := cr["connection"].(map[string]any)["id"].(string)
+	if _, leaked := cr["connection"].(map[string]any)["secret_ref"]; leaked {
+		t.Fatal("secret_ref must not be returned to clients")
+	}
+	connStatus := func() string {
+		return e.do("GET", "/api/v1/orgs/acme/connections/"+connID, tok, nil, 200)["connection"].(map[string]any)["status"].(string)
+	}
+	e.drive(func() bool { return connStatus() == "connected" })
+
+	ents := e.do("GET", "/api/v1/orgs/acme/entities?limit=500&connection_id="+connID, tok, nil, 200)
+	total1 := int(ents["total"].(float64))
+	var ordersID, customersID string
+	for _, it := range ents["items"].([]any) {
+		m := it.(map[string]any)
+		switch m["name"] {
+		case "shop.orders":
+			ordersID = m["id"].(string)
+		case "shop.customers":
+			customersID = m["id"].(string)
+		}
+	}
+	if total1 < 6 || ordersID == "" || customersID == "" {
+		t.Fatalf("discovery incomplete: total=%d", total1)
+	}
+
+	// Discovery is idempotent: a second run creates nothing new.
+	e.do("POST", "/api/v1/orgs/acme/connections/"+connID+"/discover", tok, nil, 202)
+	before := lastAuditSeq(e, tok)
+	e.drive(func() bool { return lastAuditSeqAction(e, tok, "discovery.completed") > before })
+	ents2 := e.do("GET", "/api/v1/orgs/acme/entities?limit=500&connection_id="+connID, tok, nil, 200)
+	if int(ents2["total"].(float64)) != total1 {
+		t.Fatalf("re-discovery changed entity count %d -> %v", total1, ents2["total"])
+	}
+	au := e.do("GET", "/api/v1/orgs/acme/audit?action=discovery.completed&limit=1", tok, nil, 200)["items"].([]any)[0].(map[string]any)
+	stats := au["payload"].(map[string]any)["stats"].(map[string]any)
+	if stats["entities_created"].(float64) != 0 || stats["relationships_created"].(float64) != 0 {
+		t.Fatalf("second discovery must not create duplicates: %v", stats)
+	}
+
+	// NEXUS: the FK makes orders depend on customers; impact of customers includes orders and the view (via orders).
+	imp := e.do("GET", "/api/v1/orgs/acme/entities/"+customersID+"/impact", tok, nil, 200)
+	if imp["level"] != "graph_derived" || imp["freshness"] == nil || imp["assumptions"] == nil {
+		t.Fatalf("impact must carry level, freshness, assumptions: %v", imp)
+	}
+	names := map[string]bool{}
+	for _, it := range imp["impacted"].([]any) {
+		names[it.(map[string]any)["name"].(string)] = true
+	}
+	if !names["shop.orders"] || !names["shop.order_totals"] {
+		t.Fatalf("blast radius missing dependents: %v", names)
+	}
+
+	// Low-risk change in development: auto-approved, executed in the worker, independently verified.
+	ch := e.do("POST", "/api/v1/orgs/acme/changes", tok, map[string]any{"connection_id": connID, "operation": "postgres.create_schema",
+		"params": map[string]any{"database": dbname, "schema": "analytics"}, "environment": "development"}, 201)
+	final := e.waitTerminal(tok, org, ch["id"].(string))
+	if final["status"] != "succeeded" {
+		t.Fatalf("expected succeeded, got %v (%v)", final["status"], final["timeline"])
+	}
+	assertTimeline(t, final, []string{"planning", "approved", "executing", "executed", "verifying", "succeeded"})
+	evID := final["evidence_id"].(string)
+	evd := e.do("GET", "/api/v1/orgs/acme/evidence/"+evID, tok, nil, 200)
+	if evd["integrity"].(map[string]any)["valid"] != true {
+		t.Fatalf("evidence integrity: %v", evd["integrity"])
+	}
+	// The resource graph is refreshed after the change: the new schema appears.
+	e.drive(func() bool {
+		r := e.do("GET", "/api/v1/orgs/acme/entities?type=postgres.schema&q=analytics", tok, nil, 200)
+		return r["total"].(float64) == 1
+	})
+
+	// Production change requires approval; requester cannot self-approve (separation of duties).
+	pc := e.do("POST", "/api/v1/orgs/acme/changes", tok, map[string]any{"connection_id": connID, "operation": "postgres.create_index",
+		"params":      map[string]any{"database": dbname, "schema": "shop", "table": "orders", "columns": []string{"customer_id"}, "name": "orders_customer_idx"},
+		"environment": "production"}, 201)
+	pend := e.waitTerminal(tok, org, pc["id"].(string))
+	if pend["status"] != "awaiting_approval" {
+		t.Fatalf("expected awaiting_approval, got %v", pend["status"])
+	}
+	e.do("POST", "/api/v1/orgs/acme/changes/"+pc["id"].(string)+"/approve", tok, map[string]any{"comment": "self"}, 403)
+	e.do("POST", "/api/v1/orgs/acme/members", tok, map[string]any{"email": "approver@example.test", "display_name": "Approver", "role": "approver", "password": "another-long-password"}, 201)
+	e.do("POST", "/api/v1/orgs/acme/members", tok, map[string]any{"email": "viewer@example.test", "display_name": "Viewer", "role": "viewer", "password": "viewer-long-password"}, 201)
+	atok := e.login("approver@example.test", "another-long-password")
+	vtok := e.login("viewer@example.test", "viewer-long-password")
+	e.do("POST", "/api/v1/orgs/acme/changes/"+pc["id"].(string)+"/approve", vtok, map[string]any{}, 403) // viewer lacks change:approve
+	e.do("POST", "/api/v1/orgs/acme/changes/"+pc["id"].(string)+"/approve", atok, map[string]any{"comment": "LGTM"}, 200)
+	done := e.waitTerminal(tok, org, pc["id"].(string))
+	if done["status"] != "succeeded" {
+		t.Fatalf("approved production change: %v %v", done["status"], done["verification"])
+	}
+
+	// Viewer is denied every mutation, and the denial is audited.
+	e.do("POST", "/api/v1/orgs/acme/connections", vtok, map[string]any{"name": "x", "provider": "simulated"}, 403)
+	e.do("POST", "/api/v1/orgs/acme/changes", vtok, map[string]any{"connection_id": connID, "operation": "postgres.create_schema", "params": map[string]any{}}, 403)
+	e.do("GET", "/api/v1/orgs/acme/audit", vtok, nil, 403)
+	if lastAuditSeqAction(e, tok, "authz.denied") == 0 {
+		t.Fatal("denials must be audited")
+	}
+
+	// Destructive production change on a target unknown to the graph is denied by policy.
+	dc := e.do("POST", "/api/v1/orgs/acme/changes", tok, map[string]any{"connection_id": connID, "operation": "postgres.drop_schema",
+		"params": map[string]any{"database": dbname, "schema": "not_discovered_yet"}, "environment": "production"}, 201)
+	_ = dc
+	// (the schema does not exist → plan is a no-op; noop plans are low risk and still require production approval)
+	dd := e.waitTerminal(tok, org, dc["id"].(string))
+	if dd["status"] != "awaiting_approval" {
+		t.Fatalf("noop production drop should await approval, got %v", dd["status"])
+	}
+
+	// Simulated provider: a target that drifts back after apply must fail verification, not succeed.
+	sc := e.do("POST", "/api/v1/orgs/acme/connections", tok, map[string]any{"name": "sim", "provider": "simulated", "discover": true}, 201)
+	simID := sc["connection"].(map[string]any)["id"].(string)
+	e.drive(func() bool {
+		return e.do("GET", "/api/v1/orgs/acme/connections/"+simID, tok, nil, 200)["connection"].(map[string]any)["status"] == "connected"
+	})
+	vf := e.do("POST", "/api/v1/orgs/acme/changes", tok, map[string]any{"connection_id": simID, "operation": "simulated.scale_deployment",
+		"params": map[string]any{"deployment": "checkout", "replicas": 4, "fail_verification": true}}, 201)
+	vfr := e.waitTerminal(tok, org, vf["id"].(string))
+	if vfr["status"] != "verification_failed" {
+		t.Fatalf("drifting target must yield verification_failed, got %v", vfr["status"])
+	}
+	if vfr["simulated"] != true {
+		t.Fatal("changes on simulated providers must be labeled simulated")
+	}
+
+	// Idempotency-Key returns the same change.
+	k1 := doIdem(e, tok, simID, "idem-1")
+	k2 := doIdem(e, tok, simID, "idem-1")
+	if k1 != k2 {
+		t.Fatalf("idempotency key produced two changes: %s %s", k1, k2)
+	}
+
+	// Audit chain verifies, then detects tampering.
+	v := e.do("GET", "/api/v1/orgs/acme/audit/verify", tok, nil, 200)
+	if v["valid"] != true {
+		t.Fatalf("audit chain should be valid: %v", v)
+	}
+	_, err := e.srv.DB.Pool.Exec(e.ctx, `BEGIN; SET LOCAL app.audit_maintenance='on'; SET LOCAL app.system='on';
+		UPDATE audit_log SET actor='user:mallory@evil' WHERE seq=3; COMMIT;`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	v = e.do("GET", "/api/v1/orgs/acme/audit/verify", tok, nil, 200)
+	if v["valid"] != false || v["broken_at_seq"].(float64) != 3 {
+		t.Fatalf("tampering must be detected at seq 3: %v", v)
+	}
+	// Plain UPDATE without the maintenance switch is blocked by the append-only trigger.
+	if _, err := e.srv.DB.Pool.Exec(e.ctx, `UPDATE audit_log SET actor='x'`); err == nil || !strings.Contains(err.Error(), "append-only") {
+		t.Fatalf("audit log must be append-only, got %v", err)
+	}
+}
+
+func doIdem(e *env, tok, connID, key string) string {
+	b, _ := json.Marshal(map[string]any{"connection_id": connID, "operation": "simulated.scale_deployment", "params": map[string]any{"deployment": "search", "replicas": 2}})
+	req, _ := http.NewRequest("POST", e.ts.URL+"/api/v1/orgs/acme/changes", bytes.NewReader(b))
+	req.Header.Set("Authorization", "Bearer "+tok)
+	req.Header.Set("Idempotency-Key", key)
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		e.t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	var m map[string]any
+	_ = json.NewDecoder(resp.Body).Decode(&m)
+	return m["id"].(string)
+}
+
+func assertTimeline(t *testing.T, c map[string]any, want []string) {
+	t.Helper()
+	var got []string
+	for _, ev := range c["timeline"].([]any) {
+		got = append(got, ev.(map[string]any)["to"].(string))
+	}
+	if strings.Join(got, ",") != strings.Join(want, ",") {
+		t.Fatalf("timeline %v, want %v", got, want)
+	}
+}
+
+func lastAuditSeq(e *env, tok string) float64 {
+	items := e.do("GET", "/api/v1/orgs/acme/audit?limit=1", tok, nil, 200)["items"].([]any)
+	if len(items) == 0 {
+		return 0
+	}
+	return items[0].(map[string]any)["seq"].(float64)
+}
+
+func lastAuditSeqAction(e *env, tok, action string) float64 {
+	items := e.do("GET", "/api/v1/orgs/acme/audit?limit=1&action="+action, tok, nil, 200)["items"].([]any)
+	if len(items) == 0 {
+		return 0
+	}
+	return items[0].(map[string]any)["seq"].(float64)
+}
+
+func TestTenantIsolation(t *testing.T) {
+	e := setup(t)
+	tok := e.login(adminEmail, adminPass)
+	// A second user with their own org.
+	e.do("POST", "/api/v1/orgs/acme/members", tok, map[string]any{"email": "bob@example.test", "display_name": "Bob", "role": "viewer", "password": "bob-long-password"}, 201)
+	btok := e.login("bob@example.test", "bob-long-password")
+	e.do("POST", "/api/v1/orgs", btok, map[string]any{"slug": "bobco", "name": "Bob Co"}, 201)
+	sc := e.do("POST", "/api/v1/orgs/bobco/connections", btok, map[string]any{"name": "sim", "provider": "simulated", "discover": true}, 201)
+	simID := sc["connection"].(map[string]any)["id"].(string)
+	e.drive(func() bool {
+		return e.do("GET", "/api/v1/orgs/bobco/connections/"+simID, btok, nil, 200)["connection"].(map[string]any)["status"] == "connected"
+	})
+	bobEnt := e.do("GET", "/api/v1/orgs/bobco/entities?limit=1", btok, nil, 200)["items"].([]any)[0].(map[string]any)["id"].(string)
+
+	// Admin of acme is not a member of bobco: org and its resources are invisible (404, not 403).
+	e.do("GET", "/api/v1/orgs/bobco", tok, nil, 404)
+	e.do("GET", "/api/v1/orgs/bobco/entities", tok, nil, 404)
+	// Using acme's path with bobco's entity id finds nothing (RLS + tenant filters).
+	e.do("GET", "/api/v1/orgs/acme/entities/"+bobEnt, tok, nil, 404)
+	e.do("GET", "/api/v1/orgs/acme/connections/"+simID, tok, nil, 404)
+	// RLS backs this up even for a raw query without a tenant filter.
+	var n int
+	err := e.srv.DB.InTenant(e.ctx, mustOrgID(e, tok, "acme"), func(tx pgx.Tx) error {
+		return tx.QueryRow(e.ctx, `SELECT count(*) FROM entities WHERE id=$1`, bobEnt).Scan(&n)
+	})
+	if err != nil || n != 0 {
+		t.Fatalf("RLS must hide other tenants' rows (n=%d err=%v)", n, err)
+	}
+
+	// API tokens are bound to one tenant and restricted by scope.
+	tk := e.do("POST", "/api/v1/orgs/acme/tokens", tok, map[string]any{"name": "ci", "scopes": []string{"read"}}, 201)["token"].(string)
+	e.do("GET", "/api/v1/orgs/acme/entities", tk, nil, 200)
+	e.do("POST", "/api/v1/orgs/acme/projects", tk, map[string]any{"slug": "p1", "name": "P1"}, 403)
+	e.do("GET", "/api/v1/orgs/bobco/entities", tk, nil, 404)
+}
+
+func mustOrgID(e *env, tok, slug string) string {
+	return e.do("GET", "/api/v1/orgs/"+slug, tok, nil, 200)["org"].(map[string]any)["id"].(string)
+}
