@@ -79,8 +79,8 @@ jobs:
       - uses: actions/checkout@v4
       - uses: docker/setup-buildx-action@v3
       - name: Build aetherd
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with: { context: ., target: aetherd, push: false, tags: "aetherion/aetherd:ci" }
       - name: Build aeth-worker
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with: { context: ., target: aeth-worker, push: false, tags: "aetherion/aeth-worker:ci" }
