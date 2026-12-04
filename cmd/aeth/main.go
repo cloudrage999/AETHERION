@@ -217,6 +217,7 @@ Usage:
   aeth envs [list] | show ID | teardown ID [--wait] | extend ID HOURS
   aeth envs upgrade ID [--version V] [--input k=v ...] [--bind slot=ID ...] [--plan] [--yes] [--wait]
   aeth envs rollback ID [--plan] [--yes] [--wait] | revisions ID | quotas
+  aeth blueprints test ID --bind slot=CONN_ID [--input k=v ...] [--type T] [--wait]
   aeth envs create --name N --type T --blueprint B [--version V] [--input k=v ...] [--bind slot=CONN_ID ...] [--ttl H] [--wait]
   aeth runs                                      workflow runs
   aeth audit [--limit N] | aeth audit verify

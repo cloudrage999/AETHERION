@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 71 |
-| ⚪ planned | 523 |
+| 🟡 prototype | 72 |
+| ⚪ planned | 522 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -28,7 +28,7 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [S2P — Startup-to-Production Factory](#s2p-startup-to-production-factory) (17, 0 started)
 - [BRK — Cloud Resource Brokerage & Marketplace](#brk-cloud-resource-brokerage--marketplace) (12, 0 started)
 - [INF — Infrastructure & Cloud Orchestration](#inf-infrastructure--cloud-orchestration) (18, 0 started)
-- [ENV — Blueprint Engine & Environment Factory](#env-blueprint-engine--environment-factory) (15, 9 started)
+- [ENV — Blueprint Engine & Environment Factory](#env-blueprint-engine--environment-factory) (15, 10 started)
 - [DEV — Developer Experience & Workspaces](#dev-developer-experience--workspaces) (20, 0 started)
 - [CQS — Code Intelligence, Quality & DevSecOps](#cqs-code-intelligence-quality--devsecops) (18, 0 started)
 - [DEL — DevOps, CI/CD, Artifacts & Release](#del-devops-cicd-artifacts--release) (16, 0 started)
@@ -429,9 +429,9 @@ _Source: v6 §5-6_
 |---|---|---|---|---|---|---|
 | `CAP-ENV-001` | Blueprint package specification (identity, semver, inputs, constraints, graph, health, lifecycle)<br/><sub>aetherion.io/v1 spec: identity + semver, typed inputs (enum/pattern/default), constraints (environment types, max/required TTL), connection bindings and a resource DAG of provider operations with optional teardown steps. Health checks and lifecycle hooks not yet in the spec.</sub> | native | 4 | 🟡 prototype | high |  |
 | `CAP-ENV-002` | Blueprint signing and provenance<br/><sub>Ed25519 signature over name, version and canonical SHA-256 digest; per-org key sealed with the master key; published versions immutable in the DB; install re-verifies and refuses tampered specs. External/Sigstore signing and key rotation not yet.</sub> | native | 4 | 🟡 prototype | high |  |
-| `CAP-ENV-003` | Blueprint validation and test harness in ephemeral environments<br/><sub>Static validation against installed providers is implemented (operations, parameter types, templates, cycles). Test harness in ephemeral environments not started.</sub> | native | 4 | ⚪ planned | medium |  |
+| `CAP-ENV-003` | Blueprint validation and test harness in ephemeral environments<br/><sub>Static validation against installed providers (operations, parameter types, templates, cycles), plus a test harness: any draft or published version is installed into a one-hour non-production environment through the change pipeline and torn down with verification; the run passes only if both succeed. Unsigned drafts can be installed only this way. Custom health assertions are not yet part of the spec.</sub> | native | 4 | 🟡 prototype | medium |  |
 | `CAP-ENV-004` | Private blueprint registry<br/><sub>Per-organization registry with versions, drafts, publish and retire (never delete); RLS-protected.</sub> | native | 4 | 🟡 prototype | medium |  |
-| `CAP-ENV-005` | Blueprint lifecycle (draft → validate → test → sign → publish → install → plan → approve → apply → verify → upgrade/rollback → retire)<br/><sub>draft → validate → sign → publish → install → plan → approve → apply → verify → upgrade/rollback → teardown → retire. Upgrades preview a resource-level plan (add, update, replace, remove, retain, adopt), apply the new revision before removing anything, and keep a revision history for rollback. Test-in-ephemeral-environment step not yet.</sub> | native | 4 | 🟡 prototype | high |  |
+| `CAP-ENV-005` | Blueprint lifecycle (draft → validate → test → sign → publish → install → plan → approve → apply → verify → upgrade/rollback → retire)<br/><sub>draft → validate → sign → publish → install → plan → approve → apply → verify → test → upgrade/rollback → teardown → retire. Upgrades preview a resource-level plan (add, update, replace, remove, retain, adopt), apply the new revision before removing anything, and keep a revision history for rollback.</sub> | native | 4 | 🟡 prototype | high |  |
 | `CAP-ENV-006` | Configuration mode: Ready-to-Run blueprint<br/><sub>Published blueprints install with defaults and only required inputs and bindings; two example blueprints ship and are seeded in demo mode.</sub> | native | 4 | 🟡 prototype | high |  |
 | `CAP-ENV-007` | Configuration mode: Guided / selective<br/><sub>Guided install form renders blueprint inputs and bindings in the console. Selective resource choice not started.</sub> | native | 4 | ⚪ planned | high |  |
 | `CAP-ENV-008` | Configuration mode: Custom architecture | native | 4 | ⚪ planned | high |  |

@@ -586,3 +586,56 @@ func (s *Server) deleteQuota(w http.ResponseWriter, r *http.Request) {
 	}
 	w.WriteHeader(204)
 }
+
+func (s *Server) startBlueprintTest(w http.ResponseWriter, r *http.Request) {
+	t := s.org(w, r, authz.BlueprintWrite)
+	if t == nil {
+		return
+	}
+	for _, p := range []string{authz.EnvironmentWrite, authz.ChangeCreate} {
+		if d := authz.Check(authz.Subject{Role: t.Role, Scopes: t.scopes()}, p); !d.Allowed {
+			httpx.Fail(w, r, httpx.Errorf(403, "forbidden", "%s", d.Reason))
+			return
+		}
+	}
+	id, ok := s.entityID(w, r)
+	if !ok {
+		return
+	}
+	var in environment.TestRequest
+	if err := httpx.Decode(r, &in); err != nil {
+		httpx.Fail(w, r, err)
+		return
+	}
+	var out *environment.BlueprintTest
+	if err := s.tx(r, t, func(tx pgx.Tx) error {
+		var err error
+		out, err = s.Environments.StartTest(r.Context(), tx, t.Org.ID, t.Org.CellID, t.P.UserID, t.actor(), id, in, logx.RequestID(r.Context()))
+		return err
+	}); err != nil {
+		httpx.Fail(w, r, mapErr(err))
+		return
+	}
+	httpx.JSON(w, 201, out)
+}
+
+func (s *Server) listBlueprintTests(w http.ResponseWriter, r *http.Request) {
+	t := s.org(w, r, authz.BlueprintRead)
+	if t == nil {
+		return
+	}
+	id, ok := s.entityID(w, r)
+	if !ok {
+		return
+	}
+	var out []environment.BlueprintTest
+	if err := s.tx(r, t, func(tx pgx.Tx) error {
+		var err error
+		out, err = s.Environments.Tests(r.Context(), tx, id)
+		return err
+	}); err != nil {
+		httpx.Fail(w, r, mapErr(err))
+		return
+	}
+	httpx.JSON(w, 200, map[string]any{"items": out})
+}

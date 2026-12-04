@@ -101,6 +101,9 @@ func (s *Service) Promote(ctx context.Context, tx pgx.Tx, tenantID, cellID, user
 	if err != nil {
 		return nil, err
 	}
+	if src.Purpose == "blueprint_test" {
+		return nil, conflict("blueprint test environments cannot be promoted")
+	}
 	if src.Status != StatusReady {
 		return nil, conflict("only ready environments can be promoted; %s is %s", src.Name, src.Status)
 	}
