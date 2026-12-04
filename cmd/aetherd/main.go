@@ -70,6 +70,7 @@ func main() {
 
 	if cfg.BackupTickSec > 0 {
 		go srv.Backups.RunScheduler(ctx, time.Duration(cfg.BackupTickSec)*time.Second)
+		go srv.DR.RunScheduler(ctx, time.Duration(cfg.BackupTickSec)*time.Second)
 	}
 	if cfg.OpsTickSec > 0 {
 		go srv.Ops.RunTicker(ctx, time.Duration(cfg.OpsTickSec)*time.Second)
