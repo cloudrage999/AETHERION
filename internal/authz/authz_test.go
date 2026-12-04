@@ -99,3 +99,31 @@ func TestSeparationOfDuties(t *testing.T) {
 		t.Fatal("developer cannot approve")
 	}
 }
+
+func TestEnvironmentOwnedTeardownRule(t *testing.T) {
+	base := ChangeInput{Operation: "postgres.drop_schema", OperationSupported: true, Destructive: true, RiskLevel: "high",
+		Environment: "sandbox", PlanExact: true, EnvironmentOwnedTeardown: true}
+	if d := (BuiltinEngine{}).EvaluateChange(base); d.Effect != EffectAllow {
+		t.Fatalf("owned teardown in a sandbox with no dependents should be allowed: %+v", d)
+	}
+	for name, mod := range map[string]func(*ChangeInput){
+		"production":     func(c *ChangeInput) { c.Environment = "production" },
+		"dr":             func(c *ChangeInput) { c.Environment = "dr" },
+		"dependents":     func(c *ChangeInput) { c.ImpactCount = 2 },
+		"unknown impact": func(c *ChangeInput) { c.ImpactUnknown = true },
+		"approximate":    func(c *ChangeInput) { c.PlanExact = false },
+		"not env-owned":  func(c *ChangeInput) { c.EnvironmentOwnedTeardown = false },
+		"critical risk":  func(c *ChangeInput) { c.RiskLevel = "critical" },
+	} {
+		in := base
+		mod(&in)
+		if d := (BuiltinEngine{}).EvaluateChange(in); d.Effect == EffectAllow {
+			t.Errorf("%s: must not auto-approve: %+v", name, d)
+		}
+	}
+	in := base
+	in.RestrictedTargets = 1
+	if d := (BuiltinEngine{}).EvaluateChange(in); d.Effect != EffectDeny {
+		t.Errorf("restricted targets still deny destructive changes: %+v", d)
+	}
+}
