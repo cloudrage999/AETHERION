@@ -121,8 +121,8 @@ type VerifyResult struct {
 	BrokenAtSeq int64  `json:"broken_at_seq,omitempty"`
 	// PrunedThroughSeq is set when retention pruned the chain's prefix; verification then
 	// starts from the checkpoint hash recorded at that sequence.
-	PrunedThroughSeq int64 `json:"pruned_through_seq,omitempty"`
-	Problem     string `json:"problem,omitempty"`
+	PrunedThroughSeq int64  `json:"pruned_through_seq,omitempty"`
+	Problem          string `json:"problem,omitempty"`
 }
 
 // Verify recomputes the whole chain for a tenant, streaming in order.
