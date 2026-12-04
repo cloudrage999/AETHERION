@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 154 |
-| ⚪ planned | 440 |
+| 🟡 prototype | 167 |
+| ⚪ planned | 427 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -32,7 +32,7 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [DEV — Developer Experience & Workspaces](#dev-developer-experience--workspaces) (20, 0 started)
 - [CQS — Code Intelligence, Quality & DevSecOps](#cqs-code-intelligence-quality--devsecops) (18, 0 started)
 - [DEL — DevOps, CI/CD, Artifacts & Release](#del-devops-cicd-artifacts--release) (16, 0 started)
-- [OBS — Operate & Observe](#obs-operate--observe) (15, 0 started)
+- [OBS — Operate & Observe](#obs-operate--observe) (15, 13 started)
 - [ROC — Remote Operations Center](#roc-remote-operations-center) (6, 0 started)
 - [DAT — Data Services, Messaging, API & Data Studio](#dat-data-services-messaging-api--data-studio) (17, 3 started)
 - [MIG — Migration & Consolidation Center](#mig-migration--consolidation-center) (34, 17 started)
@@ -524,20 +524,20 @@ _Source: v6 §11; v7 §4.10_
 
 | ID | Capability | Mode | Phase | Status | Security | Providers |
 |---|---|---|---|---|---|---|
-| `CAP-OBS-001` | Unified service health | native | 7 | ⚪ planned | low |  |
+| `CAP-OBS-001` | Unified service health<br/><sub>Health per service from open incidents, firing alerts and SLO state; services with no telemetry are 'unknown', never healthy.</sub> | native | 7 | 🟡 prototype | low |  |
 | `CAP-OBS-002` | Correlated metrics, logs and traces | connected | 7 | ⚪ planned | low |  |
-| `CAP-OBS-003` | Service dependency map | native | 2 | ⚪ planned | low |  |
-| `CAP-OBS-004` | SLI/SLO and error budgets | native | 7 | ⚪ planned | low |  |
-| `CAP-OBS-005` | SLA tracking | native | 7 | ⚪ planned | low |  |
-| `CAP-OBS-006` | Alert routing and deduplication | native | 7 | ⚪ planned | low |  |
-| `CAP-OBS-007` | Incident management with timeline and ownership | native | 7 | ⚪ planned | medium |  |
-| `CAP-OBS-008` | On-call integration | connected | 7 | ⚪ planned | low |  |
-| `CAP-OBS-009` | Deployment-to-incident (change) correlation | native | 7 | ⚪ planned | low |  |
-| `CAP-OBS-010` | Postmortems and action tracking | native | 7 | ⚪ planned | low |  |
-| `CAP-OBS-011` | Alert-to-task automation | native | 7 | ⚪ planned | low |  |
-| `CAP-OBS-012` | Runbooks | native | 7 | ⚪ planned | low |  |
-| `CAP-OBS-013` | Evidence-based root-cause investigation with uncertainty | native | 7 | ⚪ planned | low |  |
-| `CAP-OBS-014` | Operational evidence | native | 7 | ⚪ planned | low |  |
+| `CAP-OBS-003` | Service dependency map<br/><sub>Declared service dependencies (cycle-checked) plus edges derived from inventory depends_on paths with path confidence.</sub> | native | 2 | 🟡 prototype | low |  |
+| `CAP-OBS-004` | SLI/SLO and error budgets<br/><sub>Rolling-window SLOs from good/total samples; error budget and multiwindow burn-rate alerts (14.4x fast, 6x slow) through routing rules.</sub> | native | 7 | 🟡 prototype | low |  |
+| `CAP-OBS-005` | SLA tracking<br/><sub>Monthly SLA attainment from outage incidents (start to mitigation, overlaps merged), partial current month, met/breached vs target.</sub> | native | 7 | 🟡 prototype | low |  |
+| `CAP-OBS-006` | Alert routing and deduplication<br/><sub>Native and Alertmanager ingestion, fingerprint dedup, priority-ordered rules (route, group into incident, suppress); platform events raise and auto-resolve alerts.</sub> | native | 7 | 🟡 prototype | low |  |
+| `CAP-OBS-007` | Incident management with timeline and ownership<br/><sub>Incidents with severity, impact, commander, lifecycle and an immutable timeline; TTA/TTR measured.</sub> | native | 7 | 🟡 prototype | medium |  |
+| `CAP-OBS-008` | On-call integration<br/><sub>Native rotations with overrides and escalation policies that page (in-product notifications) until acknowledged; no external pager integration yet.</sub> | connected | 7 | 🟡 prototype | low |  |
+| `CAP-OBS-009` | Deployment-to-incident (change) correlation<br/><sub>Changes to the incident service's entity or its dependencies in the lookback window, ranked by path confidence, recency and outcome.</sub> | native | 7 | 🟡 prototype | low |  |
+| `CAP-OBS-010` | Postmortems and action tracking<br/><sub>Seeded postmortems, draft/review/publish with a reviewer other than the author, tracked actions with overdue view; sev1/2 close requires one.</sub> | native | 7 | 🟡 prototype | low |  |
+| `CAP-OBS-011` | Alert-to-task automation<br/><sub>Rules create one follow-up task per alert, owned by the service owner.</sub> | native | 7 | 🟡 prototype | low |  |
+| `CAP-OBS-012` | Runbooks<br/><sub>Content-versioned runbooks, auto-started by rules, step completion (skips need a reason) recorded on the incident timeline.</sub> | native | 7 | 🟡 prototype | low |  |
+| `CAP-OBS-013` | Evidence-based root-cause investigation with uncertainty<br/><sub>Deterministic hypotheses (changes, upstream incidents/alerts) with confidence, evidence, counter-evidence and explicit unknowns; never names a root cause. No AI.</sub> | native | 7 | 🟡 prototype | low |  |
+| `CAP-OBS-014` | Operational evidence<br/><sub>Closing stores a hashed incident_record evidence bundle (incident, timeline, alerts, actions, runbooks, postmortem, correlation).</sub> | native | 7 | 🟡 prototype | low |  |
 | `CAP-OBS-015` | Provider failure isolation (observability outage does not affect control plane) | native | 7 | ⚪ planned | high |  |
 
 ## ROC Remote Operations Center

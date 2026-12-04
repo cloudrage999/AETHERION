@@ -58,6 +58,7 @@ const statusTone: Record<string, Tone> = {
   ready: "success", applied: "success", torn_down: "neutral", published: "success", draft: "warning", retired: "neutral",
   available: "success", fully_allocated: "warning", unhealthy: "danger", reclaiming: "warning", reclaimed: "neutral", requested: "warning", expired: "neutral", passed: "success",
   provisioning: "info", upgrading: "info", in_progress: "info", superseded: "neutral", applying: "info", tearing_down: "info", teardown_failed: "danger", skipped: "neutral", retained: "warning",
+  triggered: "danger", acknowledged: "warning", mitigated: "info", resolved: "success", closed: "neutral", firing: "danger", suppressed: "neutral", healthy: "success", degraded: "warning", down: "danger", fast_burn: "danger", burning: "warning", exhausted: "danger", ok: "success", no_data: "neutral", in_review: "warning", done: "success", open: "warning",
 };
 const liveStatuses = new Set(["planning", "executing", "executed", "verifying", "running", "leased", "discovering", "provisioning", "upgrading", "in_progress", "applying", "tearing_down"]);
 export function StatusBadge({ status }: { status?: string | null }) {

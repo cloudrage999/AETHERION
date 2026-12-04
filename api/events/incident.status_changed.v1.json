@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["incident_id", "from", "to"],
+  "properties": {
+    "incident_id": { "type": "string" },
+    "from": { "type": "string", "enum": ["triggered", "acknowledged", "mitigated", "resolved"] },
+    "to": { "type": "string", "enum": ["acknowledged", "mitigated", "resolved", "closed"] }
+  },
+  "title": "incident.status_changed",
+  "description": "Payload of the incident.status_changed event (schema version 1)."
+}
