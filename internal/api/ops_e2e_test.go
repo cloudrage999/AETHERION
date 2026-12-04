@@ -25,13 +25,17 @@ func TestOperationsIncidents(t *testing.T) {
 	e.do("POST", o+"/members", tok, map[string]any{"email": "dana@example.test", "display_name": "Dana", "role": "developer", "password": "dana-long-password"}, 201)
 	e.do("POST", o+"/members", tok, map[string]any{"email": "rita@example.test", "display_name": "Rita", "role": "approver", "password": "rita-long-password"}, 201)
 	dtok, rtok := e.login("dana@example.test", "dana-long-password"), e.login("rita@example.test", "rita-long-password")
-	uid := func(tk string) string { return e.do("GET", "/api/v1/me", tk, nil, 200)["user"].(map[string]any)["id"].(string) }
+	uid := func(tk string) string {
+		return e.do("GET", "/api/v1/me", tk, nil, 200)["user"].(map[string]any)["id"].(string)
+	}
 	admin, dana, rita := uid(tok), uid(dtok), uid(rtok)
 	m := func(v any) map[string]any { return v.(map[string]any) }
 	list := func(v any) []any { return v.([]any) }
 
 	sim := m(e.do("POST", o+"/connections", tok, map[string]any{"name": "sim", "provider": "simulated", "discover": true}, 201)["connection"])["id"].(string)
-	e.drive(func() bool { return m(e.do("GET", o+"/connections/"+sim, tok, nil, 200)["connection"])["status"] == "connected" })
+	e.drive(func() bool {
+		return m(e.do("GET", o+"/connections/"+sim, tok, nil, 200)["connection"])["status"] == "connected"
+	})
 	ents := map[string]string{}
 	for _, x := range list(e.do("GET", o+"/entities?limit=500&connection_id="+sim, tok, nil, 200)["items"]) {
 		if m(x)["type"] == "k8s.deployment" {
