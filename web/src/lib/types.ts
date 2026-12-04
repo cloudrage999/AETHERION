@@ -48,7 +48,8 @@ export interface Entity {
   id: string; connection_id?: string; type: string; name: string; provider: string; provider_ref: string;
   owner_ref: string; management_mode: string; lifecycle_state: string; observed_state: Record<string, unknown>;
   attrs: Record<string, unknown>; classification: string; simulated: boolean; version: number;
-  first_seen: string; last_seen: string; missing_since?: string | null;
+  first_seen: string; last_seen: string; missing_since?: string | null; desired_state?: Record<string, unknown> | null;
+  classification_source?: string;
 }
 export interface Edge {
   id: string; src_id: string; dst_id: string; type: string; confidence: number; discovery_method: string;
@@ -88,7 +89,7 @@ export interface Change {
   status: ChangeStatus; risk_level?: string; risk?: Risk; plan?: Plan; impact?: Impact; policy?: Policy;
   verification?: Verification; outcome?: string; requested_by: string; requester_email: string;
   run_id?: string; evidence_id?: string; created_at: string; updated_at: string;
-  origin?: "user" | "environment_apply" | "environment_teardown"; environment_id?: string;
+  origin?: "user" | "environment_apply" | "environment_teardown" | "drift_remediation"; environment_id?: string;
   timeline?: { from: string; to: string; actor: string; note: string; at: string }[];
   approvals?: { decided_by: string; email: string; decision: string; comment: string; decided_at: string }[];
 }
@@ -203,3 +204,28 @@ export interface Orphan {
   kind: "retained" | "teardown_failed" | "still_observed" | "expired"; environment_id: string; environment_name: string; environment_type: string;
   environment_status: string; resource_id?: string; operation?: string; connection_name?: string; entity_id?: string; entity_name?: string; observed_at?: string; detail: string;
 }
+
+export type Classification = "public" | "internal" | "confidential" | "restricted";
+export interface EntityLocation { region: string; zone: string; residency: string }
+export interface Governance {
+  owner_ref: string; management_mode: string; classification: Classification; classification_source: "observed" | "governed";
+  location: EntityLocation; governed_at?: string; governed_by?: string;
+}
+export interface DriftField { key: string; desired: unknown; observed: unknown }
+export interface DriftProposal {
+  entity_id: string; name: string; type: string; fields: DriftField[]; automatable: boolean; connection_id?: string;
+  operation?: string; params?: Record<string, unknown>; destructive: boolean; reason: string;
+}
+export interface ConnectionHealth {
+  id: string; name: string; provider: string; status: string; last_discovery_at?: string; age_seconds: number;
+  stale: boolean; entities: number; last_error?: string;
+}
+export interface GraphHealth {
+  level: string; score: number; connections: ConnectionHealth[];
+  coverage: { entities: number; live: number; with_owner: number; with_project: number; governed: number; with_desired: number;
+    relationships: number; avg_confidence: number; low_confidence: number; orphans: number; owner_pct: number; project_pct: number; classified_pct: number };
+  freshness: { newest_observation?: string; oldest_observation?: string; max_age_seconds: number };
+  evidence: string[]; assumptions: string[]; unknowns: { question: string; resolved_by: string }[];
+}
+export interface RetentionPolicy { id: string; classification: Classification; history_days: number; description: string; last_applied_at?: string; last_pruned: number }
+export interface EntityType { type: string; title: string; category: string; description: string; schema: Record<string, unknown> }

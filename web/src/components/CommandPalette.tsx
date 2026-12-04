@@ -12,7 +12,7 @@ const pages = [
   ["Command Center", ""], ["Changes", "changes"], ["New change", "changes?new=1"], ["Workflows", "workflows"],
   ["Resource Graph", "graph"], ["Inventory", "inventory"], ["Connections", "connections"], ["Add connection", "connections?new=1"],
   ["Evidence", "evidence"], ["Audit Log", "audit"], ["Providers", "providers"], ["Capability Catalog", "catalog"], ["Settings", "settings"],
-  ["Blueprints", "blueprints"], ["New blueprint", "blueprints?new=1"], ["Environments", "environments"], ["Resources", "resources"], ["Onboard resource", "resources?new=1"], ["New environment", "environments?new=1"],
+  ["Blueprints", "blueprints"], ["New blueprint", "blueprints?new=1"], ["Environments", "environments"], ["Resources", "resources"], ["Governance", "governance"], ["Drift", "governance"], ["Onboard resource", "resources?new=1"], ["New environment", "environments?new=1"],
 ] as const;
 
 export function CommandPalette({ open, onClose }: { open: boolean; onClose: () => void }) {
