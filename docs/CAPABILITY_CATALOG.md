@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 126 |
-| ⚪ planned | 468 |
+| 🟡 prototype | 136 |
+| ⚪ planned | 458 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -34,10 +34,10 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [DEL — DevOps, CI/CD, Artifacts & Release](#del-devops-cicd-artifacts--release) (16, 0 started)
 - [OBS — Operate & Observe](#obs-operate--observe) (15, 0 started)
 - [ROC — Remote Operations Center](#roc-remote-operations-center) (6, 0 started)
-- [DAT — Data Services, Messaging, API & Data Studio](#dat-data-services-messaging-api--data-studio) (17, 1 started)
+- [DAT — Data Services, Messaging, API & Data Studio](#dat-data-services-messaging-api--data-studio) (17, 2 started)
 - [MIG — Migration & Consolidation Center](#mig-migration--consolidation-center) (34, 0 started)
 - [TRF — Universal Transfer & Knowledge Center](#trf-universal-transfer--knowledge-center) (6, 0 started)
-- [BDR — Backup & Disaster Recovery](#bdr-backup--disaster-recovery) (16, 0 started)
+- [BDR — Backup & Disaster Recovery](#bdr-backup--disaster-recovery) (16, 9 started)
 - [FIN — FinOps & Capacity Intelligence](#fin-finops--capacity-intelligence) (14, 6 started)
 - [PMC — Project Management, Collaboration & ITSM](#pmc-project-management-collaboration--itsm) (11, 0 started)
 - [AIC — AI & Compute Factory](#aic-ai--compute-factory) (16, 0 started)
@@ -564,7 +564,7 @@ _Source: v6 §13_
 | `CAP-DAT-003` | Permission-aware query editor | connected | 15 | ⚪ planned | high |  |
 | `CAP-DAT-004` | Query history and explain plans | connected | 15 | ⚪ planned | low |  |
 | `CAP-DAT-005` | Replication and health views | connected | 6 | ⚪ planned | medium |  |
-| `CAP-DAT-006` | Database backup/restore workflows | connected | 8 | ⚪ planned | high |  |
+| `CAP-DAT-006` | Database backup/restore workflows<br/><sub>Backup, restore-test and restore workflows for PostgreSQL via API, CLI and UI; restores only create new schemas (optionally on another connection of the same provider), need a reason, are audited and leave evidence.</sub> | connected | 8 | 🟡 prototype | high |  |
 | `CAP-DAT-007` | Schema comparison and migration review | connected | 6 | ⚪ planned | medium |  |
 | `CAP-DAT-008` | Import/export and masking | connected | 6 | ⚪ planned | high |  |
 | `CAP-DAT-009` | Topic/queue exploration and payload inspection | connected | 15 | ⚪ planned | high |  |
@@ -637,22 +637,22 @@ _Source: v6 §15; v7 §4.11_
 
 | ID | Capability | Mode | Phase | Status | Security | Providers |
 |---|---|---|---|---|---|---|
-| `CAP-BDR-001` | Backup policy management and scheduling | native | 8 | ⚪ planned | high |  |
+| `CAP-BDR-001` | Backup policy management and scheduling<br/><sub>Backup policies with interval, retention, keep_last, verification and RPO/RTO targets; a scheduler claims due policies atomically (one backup per interval) and disables policies whose connection can no longer be backed up.</sub> | native | 8 | 🟡 prototype | high |  |
 | `CAP-BDR-002` | Full, incremental and differential backups where supported | connected | 8 | ⚪ planned | high |  |
 | `CAP-BDR-003` | Immutable backups (object lock) | native | 8 | ⚪ planned | high |  |
 | `CAP-BDR-004` | Offsite replication | native | 8 | ⚪ planned | high |  |
-| `CAP-BDR-005` | Application-consistent vs crash-consistent labeling | native | 8 | ⚪ planned | high |  |
-| `CAP-BDR-006` | Database-aware backups | connected | 8 | ⚪ planned | high |  |
+| `CAP-BDR-005` | Application-consistent vs crash-consistent labeling<br/><sub>Every manifest and backup row carries a consistency label with a note; PostgreSQL backups are application consistent (one REPEATABLE READ snapshot across all selected schemas).</sub> | native | 8 | 🟡 prototype | high |  |
+| `CAP-BDR-006` | Database-aware backups<br/><sub>Logical PostgreSQL backups taken by the worker: enums, sequences with values, tables with identity/generated/defaults, constraints, indexes, views and canonical COPY data; unsupported object kinds are refused rather than half-copied.</sub> | connected | 8 | 🟡 prototype | high |  |
 | `CAP-BDR-007` | Object and file backups | connected | 8 | ⚪ planned | high |  |
-| `CAP-BDR-008` | Encryption and retention policies | native | 8 | ⚪ planned | high |  |
-| `CAP-BDR-009` | Versioned backup manifests with checksums and dependencies | native | 8 | ⚪ planned | high |  |
-| `CAP-BDR-010` | Automated restore testing in isolated environments | native | 8 | ⚪ planned | critical |  |
-| `CAP-BDR-011` | Backup verified only after successful restore | native | 8 | ⚪ planned | critical |  |
-| `CAP-BDR-012` | RPO/RTO tracking and reporting | native | 8 | ⚪ planned | high |  |
+| `CAP-BDR-008` | Encryption and retention policies<br/><sub>Control plane encrypts artifacts with AES-256-GCM in 1 MiB chunks under per-tenant derived keys (AAD binds backup id and final chunk); tampering is detected; retention expires backups and deletes artifacts while always keeping a policy's newest keep_last good backups.</sub> | native | 8 | 🟡 prototype | high |  |
+| `CAP-BDR-009` | Versioned backup manifests with checksums and dependencies<br/><sub>Versioned manifest (format_version 1) with engine and server version, snapshot time, per-table row counts and SHA-256 of canonical data, object counts, dependencies (extensions, external schemas, minimum server version) and limitations.</sub> | native | 8 | 🟡 prototype | high |  |
+| `CAP-BDR-010` | Automated restore testing in isolated environments<br/><sub>After each backup (and on demand) the worker restores into fresh aeth_rt_* scratch schemas, reads back checksums and always drops the scratch schemas; the test proves none are left behind, including after a failed test.</sub> | native | 8 | 🟡 prototype | critical |  |
+| `CAP-BDR-011` | Backup verified only after successful restore<br/><sub>Status moves completed -> verified only when every restored table matches the manifest's row count and checksum; mismatches or failed restores mark verification_failed, notify owners and admins, and real restores require a verified backup unless explicitly overridden.</sub> | native | 8 | 🟡 prototype | critical |  |
+| `CAP-BDR-012` | RPO/RTO tracking and reporting<br/><sub>Per-policy report of current RPO exposure (age of newest good backup) and measured RTO (newest successful restore test duration) against targets, with 30-day success/verification counts and ok/at_risk/breached/unverified status.</sub> | native | 8 | 🟡 prototype | high |  |
 | `CAP-BDR-013` | DR plans and drills | native | 8 | ⚪ planned | high |  |
 | `CAP-BDR-014` | Failover and failback workflows | native | 8 | ⚪ planned | critical |  |
 | `CAP-BDR-015` | Recovery runbooks and evidence | native | 8 | ⚪ planned | high |  |
-| `CAP-BDR-016` | Coverage and limitation documentation per datastore | native | 8 | ⚪ planned | medium |  |
+| `CAP-BDR-016` | Coverage and limitation documentation per datastore<br/><sub>Providers declare backup support, method, consistency, scope, encryption and limitations; GET /backup-coverage lists every connection as protected/unverified/unprotected/unsupported with those limitations; docs/datastores/postgresql.md documents them.</sub> | native | 8 | 🟡 prototype | medium |  |
 
 ## FIN FinOps & Capacity Intelligence
 

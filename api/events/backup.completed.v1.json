@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["backup_id", "connection_id", "schemas", "consistency", "size_bytes", "tables"],
+  "properties": {
+    "backup_id": { "type": "string" },
+    "policy_id": { "type": "string" },
+    "connection_id": { "type": "string" },
+    "schemas": { "type": "array", "items": { "type": "string" } },
+    "consistency": { "type": "string" },
+    "size_bytes": { "type": "integer" },
+    "tables": { "type": "integer" },
+    "evidence_id": { "type": "string" }
+  },
+  "title": "backup.completed",
+  "description": "Payload of the backup.completed event (schema version 1). A completed backup is not yet verified."
+}

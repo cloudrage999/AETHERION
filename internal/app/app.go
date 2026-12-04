@@ -17,6 +17,7 @@ import (
 	"github.com/aetherion/aetherion/internal/api"
 	"github.com/aetherion/aetherion/internal/audit"
 	"github.com/aetherion/aetherion/internal/authz"
+	"github.com/aetherion/aetherion/internal/backup"
 	"github.com/aetherion/aetherion/internal/blueprint"
 	"github.com/aetherion/aetherion/internal/catalog"
 	"github.com/aetherion/aetherion/internal/change"
@@ -52,6 +53,8 @@ func Build(cfg *config.Config, d *db.DB, log *slog.Logger) (*api.Server, error) 
 	res := &resource.Service{DB: d}
 	fin := &finops.Service{}
 	envs := &environment.Service{DB: d, Blueprints: bps, Changes: chg, Discovery: disc, Registry: reg, Evidence: ev, Resources: res, Budget: budgetGuard{fin}, Log: log}
+	bk := &backup.Service{DB: d, Engine: eng, Registry: reg, Evidence: ev, Discovery: disc, Dir: cfg.BlobDir, Master: cfg.MasterKey, Log: log}
+	bk.Register()
 	disc.Register()
 	chg.Register()
 	envs.Register()
@@ -59,7 +62,7 @@ func Build(cfg *config.Config, d *db.DB, log *slog.Logger) (*api.Server, error) 
 	(&notify.Service{DB: d}).Register(disp)
 	return &api.Server{Cfg: cfg, DB: d, Log: log, Identity: &identity.Service{DB: d}, Engine: eng, Registry: reg, Evidence: ev,
 		Secrets: sec, Discovery: disc, Changes: chg, Blueprints: bps, Environments: envs, Resources: res,
-		Dispatcher: disp, Catalog: cat, Access: &access.Service{Evidence: ev}, FinOps: fin, StartedAt: time.Now().UTC()}, nil
+		Dispatcher: disp, Catalog: cat, Access: &access.Service{Evidence: ev}, FinOps: fin, Backups: bk, StartedAt: time.Now().UTC()}, nil
 }
 
 // Bootstrap registers the local cell and, when configured, the bootstrap admin and org.
