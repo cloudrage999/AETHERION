@@ -156,8 +156,74 @@ func cmdEnvs(args []string) {
 		var r map[string]any
 		check(call("POST", org()+"/environments/"+args[1]+"/extend", map[string]any{"ttl_hours": h}, &r))
 		fmt.Printf("environment %s expires %s\n", s(r["name"]), s(r["expires_at"]))
+	case "upgrade", "rollback":
+		fs := flag.NewFlagSet(args[0], flag.ExitOnError)
+		ver := fs.String("version", "", "target version of the same blueprint (upgrade only)")
+		reason := fs.String("reason", "", "why (recorded in the revision and audit log)")
+		dry := fs.Bool("plan", false, "show the plan only; change nothing")
+		yes := fs.Bool("yes", false, "start without showing the plan first")
+		wait := fs.Bool("wait", false, "wait until ready or failed")
+		in, bind := kv{}, kv{}
+		fs.Var(in, "input", "input override key=value (repeatable)")
+		fs.Var(bind, "bind", "binding override slot=CONNECTION_ID (repeatable)")
+		if len(args) < 2 {
+			die("usage: aeth envs " + args[0] + " ID [--version V] [--input k=v] [--bind slot=ID] [--plan] [--yes] [--wait]")
+		}
+		id := args[1]
+		_ = fs.Parse(args[2:])
+		body := map[string]any{"reason": *reason}
+		if args[0] == "upgrade" {
+			bindings := map[string]any{}
+			for k, v := range bind {
+				bindings[k] = fmt.Sprint(v)
+			}
+			body["version"], body["inputs"], body["bindings"] = *ver, map[string]any(in), bindings
+		}
+		path := org() + "/environments/" + id + "/" + args[0]
+		if !*yes {
+			body["dry_run"] = true
+			var r map[string]any
+			check(call("POST", path, body, &r))
+			if jsonOut {
+				printJSON(r)
+			} else {
+				printPlan(r["plan"].(map[string]any))
+			}
+			if *dry {
+				return
+			}
+			fmt.Print("Apply this plan? [y/N] ")
+			var ans string
+			_, _ = fmt.Scanln(&ans)
+			if ans != "y" && ans != "yes" {
+				fmt.Println("cancelled")
+				return
+			}
+			delete(body, "dry_run")
+		}
+		var r map[string]any
+		check(call("POST", path, body, &r))
+		p := r["plan"].(map[string]any)
+		fmt.Printf("%s to %s started (revision %s)\n", args[0], s(p["to_version"]), s(p["revision"]))
+		if *wait {
+			waitEnv(id, "ready", "failed")
+		}
+	case "revisions":
+		need(args, 2, "aeth envs revisions ID")
+		var r map[string]any
+		check(call("GET", org()+"/environments/"+args[1]+"/revisions", nil, &r))
+		if jsonOut {
+			printJSON(r)
+			return
+		}
+		var rows [][]string
+		for _, it := range r["items"].([]any) {
+			m := it.(map[string]any)
+			rows = append(rows, []string{s(m["revision"]), s(m["kind"]), s(m["blueprint_version"]), s(m["status"]), s(m["created_at"]), s(m["reason"])})
+		}
+		table([]string{"REV", "KIND", "VERSION", "STATUS", "CREATED", "REASON"}, rows)
 	default:
-		die("usage: aeth envs [list|create ...|show ID|teardown ID [--wait]|extend ID HOURS]")
+		die("usage: aeth envs [list|create ...|show ID|teardown ID [--wait]|extend ID HOURS|upgrade ID ...|rollback ID|revisions ID]")
 	}
 }
 
@@ -182,4 +248,14 @@ func waitEnv(id string, done ...string) {
 		time.Sleep(time.Second)
 	}
 	die("timed out waiting for environment")
+}
+
+func printPlan(p map[string]any) {
+	fmt.Printf("%s %s → %s (revision %s, %s change(s))\n", s(p["kind"]), s(p["from_version"]), s(p["to_version"]), s(p["revision"]), s(p["changes"]))
+	var rows [][]string
+	for _, it := range p["steps"].([]any) {
+		m := it.(map[string]any)
+		rows = append(rows, []string{s(m["resource"]), s(m["action"]), s(m["detail"])})
+	}
+	table([]string{"RESOURCE", "ACTION", "DETAIL"}, rows)
 }

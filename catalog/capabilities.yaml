@@ -2337,7 +2337,8 @@ domains:
         airgap: full
         evidence:
           - "internal/api/environments_e2e_test.go#TestBlueprintEnvironmentLifecycle"
-        notes: "draft \u2192 validate \u2192 sign \u2192 publish \u2192 install \u2192 plan \u2192 approve \u2192 apply \u2192 verify \u2192 teardown \u2192 retire. Test-in-ephemeral-environment and upgrade/rollback steps not yet."
+          - "internal/api/upgrade_e2e_test.go#TestEnvironmentUpgradeRollback"
+        notes: "draft \u2192 validate \u2192 sign \u2192 publish \u2192 install \u2192 plan \u2192 approve \u2192 apply \u2192 verify \u2192 upgrade/rollback \u2192 teardown \u2192 retire. Upgrades preview a resource-level plan (add, update, replace, remove, retain, adopt), apply the new revision before removing anything, and keep a revision history for rollback. Test-in-ephemeral-environment step not yet."
       - id: CAP-ENV-006
         title: "Configuration mode: Ready-to-Run blueprint"
         mode: native
