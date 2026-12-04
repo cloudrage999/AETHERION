@@ -1572,91 +1572,136 @@ domains:
         title: "SonarQube"
         mode: connected
         phase: 5
-        status: planned
+        status: prototype
         security: low
         airgap: full
         providers: ["SonarQube"]
-        notes: "Verify edition and license"
+        evidence:
+          - "internal/quality/parse.go"
+          - "internal/quality/parse_test.go#TestNativeFormats"
+        notes: "SonarQube/SonarCloud api/issues/search JSON import."
       - id: CAP-INT-066
         title: "Cppcheck"
         mode: connected
         phase: 5
-        status: planned
+        status: prototype
         security: low
         airgap: full
         providers: ["Cppcheck"]
+        evidence:
+          - "internal/quality/parse.go"
+          - "internal/quality/parse_test.go#TestSARIFTools"
+        notes: "Cppcheck SARIF import."
       - id: CAP-INT-067
         title: "Clang-Tidy"
         mode: connected
         phase: 5
-        status: planned
+        status: prototype
         security: low
         airgap: full
         providers: ["Clang-Tidy"]
+        evidence:
+          - "internal/quality/parse.go"
+          - "internal/quality/parse_test.go#TestNativeFormats"
+        notes: "clang-tidy diagnostics import from text output."
       - id: CAP-INT-068
         title: "Clang Static Analyzer"
         mode: connected
         phase: 5
-        status: planned
+        status: prototype
         security: low
         airgap: full
         providers: ["Clang Static Analyzer"]
+        evidence:
+          - "internal/quality/parse.go"
+          - "internal/quality/parse_test.go#TestSARIFTools"
+        notes: "Clang Static Analyzer SARIF import (file:// URIs normalized)."
       - id: CAP-INT-069
         title: "Semgrep"
         mode: connected
         phase: 5
-        status: planned
+        status: prototype
         security: low
         airgap: full
         providers: ["Semgrep"]
+        evidence:
+          - "internal/quality/parse.go"
+          - "internal/quality/parse_test.go#TestSARIFTools"
+          - "internal/api/quality_e2e_test.go#TestQuality"
+        notes: "Semgrep SARIF import."
       - id: CAP-INT-070
         title: "Gitleaks"
         mode: connected
         phase: 5
-        status: planned
+        status: prototype
         security: medium
         airgap: full
         providers: ["Gitleaks"]
+        evidence:
+          - "internal/quality/parse.go"
+          - "internal/quality/parse_test.go#TestSARIFTools"
+          - "internal/api/quality_e2e_test.go#TestQuality"
+        notes: "Gitleaks SARIF import as secrets."
       - id: CAP-INT-071
         title: "Trivy"
         mode: connected
         phase: 5
-        status: planned
+        status: prototype
         security: medium
         airgap: full
         providers: ["Trivy"]
+        evidence:
+          - "internal/quality/parse.go"
+          - "internal/quality/parse_test.go#TestSARIFTools"
+        notes: "Trivy SARIF import."
       - id: CAP-INT-072
         title: "Grype"
         mode: connected
         phase: 5
-        status: planned
+        status: prototype
         security: medium
         airgap: full
         providers: ["Grype"]
+        evidence:
+          - "internal/quality/parse.go"
+          - "internal/quality/parse_test.go#TestSARIFTools"
+        notes: "Grype SARIF import."
       - id: CAP-INT-073
         title: "Syft"
         mode: connected
         phase: 5
-        status: planned
+        status: prototype
         security: low
         airgap: full
         providers: ["Syft"]
+        evidence:
+          - "internal/supplychain/sbom.go"
+          - "internal/supplychain/pure_test.go#TestParseSyftSBOM"
+        notes: "Syft CycloneDX and SPDX JSON SBOMs imported for artifacts (file components skipped, deb/golang/etc. ecosystems mapped for vulnerability matching)."
       - id: CAP-INT-074
         title: "OSV-Scanner"
         mode: connected
         phase: 5
-        status: planned
+        status: prototype
         security: low
         airgap: full
         providers: ["OSV-Scanner"]
+        evidence:
+          - "internal/quality/parse.go"
+          - "internal/quality/parse_test.go#TestSARIFTools"
+        notes: "OSV-Scanner SARIF import."
       - id: CAP-INT-075
         title: "Valgrind"
         mode: connected
         phase: 5
-        status: planned
+        status: prototype
         security: low
         airgap: full
         providers: ["Valgrind"]
+        evidence:
+          - "internal/quality/parse.go"
+          - "internal/quality/parse_test.go#TestNativeFormats"
+        notes: "Valgrind memcheck XML import."
       - id: CAP-INT-076
         title: "perf"
         mode: connected
@@ -2831,93 +2876,155 @@ domains:
         title: "Normalized findings framework (SARIF) preserving tool metadata"
         mode: native
         phase: 5
-        status: planned
+        status: prototype
         security: medium
         airgap: full
+        evidence:
+          - "internal/quality/parse.go"
+          - "internal/quality/quality.go"
+          - "internal/quality/parse_test.go#TestSARIFTools"
+          - "internal/api/quality_e2e_test.go#TestQuality"
+        notes: "SARIF 2.1 and native reports normalized into one finding model (rule, level, severity, file/line, category, tool, version, properties). Line-independent fingerprints; new-vs-baseline per tool and repository; each upload stored as signed evidence."
       - id: CAP-CQS-002
         title: "Suppression with rationale and audit"
         mode: native
         phase: 5
-        status: planned
+        status: prototype
         security: medium
         airgap: full
+        evidence:
+          - "internal/quality/quality.go"
+          - "internal/api/quality_e2e_test.go#TestQuality"
+        notes: "Suppressions by fingerprint or rule under a path prefix need quality:manage, a 10+ character reason and an expiry (default 90 days, at most a year). Secrets only by fingerprint for at most 30 days. Created and revoked suppressions are audited; tool-native suppressions are kept as tool_suppressed."
       - id: CAP-CQS-003
         title: "Quality gates in policy"
         mode: native
         phase: 5
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/quality/quality.go"
+          - "internal/delivery/releases.go"
+          - "internal/api/quality_e2e_test.go#TestQuality"
+        notes: "Organization quality gate (blocking severity and categories, secrets, max new findings, minimum coverage, required scan categories) evaluated per commit and enforced as the delivery 'quality' deployment gate. Gate is a typed config, not Rego."
       - id: CAP-CQS-004
         title: "C/C++ analysis: Cppcheck, Clang-Tidy, Clang Static Analyzer, clang-format"
         mode: connected
         phase: 5
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/quality/parse.go"
+          - "internal/quality/parse_test.go#TestSARIFTools"
+          - "internal/quality/parse_test.go#TestNativeFormats"
+        notes: "Cppcheck and Clang Static Analyzer via SARIF, clang-tidy text output (bugprone/cert/clang-analyzer rated high), clang-format via format-list."
       - id: CAP-CQS-005
         title: "C/C++ runtime analysis: AddressSanitizer, ThreadSanitizer, Valgrind, perf"
         mode: connected
         phase: 5
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/quality/parse.go"
+          - "internal/quality/parse_test.go#TestNativeFormats"
+          - "internal/api/quality_e2e_test.go#TestQuality"
+        notes: "AddressSanitizer, LeakSanitizer, ThreadSanitizer and UBSan reports parsed from test output; Valgrind memcheck XML. A clean run replaces an earlier failing run. perf is not parsed yet."
       - id: CAP-CQS-006
         title: "Static analysis: SonarQube, Semgrep, language-native linters and type checkers"
         mode: connected
         phase: 5
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/quality/parse.go"
+          - "internal/quality/parse_test.go#TestSARIFTools"
+          - "internal/quality/parse_test.go#TestNativeFormats"
+        notes: "SonarQube issues JSON (closed issues skipped), Semgrep and any SARIF-emitting linter or type checker (ESLint, Ruff, golangci-lint, Clippy via SARIF)."
       - id: CAP-CQS-007
         title: "Formatting: Prettier, Black, Ruff, gofmt, rustfmt, clang-format"
         mode: connected
         phase: 5
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/quality/parse.go"
+          - "internal/quality/parse_test.go#TestNativeFormats"
+        notes: "Formatter check output (gofmt -l, prettier --list-different, black/ruff --check, rustfmt --check, clang-format --dry-run) becomes one 'format' finding per file."
       - id: CAP-CQS-008
         title: "Secret scanning (Gitleaks)"
         mode: connected
         phase: 5
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/quality/parse.go"
+          - "internal/quality/quality.go"
+          - "internal/quality/parse_test.go#TestSARIFTools"
+          - "internal/api/quality_e2e_test.go#TestQuality"
+        notes: "Gitleaks SARIF ingested as category 'secrets'; secret values are not stored; gate can block on any unsuppressed secret; suppression limited to 30 days per fingerprint."
       - id: CAP-CQS-009
         title: "SAST"
         mode: connected
         phase: 5
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/quality/parse.go"
+          - "internal/quality/parse_test.go#TestSARIFTools"
+          - "internal/api/quality_e2e_test.go#TestQuality"
+        notes: "SAST findings from Semgrep, CodeQL, Cppcheck, Clang Static Analyzer and other SARIF tools, with security-severity scoring."
       - id: CAP-CQS-010
         title: "SCA and dependency scanning"
         mode: connected
         phase: 5
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/quality/parse.go"
+          - "internal/quality/parse_test.go#TestSARIFTools"
+        notes: "OSV-Scanner SARIF as category 'sca'. Dependency vulnerabilities for artifacts are also matched from SBOMs in the supply chain module."
       - id: CAP-CQS-011
         title: "Container scanning (Trivy, Grype)"
         mode: connected
         phase: 5
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/quality/parse.go"
+          - "internal/quality/parse_test.go#TestSARIFTools"
+        notes: "Trivy and Grype SARIF as category 'container', CVSS security-severity mapped to critical/high/medium/low."
       - id: CAP-CQS-012
         title: "IaC scanning"
         mode: connected
         phase: 5
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/quality/parse.go"
+          - "internal/quality/parse_test.go#TestSARIFTools"
+        notes: "Checkov, tfsec and KICS SARIF detected as category 'iac'."
       - id: CAP-CQS-013
         title: "Testing integrations: GoogleTest, Catch2, pytest, JUnit, Playwright"
         mode: connected
         phase: 5
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/delivery/junit.go"
+          - "internal/delivery/junit_test.go#TestParseJUnitTools"
+          - "internal/api/delivery_e2e_test.go#TestDelivery"
+        notes: "JUnit XML from GoogleTest, Catch2, pytest, Playwright and JUnit with tool detection, flaky/recurring failure tracking, and a tests deployment gate."
       - id: CAP-CQS-014
         title: "Contract testing"
         mode: connected
@@ -2950,10 +3057,14 @@ domains:
         title: "Metrics: coverage, complexity, duplication, coupling/cohesion, dependency freshness, architecture boundaries, technical debt"
         mode: native
         phase: 5
-        status: planned
+        status: prototype
         security: low
         airgap: full
-        notes: "No single metric proves quality"
+        evidence:
+          - "internal/quality/coverage.go"
+          - "internal/quality/parse_test.go#TestCoverage"
+          - "internal/api/quality_e2e_test.go#TestQuality"
+        notes: "Line coverage from Cobertura, LCOV and Go profiles with trend and delta per repository, and a minimum-coverage gate. Complexity, duplication, coupling and debt metrics are not computed; architecture boundaries are enforced for AETHERION itself by tools/archlint."
   - code: DEL
     name: "DevOps, CI/CD, Artifacts & Release"
     source: "v6 §10; v7 §4.6"

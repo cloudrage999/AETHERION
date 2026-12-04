@@ -48,6 +48,7 @@ tags:
   - { name: dr, description: Disaster recovery plans and drills that restore into isolated schemas and measure achieved RPO and RTO }
   - { name: supply-chain, description: Artifacts, SBOMs, OSV vulnerability matching, org-key signatures, in-toto DSSE attestations and license policy }
   - { name: delivery, description: CI pipelines and runs, test reports, releases, gated progressive deployments with rollback, and lineage }
+  - { name: quality, description: Code quality and security scan ingestion, findings, suppressions, coverage and quality gates }
 
 paths:
   /meta:
@@ -2767,6 +2768,98 @@ paths:
         "202": { description: Run recorded }
         "204": { description: Event acknowledged and ignored }
         "401": { description: Invalid signature or token }
+  /orgs/{org}/quality/scans:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    post:
+      tags: [quality]
+      summary: "Upload a scan report (SARIF, SonarQube, clang-tidy, sanitizer, Valgrind or formatter list) for a repo and commit or a pipeline run"
+      x-permission: quality:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "201": { description: OK }
+    get:
+      tags: [quality]
+      summary: "List scans"
+      x-permission: quality:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/quality/scans/{id}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      tags: [quality]
+      summary: "Get a scan with its severity counts"
+      x-permission: quality:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/quality/findings:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [quality]
+      summary: "List normalized findings with suppressions applied (filter by scan, repo, commit, severity, status, category, new)"
+      x-permission: quality:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/quality/suppressions:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [quality]
+      summary: "List suppressions"
+      x-permission: quality:read
+      responses:
+        "200": { description: OK }
+    post:
+      tags: [quality]
+      summary: "Suppress a finding by fingerprint or rule with a reason and an expiry"
+      x-permission: quality:manage
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "201": { description: OK }
+  /orgs/{org}/quality/suppressions/{id}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    delete:
+      tags: [quality]
+      summary: "Revoke a suppression"
+      x-permission: quality:manage
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/quality/coverage:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    post:
+      tags: [quality]
+      summary: "Upload a coverage report (Cobertura, LCOV or Go profile)"
+      x-permission: quality:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "201": { description: OK }
+    get:
+      tags: [quality]
+      summary: "Coverage trend for a repo"
+      x-permission: quality:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/quality/gate:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [quality]
+      summary: "Get the quality gate"
+      x-permission: quality:read
+      responses:
+        "200": { description: OK }
+    put:
+      tags: [quality]
+      summary: "Set the quality gate"
+      x-permission: quality:manage
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/quality/evaluate:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [quality]
+      summary: "Evaluate the quality gate for a repo and commit"
+      x-permission: quality:read
+      responses:
+        "200": { description: OK }
 components:
   securitySchemes:
     bearer:

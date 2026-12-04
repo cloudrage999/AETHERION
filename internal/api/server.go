@@ -42,6 +42,7 @@ import (
 	"github.com/aetherion/aetherion/internal/platform/logx"
 	"github.com/aetherion/aetherion/internal/platform/metrics"
 	"github.com/aetherion/aetherion/internal/providers"
+	"github.com/aetherion/aetherion/internal/quality"
 	"github.com/aetherion/aetherion/internal/reconcile"
 	"github.com/aetherion/aetherion/internal/resource"
 	"github.com/aetherion/aetherion/internal/secrets"
@@ -79,6 +80,7 @@ type Server struct {
 	DR           *dr.Service
 	SupplyChain  *supplychain.Service
 	Delivery     *delivery.Service
+	Quality      *quality.Service
 	StartedAt    time.Time
 }
 
@@ -320,6 +322,18 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET "+o+"/lineage", s.authn(s.lineage))
 	mux.HandleFunc("GET "+o+"/artifacts/{id}/reproducibility", s.authn(s.artifactReproducibility))
 	mux.HandleFunc("POST /api/v1/hooks/pipelines/{id}/{provider}", s.pipelineWebhook)
+	mux.HandleFunc("POST "+o+"/quality/scans", s.authn(s.uploadQualityScan))
+	mux.HandleFunc("GET "+o+"/quality/scans", s.authn(s.listQualityScans))
+	mux.HandleFunc("GET "+o+"/quality/scans/{id}", s.authn(s.getQualityScan))
+	mux.HandleFunc("GET "+o+"/quality/findings", s.authn(s.listQualityFindings))
+	mux.HandleFunc("GET "+o+"/quality/suppressions", s.authn(s.listQualitySuppressions))
+	mux.HandleFunc("POST "+o+"/quality/suppressions", s.authn(s.createQualitySuppression))
+	mux.HandleFunc("DELETE "+o+"/quality/suppressions/{id}", s.authn(s.revokeQualitySuppression))
+	mux.HandleFunc("POST "+o+"/quality/coverage", s.authn(s.uploadCoverage))
+	mux.HandleFunc("GET "+o+"/quality/coverage", s.authn(s.coverageTrend))
+	mux.HandleFunc("GET "+o+"/quality/gate", s.authn(s.getQualityGate))
+	mux.HandleFunc("PUT "+o+"/quality/gate", s.authn(s.putQualityGate))
+	mux.HandleFunc("GET "+o+"/quality/evaluate", s.authn(s.evaluateQuality))
 	mux.HandleFunc("GET "+o+"/ops/services", s.authn(s.listOpsServices))
 	mux.HandleFunc("POST "+o+"/ops/services", s.authn(s.createOpsService))
 	mux.HandleFunc("GET "+o+"/ops/services/{id}", s.authn(s.getOpsService))
@@ -531,7 +545,10 @@ func mapErr(err error) error {
 	var drerr *dr.Error
 	var scerr *supplychain.Error
 	var dlerr *delivery.Error
+	var qerr *quality.Error
 	switch {
+	case errors.As(err, &qerr):
+		return httpx.Errorf(qerr.Code, errCode(qerr.Code), "%s", qerr.Msg)
 	case errors.As(err, &dlerr):
 		return httpx.Errorf(dlerr.Code, errCode(dlerr.Code), "%s", dlerr.Msg)
 	case errors.As(err, &scerr):

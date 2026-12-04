@@ -93,6 +93,7 @@ type cdxLicense struct {
 }
 
 type cdxComponent struct {
+	Type       string         `json:"type"`
 	Name       string         `json:"name"`
 	Group      string         `json:"group"`
 	Version    string         `json:"version"`
@@ -169,6 +170,10 @@ func ParseSBOM(raw []byte) (*ParsedSBOM, error) {
 		var walk func([]cdxComponent)
 		walk = func(cs []cdxComponent) {
 			for _, c := range cs {
+				if c.Type == "file" { // Syft lists scanned files; they are not packages
+					walk(c.Components)
+					continue
+				}
 				name := c.Name
 				if c.Group != "" {
 					name = c.Group + "/" + c.Name

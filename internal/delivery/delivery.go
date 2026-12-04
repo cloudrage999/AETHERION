@@ -26,6 +26,7 @@ import (
 	"github.com/aetherion/aetherion/internal/ops"
 	"github.com/aetherion/aetherion/internal/platform/db"
 	"github.com/aetherion/aetherion/internal/platform/ids"
+	"github.com/aetherion/aetherion/internal/quality"
 	"github.com/aetherion/aetherion/internal/secrets"
 	"github.com/aetherion/aetherion/internal/supplychain"
 )
@@ -53,6 +54,7 @@ type Service struct {
 	SupplyChain *supplychain.Service
 	Backups     *backup.Service
 	FinOps      *finops.Service
+	Quality     *quality.Service
 	Log         *slog.Logger
 	Now         func() time.Time
 }

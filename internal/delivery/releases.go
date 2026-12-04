@@ -3,6 +3,7 @@ package delivery
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"slices"
 	"strings"
@@ -14,6 +15,7 @@ import (
 	"github.com/aetherion/aetherion/internal/evidence"
 	"github.com/aetherion/aetherion/internal/platform/db"
 	"github.com/aetherion/aetherion/internal/platform/ids"
+	"github.com/aetherion/aetherion/internal/quality"
 )
 
 // ---- releases (CAP-DEL-007) ----
@@ -478,6 +480,11 @@ func (s *Service) Gates(ctx context.Context, tx pgx.Tx, tenantID string, r *Rele
 		}
 	}
 
+	// Code quality gate (CAP-CQS-003).
+	if err := s.qualityGate(ctx, tx, r, add); err != nil {
+		return nil, err
+	}
+
 	// Database migration gate (CAP-DEL-013).
 	switch {
 	case r.DBMigration == nil:
@@ -748,4 +755,54 @@ func (s *Service) Rollback(ctx context.Context, tx pgx.Tx, tenantID, cellID, act
 		return nil, bad("reason is required")
 	}
 	return s.startRollback(ctx, tx, tenantID, cellID, actor, d, *d.PreviousID, reason)
+}
+
+func (s *Service) qualityGate(ctx context.Context, tx pgx.Tx, r *Release, add func(n, st, d string)) error {
+	if s.Quality == nil {
+		return nil
+	}
+	g, err := s.Quality.GetGate(ctx, tx)
+	if err != nil {
+		return err
+	}
+	if !g.Configured {
+		add("quality", "skipped", "no quality gate is configured")
+		return nil
+	}
+	if r.RunID == nil {
+		add("quality", "fail", "no build run is linked, so the commit to check is unknown")
+		return nil
+	}
+	var repo, commit string
+	if err := tx.QueryRow(ctx, `SELECT p.repo, r.commit_sha FROM dl_runs r JOIN dl_pipelines p ON p.id=r.pipeline_id WHERE r.id=$1`, *r.RunID).Scan(&repo, &commit); err != nil {
+		return err
+	}
+	res, err := s.Quality.Evaluate(ctx, tx, repo, commit)
+	if err != nil {
+		var qe *quality.Error
+		if errors.As(err, &qe) {
+			add("quality", "fail", qe.Msg)
+			return nil
+		}
+		return err
+	}
+	if res.Passed {
+		add("quality", "pass", fmt.Sprintf("quality gate passed for %s (%d scans)", short(commit), res.Scans))
+		return nil
+	}
+	var why []string
+	for _, c := range res.Checks {
+		if c.Status == "fail" {
+			why = append(why, c.Name+": "+c.Detail)
+		}
+	}
+	add("quality", "fail", strings.Join(why, "; "))
+	return nil
+}
+
+func short(sha string) string {
+	if len(sha) > 12 {
+		return sha[:12]
+	}
+	return sha
 }
