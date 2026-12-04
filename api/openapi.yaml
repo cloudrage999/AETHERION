@@ -1,0 +1,748 @@
+openapi: 3.1.0
+info:
+  title: AETHERION API
+  version: v1
+  summary: Graph-native platform control plane
+  description: |
+    Public HTTP API of `aetherd`. The web console and the `aeth` CLI use only this API.
+
+    **Conventions**
+    - All paths are under `/api/v1`. Organisation-scoped resources live under `/orgs/{org}` where `{org}` is the org slug.
+    - Authenticate with `Authorization: Bearer <token>`: a session token (`aes_…`, from `/auth/login`) or an API token (`aet_…`).
+    - Authorization is deny-by-default RBAC. Each operation lists the permission it needs (`x-permission`).
+    - Errors use one envelope: `{"error":{"code","message","details","request_id"}}`.
+    - Writes that create work accept an `Idempotency-Key` header (≤128 chars). Replays return the original resource.
+    - Lists return `{"items":[…]}`; paginated lists add `total`, `limit`, `offset`.
+    - IDs are UUIDv7 strings. Times are RFC 3339 UTC.
+    - Simulated providers are always labelled (`simulated: true`); nothing simulated is presented as real.
+  license:
+    name: Apache-2.0
+    identifier: Apache-2.0
+servers:
+  - url: http://localhost:8080/api/v1
+    description: Local development
+security:
+  - bearer: []
+tags:
+  - { name: meta, description: Health, metadata and authentication }
+  - { name: orgs, description: Organisations, members, projects and tokens }
+  - { name: connections, description: Connected systems and discovery }
+  - { name: inventory, description: Entities, relationships, history and impact }
+  - { name: changes, description: Verified change pipeline }
+  - { name: trust, description: Workflows, audit and evidence }
+  - { name: platform, description: Providers, catalog and policy }
+
+paths:
+  /meta:
+    get:
+      tags: [meta]
+      summary: Product metadata
+      security: []
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Meta" } } } }
+  /auth/login:
+    post:
+      tags: [meta]
+      summary: Exchange email and password for a session token
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string, format: password }
+      responses:
+        "200":
+          description: Session created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  token: { type: string, description: "Session token (aes_…). Shown once." }
+                  expires_in: { type: integer, description: Seconds }
+                  user: { $ref: "#/components/schemas/User" }
+                  orgs: { type: array, items: { $ref: "#/components/schemas/Org" } }
+        "401": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
+  /auth/logout:
+    post:
+      tags: [meta]
+      summary: Revoke the current session
+      responses:
+        "204": { description: Revoked }
+  /me:
+    get:
+      tags: [meta]
+      summary: Current principal, memberships and effective permissions
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Me" } } } }
+  /catalog:
+    get:
+      tags: [platform]
+      summary: Capability catalog with statistics
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Catalog" } } } }
+  /providers:
+    get:
+      tags: [platform]
+      summary: Registered providers with operations, limitations and support levels
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: object, properties: { items: { type: array, items: { $ref: "#/components/schemas/Provider" } } } } } } }
+  /orgs:
+    get:
+      tags: [orgs]
+      summary: Organisations the caller belongs to
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Me" } } } }
+    post:
+      tags: [orgs]
+      summary: Create an organisation (platform admins)
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [slug, name], properties: { slug: { type: string }, name: { type: string } } } } }
+      responses:
+        "201": { description: Created, content: { application/json: { schema: { $ref: "#/components/schemas/Org" } } } }
+        "403": { $ref: "#/components/responses/Error" }
+  /orgs/{org}:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [orgs]
+      summary: Organisation with the caller's role and permissions
+      x-permission: org:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/summary:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [orgs]
+      summary: Command-center summary (totals, entity types, relationship methods, recent activity)
+      x-permission: org:read
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Summary" } } } }
+  /orgs/{org}/members:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [orgs]
+      summary: Members and assignable roles
+      x-permission: org:read
+      responses:
+        "200": { description: OK }
+    post:
+      tags: [orgs]
+      summary: Add a member (creates the user if needed)
+      x-permission: members:manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, role]
+              properties:
+                email: { type: string, format: email }
+                display_name: { type: string }
+                role: { $ref: "#/components/schemas/Role" }
+                password: { type: string, format: password, description: "Required for new users; ≥12 characters" }
+      responses:
+        "201": { description: Added }
+  /orgs/{org}/projects:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [orgs]
+      summary: List projects
+      x-permission: project:read
+      responses:
+        "200": { description: OK }
+    post:
+      tags: [orgs]
+      summary: Create a project
+      x-permission: project:write
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [slug, name], properties: { slug: { type: string }, name: { type: string }, description: { type: string }, owner_ref: { type: string } } } } }
+      responses:
+        "201": { description: Created }
+  /orgs/{org}/tokens:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [orgs]
+      summary: List API tokens (metadata only)
+      x-permission: token:manage
+      responses:
+        "200": { description: OK }
+    post:
+      tags: [orgs]
+      summary: Create a scoped API token. The secret is returned once.
+      x-permission: token:manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, scopes]
+              properties:
+                name: { type: string }
+                scopes: { type: array, items: { type: string }, description: "`*`, `read`, `res:*` or individual permissions such as `change:create`" }
+                ttl_days: { type: integer, minimum: 1, maximum: 365, default: 30 }
+      responses:
+        "201": { description: Created }
+  /orgs/{org}/tokens/{id}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    delete:
+      tags: [orgs]
+      summary: Revoke an API token
+      x-permission: token:manage
+      responses:
+        "204": { description: Revoked }
+  /orgs/{org}/secrets:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    post:
+      tags: [connections]
+      summary: Store a secret in the local encrypted store and get a reference
+      description: Values are encrypted with AES-256-GCM, never returned, logged or placed in events or evidence.
+      x-permission: connection:write
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [name, value], properties: { name: { type: string }, value: { type: string, format: password } } } } }
+      responses:
+        "201": { description: Stored, content: { application/json: { schema: { type: object, properties: { ref: { type: string, example: "local:orders-db" } } } } } }
+  /orgs/{org}/connections:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [connections]
+      summary: List connections
+      x-permission: connection:read
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: object, properties: { items: { type: array, items: { $ref: "#/components/schemas/Connection" } } } } } } }
+    post:
+      tags: [connections]
+      summary: Create a connection (optionally start discovery)
+      description: Config must not contain credentials; pass `secret_ref` (`local:<name>`, `env:AETHER_SECRET_<NAME>` or `vault:<path>`).
+      x-permission: connection:write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, provider]
+              properties:
+                name: { type: string }
+                provider: { type: string, example: postgresql }
+                config: { type: object, additionalProperties: true }
+                secret_ref: { type: string }
+                management_mode: { type: string, enum: [observed, managed], default: observed }
+                project_id: { type: string }
+                discover: { type: boolean, default: false }
+      responses:
+        "201": { description: Created, content: { application/json: { schema: { type: object, properties: { connection: { $ref: "#/components/schemas/Connection" }, discovery_run_id: { type: string } } } } } }
+        "400": { $ref: "#/components/responses/Error" }
+  /orgs/{org}/connections/{id}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      tags: [connections]
+      summary: Get a connection
+      x-permission: connection:read
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Connection" } } } }
+  /orgs/{org}/connections/{id}/discover:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      tags: [connections]
+      summary: Start a discovery run in the execution plane
+      x-permission: discovery:run
+      responses:
+        "202": { description: Accepted, content: { application/json: { schema: { type: object, properties: { run_id: { type: string } } } } } }
+  /orgs/{org}/entities:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [inventory]
+      summary: Search entities
+      x-permission: inventory:read
+      parameters:
+        - { name: type, in: query, schema: { type: string } }
+        - { name: q, in: query, description: Name or provider-reference search, schema: { type: string } }
+        - { name: connection_id, in: query, schema: { type: string } }
+        - { name: lifecycle, in: query, schema: { type: string, enum: [active, missing] } }
+        - { $ref: "#/components/parameters/limit" }
+        - { $ref: "#/components/parameters/offset" }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: object, properties: { items: { type: array, items: { $ref: "#/components/schemas/Entity" } }, total: { type: integer }, limit: { type: integer }, offset: { type: integer } } } } } }
+  /orgs/{org}/entities/{id}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      tags: [inventory]
+      summary: Entity with its live relationships
+      x-permission: inventory:read
+      responses:
+        "200": { description: OK }
+        "404": { $ref: "#/components/responses/Error" }
+  /orgs/{org}/entities/{id}/history:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      tags: [inventory]
+      summary: Bitemporal version history of an entity
+      x-permission: inventory:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/entities/{id}/impact:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      tags: [inventory]
+      summary: Blast radius (NEXUS) with confidence, evidence, assumptions and unknowns
+      x-permission: inventory:read
+      parameters:
+        - { name: depth, in: query, schema: { type: integer, minimum: 1, maximum: 10, default: 6 } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Impact" } } } }
+  /orgs/{org}/graph:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [inventory]
+      summary: Graph snapshot, optionally as it was at a past time
+      x-permission: inventory:read
+      parameters:
+        - { name: as_of, in: query, description: RFC 3339 time for time-travel, schema: { type: string, format: date-time } }
+        - { name: type, in: query, schema: { type: string } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 3000, default: 400 } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Graph" } } } }
+  /orgs/{org}/changes:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [changes]
+      summary: List changes
+      x-permission: change:read
+      parameters:
+        - { name: status, in: query, schema: { $ref: "#/components/schemas/ChangeStatus" } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: object, properties: { items: { type: array, items: { $ref: "#/components/schemas/Change" } } } } } } }
+    post:
+      tags: [changes]
+      summary: Request a change
+      description: |
+        Records intent and schedules planning in the execution plane. The pipeline then computes the plan,
+        blast radius, risk and policy decision; auto-approves or waits for approval; executes; and runs an
+        independent verifier. `executed` is never reported as success; only `succeeded` (verified) is.
+      x-permission: change:create
+      parameters:
+        - { name: Idempotency-Key, in: header, schema: { type: string, maxLength: 128 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [connection_id, operation]
+              properties:
+                connection_id: { type: string }
+                operation: { type: string, example: postgres.create_schema }
+                params: { type: object, additionalProperties: true }
+                environment: { type: string, enum: [development, test, staging, production, dr, preview, sandbox, performance], default: development }
+                title: { type: string }
+                project_id: { type: string }
+      responses:
+        "201": { description: Created, content: { application/json: { schema: { $ref: "#/components/schemas/Change" } } } }
+        "200": { description: Idempotent replay, content: { application/json: { schema: { $ref: "#/components/schemas/Change" } } } }
+        "400": { $ref: "#/components/responses/Error" }
+  /orgs/{org}/changes/{id}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      tags: [changes]
+      summary: Change with plan, impact, risk, policy, verification, timeline and approvals
+      x-permission: change:read
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Change" } } } }
+  /orgs/{org}/changes/{id}/approve:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      tags: [changes]
+      summary: Approve (separation of duties - the requester cannot approve)
+      x-permission: change:approve
+      requestBody: { content: { application/json: { schema: { type: object, properties: { comment: { type: string } } } } } }
+      responses:
+        "200": { description: OK }
+        "403": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /orgs/{org}/changes/{id}/reject:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      tags: [changes]
+      summary: Reject
+      x-permission: change:approve
+      requestBody: { content: { application/json: { schema: { type: object, properties: { comment: { type: string } } } } } }
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/changes/{id}/cancel:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      tags: [changes]
+      summary: Cancel a change that has not started executing
+      x-permission: change:cancel
+      responses:
+        "200": { description: OK }
+        "409": { $ref: "#/components/responses/Error" }
+  /orgs/{org}/workflows:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [trust]
+      summary: List workflow runs
+      x-permission: workflow:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/workflows/{id}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      tags: [trust]
+      summary: Workflow run with its jobs
+      x-permission: workflow:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/audit:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [trust]
+      summary: Audit entries, newest first
+      x-permission: audit:read
+      parameters:
+        - { name: before, in: query, description: Return entries with seq lower than this, schema: { type: integer } }
+        - { name: action, in: query, schema: { type: string } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 500, default: 50 } }
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/audit/verify:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [trust]
+      summary: Recompute and verify the organisation's audit hash chain
+      x-permission: audit:read
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/AuditVerify" } } } }
+  /orgs/{org}/evidence:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [trust]
+      summary: List evidence bundles
+      x-permission: evidence:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/evidence/{id}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      tags: [trust]
+      summary: Evidence bundle with server-side integrity verification
+      x-permission: evidence:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/evidence/{id}/download:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      tags: [trust]
+      summary: Raw bundle bytes for offline verification (`aeth evidence verify`)
+      x-permission: evidence:read
+      responses:
+        "200": { description: Bundle JSON, content: { application/json: {} } }
+  /orgs/{org}/policy/simulate:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    post:
+      tags: [platform]
+      summary: Evaluate the change policy against hypothetical input
+      x-permission: policy:simulate
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                operation: { type: string }
+                operation_supported: { type: boolean }
+                destructive: { type: boolean }
+                risk_level: { type: string, enum: [low, medium, high, critical] }
+                environment: { type: string }
+                plan_exact: { type: boolean }
+                impact_count: { type: integer }
+                impact_unknown: { type: boolean }
+                simulated: { type: boolean }
+                restricted_targets: { type: integer }
+      responses:
+        "200": { description: Decision, content: { application/json: { schema: { $ref: "#/components/schemas/Policy" } } } }
+  /orgs/{org}/events/stream:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [trust]
+      summary: Server-sent events for the organisation
+      description: |
+        `text/event-stream`. Each frame has `event: <type>` and `data: <Event JSON>`. Types include
+        `change.created`, `change.status_changed`, `discovery.completed` and `discovery.failed`.
+        Clients that cannot set headers may pass `?access_token=`; prefer the header.
+      x-permission: org:read
+      responses:
+        "200": { description: Event stream, content: { text/event-stream: {} } }
+
+components:
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+      description: Session token (aes_…) or API token (aet_…)
+  parameters:
+    org: { name: org, in: path, required: true, description: Organisation slug, schema: { type: string } }
+    id: { name: id, in: path, required: true, schema: { type: string } }
+    limit: { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 500, default: 50 } }
+    offset: { name: offset, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+  responses:
+    Error:
+      description: Error
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error:
+                type: object
+                required: [code, message]
+                properties:
+                  code: { type: string, example: forbidden }
+                  message: { type: string }
+                  details: {}
+                  request_id: { type: string }
+  schemas:
+    Role: { type: string, enum: [owner, admin, operator, developer, approver, viewer, auditor] }
+    Meta:
+      type: object
+      properties:
+        product: { type: string }
+        version: { type: string }
+        api_version: { type: string }
+        stage: { type: string }
+        cell_id: { type: string }
+        ai_enabled: { type: boolean }
+        started_at: { type: string, format: date-time }
+    User:
+      type: object
+      properties:
+        id: { type: string }
+        email: { type: string }
+        display_name: { type: string }
+        platform_admin: { type: boolean }
+    Org:
+      type: object
+      properties:
+        id: { type: string }
+        slug: { type: string }
+        name: { type: string }
+        cell_id: { type: string }
+        role: { $ref: "#/components/schemas/Role" }
+        created_at: { type: string, format: date-time }
+    Me:
+      type: object
+      properties:
+        auth_kind: { type: string, enum: [user, token] }
+        user: { $ref: "#/components/schemas/User" }
+        orgs: { type: array, items: { $ref: "#/components/schemas/Org" } }
+        permissions: { type: object, additionalProperties: { type: array, items: { type: string } }, description: Permissions keyed by org ID }
+        scopes: { type: [array, "null"], items: { type: string } }
+    Summary:
+      type: object
+      properties:
+        totals:
+          type: object
+          properties:
+            entities: { type: integer }
+            relationships: { type: integer }
+            connections: { type: integer }
+            projects: { type: integer }
+            changes_awaiting_approval: { type: integer }
+            changes_in_flight: { type: integer }
+            changes_succeeded: { type: integer }
+            changes_unsuccessful: { type: integer }
+        entity_types: { type: array, items: { type: object, properties: { type: { type: string }, count: { type: integer } } } }
+        relationship_methods: { type: array, items: { type: object, properties: { method: { type: string }, count: { type: integer }, avg_confidence: { type: number } } } }
+        freshness: { type: object, properties: { newest_discovery: { type: [string, "null"] }, oldest_discovery: { type: [string, "null"] } } }
+        recent_audit: { type: array, items: { type: object } }
+        recent_changes: { type: array, items: { $ref: "#/components/schemas/Change" } }
+    Param:
+      type: object
+      properties:
+        name: { type: string }
+        type: { type: string, enum: [string, int, number, bool] }
+        required: { type: boolean }
+        description: { type: string }
+        enum: { type: array, items: { type: string } }
+        default: {}
+    Provider:
+      type: object
+      properties:
+        name: { type: string }
+        display_name: { type: string }
+        category: { type: string }
+        version: { type: string }
+        contract_version: { type: string }
+        simulated: { type: boolean }
+        discover: { type: string, enum: [supported, supported_with_limits, unsupported] }
+        operations:
+          type: array
+          items:
+            type: object
+            properties:
+              name: { type: string }
+              title: { type: string }
+              description: { type: string }
+              support: { type: string }
+              destructive: { type: boolean }
+              base_risk: { type: string }
+              idempotent: { type: boolean }
+              plan_exact: { type: boolean }
+              rollback: { type: string }
+              params: { type: array, items: { $ref: "#/components/schemas/Param" } }
+        config: { type: array, items: { $ref: "#/components/schemas/Param" } }
+        secret_hint: { type: string }
+        limitations: { type: array, items: { type: string } }
+        catalog_ids: { type: array, items: { type: string } }
+    Connection:
+      type: object
+      properties:
+        id: { type: string }
+        provider: { type: string }
+        name: { type: string }
+        config: { type: object, additionalProperties: true }
+        has_secret: { type: boolean }
+        management_mode: { type: string }
+        status: { type: string }
+        last_discovery_at: { type: [string, "null"], format: date-time }
+        simulated: { type: boolean }
+        entity_count: { type: integer }
+    Entity:
+      type: object
+      properties:
+        id: { type: string }
+        connection_id: { type: string }
+        type: { type: string, example: k8s.deployment }
+        name: { type: string }
+        provider: { type: string }
+        provider_ref: { type: string }
+        owner_ref: { type: string }
+        management_mode: { type: string }
+        lifecycle_state: { type: string, enum: [active, missing] }
+        observed_state: { type: object, additionalProperties: true }
+        attrs: { type: object, additionalProperties: true }
+        classification: { type: string }
+        simulated: { type: boolean }
+        version: { type: integer }
+        first_seen: { type: string, format: date-time }
+        last_seen: { type: string, format: date-time }
+    Graph:
+      type: object
+      properties:
+        nodes: { type: array, items: { type: object, properties: { id: { type: string }, type: { type: string }, name: { type: string }, provider: { type: string }, lifecycle_state: { type: string }, simulated: { type: boolean } } } }
+        edges: { type: array, items: { type: object, properties: { id: { type: string }, src: { type: string }, dst: { type: string }, type: { type: string }, confidence: { type: number }, method: { type: string } } } }
+        truncated: { type: boolean }
+    ImpactNode:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        type: { type: string }
+        depth: { type: integer }
+        confidence: { type: number }
+        via: { type: string }
+        methods: { type: [array, "null"], items: { type: string } }
+        simulated: { type: boolean }
+    Impact:
+      type: object
+      description: Analysis output (ADR-0012) - always carries its level, evidence, assumptions, freshness and unknowns.
+      properties:
+        level: { type: string, enum: [deterministic, graph_derived, heuristic, ai_assisted] }
+        target: { $ref: "#/components/schemas/ImpactNode" }
+        max_depth: { type: integer }
+        impacted: { type: array, items: { $ref: "#/components/schemas/ImpactNode" } }
+        summary: { type: object, additionalProperties: { type: integer } }
+        evidence: { type: array, items: { type: string } }
+        assumptions: { type: array, items: { type: string } }
+        unknowns: { type: [array, "null"], items: { type: string } }
+        low_confidence: { type: integer }
+        freshness: { type: object }
+        computed_at: { type: string, format: date-time }
+    ChangeStatus:
+      type: string
+      enum: [planning, policy_denied, awaiting_approval, approved, executing, executed, verifying, succeeded, verification_failed, inconclusive, failed, rejected, cancelled]
+    Policy:
+      type: object
+      properties:
+        effect: { type: string, enum: [allow, require_approval, deny] }
+        engine: { type: string }
+        policy_version: { type: string }
+        min_approvals: { type: integer }
+        required_roles: { type: array, items: { type: string } }
+        reasons: { type: array, items: { type: object, properties: { rule: { type: string }, effect: { type: string }, message: { type: string } } } }
+    Change:
+      type: object
+      properties:
+        id: { type: string }
+        connection_id: { type: string }
+        connection_name: { type: string }
+        provider: { type: string }
+        simulated: { type: boolean }
+        title: { type: string }
+        operation: { type: string }
+        params: { type: object, additionalProperties: true }
+        environment: { type: string }
+        target_entity_id: { type: string }
+        status: { $ref: "#/components/schemas/ChangeStatus" }
+        risk_level: { type: string }
+        risk: { type: object, properties: { level: { type: string }, rules_version: { type: string }, output_level: { type: string }, factors: { type: array, items: { type: object } } } }
+        plan: { type: object, properties: { exact: { type: boolean }, noop: { type: boolean }, target_ref: { type: string }, changes: { type: array, items: { type: object } }, statements: { type: array, items: { type: string } }, facts: { type: object } } }
+        impact: { $ref: "#/components/schemas/Impact" }
+        policy: { $ref: "#/components/schemas/Policy" }
+        verification: { type: object, properties: { outcome: { type: string, enum: [verified, failed, inconclusive] }, checks: { type: array, items: { type: object, properties: { name: { type: string }, detail: { type: string }, passed: { type: boolean } } } } } }
+        outcome: { type: string }
+        requested_by: { type: string }
+        requester_email: { type: string }
+        run_id: { type: string }
+        evidence_id: { type: string }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+        timeline: { type: array, items: { type: object, properties: { from: { type: string }, to: { type: string }, actor: { type: string }, note: { type: string }, at: { type: string, format: date-time } } } }
+        approvals: { type: array, items: { type: object, properties: { decided_by: { type: string }, email: { type: string }, decision: { type: string }, comment: { type: string }, decided_at: { type: string, format: date-time } } } }
+    AuditVerify:
+      type: object
+      properties:
+        valid: { type: boolean }
+        entries: { type: integer }
+        head_seq: { type: integer }
+        head_hash: { type: string }
+        broken_at: { type: integer }
+        reason: { type: string }
+    Catalog:
+      type: object
+      properties:
+        stats: { type: object, properties: { total: { type: integer }, by_status: { type: object }, by_phase: { type: object }, by_mode: { type: object } } }
+        domains:
+          type: array
+          items:
+            type: object
+            properties:
+              code: { type: string }
+              name: { type: string }
+              source: { type: string }
+              capabilities:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id: { type: string }
+                    title: { type: string }
+                    mode: { type: string }
+                    phase: { type: integer }
+                    status: { type: string }
+                    security: { type: string }
+                    airgap: { type: string }
+                    evidence: { type: array, items: { type: string } }
