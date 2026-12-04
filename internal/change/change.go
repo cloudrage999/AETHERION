@@ -1,0 +1,674 @@
+// Package change implements the change pipeline (Blueprint ch.8, ADR-0011):
+// intent → plan (execution plane) → impact + risk + policy → approval → execute (execution
+// plane) → independent verification (execution plane) → evidence → graph refresh.
+package change
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+
+	"github.com/aetherion/aetherion/internal/audit"
+	"github.com/aetherion/aetherion/internal/authz"
+	"github.com/aetherion/aetherion/internal/discovery"
+	"github.com/aetherion/aetherion/internal/events"
+	"github.com/aetherion/aetherion/internal/evidence"
+	"github.com/aetherion/aetherion/internal/inventory"
+	"github.com/aetherion/aetherion/internal/jobs"
+	"github.com/aetherion/aetherion/internal/nexus"
+	"github.com/aetherion/aetherion/internal/platform/db"
+	"github.com/aetherion/aetherion/internal/platform/ids"
+	"github.com/aetherion/aetherion/internal/platform/metrics"
+	"github.com/aetherion/aetherion/internal/providers"
+	"github.com/aetherion/aetherion/internal/workflow"
+	"github.com/aetherion/aetherion/pkg/provider"
+)
+
+// Statuses of a change request.
+const (
+	StatusPlanning           = "planning"
+	StatusPolicyDenied       = "policy_denied"
+	StatusAwaitingApproval   = "awaiting_approval"
+	StatusApproved           = "approved"
+	StatusRejected           = "rejected"
+	StatusExecuting          = "executing"
+	StatusExecuted           = "executed"
+	StatusVerifying          = "verifying"
+	StatusSucceeded          = "succeeded"
+	StatusVerificationFailed = "verification_failed"
+	StatusInconclusive       = "inconclusive"
+	StatusFailed             = "failed"
+	StatusCancelled          = "cancelled"
+)
+
+// Terminal reports whether status is final.
+func Terminal(s string) bool {
+	switch s {
+	case StatusPolicyDenied, StatusRejected, StatusSucceeded, StatusVerificationFailed, StatusInconclusive, StatusFailed, StatusCancelled:
+		return true
+	}
+	return false
+}
+
+// Change is a change request.
+type Change struct {
+	ID             string          `json:"id"`
+	ProjectID      *string         `json:"project_id,omitempty"`
+	ConnectionID   string          `json:"connection_id"`
+	ConnectionName string          `json:"connection_name"`
+	Provider       string          `json:"provider"`
+	Simulated      bool            `json:"simulated"`
+	Title          string          `json:"title"`
+	Operation      string          `json:"operation"`
+	Params         map[string]any  `json:"params"`
+	Environment    string          `json:"environment"`
+	TargetEntityID *string         `json:"target_entity_id,omitempty"`
+	Status         string          `json:"status"`
+	RiskLevel      *string         `json:"risk_level,omitempty"`
+	Risk           json.RawMessage `json:"risk,omitempty"`
+	Plan           json.RawMessage `json:"plan,omitempty"`
+	Impact         json.RawMessage `json:"impact,omitempty"`
+	Policy         json.RawMessage `json:"policy,omitempty"`
+	Verification   json.RawMessage `json:"verification,omitempty"`
+	Outcome        *string         `json:"outcome,omitempty"`
+	RequestedBy    string          `json:"requested_by"`
+	RequesterEmail string          `json:"requester_email"`
+	RunID          *string         `json:"run_id,omitempty"`
+	EvidenceID     *string         `json:"evidence_id,omitempty"`
+	CreatedAt      time.Time       `json:"created_at"`
+	UpdatedAt      time.Time       `json:"updated_at"`
+	Timeline       []Event         `json:"timeline,omitempty"`
+	Approvals      []Approval      `json:"approvals,omitempty"`
+}
+
+// Event is a status transition.
+type Event struct {
+	From  string    `json:"from"`
+	To    string    `json:"to"`
+	Actor string    `json:"actor"`
+	Note  string    `json:"note"`
+	At    time.Time `json:"at"`
+}
+
+// Approval is an approval decision.
+type Approval struct {
+	DecidedBy string    `json:"decided_by"`
+	Email     string    `json:"email"`
+	Decision  string    `json:"decision"`
+	Comment   string    `json:"comment"`
+	DecidedAt time.Time `json:"decided_at"`
+}
+
+// Service runs the pipeline.
+type Service struct {
+	DB        *db.DB
+	Engine    *workflow.Engine
+	Registry  *providers.Registry
+	Evidence  *evidence.Service
+	Discovery *discovery.Service
+	Policy    authz.PolicyEngine
+}
+
+// Register installs job handlers.
+func (s *Service) Register() {
+	s.Engine.Register(jobs.KindChangePlan, workflow.Handler{OnSuccess: s.onPlanned, OnFailure: s.onFailed("planning")})
+	s.Engine.Register(jobs.KindChangeApply, workflow.Handler{OnSuccess: s.onApplied, OnFailure: s.onFailed("execution")})
+	s.Engine.Register(jobs.KindChangeVerify, workflow.Handler{OnSuccess: s.onVerified, OnFailure: s.onVerifyError})
+}
+
+// Request is the create-change input.
+type Request struct {
+	ConnectionID   string         `json:"connection_id"`
+	Operation      string         `json:"operation"`
+	Params         map[string]any `json:"params"`
+	Environment    string         `json:"environment"`
+	Title          string         `json:"title"`
+	ProjectID      string         `json:"project_id,omitempty"`
+	IdempotencyKey string         `json:"-"`
+}
+
+// ErrInvalid wraps validation errors.
+type ErrInvalid struct{ Msg string }
+
+func (e *ErrInvalid) Error() string { return e.Msg }
+
+// ErrConflict signals a state conflict.
+type ErrConflict struct{ Msg string }
+
+func (e *ErrConflict) Error() string { return e.Msg }
+
+var environments = map[string]bool{"development": true, "test": true, "staging": true, "production": true, "dr": true, "preview": true, "sandbox": true, "performance": true}
+
+// Create records the intent and schedules planning in the execution plane.
+func (s *Service) Create(ctx context.Context, tx pgx.Tx, tenantID, cellID, userID, actor string, r Request, correlationID string) (*Change, bool, error) {
+	if r.IdempotencyKey != "" {
+		var id string
+		if err := tx.QueryRow(ctx, `SELECT id FROM change_requests WHERE idempotency_key=$1`, r.IdempotencyKey).Scan(&id); err == nil {
+			c, err := s.Get(ctx, tx, id)
+			return c, false, err
+		}
+	}
+	if r.Environment == "" {
+		r.Environment = "development"
+	}
+	if !environments[r.Environment] {
+		return nil, false, &ErrInvalid{"unknown environment " + r.Environment}
+	}
+	conn, err := s.Discovery.Get(ctx, tx, r.ConnectionID)
+	if err != nil {
+		return nil, false, &ErrInvalid{"connection not found"}
+	}
+	caps, ok := s.Registry.Describe(conn.Provider)
+	if !ok {
+		return nil, false, &ErrInvalid{"provider not installed: " + conn.Provider}
+	}
+	if _, ok := caps.Operation(r.Operation); !ok {
+		return nil, false, &ErrInvalid{fmt.Sprintf("provider %s does not declare operation %q", conn.Provider, r.Operation)}
+	}
+	if r.Params == nil {
+		r.Params = map[string]any{}
+	}
+	if pb, _ := json.Marshal(r.Params); len(pb) > 16<<10 {
+		return nil, false, &ErrInvalid{"params too large"}
+	}
+	if r.Title == "" {
+		r.Title = r.Operation
+	}
+	var project *string
+	if r.ProjectID != "" {
+		project = &r.ProjectID
+	}
+	var key *string
+	if r.IdempotencyKey != "" {
+		key = &r.IdempotencyKey
+	}
+	id := ids.New()
+	runID, err := s.Engine.StartRun(ctx, tx, tenantID, cellID, "change", "change:"+id, correlationID, actor)
+	if err != nil {
+		return nil, false, err
+	}
+	if _, err := tx.Exec(ctx, `INSERT INTO change_requests(id,tenant_id,cell_id,project_id,connection_id,title,operation,params,environment,status,requested_by,run_id,idempotency_key)
+		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,'planning',$10,$11,$12)`, id, tenantID, cellID, project, conn.ID, r.Title, r.Operation, r.Params, r.Environment, userID, runID, key); err != nil {
+		return nil, false, err
+	}
+	if err := s.event(ctx, tx, tenantID, cellID, id, "", StatusPlanning, actor, "change requested"); err != nil {
+		return nil, false, err
+	}
+	in := jobs.ChangeInput{ChangeID: id, Connection: conn.Ref(), Request: provider.ChangeRequest{Operation: r.Operation, Params: r.Params}}
+	if _, err := s.Engine.Enqueue(ctx, tx, workflow.Spec{TenantID: tenantID, CellID: cellID, RunID: runID, Pool: jobs.PoolChanges,
+		Kind: jobs.KindChangePlan, Key: "change:" + id + ":plan", Input: in, MaxAttempts: 3}); err != nil {
+		return nil, false, err
+	}
+	if _, err := audit.Append(ctx, tx, tenantID, cellID, audit.Entry{Actor: actor, ActorKind: "user", Action: "change.create", Target: "change:" + id,
+		Outcome: "success", RequestID: correlationID, Payload: map[string]any{"operation": r.Operation, "environment": r.Environment, "connection_id": conn.ID, "params": r.Params}}); err != nil {
+		return nil, false, err
+	}
+	if _, err := events.Publish(ctx, tx, tenantID, cellID, "change.created", correlationID, "", map[string]any{"change_id": id, "operation": r.Operation}); err != nil {
+		return nil, false, err
+	}
+	c, err := s.Get(ctx, tx, id)
+	return c, true, err
+}
+
+func (s *Service) event(ctx context.Context, tx pgx.Tx, tenantID, cellID, changeID, from, to, actor, note string) error {
+	_, err := tx.Exec(ctx, `INSERT INTO change_events(tenant_id,cell_id,change_id,from_status,to_status,actor,note) VALUES ($1,$2,$3,$4,$5,$6,$7)`,
+		tenantID, cellID, changeID, from, to, actor, note)
+	return err
+}
+
+// transition moves a change from one of allowed statuses to `to`, optimistically.
+func (s *Service) transition(ctx context.Context, tx pgx.Tx, tenantID, cellID, id string, allowed []string, to, actor, note string) (string, error) {
+	var from string
+	err := tx.QueryRow(ctx, `UPDATE change_requests c SET status=$3, updated_at=now()
+		FROM (SELECT status FROM change_requests WHERE id=$1 AND tenant_id=$2 FOR UPDATE) old
+		WHERE c.id=$1 AND c.tenant_id=$2 AND c.status = ANY($4) RETURNING old.status`, id, tenantID, to, allowed).Scan(&from)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", &ErrConflict{fmt.Sprintf("change is not in a state that allows moving to %s", to)}
+	}
+	if err != nil {
+		return "", err
+	}
+	if Terminal(to) {
+		metrics.ChangesByOutcome.WithLabelValues(to).Inc()
+	}
+	if err := s.event(ctx, tx, tenantID, cellID, id, from, to, actor, note); err != nil {
+		return "", err
+	}
+	_, err = events.Publish(ctx, tx, tenantID, cellID, "change.status_changed", id, "", map[string]any{"change_id": id, "from": from, "to": to, "note": note})
+	return from, err
+}
+
+func (s *Service) input(job *workflow.Job) (jobs.ChangeInput, error) {
+	var in jobs.ChangeInput
+	err := json.Unmarshal(job.Input, &in)
+	return in, err
+}
+
+func (s *Service) onPlanned(ctx context.Context, tx pgx.Tx, job *workflow.Job, result json.RawMessage) error {
+	in, err := s.input(job)
+	if err != nil {
+		return err
+	}
+	var plan provider.Plan
+	if err := json.Unmarshal(result, &plan); err != nil {
+		return err
+	}
+	var env string
+	if err := tx.QueryRow(ctx, `SELECT environment FROM change_requests WHERE id=$1 AND tenant_id=$2`, in.ChangeID, job.TenantID).Scan(&env); err != nil {
+		return err
+	}
+	caps, _ := s.Registry.Describe(in.Connection.Provider)
+	op, supported := caps.Operation(in.Request.Operation)
+
+	var impact *nexus.Impact
+	var targetID *string
+	impactKnown := false
+	if plan.TargetRef != "" {
+		if e, err := inventory.FindByRef(ctx, tx, in.Connection.Provider, plan.TargetRef); err == nil {
+			targetID = &e.ID
+			if impact, err = nexus.BlastRadius(ctx, tx, e.ID, 6); err == nil {
+				impactKnown = true
+			}
+		}
+	}
+	impactCount, restricted := 0, 0
+	if impact != nil {
+		impactCount = len(impact.Impacted)
+		if len(impact.Impacted) > 200 {
+			impact.Impacted = impact.Impacted[:200]
+		}
+		_ = tx.QueryRow(ctx, `SELECT count(*) FROM entities WHERE id = ANY($1) AND classification='restricted'`, impactIDs(impact)).Scan(&restricted)
+	} else {
+		impact = &nexus.Impact{Level: nexus.LevelUnknown, Impacted: []nexus.ImpactedEntity{}, Summary: map[string]int{}, ComputedAt: time.Now().UTC(),
+			Assumptions: []string{"target not found in the resource graph"},
+			Unknowns:    []nexus.Unknown{{Question: "What depends on the target?", ResolvedBy: "Run discovery on the connection before changing it."}}}
+		if plan.Noop || (len(plan.Changes) > 0 && plan.Changes[0].Action == "create") {
+			impact.Level = nexus.LevelDeterministic
+			impact.Assumptions = []string{"the plan creates a new resource; nothing can depend on it yet"}
+			impact.Unknowns = nil
+			impactKnown = true
+		}
+	}
+	risk := Assess(op, &plan, env, impactCount, impactKnown)
+	decision := s.Policy.EvaluateChange(authz.ChangeInput{Operation: in.Request.Operation, OperationSupported: supported && op.Support != provider.Unsupported,
+		Destructive: op.Destructive, RiskLevel: risk.Level, Environment: env, PlanExact: plan.Exact, ImpactCount: impactCount,
+		ImpactUnknown: !impactKnown, Simulated: caps.Simulated, RestrictedTargets: restricted})
+
+	if _, err := tx.Exec(ctx, `UPDATE change_requests SET plan=$2, impact=$3, risk=$4, risk_level=$5, policy=$6, target_entity_id=$7, updated_at=now() WHERE id=$1`,
+		in.ChangeID, plan, impact, risk, risk.Level, decision, targetID); err != nil {
+		return err
+	}
+	if _, err := audit.Append(ctx, tx, job.TenantID, job.CellID, audit.Entry{Actor: "system", ActorKind: "system", Action: "change.policy_evaluated",
+		Target: "change:" + in.ChangeID, Outcome: decision.Effect, Payload: map[string]any{"decision": decision, "risk": risk.Level}}); err != nil {
+		return err
+	}
+	switch decision.Effect {
+	case authz.EffectDeny:
+		if _, err := s.transition(ctx, tx, job.TenantID, job.CellID, in.ChangeID, []string{StatusPlanning}, StatusPolicyDenied, "policy", reasonsText(decision)); err != nil {
+			return err
+		}
+		return s.finish(ctx, tx, job, in.ChangeID, StatusPolicyDenied, nil)
+	case authz.EffectRequireApproval:
+		_, err := s.transition(ctx, tx, job.TenantID, job.CellID, in.ChangeID, []string{StatusPlanning}, StatusAwaitingApproval, "policy", reasonsText(decision))
+		return err
+	default:
+		if _, err := s.transition(ctx, tx, job.TenantID, job.CellID, in.ChangeID, []string{StatusPlanning}, StatusApproved, "policy", "auto-approved: "+reasonsText(decision)); err != nil {
+			return err
+		}
+		return s.dispatchApply(ctx, tx, job.TenantID, job.CellID, in, "policy")
+	}
+}
+
+func impactIDs(i *nexus.Impact) []string {
+	out := make([]string, 0, len(i.Impacted))
+	for _, e := range i.Impacted {
+		out = append(out, e.ID)
+	}
+	return out
+}
+
+func reasonsText(d authz.ChangeDecision) string {
+	s := ""
+	for i, r := range d.Reasons {
+		if i > 0 {
+			s += "; "
+		}
+		s += r.Message
+	}
+	return s
+}
+
+func (s *Service) dispatchApply(ctx context.Context, tx pgx.Tx, tenantID, cellID string, in jobs.ChangeInput, actor string) error {
+	var runID string
+	if err := tx.QueryRow(ctx, `SELECT run_id FROM change_requests WHERE id=$1`, in.ChangeID).Scan(&runID); err != nil {
+		return err
+	}
+	if _, err := s.transition(ctx, tx, tenantID, cellID, in.ChangeID, []string{StatusApproved}, StatusExecuting, actor, "dispatched to execution plane"); err != nil {
+		return err
+	}
+	// Apply is not blindly retried: a transient failure after partial execution must be reviewed.
+	_, err := s.Engine.Enqueue(ctx, tx, workflow.Spec{TenantID: tenantID, CellID: cellID, RunID: runID, Pool: jobs.PoolChanges,
+		Kind: jobs.KindChangeApply, Key: "change:" + in.ChangeID + ":apply", Input: in, MaxAttempts: 1})
+	return err
+}
+
+// Decide records an approval or rejection with separation of duties.
+func (s *Service) Decide(ctx context.Context, tx pgx.Tx, tenantID, cellID, changeID, approverID, approverRole, actor, decision, comment, requestID string) (*Change, error) {
+	c, err := s.Get(ctx, tx, changeID)
+	if err != nil {
+		return nil, err
+	}
+	if c.Status != StatusAwaitingApproval {
+		return nil, &ErrConflict{"change is not awaiting approval (status " + c.Status + ")"}
+	}
+	var pd authz.ChangeDecision
+	_ = json.Unmarshal(c.Policy, &pd)
+	ok, why := authz.CanApprove(pd, approverRole, approverID, c.RequestedBy)
+	if !ok {
+		_, _ = audit.Append(ctx, tx, tenantID, cellID, audit.Entry{Actor: actor, ActorKind: "user", Action: "change." + decision, Target: "change:" + changeID,
+			Outcome: "denied", RequestID: requestID, Payload: map[string]any{"reason": why}})
+		return nil, &ErrForbidden{why}
+	}
+	if _, err := tx.Exec(ctx, `INSERT INTO approvals(id,tenant_id,cell_id,change_id,decided_by,decision,comment) VALUES ($1,$2,$3,$4,$5,$6,$7)`,
+		ids.New(), tenantID, cellID, changeID, approverID, map[string]string{"approve": "approved", "reject": "rejected"}[decision], comment); err != nil {
+		if db.IsUniqueViolation(err) {
+			return nil, &ErrConflict{"you already decided on this change"}
+		}
+		return nil, err
+	}
+	if _, err := audit.Append(ctx, tx, tenantID, cellID, audit.Entry{Actor: actor, ActorKind: "user", Action: "change." + decision, Target: "change:" + changeID,
+		Outcome: "success", RequestID: requestID, Payload: map[string]any{"comment": comment, "role": approverRole}}); err != nil {
+		return nil, err
+	}
+	if decision == "reject" {
+		if _, err := s.transition(ctx, tx, tenantID, cellID, changeID, []string{StatusAwaitingApproval}, StatusRejected, actor, comment); err != nil {
+			return nil, err
+		}
+		var job workflow.Job
+		job.TenantID, job.CellID = tenantID, cellID
+		if c.RunID != nil {
+			job.RunID = *c.RunID
+		}
+		if err := s.finish(ctx, tx, &job, changeID, StatusRejected, nil); err != nil {
+			return nil, err
+		}
+		return s.Get(ctx, tx, changeID)
+	}
+	var approvals int
+	_ = tx.QueryRow(ctx, `SELECT count(*) FROM approvals WHERE change_id=$1 AND decision='approved'`, changeID).Scan(&approvals)
+	if approvals >= max(pd.MinApprovals, 1) {
+		if _, err := s.transition(ctx, tx, tenantID, cellID, changeID, []string{StatusAwaitingApproval}, StatusApproved, actor, "approved: "+comment); err != nil {
+			return nil, err
+		}
+		conn, err := s.Discovery.Get(ctx, tx, c.ConnectionID)
+		if err != nil {
+			return nil, err
+		}
+		in := jobs.ChangeInput{ChangeID: changeID, Connection: conn.Ref(), Request: provider.ChangeRequest{Operation: c.Operation, Params: c.Params}}
+		if err := s.dispatchApply(ctx, tx, tenantID, cellID, in, actor); err != nil {
+			return nil, err
+		}
+	}
+	return s.Get(ctx, tx, changeID)
+}
+
+// ErrForbidden signals a policy/SoD denial.
+type ErrForbidden struct{ Msg string }
+
+func (e *ErrForbidden) Error() string { return e.Msg }
+
+// Cancel cancels a change that has not started executing.
+func (s *Service) Cancel(ctx context.Context, tx pgx.Tx, tenantID, cellID, changeID, actor, reason, requestID string) (*Change, error) {
+	c, err := s.Get(ctx, tx, changeID)
+	if err != nil {
+		return nil, err
+	}
+	if c.Status == StatusExecuting || c.Status == StatusExecuted || c.Status == StatusVerifying {
+		return nil, &ErrConflict{"execution already started; cancellation would leave the target partially applied. Wait for verification."}
+	}
+	if _, err := s.transition(ctx, tx, tenantID, cellID, changeID, []string{StatusPlanning, StatusAwaitingApproval, StatusApproved}, StatusCancelled, actor, reason); err != nil {
+		return nil, err
+	}
+	if c.RunID != nil {
+		if err := s.Engine.CancelRun(ctx, tx, *c.RunID); err != nil {
+			return nil, err
+		}
+	}
+	if _, err := audit.Append(ctx, tx, tenantID, cellID, audit.Entry{Actor: actor, ActorKind: "user", Action: "change.cancel", Target: "change:" + changeID,
+		Outcome: "success", RequestID: requestID, Payload: map[string]any{"reason": reason}}); err != nil {
+		return nil, err
+	}
+	return s.Get(ctx, tx, changeID)
+}
+
+func (s *Service) onApplied(ctx context.Context, tx pgx.Tx, job *workflow.Job, result json.RawMessage) error {
+	in, err := s.input(job)
+	if err != nil {
+		return err
+	}
+	var ar provider.ApplyResult
+	_ = json.Unmarshal(result, &ar)
+	note := "provider reported applied (not yet trusted)"
+	if !ar.Applied {
+		note = "provider reported no-op (target already in desired state)"
+	}
+	if _, err := s.transition(ctx, tx, job.TenantID, job.CellID, in.ChangeID, []string{StatusExecuting}, StatusExecuted, "worker", note); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(ctx, `UPDATE change_requests SET verification=jsonb_build_object('apply_output',$2::jsonb) WHERE id=$1`, in.ChangeID, ar.Output); err != nil {
+		return err
+	}
+	if _, err := audit.Append(ctx, tx, job.TenantID, job.CellID, audit.Entry{Actor: "worker", ActorKind: "worker", Action: "change.executed",
+		Target: "change:" + in.ChangeID, Outcome: "success", Payload: map[string]any{"applied": ar.Applied, "output": ar.Output}}); err != nil {
+		return err
+	}
+	if _, err := s.transition(ctx, tx, job.TenantID, job.CellID, in.ChangeID, []string{StatusExecuted}, StatusVerifying, "system", "independent verification scheduled"); err != nil {
+		return err
+	}
+	_, err = s.Engine.Enqueue(ctx, tx, workflow.Spec{TenantID: job.TenantID, CellID: job.CellID, RunID: job.RunID, Pool: jobs.PoolChanges,
+		Kind: jobs.KindChangeVerify, Key: "change:" + in.ChangeID + ":verify", Input: in, MaxAttempts: 4, Delay: time.Second})
+	return err
+}
+
+func (s *Service) onVerified(ctx context.Context, tx pgx.Tx, job *workflow.Job, result json.RawMessage) error {
+	in, err := s.input(job)
+	if err != nil {
+		return err
+	}
+	var vr provider.VerifyResult
+	if err := json.Unmarshal(result, &vr); err != nil {
+		return err
+	}
+	to := map[string]string{provider.Verified: StatusSucceeded, provider.VerifyFailed: StatusVerificationFailed}[vr.Outcome]
+	if to == "" {
+		to = StatusInconclusive
+	}
+	if _, err := tx.Exec(ctx, `UPDATE change_requests SET verification=COALESCE(verification,'{}'::jsonb) || jsonb_build_object('outcome',$2::text,'checks',$3::jsonb,'verified_at',now()), outcome=$2 WHERE id=$1`,
+		in.ChangeID, vr.Outcome, vr.Checks); err != nil {
+		return err
+	}
+	if _, err := s.transition(ctx, tx, job.TenantID, job.CellID, in.ChangeID, []string{StatusVerifying}, to, "verifier", "verifier outcome: "+vr.Outcome); err != nil {
+		return err
+	}
+	return s.finish(ctx, tx, job, in.ChangeID, to, &vr)
+}
+
+func (s *Service) onVerifyError(ctx context.Context, tx pgx.Tx, job *workflow.Job, class, msg string) error {
+	in, err := s.input(job)
+	if err != nil {
+		return err
+	}
+	if _, err := tx.Exec(ctx, `UPDATE change_requests SET verification=COALESCE(verification,'{}'::jsonb) || jsonb_build_object('outcome','inconclusive','error',$2::text), outcome='inconclusive' WHERE id=$1`, in.ChangeID, msg); err != nil {
+		return err
+	}
+	if _, err := s.transition(ctx, tx, job.TenantID, job.CellID, in.ChangeID, []string{StatusVerifying}, StatusInconclusive, "verifier", "verification could not run: "+msg); err != nil {
+		return err
+	}
+	return s.finish(ctx, tx, job, in.ChangeID, StatusInconclusive, nil)
+}
+
+func (s *Service) onFailed(stage string) func(ctx context.Context, tx pgx.Tx, job *workflow.Job, class, msg string) error {
+	return func(ctx context.Context, tx pgx.Tx, job *workflow.Job, class, msg string) error {
+		in, err := s.input(job)
+		if err != nil {
+			return err
+		}
+		from := []string{StatusPlanning}
+		if stage == "execution" {
+			from = []string{StatusExecuting}
+		}
+		if _, err := tx.Exec(ctx, `UPDATE change_requests SET outcome='failed', verification=COALESCE(verification,'{}'::jsonb) || jsonb_build_object('error',$2::text,'error_class',$3::text,'stage',$4::text) WHERE id=$1`,
+			in.ChangeID, msg, class, stage); err != nil {
+			return err
+		}
+		note := fmt.Sprintf("%s failed (%s): %s", stage, class, msg)
+		if stage == "execution" {
+			note += ". The target may be partially applied; re-run discovery and review before retrying."
+		}
+		if _, err := s.transition(ctx, tx, job.TenantID, job.CellID, in.ChangeID, from, StatusFailed, "worker", note); err != nil {
+			return err
+		}
+		return s.finish(ctx, tx, job, in.ChangeID, StatusFailed, nil)
+	}
+}
+
+// finish closes the run, writes the evidence bundle, audits, and refreshes the graph.
+func (s *Service) finish(ctx context.Context, tx pgx.Tx, job *workflow.Job, changeID, status string, vr *provider.VerifyResult) error {
+	c, err := s.Get(ctx, tx, changeID)
+	if err != nil {
+		return err
+	}
+	runStatus := "failed"
+	if status == StatusSucceeded {
+		runStatus = "succeeded"
+	}
+	if c.RunID != nil {
+		if err := s.Engine.FinishRun(ctx, tx, *c.RunID, runStatus, ""); err != nil {
+			return err
+		}
+	}
+	items := []evidence.BundleItem{}
+	add := func(name string, v any) {
+		if it, err := evidence.NewItem(name, v); err == nil {
+			items = append(items, it)
+		}
+	}
+	add("change_request", map[string]any{"id": c.ID, "title": c.Title, "operation": c.Operation, "params": c.Params, "environment": c.Environment,
+		"requested_by": c.RequesterEmail, "provider": c.Provider, "simulated": c.Simulated, "created_at": c.CreatedAt})
+	if len(c.Plan) > 0 {
+		add("plan", c.Plan)
+	}
+	if len(c.Impact) > 0 {
+		add("impact", c.Impact)
+	}
+	if len(c.Risk) > 0 {
+		add("risk", c.Risk)
+	}
+	if len(c.Policy) > 0 {
+		add("policy_decision", c.Policy)
+	}
+	add("approvals", c.Approvals)
+	if len(c.Verification) > 0 {
+		add("execution_and_verification", c.Verification)
+	}
+	add("timeline", c.Timeline)
+	summary := map[string]any{"change_id": c.ID, "status": status, "operation": c.Operation, "environment": c.Environment, "simulated": c.Simulated}
+	if vr != nil {
+		summary["verifier_outcome"] = vr.Outcome
+	}
+	ev, err := s.Evidence.Save(ctx, tx, job.TenantID, job.CellID, &evidence.Bundle{Subject: "change:" + c.ID, Kind: "change", CreatedAt: time.Now().UTC(), Items: items, Summary: summary})
+	if err != nil {
+		return err
+	}
+	if _, err := tx.Exec(ctx, `UPDATE change_requests SET evidence_id=$2 WHERE id=$1`, c.ID, ev.ID); err != nil {
+		return err
+	}
+	outcome := "success"
+	if status != StatusSucceeded {
+		outcome = "failure"
+	}
+	if _, err := audit.Append(ctx, tx, job.TenantID, job.CellID, audit.Entry{Actor: "system", ActorKind: "system", Action: "change.completed",
+		Target: "change:" + c.ID, Outcome: outcome, Payload: map[string]any{"status": status, "evidence_id": ev.ID, "evidence_sha256": ev.BlobSHA256}}); err != nil {
+		return err
+	}
+	// Refresh the living system model when the target may have changed.
+	if status == StatusSucceeded || status == StatusVerificationFailed || status == StatusInconclusive || status == StatusFailed {
+		if conn, err := s.Discovery.Get(ctx, tx, c.ConnectionID); err == nil {
+			if _, err := s.Discovery.Start(ctx, tx, job.TenantID, job.CellID, conn, "system", "change:"+c.ID); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+const changeCols = `c.id,c.project_id,c.connection_id,cn.name,cn.provider,c.title,c.operation,c.params,c.environment,c.target_entity_id,c.status,
+	c.risk_level,c.risk,c.plan,c.impact,c.policy,c.verification,c.outcome,c.requested_by,u.email,c.run_id,c.evidence_id,c.created_at,c.updated_at`
+
+func (s *Service) scan(r pgx.Row) (*Change, error) {
+	c := &Change{}
+	err := r.Scan(&c.ID, &c.ProjectID, &c.ConnectionID, &c.ConnectionName, &c.Provider, &c.Title, &c.Operation, &c.Params, &c.Environment, &c.TargetEntityID,
+		&c.Status, &c.RiskLevel, &c.Risk, &c.Plan, &c.Impact, &c.Policy, &c.Verification, &c.Outcome, &c.RequestedBy, &c.RequesterEmail, &c.RunID,
+		&c.EvidenceID, &c.CreatedAt, &c.UpdatedAt)
+	if err != nil {
+		return nil, err
+	}
+	if caps, ok := s.Registry.Describe(c.Provider); ok {
+		c.Simulated = caps.Simulated
+	}
+	return c, nil
+}
+
+// Get loads a change with timeline and approvals.
+func (s *Service) Get(ctx context.Context, tx pgx.Tx, id string) (*Change, error) {
+	c, err := s.scan(tx.QueryRow(ctx, `SELECT `+changeCols+` FROM change_requests c JOIN connections cn ON cn.id=c.connection_id JOIN users u ON u.id=c.requested_by WHERE c.id=$1`, id))
+	if err != nil {
+		return nil, db.NotFound(err)
+	}
+	rows, err := tx.Query(ctx, `SELECT from_status,to_status,actor,note,at FROM change_events WHERE change_id=$1 ORDER BY id`, id)
+	if err != nil {
+		return nil, err
+	}
+	c.Timeline, err = pgx.CollectRows(rows, func(r pgx.CollectableRow) (Event, error) {
+		var e Event
+		err := r.Scan(&e.From, &e.To, &e.Actor, &e.Note, &e.At)
+		return e, err
+	})
+	if err != nil {
+		return nil, err
+	}
+	rows, err = tx.Query(ctx, `SELECT a.decided_by,u.email,a.decision,a.comment,a.decided_at FROM approvals a JOIN users u ON u.id=a.decided_by WHERE a.change_id=$1 ORDER BY a.decided_at`, id)
+	if err != nil {
+		return nil, err
+	}
+	c.Approvals, err = pgx.CollectRows(rows, func(r pgx.CollectableRow) (Approval, error) {
+		var a Approval
+		err := r.Scan(&a.DecidedBy, &a.Email, &a.Decision, &a.Comment, &a.DecidedAt)
+		return a, err
+	})
+	return c, err
+}
+
+// List lists changes, optionally filtered by status.
+func (s *Service) List(ctx context.Context, tx pgx.Tx, status string, limit int) ([]Change, error) {
+	rows, err := tx.Query(ctx, `SELECT `+changeCols+` FROM change_requests c JOIN connections cn ON cn.id=c.connection_id JOIN users u ON u.id=c.requested_by
+		WHERE ($1='' OR c.status=$1) ORDER BY c.created_at DESC LIMIT $2`, status, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []Change{}
+	for rows.Next() {
+		c, err := s.scan(rows)
+		if err != nil {
+			return nil, err
+		}
+		c.Plan, c.Impact, c.Verification = nil, nil, nil
+		out = append(out, *c)
+	}
+	return out, rows.Err()
+}
