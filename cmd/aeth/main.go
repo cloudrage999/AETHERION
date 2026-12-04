@@ -210,6 +210,10 @@ Usage:
   aeth entity ID                                 show an entity with its edges
   aeth impact ID [--depth N]                     NEXUS blast radius
   aeth history ID                                entity versions (time machine)
+  aeth govern ID [--owner O] [--class C] [--mode M] [--region R] [--residency X] [--desired JSON]
+  aeth drift [fix ENTITY_ID [ENV]]               desired vs observed, with remediation
+  aeth health                                    graph freshness and governance coverage
+  aeth retention [list] | set CLASS DAYS | apply  observation-history retention
   aeth changes [list] [--status S]
   aeth changes create --connection ID --op OPERATION [--param k=v ...] [--env ENV] [--title T] [--wait]
   aeth changes show ID | approve ID [--comment C] | reject ID | cancel ID | wait ID
@@ -390,6 +394,14 @@ func main() {
 		cmdBlueprints(rest)
 	case "resources":
 		cmdResources(rest)
+	case "govern":
+		cmdGovern(rest)
+	case "drift":
+		cmdDrift(rest)
+	case "health":
+		cmdHealth()
+	case "retention":
+		cmdRetention(rest)
 	case "envs", "environments":
 		cmdEnvs(rest)
 	case "runs":
