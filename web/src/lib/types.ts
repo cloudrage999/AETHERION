@@ -73,7 +73,7 @@ export interface Impact {
 
 export type ChangeStatus =
   | "planning" | "policy_denied" | "awaiting_approval" | "approved" | "executing" | "executed" | "verifying"
-  | "succeeded" | "verification_failed" | "inconclusive" | "failed" | "rejected" | "cancelled";
+  | "succeeded" | "verification_failed" | "inconclusive" | "failed" | "rejected" | "cancelled" | "partially_applied";
 
 export interface PolicyReason { rule: string; effect: string; message: string }
 export interface Policy { effect: string; engine: string; reasons: PolicyReason[]; min_approvals: number; policy_version: string; required_roles?: string[] }
@@ -97,8 +97,13 @@ export interface Change {
 export interface Run {
   id: string; kind: string; definition_version: number; subject: string; status: string; correlation_id: string;
   started_by: string; created_at: string; finished_at?: string; error?: string;
-  jobs?: Job[];
+  jobs?: Job[]; saga?: SagaStep[];
 }
+export interface SagaStep { seq: number; name: string; compensable: boolean; compensation_kind?: string; status: string; compensation_job?: string; created_at: string; compensated_at?: string }
+export interface DeadLetter extends Job {
+  run_kind: string; run_subject: string; replayable: boolean; replayed_at?: string; replayed_by?: string; replay_reason?: string; replay_job_id?: string;
+}
+export interface LedgerVerification { valid: boolean; entries: number; unchained: number; head_seq: number; head_hash: string; broken_at_seq?: number; problem?: string }
 export interface Job {
   id: string; pool: string; kind: string; status: string; attempt?: number; max_attempts?: number;
   input: unknown; result?: unknown; error?: string; error_class?: string; created_at?: string; finished_at?: string;

@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "connection_id",
+    "error"
+  ],
+  "properties": {
+    "connection_id": {
+      "type": "string"
+    },
+    "error": {
+      "type": "string"
+    }
+  },
+  "title": "discovery.failed",
+  "description": "Payload of the discovery.failed event (schema version 1)."
+}

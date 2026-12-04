@@ -37,11 +37,15 @@ func Publish(ctx context.Context, tx pgx.Tx, tenantID, cellID, typ, correlationI
 		return "", err
 	}
 	if len(b) > 64<<10 {
-		b, _ = json.Marshal(map[string]any{"truncated": true, "note": "payload exceeded 64KiB; reference the subject instead"})
+		b = shrink(typ, b)
+	}
+	version, err := Validate(typ, b)
+	if err != nil {
+		return "", err
 	}
 	id := ids.New()
-	_, err = tx.Exec(ctx, `INSERT INTO outbox(id,tenant_id,cell_id,type,correlation_id,causation_id,payload) VALUES ($1,$2,$3,$4,$5,$6,$7)`,
-		id, tenantID, cellID, typ, correlationID, causationID, b)
+	_, err = tx.Exec(ctx, `INSERT INTO outbox(id,tenant_id,cell_id,type,schema_version,correlation_id,causation_id,payload) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
+		id, tenantID, cellID, typ, version, correlationID, causationID, b)
 	return id, err
 }
 

@@ -43,12 +43,13 @@ const (
 	StatusInconclusive       = "inconclusive"
 	StatusFailed             = "failed"
 	StatusCancelled          = "cancelled"
+	StatusPartiallyApplied   = "partially_applied"
 )
 
 // Terminal reports whether status is final.
 func Terminal(s string) bool {
 	switch s {
-	case StatusPolicyDenied, StatusRejected, StatusSucceeded, StatusVerificationFailed, StatusInconclusive, StatusFailed, StatusCancelled:
+	case StatusPolicyDenied, StatusRejected, StatusSucceeded, StatusVerificationFailed, StatusInconclusive, StatusFailed, StatusCancelled, StatusPartiallyApplied:
 		return true
 	}
 	return false
@@ -235,9 +236,7 @@ func (s *Service) Create(ctx context.Context, tx pgx.Tx, tenantID, cellID, userI
 }
 
 func (s *Service) event(ctx context.Context, tx pgx.Tx, tenantID, cellID, changeID, from, to, actor, note string) error {
-	_, err := tx.Exec(ctx, `INSERT INTO change_events(tenant_id,cell_id,change_id,from_status,to_status,actor,note) VALUES ($1,$2,$3,$4,$5,$6,$7)`,
-		tenantID, cellID, changeID, from, to, actor, note)
-	return err
+	return appendLedger(ctx, tx, tenantID, cellID, changeID, from, to, actor, note)
 }
 
 // transition moves a change from one of allowed statuses to `to`, optimistically.
@@ -449,8 +448,11 @@ func (s *Service) Cancel(ctx context.Context, tx pgx.Tx, tenantID, cellID, chang
 	if err != nil {
 		return nil, err
 	}
-	if c.Status == StatusExecuting || c.Status == StatusExecuted || c.Status == StatusVerifying {
-		return nil, &ErrConflict{"execution already started; cancellation would leave the target partially applied. Wait for verification."}
+	if c.Status == StatusExecuted || c.Status == StatusVerifying {
+		return nil, &ErrConflict{"the change has already been applied and is being verified; cancelling now would hide its real outcome"}
+	}
+	if c.Status == StatusExecuting {
+		return s.cancelExecuting(ctx, tx, tenantID, cellID, c, actor, reason, requestID)
 	}
 	if _, err := s.transition(ctx, tx, tenantID, cellID, changeID, []string{StatusPlanning, StatusAwaitingApproval, StatusApproved}, StatusCancelled, actor, reason); err != nil {
 		return nil, err
@@ -486,6 +488,13 @@ func (s *Service) onApplied(ctx context.Context, tx pgx.Tx, job *workflow.Job, r
 	}
 	if _, err := tx.Exec(ctx, `UPDATE change_requests SET verification=jsonb_build_object('apply_output',$2::jsonb) WHERE id=$1`, in.ChangeID, ar.Output); err != nil {
 		return err
+	}
+	var cancelAt *time.Time
+	if err := tx.QueryRow(ctx, `SELECT cancel_requested_at FROM change_requests WHERE id=$1`, in.ChangeID).Scan(&cancelAt); err != nil {
+		return err
+	}
+	if cancelAt != nil {
+		return s.settleCancelled(ctx, tx, job, in.ChangeID, ar.Applied)
 	}
 	if _, err := audit.Append(ctx, tx, job.TenantID, job.CellID, audit.Entry{Actor: "worker", ActorKind: "worker", Action: "change.executed",
 		Target: "change:" + in.ChangeID, Outcome: "success", Payload: map[string]any{"applied": ar.Applied, "output": ar.Output}}); err != nil {
@@ -621,7 +630,7 @@ func (s *Service) finish(ctx context.Context, tx pgx.Tx, job *workflow.Job, chan
 		return err
 	}
 	// Refresh the living system model when the target may have changed.
-	if status == StatusSucceeded || status == StatusVerificationFailed || status == StatusInconclusive || status == StatusFailed {
+	if status == StatusSucceeded || status == StatusVerificationFailed || status == StatusInconclusive || status == StatusFailed || status == StatusPartiallyApplied {
 		if conn, err := s.Discovery.Get(ctx, tx, c.ConnectionID); err == nil {
 			if _, err := s.Discovery.Start(ctx, tx, job.TenantID, job.CellID, conn, "system", "change:"+c.ID); err != nil {
 				return err

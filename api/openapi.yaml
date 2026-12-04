@@ -90,6 +90,12 @@ paths:
       summary: Capability catalog with statistics
       responses:
         "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Catalog" } } } }
+  /event-types:
+    get:
+      tags: [platform]
+      summary: Registered domain event types with their versioned payload schemas
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: object, properties: { items: { type: array, items: { type: object, additionalProperties: true } } } } } } }
   /providers:
     get:
       tags: [platform]
@@ -414,10 +420,46 @@ paths:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     get:
       tags: [trust]
-      summary: Workflow run with its jobs
+      summary: Workflow run with its jobs and saga steps
       x-permission: workflow:read
       responses:
         "200": { description: OK }
+  /orgs/{org}/dead-letters:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [trust]
+      summary: Jobs that exhausted their attempts or failed permanently, with replay status
+      x-permission: workflow:read
+      parameters: [{ name: include_replayed, in: query, schema: { type: boolean } }, { name: limit, in: query, schema: { type: integer } }]
+      responses:
+        "200": { description: Dead letters, content: { application/json: { schema: { type: object, properties: { items: { type: array, items: { $ref: "#/components/schemas/DeadLetter" } } } } } } }
+  /orgs/{org}/dead-letters/{id}/replay:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      tags: [trust]
+      summary: Re-drive a dead letter once, in a new run, for replayable (idempotent) kinds only; audited
+      x-permission: workflow:operate
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [reason], properties: { reason: { type: string } } } } } }
+      responses:
+        "202": { description: Replay queued, content: { application/json: { schema: { type: object, properties: { job_id: { type: string }, replay_of: { type: string } } } } } }
+        "409": { $ref: "#/components/responses/Error" }
+  /orgs/{org}/change-ledger:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [changes]
+      summary: Engineering change ledger; every status transition, hash-chained per organisation
+      x-permission: change:read
+      parameters: [{ name: before, in: query, schema: { type: integer } }, { name: limit, in: query, schema: { type: integer } }]
+      responses:
+        "200": { description: Entries newest first, content: { application/json: { schema: { type: object, properties: { items: { type: array, items: { $ref: "#/components/schemas/LedgerEntry" } } } } } } }
+  /orgs/{org}/change-ledger/verify:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [changes]
+      summary: Recompute the change ledger hash chain
+      x-permission: change:read
+      responses:
+        "200": { description: Verification, content: { application/json: { schema: { type: object, properties: { valid: { type: boolean }, entries: { type: integer }, unchained: { type: integer }, head_seq: { type: integer }, head_hash: { type: string }, broken_at_seq: { type: integer }, problem: { type: string } } } } } }
   /orgs/{org}/audit:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
@@ -1287,7 +1329,7 @@ components:
         computed_at: { type: string, format: date-time }
     ChangeStatus:
       type: string
-      enum: [planning, policy_denied, awaiting_approval, approved, executing, executed, verifying, succeeded, verification_failed, inconclusive, failed, rejected, cancelled]
+      enum: [planning, policy_denied, awaiting_approval, approved, executing, executed, verifying, succeeded, verification_failed, inconclusive, failed, rejected, cancelled, partially_applied]
     Policy:
       type: object
       properties:
@@ -1399,6 +1441,37 @@ components:
         created_at: { type: string, format: date-time }
         decided_at: { type: string, format: date-time }
         ended_at: { type: string, format: date-time }
+    DeadLetter:
+      type: object
+      properties:
+        id: { type: string }
+        kind: { type: string }
+        pool: { type: string }
+        definition_version: { type: integer }
+        attempt: { type: integer }
+        max_attempts: { type: integer }
+        error_class: { type: string }
+        error: { type: string }
+        run_kind: { type: string }
+        run_subject: { type: string }
+        replayable: { type: boolean }
+        replayed_at: { type: string, format: date-time }
+        replayed_by: { type: string }
+        replay_reason: { type: string }
+        replay_job_id: { type: string }
+        finished_at: { type: string, format: date-time }
+    LedgerEntry:
+      type: object
+      properties:
+        seq: { type: integer }
+        change_id: { type: string }
+        from: { type: string }
+        to: { type: string }
+        actor: { type: string }
+        note: { type: string }
+        at: { type: string, format: date-time }
+        prev_hash: { type: string }
+        hash: { type: string }
     Location:
       type: object
       properties: { region: { type: string }, zone: { type: string }, residency: { type: string } }

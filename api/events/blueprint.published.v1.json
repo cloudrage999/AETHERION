@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "blueprint_id",
+    "name",
+    "version"
+  ],
+  "properties": {
+    "blueprint_id": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    }
+  },
+  "title": "blueprint.published",
+  "description": "Payload of the blueprint.published event (schema version 1)."
+}

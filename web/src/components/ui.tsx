@@ -54,6 +54,7 @@ const statusTone: Record<string, Tone> = {
   planning: "info", approved: "info", executing: "info", executed: "info", verifying: "info", running: "info", leased: "info", discovering: "info",
   failed: "danger", verification_failed: "danger", policy_denied: "danger", deny: "danger", rejected: "danger", error: "danger", denied: "danger", dead: "danger",
   cancelled: "neutral",
+  partially_applied: "warning",
   ready: "success", applied: "success", torn_down: "neutral", published: "success", draft: "warning", retired: "neutral",
   available: "success", fully_allocated: "warning", unhealthy: "danger", reclaiming: "warning", reclaimed: "neutral", requested: "warning", expired: "neutral", passed: "success",
   provisioning: "info", upgrading: "info", in_progress: "info", superseded: "neutral", applying: "info", tearing_down: "info", teardown_failed: "danger", skipped: "neutral", retained: "warning",
