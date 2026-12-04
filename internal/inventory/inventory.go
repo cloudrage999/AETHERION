@@ -34,6 +34,10 @@ type Entity struct {
 	ObservedState  map[string]any `json:"observed_state"`
 	Attrs          map[string]any `json:"attrs"`
 	Classification string         `json:"classification"`
+	ClassSource    string         `json:"classification_source"`
+	Location       Location       `json:"location"`
+	GovernedAt     *time.Time     `json:"governed_at,omitempty"`
+	GovernedBy     *string        `json:"governed_by,omitempty"`
 	Simulated      bool           `json:"simulated"`
 	Version        int            `json:"version"`
 	FirstSeen      time.Time      `json:"first_seen"`
@@ -56,14 +60,16 @@ type Relationship struct {
 
 // IngestStats summarises an ingestion.
 type IngestStats struct {
-	EntitiesCreated       int `json:"entities_created"`
-	EntitiesChanged       int `json:"entities_changed"`
-	EntitiesUnchanged     int `json:"entities_unchanged"`
-	EntitiesMissing       int `json:"entities_missing"`
-	RelationshipsCreated  int `json:"relationships_created"`
-	RelationshipsRetained int `json:"relationships_retained"`
-	RelationshipsClosed   int `json:"relationships_closed"`
-	RelationshipsDangling int `json:"relationships_dangling"`
+	EntitiesCreated       int      `json:"entities_created"`
+	EntitiesChanged       int      `json:"entities_changed"`
+	EntitiesUnchanged     int      `json:"entities_unchanged"`
+	EntitiesMissing       int      `json:"entities_missing"`
+	RelationshipsCreated  int      `json:"relationships_created"`
+	RelationshipsRetained int      `json:"relationships_retained"`
+	RelationshipsClosed   int      `json:"relationships_closed"`
+	RelationshipsDangling int      `json:"relationships_dangling"`
+	UnknownTypes          []string `json:"unknown_types,omitempty"`
+	SchemaProblems        []string `json:"schema_problems,omitempty"`
 }
 
 // IngestOptions identify the source of an observation.
@@ -98,6 +104,17 @@ func Ingest(ctx context.Context, tx pgx.Tx, o IngestOptions, obs *provider.Obser
 	var projectID *string
 	if o.ProjectID != "" {
 		projectID = &o.ProjectID
+	}
+	unknown := map[string]bool{}
+	for _, e := range obs.Entities {
+		known, problems := ValidateAttrs(e.Type, e.Attrs)
+		if !known && !unknown[e.Type] {
+			unknown[e.Type] = true
+			st.UnknownTypes = append(st.UnknownTypes, e.Type)
+		}
+		if len(st.SchemaProblems) < 50 {
+			st.SchemaProblems = append(st.SchemaProblems, problems...)
+		}
 	}
 	cur := map[string]existing{}
 	rows, err := tx.Query(ctx, `SELECT provider_ref,id,state_hash,lifecycle_state,version,COALESCE(connection_id::text,'') FROM entities WHERE tenant_id=$1 AND provider=$2`, o.TenantID, o.Provider)
@@ -143,8 +160,9 @@ func Ingest(ctx context.Context, tx pgx.Tx, o IngestOptions, obs *provider.Obser
 			}
 			st.EntitiesChanged++
 			nv := ex.version + 1
-			batch.Queue(`UPDATE entities SET name=$2, type=$3, attrs=$4, observed_state=$5, classification=$6, state_hash=$7,
-				version=$8, lifecycle_state='active', last_seen=$9 WHERE id=$1`, ex.id, e.Name, e.Type, e.Attrs, e.ObservedState, e.Classification, h, nv, now)
+			batch.Queue(`UPDATE entities SET name=$2, type=$3, attrs=$4, observed_state=$5,
+				classification=CASE WHEN classification_source='governed' THEN classification ELSE $6 END, state_hash=$7,
+				version=$8, lifecycle_state='active', last_seen=$9 WHERE id=$1`, ex.id, e.Name, e.Type, e.Attrs, e.ObservedState, NormalizeClass(e.Classification), h, nv, now)
 			batch.Queue(`UPDATE entity_history SET valid_to=$2 WHERE entity_id=$1 AND valid_to IS NULL`, ex.id, now)
 			batch.Queue(`INSERT INTO entity_history(tenant_id,entity_id,version,cell_id,valid_from,snapshot,source) VALUES ($1,$2,$3,$4,$5,$6,$7)`,
 				o.TenantID, ex.id, nv, o.CellID, now, snap, o.Source)
@@ -157,7 +175,7 @@ func Ingest(ctx context.Context, tx pgx.Tx, o IngestOptions, obs *provider.Obser
 			observed_state,attrs,classification,simulated,state_hash,first_seen,last_seen)
 			VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$16)`,
 			id, o.TenantID, o.CellID, o.ConnectionID, projectID, e.Type, e.Name, o.Provider, e.ProviderRef, o.ManagementMode,
-			e.ObservedState, e.Attrs, e.Classification, o.Simulated, h, now)
+			e.ObservedState, e.Attrs, NormalizeClass(e.Classification), o.Simulated, h, now)
 		batch.Queue(`INSERT INTO entity_history(tenant_id,entity_id,version,cell_id,valid_from,snapshot,source) VALUES ($1,$2,1,$3,$4,$5,$6)`,
 			o.TenantID, id, o.CellID, now, snap, o.Source)
 	}
@@ -248,12 +266,13 @@ func Ingest(ctx context.Context, tx pgx.Tx, o IngestOptions, obs *provider.Obser
 	return st, nil
 }
 
-const entityCols = `id,connection_id,project_id,type,name,provider,provider_ref,owner_ref,management_mode,lifecycle_state,desired_state,observed_state,attrs,classification,simulated,version,first_seen,last_seen`
+const entityCols = `id,connection_id,project_id,type,name,provider,provider_ref,owner_ref,management_mode,lifecycle_state,desired_state,observed_state,attrs,classification,simulated,version,first_seen,last_seen,classification_source,region,zone,residency,governed_at,governed_by`
 
 func scanEntity(r pgx.Row) (*Entity, error) {
 	e := &Entity{}
 	err := r.Scan(&e.ID, &e.ConnectionID, &e.ProjectID, &e.Type, &e.Name, &e.Provider, &e.ProviderRef, &e.OwnerRef, &e.ManagementMode,
-		&e.LifecycleState, &e.DesiredState, &e.ObservedState, &e.Attrs, &e.Classification, &e.Simulated, &e.Version, &e.FirstSeen, &e.LastSeen)
+		&e.LifecycleState, &e.DesiredState, &e.ObservedState, &e.Attrs, &e.Classification, &e.Simulated, &e.Version, &e.FirstSeen, &e.LastSeen,
+		&e.ClassSource, &e.Location.Region, &e.Location.Zone, &e.Location.Residency, &e.GovernedAt, &e.GovernedBy)
 	return e, err
 }
 
