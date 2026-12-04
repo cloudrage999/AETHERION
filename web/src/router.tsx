@@ -18,6 +18,9 @@ const Audit = lazy(() => import("./pages/Audit"));
 const Providers = lazy(() => import("./pages/Providers"));
 const CatalogPage = lazy(() => import("./pages/Catalog"));
 const SettingsPage = lazy(() => import("./pages/Settings"));
+const Blueprints = lazy(() => import("./pages/Blueprints"));
+const Environments = lazy(() => import("./pages/Environments"));
+const EnvironmentDetail = lazy(() => import("./pages/EnvironmentDetail"));
 
 function RequireAuth() {
   const { authenticated, loading } = useAuth();
@@ -59,6 +62,10 @@ export const router = createBrowserRouter([
           { path: "providers", element: s(<Providers />) },
           { path: "catalog", element: s(<CatalogPage />) },
           { path: "settings", element: s(<SettingsPage />) },
+          { path: "blueprints", element: s(<Blueprints />) },
+          { path: "blueprints/:id", element: s(<Blueprints />) },
+          { path: "environments", element: s(<Environments />) },
+          { path: "environments/:id", element: s(<EnvironmentDetail />) },
         ],
       },
     ],
