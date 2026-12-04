@@ -33,6 +33,7 @@ const (
 	StatusProvisioning   = "provisioning"
 	StatusReady          = "ready"
 	StatusFailed         = "failed"
+	StatusUpgrading      = "upgrading"
 	StatusTearingDown    = "tearing_down"
 	StatusTornDown       = "torn_down"
 	StatusTeardownFailed = "teardown_failed"
@@ -49,6 +50,7 @@ const (
 	ResTornDown       = "torn_down"
 	ResTeardownFailed = "teardown_failed"
 	ResRetained       = "retained"
+	ResSuperseded     = "superseded"
 )
 
 // Service orchestrates environments.
@@ -85,6 +87,7 @@ type Environment struct {
 	TeardownReason   *string           `json:"teardown_reason,omitempty"`
 	PromotedFrom     *string           `json:"promoted_from,omitempty"`
 	ReadyAt          *time.Time        `json:"ready_at,omitempty"`
+	Revision         int               `json:"revision"`
 	Error            *string           `json:"error,omitempty"`
 	EvidenceID       *string           `json:"evidence_id,omitempty"`
 	CreatedBy        string            `json:"created_by"`
@@ -121,6 +124,7 @@ type Resource struct {
 	ChangeStatus         *string        `json:"change_status,omitempty"`
 	TeardownChangeID     *string        `json:"teardown_change_id,omitempty"`
 	TeardownChangeStatus *string        `json:"teardown_change_status,omitempty"`
+	Retire               bool           `json:"retire,omitempty"`
 }
 
 // Request is the create-environment input.
@@ -204,30 +208,9 @@ func (s *Service) Create(ctx context.Context, tx pgx.Tx, tenantID, cellID, userI
 	if err != nil {
 		return nil, invalid("%v", err)
 	}
-	conns := map[string]*discovery.Connection{}
-	for _, b := range spec.Bindings {
-		cid := r.Bindings[b.Name]
-		if cid == "" || !ids.Valid(cid) {
-			return nil, invalid("binding %q needs a %s connection id", b.Name, b.Provider)
-		}
-		c, err := s.Discovery.Get(ctx, tx, cid)
-		if err != nil {
-			return nil, invalid("binding %q: connection not found", b.Name)
-		}
-		if c.Provider != b.Provider {
-			return nil, invalid("binding %q needs a %s connection; %s is %s", b.Name, b.Provider, c.Name, c.Provider)
-		}
-		// Production-data isolation (CAP-ENV-013 guard): only production and DR environments may
-		// bind connections that reach production systems or data.
-		if c.Tier == "production" && r.Type != "production" && r.Type != "dr" {
-			return nil, invalid("binding %q: connection %s is production-tier; %s environments may not use production systems or data", b.Name, c.Name, r.Type)
-		}
-		conns[b.Name] = c
-	}
-	for k := range r.Bindings {
-		if _, ok := conns[k]; !ok {
-			return nil, invalid("blueprint declares no binding %q", k)
-		}
+	conns, err := s.bindConnections(ctx, tx, spec, r.Bindings, r.Type)
+	if err != nil {
+		return nil, err
 	}
 	var project *string
 	if r.ProjectID != "" {
@@ -250,42 +233,9 @@ func (s *Service) Create(ctx context.Context, tx pgx.Tx, tenantID, cellID, userI
 	}
 
 	id := ids.New()
-	env := blueprint.Env{ID: id, Name: r.Name, Type: r.Type}
-	order, err := blueprint.Order(spec)
+	rows, err := s.renderResources(spec, inputs, blueprint.Env{ID: id, Name: r.Name, Type: r.Type}, conns)
 	if err != nil {
 		return nil, err
-	}
-	pos := map[string]int{}
-	for i, rid := range order {
-		pos[rid] = i
-	}
-	type row struct {
-		res      blueprint.Resource
-		params   map[string]any
-		tdParams map[string]any
-	}
-	rows := make([]row, 0, len(spec.Resources))
-	for _, res := range spec.Resources {
-		caps, _ := s.Registry.Describe(conns[res.Binding].Provider)
-		params, err := blueprint.Render(res.Params, inputs, env)
-		if err != nil {
-			return nil, invalid("resource %s: %v", res.ID, err)
-		}
-		if err := blueprint.CheckRendered(caps, res.Operation, params); err != nil {
-			return nil, invalid("resource %s: %v", res.ID, err)
-		}
-		rw := row{res: res, params: params}
-		if res.Teardown != nil {
-			td, err := blueprint.Render(res.Teardown.Params, inputs, env)
-			if err != nil {
-				return nil, invalid("resource %s teardown: %v", res.ID, err)
-			}
-			if err := blueprint.CheckRendered(caps, res.Teardown.Operation, td); err != nil {
-				return nil, invalid("resource %s teardown: %v", res.ID, err)
-			}
-			rw.tdParams = td
-		}
-		rows = append(rows, rw)
 	}
 	bindings := map[string]string{}
 	for k, c := range conns {
@@ -312,10 +262,14 @@ func (s *Service) Create(ctx context.Context, tx pgx.Tx, tenantID, cellID, userI
 			deps = []string{}
 		}
 		if _, err := tx.Exec(ctx, `INSERT INTO environment_resources(id,tenant_id,cell_id,environment_id,resource_id,position,title,binding,connection_id,operation,params,depends_on,teardown_operation,teardown_params,status)
-			VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,'pending')`, ids.New(), tenantID, cellID, id, rw.res.ID, pos[rw.res.ID], rw.res.Title,
+			VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,'pending')`, ids.New(), tenantID, cellID, id, rw.res.ID, rw.pos, rw.res.Title,
 			rw.res.Binding, conns[rw.res.Binding].ID, rw.res.Operation, rw.params, deps, tdOp, rw.tdParams); err != nil {
 			return nil, err
 		}
+	}
+	if _, err := tx.Exec(ctx, `INSERT INTO environment_revisions(id,tenant_id,cell_id,environment_id,revision,kind,blueprint_id,inputs,bindings,created_by)
+		VALUES ($1,$2,$3,$4,1,'install',$5,$6,$7,$8)`, ids.New(), tenantID, cellID, id, bp.ID, inputs, bindings, userID); err != nil {
+		return nil, err
 	}
 	if _, err := audit.Append(ctx, tx, tenantID, cellID, audit.Entry{Actor: actor, ActorKind: "user", Action: "environment.create",
 		Target: "environment:" + id, Outcome: "success", RequestID: requestID, Payload: map[string]any{"name": r.Name, "type": r.Type,
@@ -331,6 +285,80 @@ func (s *Service) Create(ctx context.Context, tx pgx.Tx, tenantID, cellID, userI
 	return s.Get(ctx, tx, id)
 }
 
+// bindConnections resolves and checks connection bindings, including production-data isolation.
+func (s *Service) bindConnections(ctx context.Context, tx pgx.Tx, spec *blueprint.Spec, bindings map[string]string, envType string) (map[string]*discovery.Connection, error) {
+	conns := map[string]*discovery.Connection{}
+	for _, b := range spec.Bindings {
+		cid := bindings[b.Name]
+		if cid == "" || !ids.Valid(cid) {
+			return nil, invalid("binding %q needs a %s connection id", b.Name, b.Provider)
+		}
+		c, err := s.Discovery.Get(ctx, tx, cid)
+		if err != nil {
+			return nil, invalid("binding %q: connection not found", b.Name)
+		}
+		if c.Provider != b.Provider {
+			return nil, invalid("binding %q needs a %s connection; %s is %s", b.Name, b.Provider, c.Name, c.Provider)
+		}
+		// Production-data isolation (CAP-ENV-013 guard): only production and DR environments may
+		// bind connections that reach production systems or data.
+		if c.Tier == "production" && envType != "production" && envType != "dr" {
+			return nil, invalid("binding %q: connection %s is production-tier; %s environments may not use production systems or data", b.Name, c.Name, envType)
+		}
+		conns[b.Name] = c
+	}
+	for k := range bindings {
+		if _, ok := conns[k]; !ok {
+			return nil, invalid("blueprint declares no binding %q", k)
+		}
+	}
+	return conns, nil
+}
+
+type rendered struct {
+	res      blueprint.Resource
+	params   map[string]any
+	tdParams map[string]any
+	pos      int
+}
+
+// renderResources renders every resource and teardown step and checks them against the
+// provider's declared operations.
+func (s *Service) renderResources(spec *blueprint.Spec, inputs map[string]any, env blueprint.Env, conns map[string]*discovery.Connection) ([]rendered, error) {
+	order, err := blueprint.Order(spec)
+	if err != nil {
+		return nil, err
+	}
+	pos := map[string]int{}
+	for i, rid := range order {
+		pos[rid] = i
+	}
+	rows := make([]rendered, 0, len(spec.Resources))
+	for _, res := range spec.Resources {
+		caps, _ := s.Registry.Describe(conns[res.Binding].Provider)
+		params, err := blueprint.Render(res.Params, inputs, env)
+		if err != nil {
+			return nil, invalid("resource %s: %v", res.ID, err)
+		}
+		if err := blueprint.CheckRendered(caps, res.Operation, params); err != nil {
+			return nil, invalid("resource %s: %v", res.ID, err)
+		}
+		rw := rendered{res: res, params: params, pos: pos[res.ID]}
+		if res.Teardown != nil {
+			td, err := blueprint.Render(res.Teardown.Params, inputs, env)
+			if err != nil {
+				return nil, invalid("resource %s teardown: %v", res.ID, err)
+			}
+			if err := blueprint.CheckRendered(caps, res.Teardown.Operation, td); err != nil {
+				return nil, invalid("resource %s teardown: %v", res.ID, err)
+			}
+			rw.tdParams = td
+		}
+		rows = append(rows, rw)
+	}
+	return rows, nil
+}
+
 // Teardown starts verified teardown in reverse dependency order (CAP-ENV-012).
 func (s *Service) Teardown(ctx context.Context, tx pgx.Tx, tenantID, cellID, id, actor, actorKind, reason, requestID string) (*Environment, error) {
 	var status string
@@ -342,11 +370,11 @@ func (s *Service) Teardown(ctx context.Context, tx pgx.Tx, tenantID, cellID, id,
 	case StatusTeardownFailed:
 		// Retry: failed teardowns become eligible again; resources stay applied until verified gone.
 		if _, err := tx.Exec(ctx, `UPDATE environment_resources SET status='applied', teardown_change_id=NULL, updated_at=now()
-			WHERE environment_id=$1 AND status='teardown_failed'`, id); err != nil {
+			WHERE environment_id=$1 AND status='teardown_failed' AND removed_at IS NULL`, id); err != nil {
 			return nil, err
 		}
-	case StatusProvisioning:
-		return nil, conflict("environment is still provisioning; cancel its pending change or wait until it is ready or failed")
+	case StatusProvisioning, StatusUpgrading:
+		return nil, conflict("environment is still %s; cancel its pending change or wait until it is ready or failed", status)
 	default:
 		return nil, conflict("environment is already %s", status)
 	}
@@ -375,7 +403,7 @@ func (s *Service) Extend(ctx context.Context, tx pgx.Tx, tenantID, cellID, id, a
 	if err != nil {
 		return nil, err
 	}
-	if e.Status != StatusReady && e.Status != StatusProvisioning && e.Status != StatusFailed {
+	if e.Status != StatusReady && e.Status != StatusProvisioning && e.Status != StatusFailed && e.Status != StatusUpgrading {
 		return nil, conflict("cannot extend an environment that is %s", e.Status)
 	}
 	var raw []byte
@@ -471,7 +499,7 @@ func (s *Service) onChangeTerminal(ctx context.Context, tx pgx.Tx, tenantID, cel
 	var envID, resID string
 	var isTeardown bool
 	err := tx.QueryRow(ctx, `SELECT environment_id,resource_id,(teardown_change_id IS NOT DISTINCT FROM $2::uuid) FROM environment_resources
-		WHERE tenant_id=$1 AND (change_id=$2 OR teardown_change_id=$2)`, tenantID, changeID).Scan(&envID, &resID, &isTeardown)
+		WHERE tenant_id=$1 AND (change_id=$2 OR teardown_change_id=$2) AND removed_at IS NULL`, tenantID, changeID).Scan(&envID, &resID, &isTeardown)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil // not an environment change
 	}
@@ -490,7 +518,8 @@ func (s *Service) onChangeTerminal(ctx context.Context, tx pgx.Tx, tenantID, cel
 	} else if status == change.StatusSucceeded {
 		next = ResApplied
 	}
-	if _, err := tx.Exec(ctx, `UPDATE environment_resources SET status=$3, updated_at=now() WHERE environment_id=$1 AND resource_id=$2`, envID, resID, next); err != nil {
+	if _, err := tx.Exec(ctx, `UPDATE environment_resources SET status=$3, updated_at=now(),
+		removed_at=CASE WHEN retire AND $3='torn_down' THEN now() END WHERE environment_id=$1 AND resource_id=$2`, envID, resID, next); err != nil {
 		return err
 	}
 	if next == ResFailed || next == ResTeardownFailed {
@@ -503,6 +532,7 @@ func (s *Service) onChangeTerminal(ctx context.Context, tx pgx.Tx, tenantID, cel
 }
 
 type resState struct {
+	retire                               bool
 	id, status, connID, operation, title string
 	params, tdParams                     map[string]any
 	deps                                 []string
@@ -517,14 +547,14 @@ func (s *Service) advance(ctx context.Context, tx pgx.Tx, tenantID, cellID, envI
 		Scan(&status, &name, &typ, &createdBy, &project); err != nil {
 		return err
 	}
-	rows, err := tx.Query(ctx, `SELECT resource_id,status,connection_id,operation,title,params,teardown_params,depends_on,teardown_operation
-		FROM environment_resources WHERE environment_id=$1 ORDER BY position`, envID)
+	rows, err := tx.Query(ctx, `SELECT resource_id,status,connection_id,operation,title,params,teardown_params,depends_on,teardown_operation,retire
+		FROM environment_resources WHERE environment_id=$1 AND removed_at IS NULL ORDER BY position`, envID)
 	if err != nil {
 		return err
 	}
 	res, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (resState, error) {
 		var x resState
-		err := r.Scan(&x.id, &x.status, &x.connID, &x.operation, &x.title, &x.params, &x.tdParams, &x.deps, &x.tdOp)
+		err := r.Scan(&x.id, &x.status, &x.connID, &x.operation, &x.title, &x.params, &x.tdParams, &x.deps, &x.tdOp, &x.retire)
 		return x, err
 	})
 	if err != nil {
@@ -535,7 +565,8 @@ func (s *Service) advance(ctx context.Context, tx pgx.Tx, tenantID, cellID, envI
 		byID[res[i].id] = &res[i]
 	}
 	setRes := func(rid, st string, changeCol string, changeID string) error {
-		q := `UPDATE environment_resources SET status=$3, updated_at=now() WHERE environment_id=$1 AND resource_id=$2`
+		q := `UPDATE environment_resources SET status=$3, updated_at=now(),
+			removed_at=CASE WHEN retire AND $3 IN ('retained','superseded') THEN now() END WHERE environment_id=$1 AND resource_id=$2`
 		args := []any{envID, rid, st}
 		if changeCol != "" {
 			q = `UPDATE environment_resources SET status=$3, ` + changeCol + `=$4, updated_at=now() WHERE environment_id=$1 AND resource_id=$2`
@@ -563,6 +594,8 @@ func (s *Service) advance(ctx context.Context, tx pgx.Tx, tenantID, cellID, envI
 	}
 
 	switch status {
+	case StatusUpgrading:
+		return s.advanceUpgrade(ctx, tx, tenantID, cellID, envID, res, byID, setRes, launch)
 	case StatusProvisioning:
 		failed := false
 		inFlight := false
@@ -732,6 +765,9 @@ func (s *Service) settle(ctx context.Context, tx pgx.Tx, tenantID, cellID, envID
 	simulated := false
 	for _, r := range e.Resources {
 		simulated = simulated || r.Simulated
+		if r.Retire && r.Status == ResApplied {
+			continue
+		}
 		rs = append(rs, resEv{Resource: r.ResourceID, Status: r.Status, Operation: r.Operation, ChangeID: r.ChangeID, ChangeEvidence: evOf(r.ChangeID),
 			TeardownOperation: r.TeardownOperation, TeardownChangeID: r.TeardownChangeID, TeardownEvidence: evOf(r.TeardownChangeID), Simulated: r.Simulated})
 	}
@@ -741,7 +777,7 @@ func (s *Service) settle(ctx context.Context, tx pgx.Tx, tenantID, cellID, envID
 			items = append(items, it)
 		}
 	}
-	add("environment", map[string]any{"id": e.ID, "name": e.Name, "type": e.Type, "owner": e.Owner, "expires_at": e.ExpiresAt,
+	add("environment", map[string]any{"id": e.ID, "name": e.Name, "type": e.Type, "revision": e.Revision, "owner": e.Owner, "expires_at": e.ExpiresAt,
 		"inputs": e.Inputs, "bindings": e.Bindings, "teardown_reason": e.TeardownReason, "error": e.Error})
 	add("blueprint", map[string]any{"id": e.BlueprintID, "name": e.BlueprintName, "version": e.BlueprintVersion, "digest": e.BlueprintDigest,
 		"signature": sig, "key_id": keyID, "algorithm": "ed25519"})
@@ -755,7 +791,17 @@ func (s *Service) settle(ctx context.Context, tx pgx.Tx, tenantID, cellID, envID
 		return err
 	}
 	if to == StatusReady {
-		if _, err := tx.Exec(ctx, `UPDATE environments SET ready_at=now() WHERE id=$1`, envID); err != nil {
+		if _, err := tx.Exec(ctx, `UPDATE environments SET ready_at=now(), error=NULL WHERE id=$1`, envID); err != nil {
+			return err
+		}
+	}
+	if to == StatusReady || to == StatusFailed {
+		rs := "succeeded"
+		if to == StatusFailed {
+			rs = "failed"
+		}
+		if _, err := tx.Exec(ctx, `UPDATE environment_revisions SET status=$3, finished_at=now()
+			WHERE environment_id=$1 AND revision=$2 AND status='in_progress'`, envID, e.Revision, rs); err != nil {
 			return err
 		}
 	}
@@ -769,15 +815,15 @@ func (s *Service) settle(ctx context.Context, tx pgx.Tx, tenantID, cellID, envID
 }
 
 const envCols = `e.id,e.project_id,e.name,e.type,e.blueprint_id,b.name,b.version,b.digest,e.inputs,e.bindings,e.status,e.owner,e.expires_at,
-	e.teardown_reason,e.promoted_from,e.ready_at,e.error,e.evidence_id,e.created_by,e.created_at,e.updated_at,
-	(SELECT count(*) FROM environment_resources r WHERE r.environment_id=e.id),
-	(SELECT count(*) FROM environment_resources r WHERE r.environment_id=e.id AND r.status='applied'),
-	(SELECT count(*) FROM environment_resources r WHERE r.environment_id=e.id AND r.status IN ('applied','failed','skipped','torn_down','teardown_failed','retained'))`
+	e.teardown_reason,e.promoted_from,e.ready_at,e.revision,e.error,e.evidence_id,e.created_by,e.created_at,e.updated_at,
+	(SELECT count(*) FROM environment_resources r WHERE r.environment_id=e.id AND r.removed_at IS NULL AND NOT r.retire),
+	(SELECT count(*) FROM environment_resources r WHERE r.environment_id=e.id AND r.removed_at IS NULL AND NOT r.retire AND r.status='applied'),
+	(SELECT count(*) FROM environment_resources r WHERE r.environment_id=e.id AND r.removed_at IS NULL AND NOT r.retire AND r.status IN ('applied','failed','skipped','torn_down','teardown_failed','retained'))`
 
 func scanEnv(r pgx.Row) (*Environment, error) {
 	e := &Environment{}
 	err := r.Scan(&e.ID, &e.ProjectID, &e.Name, &e.Type, &e.BlueprintID, &e.BlueprintName, &e.BlueprintVersion, &e.BlueprintDigest, &e.Inputs, &e.Bindings,
-		&e.Status, &e.Owner, &e.ExpiresAt, &e.TeardownReason, &e.PromotedFrom, &e.ReadyAt, &e.Error, &e.EvidenceID, &e.CreatedBy, &e.CreatedAt, &e.UpdatedAt,
+		&e.Status, &e.Owner, &e.ExpiresAt, &e.TeardownReason, &e.PromotedFrom, &e.ReadyAt, &e.Revision, &e.Error, &e.EvidenceID, &e.CreatedBy, &e.CreatedAt, &e.UpdatedAt,
 		&e.Progress.Total, &e.Progress.Applied, &e.Progress.Done)
 	return e, err
 }
@@ -789,17 +835,17 @@ func (s *Service) Get(ctx context.Context, tx pgx.Tx, id string) (*Environment, 
 		return nil, db.NotFound(err)
 	}
 	rows, err := tx.Query(ctx, `SELECT r.resource_id,r.position,r.title,r.binding,r.connection_id,cn.name,cn.provider,r.operation,r.params,r.depends_on,
-		r.teardown_operation,r.teardown_params,r.status,r.change_id,c1.status,r.teardown_change_id,c2.status
+		r.teardown_operation,r.teardown_params,r.status,r.change_id,c1.status,r.teardown_change_id,c2.status,r.retire
 		FROM environment_resources r JOIN connections cn ON cn.id=r.connection_id
 		LEFT JOIN change_requests c1 ON c1.id=r.change_id LEFT JOIN change_requests c2 ON c2.id=r.teardown_change_id
-		WHERE r.environment_id=$1 ORDER BY r.position`, id)
+		WHERE r.environment_id=$1 AND r.removed_at IS NULL ORDER BY r.retire, r.position`, id)
 	if err != nil {
 		return nil, err
 	}
 	e.Resources, err = pgx.CollectRows(rows, func(r pgx.CollectableRow) (Resource, error) {
 		var x Resource
 		err := r.Scan(&x.ResourceID, &x.Position, &x.Title, &x.Binding, &x.ConnectionID, &x.ConnectionName, &x.Provider, &x.Operation, &x.Params, &x.DependsOn,
-			&x.TeardownOperation, &x.TeardownParams, &x.Status, &x.ChangeID, &x.ChangeStatus, &x.TeardownChangeID, &x.TeardownChangeStatus)
+			&x.TeardownOperation, &x.TeardownParams, &x.Status, &x.ChangeID, &x.ChangeStatus, &x.TeardownChangeID, &x.TeardownChangeStatus, &x.Retire)
 		if caps, ok := s.Registry.Describe(x.Provider); ok {
 			x.Simulated = caps.Simulated
 		}

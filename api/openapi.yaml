@@ -703,6 +703,59 @@ paths:
         "400": { $ref: "#/components/responses/Error" }
         "403": { $ref: "#/components/responses/Error" }
         "409": { $ref: "#/components/responses/Error" }
+  /orgs/{org}/environments/{id}/upgrade:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      tags: [environments]
+      summary: Upgrade or reconfigure a running environment (plan preview with dry_run)
+      description: >-
+        Moves the environment to another published version of the same blueprint, or applies new inputs or
+        bindings. The new revision is applied before anything is removed; replaced and removed resources are
+        torn down afterwards in reverse dependency order. Every step is an ordinary change request.
+      x-permission: environment:write
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/UpgradeRequest" } } }
+      responses:
+        "200": { description: Dry-run plan, content: { application/json: { schema: { $ref: "#/components/schemas/UpgradeResponse" } } } }
+        "202": { description: Upgrade started, content: { application/json: { schema: { $ref: "#/components/schemas/UpgradeResponse" } } } }
+        "400": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /orgs/{org}/environments/{id}/rollback:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      tags: [environments]
+      summary: Roll back to the last successful revision before the current one
+      x-permission: environment:write
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason: { type: string }
+                dry_run: { type: boolean }
+      responses:
+        "200": { description: Dry-run plan, content: { application/json: { schema: { $ref: "#/components/schemas/UpgradeResponse" } } } }
+        "202": { description: Rollback started, content: { application/json: { schema: { $ref: "#/components/schemas/UpgradeResponse" } } } }
+        "403": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /orgs/{org}/environments/{id}/revisions:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      tags: [environments]
+      summary: Install, upgrade and rollback history
+      x-permission: environment:read
+      responses:
+        "200":
+          description: Revisions, newest first
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items: { type: array, items: { $ref: "#/components/schemas/EnvironmentRevision" } }
   /orgs/{org}/environment-orphans:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
@@ -1045,7 +1098,58 @@ components:
         created_at: { type: string, format: date-time, readOnly: true }
     EnvironmentStatus:
       type: string
-      enum: [provisioning, ready, failed, tearing_down, torn_down, teardown_failed]
+      enum: [provisioning, ready, failed, upgrading, tearing_down, torn_down, teardown_failed]
+    UpgradeRequest:
+      type: object
+      properties:
+        blueprint_id: { type: string }
+        version: { type: string, description: Version of the same blueprint; omit to keep the current one }
+        inputs: { type: object, additionalProperties: true, description: Merged over the current inputs }
+        bindings: { type: object, additionalProperties: { type: string }, description: Merged over the current bindings }
+        reason: { type: string }
+        dry_run: { type: boolean }
+    UpgradePlanStep:
+      type: object
+      properties:
+        resource: { type: string }
+        action: { type: string, enum: [unchanged, add, update, replace, remove, retain, adopt] }
+        detail: { type: string }
+        from: { type: object, additionalProperties: true }
+        to: { type: object, additionalProperties: true }
+    UpgradePlan:
+      type: object
+      properties:
+        kind: { type: string, enum: [upgrade, rollback] }
+        from_version: { type: string }
+        to_version: { type: string }
+        to_blueprint_id: { type: string }
+        to_digest: { type: string }
+        revision: { type: integer }
+        changes: { type: integer }
+        inputs: { type: object, additionalProperties: true }
+        bindings: { type: object, additionalProperties: { type: string } }
+        steps: { type: array, items: { $ref: "#/components/schemas/UpgradePlanStep" } }
+    UpgradeResponse:
+      type: object
+      properties:
+        plan: { $ref: "#/components/schemas/UpgradePlan" }
+        environment: { $ref: "#/components/schemas/Environment" }
+        dry_run: { type: boolean }
+    EnvironmentRevision:
+      type: object
+      properties:
+        revision: { type: integer }
+        kind: { type: string, enum: [install, upgrade, rollback] }
+        blueprint_id: { type: string }
+        blueprint_version: { type: string }
+        blueprint_digest: { type: string }
+        inputs: { type: object, additionalProperties: true }
+        bindings: { type: object, additionalProperties: { type: string } }
+        plan: { type: array, items: { $ref: "#/components/schemas/UpgradePlanStep" } }
+        status: { type: string, enum: [in_progress, succeeded, failed] }
+        reason: { type: string }
+        created_at: { type: string, format: date-time }
+        finished_at: { type: string, format: date-time }
     Environment:
       type: object
       properties:
@@ -1065,6 +1169,7 @@ components:
         teardown_reason: { type: string }
         promoted_from: { type: string, description: Source environment when created by promotion }
         ready_at: { type: string, format: date-time }
+        revision: { type: integer, description: Current revision (1 = install) }
         error: { type: string }
         evidence_id: { type: string }
         progress: { type: object, properties: { total: { type: integer }, applied: { type: integer }, done: { type: integer } } }
@@ -1086,7 +1191,8 @@ components:
               depends_on: { type: array, items: { type: string } }
               teardown_operation: { type: string }
               teardown_params: { type: object, additionalProperties: true }
-              status: { type: string, enum: [pending, applying, applied, failed, skipped, tearing_down, torn_down, teardown_failed, retained] }
+              status: { type: string, enum: [pending, applying, applied, failed, skipped, tearing_down, torn_down, teardown_failed, retained, superseded] }
+              retire: { type: boolean, description: Not part of the current revision; being removed }
               change_id: { type: string }
               change_status: { $ref: "#/components/schemas/ChangeStatus" }
               teardown_change_id: { type: string }
