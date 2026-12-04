@@ -16,6 +16,7 @@ const filters = [
   { id: "provisioning", label: "Provisioning" },
   { id: "ready", label: "Ready" },
   { id: "failed", label: "Failed" },
+  { id: "upgrading", label: "Upgrading" },
   { id: "tearing_down", label: "Tearing down" },
   { id: "torn_down", label: "Torn down" },
 ] as const;

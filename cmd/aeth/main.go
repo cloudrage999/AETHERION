@@ -215,6 +215,8 @@ Usage:
   aeth changes show ID | approve ID [--comment C] | reject ID | cancel ID | wait ID
   aeth blueprints [list] | validate FILE | push FILE | show ID | publish ID | retire ID | verify ID
   aeth envs [list] | show ID | teardown ID [--wait] | extend ID HOURS
+  aeth envs upgrade ID [--version V] [--input k=v ...] [--bind slot=ID ...] [--plan] [--yes] [--wait]
+  aeth envs rollback ID [--plan] [--yes] [--wait] | revisions ID
   aeth envs create --name N --type T --blueprint B [--version V] [--input k=v ...] [--bind slot=CONN_ID ...] [--ttl H] [--wait]
   aeth runs                                      workflow runs
   aeth audit [--limit N] | aeth audit verify

@@ -146,21 +146,33 @@ export interface BlueprintValidation { valid: boolean; problems: BlueprintProble
 export interface BlueprintVerification { valid: boolean; digest: string; computed_digest: string; key_id?: string; algorithm?: string; problems?: string[] }
 export interface SigningKey { key_id: string; algorithm: string; public_key: string; created_at: string; revoked_at?: string }
 
-export type EnvironmentStatus = "provisioning" | "ready" | "failed" | "tearing_down" | "torn_down" | "teardown_failed";
+export type EnvironmentStatus = "provisioning" | "ready" | "failed" | "upgrading" | "tearing_down" | "torn_down" | "teardown_failed";
 export interface EnvironmentResource {
   resource_id: string; position: number; title: string; binding: string; connection_id: string; connection_name: string;
   provider: string; simulated: boolean; operation: string; params: Record<string, unknown>; depends_on: string[];
   teardown_operation?: string; teardown_params?: Record<string, unknown>;
-  status: "pending" | "applying" | "applied" | "failed" | "skipped" | "tearing_down" | "torn_down" | "teardown_failed" | "retained";
-  change_id?: string; change_status?: ChangeStatus; teardown_change_id?: string; teardown_change_status?: ChangeStatus;
+  status: "pending" | "applying" | "applied" | "failed" | "skipped" | "tearing_down" | "torn_down" | "teardown_failed" | "retained" | "superseded";
+  retire?: boolean; change_id?: string; change_status?: ChangeStatus; teardown_change_id?: string; teardown_change_status?: ChangeStatus;
 }
 export interface Environment {
   id: string; project_id?: string; name: string; type: string; blueprint_id: string; blueprint_name: string; blueprint_version: string;
   blueprint_digest: string; inputs: Record<string, unknown>; bindings: Record<string, string>; status: EnvironmentStatus; owner: string;
-  expires_at?: string; teardown_reason?: string; promoted_from?: string; ready_at?: string; error?: string; evidence_id?: string; created_by: string; created_at: string; updated_at: string;
+  expires_at?: string; teardown_reason?: string; promoted_from?: string; ready_at?: string; revision: number; error?: string; evidence_id?: string; created_by: string; created_at: string; updated_at: string;
   progress: { total: number; applied: number; done: number }; resources?: EnvironmentResource[];
 }
 
+export type PlanAction = "unchanged" | "add" | "update" | "replace" | "remove" | "retain" | "adopt";
+export interface PlanStep { resource: string; action: PlanAction; detail?: string; from?: Record<string, unknown>; to?: Record<string, unknown> }
+export interface UpgradePlan {
+  kind: "upgrade" | "rollback"; from_version: string; to_version: string; to_blueprint_id: string; to_digest: string; revision: number;
+  changes: number; inputs: Record<string, unknown>; bindings: Record<string, string>; steps: PlanStep[];
+}
+export interface UpgradeResponse { plan: UpgradePlan; environment: Environment; dry_run: boolean }
+export interface EnvironmentRevision {
+  revision: number; kind: "install" | "upgrade" | "rollback"; blueprint_id: string; blueprint_version: string; blueprint_digest: string;
+  inputs: Record<string, unknown>; bindings: Record<string, string>; plan: PlanStep[]; status: "in_progress" | "succeeded" | "failed";
+  reason: string; created_at: string; finished_at?: string;
+}
 export interface PromotionRule { id: string; from_type: string; to_type: string; min_ready_minutes: number; require_same_inputs: boolean; description: string; created_at: string }
 export interface Orphan {
   kind: "retained" | "teardown_failed" | "still_observed" | "expired"; environment_id: string; environment_name: string; environment_type: string;
