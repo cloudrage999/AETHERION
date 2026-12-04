@@ -11,6 +11,7 @@ const ChangeDetail = lazy(() => import("./pages/ChangeDetail"));
 const GraphPage = lazy(() => import("./pages/Graph"));
 const Inventory = lazy(() => import("./pages/Inventory"));
 const EntityDetail = lazy(() => import("./pages/EntityDetail"));
+const GovernancePage = lazy(() => import("./pages/Governance"));
 const Connections = lazy(() => import("./pages/Connections"));
 const Workflows = lazy(() => import("./pages/Workflows"));
 const Evidence = lazy(() => import("./pages/Evidence"));
@@ -54,6 +55,7 @@ export const router = createBrowserRouter([
           { path: "graph", element: s(<GraphPage />) },
           { path: "inventory", element: s(<Inventory />) },
           { path: "inventory/:id", element: s(<EntityDetail />) },
+          { path: "governance", element: s(<GovernancePage />) },
           { path: "connections", element: s(<Connections />) },
           { path: "workflows", element: s(<Workflows />) },
           { path: "workflows/:id", element: s(<Workflows />) },

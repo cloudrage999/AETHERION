@@ -27,12 +27,14 @@ import (
 	"github.com/aetherion/aetherion/internal/events"
 	"github.com/aetherion/aetherion/internal/evidence"
 	"github.com/aetherion/aetherion/internal/identity"
+	"github.com/aetherion/aetherion/internal/inventory"
 	"github.com/aetherion/aetherion/internal/platform/config"
 	"github.com/aetherion/aetherion/internal/platform/db"
 	"github.com/aetherion/aetherion/internal/platform/httpx"
 	"github.com/aetherion/aetherion/internal/platform/logx"
 	"github.com/aetherion/aetherion/internal/platform/metrics"
 	"github.com/aetherion/aetherion/internal/providers"
+	"github.com/aetherion/aetherion/internal/reconcile"
 	"github.com/aetherion/aetherion/internal/resource"
 	"github.com/aetherion/aetherion/internal/secrets"
 	"github.com/aetherion/aetherion/internal/tenancy"
@@ -108,6 +110,15 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET "+o+"/entities/{id}/history", s.authn(s.entityHistory))
 	mux.HandleFunc("GET "+o+"/entities/{id}/impact", s.authn(s.entityImpact))
 	mux.HandleFunc("GET "+o+"/graph", s.authn(s.graph))
+	mux.HandleFunc("GET "+o+"/graph/health", s.authn(s.graphHealth))
+	mux.HandleFunc("GET "+o+"/entities/{id}/governance", s.authn(s.getGovernance))
+	mux.HandleFunc("PATCH "+o+"/entities/{id}", s.authn(s.governEntity))
+	mux.HandleFunc("POST "+o+"/entities/{id}/remediate", s.authn(s.remediateEntity))
+	mux.HandleFunc("GET "+o+"/entity-types", s.authn(s.listEntityTypes))
+	mux.HandleFunc("GET "+o+"/drift", s.authn(s.listDrift))
+	mux.HandleFunc("GET "+o+"/retention-policies", s.authn(s.listRetention))
+	mux.HandleFunc("PUT "+o+"/retention-policies", s.authn(s.putRetention))
+	mux.HandleFunc("POST "+o+"/retention-policies/apply", s.authn(s.applyRetention))
 	mux.HandleFunc("GET "+o+"/changes", s.authn(s.listChanges))
 	mux.HandleFunc("POST "+o+"/changes", s.authn(s.createChange))
 	mux.HandleFunc("GET "+o+"/changes/{id}", s.authn(s.getChange))
@@ -277,6 +288,8 @@ func mapErr(err error) error {
 	var forb *change.ErrForbidden
 	var verr *blueprint.ValidationError
 	var rerr *resource.Error
+	var ierr *inventory.Error
+	var cerr *reconcile.Error
 	switch {
 	case errors.Is(err, db.ErrNotFound), errors.Is(err, pgx.ErrNoRows):
 		return httpx.ErrNotFound
@@ -295,10 +308,23 @@ func mapErr(err error) error {
 	case errors.As(err, &rerr):
 		code := map[int]string{400: "invalid", 403: "forbidden", 409: "conflict"}[rerr.Code]
 		return httpx.Errorf(rerr.Code, code, "%s", rerr.Msg)
+	case errors.As(err, &ierr):
+		return httpx.Errorf(ierr.Code, errCode(ierr.Code), "%s", ierr.Msg)
+	case errors.As(err, &cerr):
+		return httpx.Errorf(cerr.Code, errCode(cerr.Code), "%s", cerr.Msg)
+	case db.IsForeignKeyViolation(err):
+		return httpx.Errorf(400, "invalid", "referenced record does not exist")
 	case errors.Is(err, blueprint.ErrState):
 		return httpx.Errorf(409, "conflict", "%s", err.Error())
 	}
 	return err
+}
+
+func errCode(c int) string {
+	if s, ok := map[int]string{400: "invalid", 403: "forbidden", 404: "not_found", 409: "conflict", 422: "not_remediable"}[c]; ok {
+		return s
+	}
+	return "error"
 }
 
 // worker authenticates execution-plane workers with the shared worker token.

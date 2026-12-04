@@ -287,6 +287,15 @@ paths:
       responses:
         "200": { description: OK }
         "404": { $ref: "#/components/responses/Error" }
+    patch:
+      tags: [inventory]
+      summary: Govern an entity (owner, management mode, classification, project, location, desired state); governed values survive rediscovery
+      x-permission: inventory:write
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/GovernancePatch" } } } }
+      responses:
+        "200": { description: Governance record, content: { application/json: { schema: { $ref: "#/components/schemas/Governance" } } } }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
   /orgs/{org}/entities/{id}/history:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     get:
@@ -832,6 +841,74 @@ paths:
       responses:
         "204": { description: Deleted }
         "404": { $ref: "#/components/responses/Error" }
+  /orgs/{org}/entities/{id}/governance:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      tags: [inventory]
+      summary: The governance record of an entity
+      x-permission: inventory:read
+      responses:
+        "200": { description: Governance record, content: { application/json: { schema: { $ref: "#/components/schemas/Governance" } } } }
+        "404": { $ref: "#/components/responses/Error" }
+  /orgs/{org}/entities/{id}/remediate:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      tags: [inventory]
+      summary: Open a change request that brings a drifted entity back to its desired state (idempotent per observation)
+      x-permission: change:create
+      requestBody: { content: { application/json: { schema: { type: object, properties: { environment: { type: string } } } } } }
+      responses:
+        "201": { description: Remediation change, content: { application/json: { schema: { type: object, properties: { change: { $ref: "#/components/schemas/Change" }, proposal: { $ref: "#/components/schemas/DriftProposal" } } } } } }
+        "409": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /orgs/{org}/entity-types:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [inventory]
+      summary: Registered entity types with attribute schemas
+      x-permission: inventory:read
+      responses:
+        "200": { description: Types, content: { application/json: { schema: { type: object, properties: { items: { type: array, items: { $ref: "#/components/schemas/EntityType" } } } } } } }
+  /orgs/{org}/drift:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [inventory]
+      summary: Entities whose observed state contradicts their desired state, each with a remediation proposal
+      x-permission: inventory:read
+      responses:
+        "200": { description: Drift, content: { application/json: { schema: { type: object, properties: { items: { type: array, items: { $ref: "#/components/schemas/DriftProposal" } } } } } } }
+  /orgs/{org}/graph/health:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [inventory]
+      summary: Graph health (NEXUS) with per-connection freshness and governance coverage
+      x-permission: inventory:read
+      responses:
+        "200": { description: Health, content: { application/json: { schema: { $ref: "#/components/schemas/GraphHealth" } } } }
+  /orgs/{org}/retention-policies:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [inventory]
+      summary: Observation-history retention per classification
+      x-permission: inventory:read
+      responses:
+        "200": { description: Policies, content: { application/json: { schema: { type: object, properties: { items: { type: array, items: { $ref: "#/components/schemas/RetentionPolicy" } } } } } } }
+    put:
+      tags: [inventory]
+      summary: Create or replace the retention policy of a classification
+      x-permission: inventory:write
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/RetentionPolicy" } } } }
+      responses:
+        "200": { description: Policy, content: { application/json: { schema: { $ref: "#/components/schemas/RetentionPolicy" } } } }
+        "400": { $ref: "#/components/responses/Error" }
+  /orgs/{org}/retention-policies/apply:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    post:
+      tags: [inventory]
+      summary: Prune closed observation history older than each policy (audited)
+      x-permission: inventory:write
+      responses:
+        "200": { description: Rows pruned per classification, content: { application/json: { schema: { type: object, properties: { pruned: { type: object, additionalProperties: { type: integer } } } } } } }
   /orgs/{org}/resources:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
@@ -1322,6 +1399,70 @@ components:
         created_at: { type: string, format: date-time }
         decided_at: { type: string, format: date-time }
         ended_at: { type: string, format: date-time }
+    Location:
+      type: object
+      properties: { region: { type: string }, zone: { type: string }, residency: { type: string } }
+    Governance:
+      type: object
+      properties:
+        owner_ref: { type: string }
+        management_mode: { type: string, enum: [managed, observed, external, imported, retired] }
+        classification: { type: string, enum: [public, internal, confidential, restricted] }
+        classification_source: { type: string, enum: [observed, governed] }
+        location: { $ref: "#/components/schemas/Location" }
+        governed_at: { type: string, format: date-time }
+        governed_by: { type: string }
+    GovernancePatch:
+      type: object
+      properties:
+        owner_ref: { type: string }
+        management_mode: { type: string, enum: [managed, observed, external, imported, retired] }
+        classification: { type: string, enum: [public, internal, confidential, restricted] }
+        project_id: { type: string }
+        location: { $ref: "#/components/schemas/Location" }
+        desired_state: { type: object, nullable: true, additionalProperties: true }
+    EntityType:
+      type: object
+      properties:
+        type: { type: string }
+        title: { type: string }
+        category: { type: string }
+        description: { type: string }
+        schema: { type: object, additionalProperties: true }
+    DriftProposal:
+      type: object
+      properties:
+        entity_id: { type: string }
+        name: { type: string }
+        type: { type: string }
+        fields: { type: array, items: { type: object, properties: { key: { type: string }, desired: {}, observed: {} } } }
+        automatable: { type: boolean }
+        connection_id: { type: string }
+        operation: { type: string }
+        params: { type: object, additionalProperties: true }
+        destructive: { type: boolean }
+        reason: { type: string }
+    GraphHealth:
+      type: object
+      properties:
+        level: { type: string }
+        score: { type: integer }
+        connections: { type: array, items: { type: object, additionalProperties: true } }
+        coverage: { type: object, additionalProperties: true }
+        freshness: { type: object, additionalProperties: true }
+        evidence: { type: array, items: { type: string } }
+        assumptions: { type: array, items: { type: string } }
+        unknowns: { type: array, items: { type: object, additionalProperties: true } }
+    RetentionPolicy:
+      type: object
+      required: [classification, history_days]
+      properties:
+        id: { type: string }
+        classification: { type: string, enum: [public, internal, confidential, restricted] }
+        history_days: { type: integer, minimum: 1, maximum: 3650 }
+        description: { type: string }
+        last_applied_at: { type: string, format: date-time }
+        last_pruned: { type: integer }
     Resource:
       type: object
       properties:

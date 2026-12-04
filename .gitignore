@@ -33,3 +33,10 @@ Thumbs.db
 # local delivery artifacts
 aetherion.bundle
 sync-git.ps1
+
+# Stray binaries from go build at the repo root
+/aeth
+/aetherd
+/aeth-worker
+/catalogctl
+/archlint

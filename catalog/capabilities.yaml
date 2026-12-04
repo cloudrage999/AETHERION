@@ -685,9 +685,13 @@ domains:
         title: "Data classification and retention policies"
         mode: native
         phase: 4
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/inventory/governance.go"
+          - "internal/api/governance_e2e_test.go#TestInventoryGovernance"
+        notes: "Per-classification history retention (1-3650 days); apply prunes only closed history versions, is audited, and records last run and rows pruned. Not yet scheduled automatically."
       - id: CAP-SEC-030
         title: "Deprovisioning workflows"
         mode: native
@@ -703,23 +707,35 @@ domains:
         title: "Canonical resource entities with AETHERION IDs independent of provider IDs"
         mode: native
         phase: 2
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/inventory/inventory.go"
+          - "internal/api/governance_e2e_test.go#TestInventoryGovernance"
+        notes: "Every entity has a platform UUID independent of its provider reference; ingest keys on (connection, provider_ref) and governance, history and relationships all hang off the platform ID."
       - id: CAP-RES-002
         title: "Owner separate from management mode (managed, observed, external, imported, retired)"
         mode: native
         phase: 2
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/inventory/governance.go"
+          - "internal/api/governance_e2e_test.go#TestInventoryGovernance"
+        notes: "owner_ref and management_mode (managed, observed, external, imported, retired) are separate governed fields set through PATCH /entities/{id}; audited as entity.govern and kept across rediscovery."
       - id: CAP-RES-003
         title: "Desired state and observed state per resource"
         mode: native
         phase: 2
-        status: planned
+        status: prototype
         security: medium
         airgap: full
+        evidence:
+          - "internal/inventory/governance.go"
+          - "internal/api/governance_e2e_test.go#TestInventoryGovernance"
+        notes: "desired_state is set by governance; observed_state comes only from discovery. Drift compares the two key by key."
       - id: CAP-RES-004
         title: "Relationships with confidence and discovery method"
         mode: native
@@ -744,30 +760,46 @@ domains:
         title: "Provenance and source freshness per observation"
         mode: native
         phase: 2
-        status: planned
+        status: prototype
         security: medium
         airgap: full
+        evidence:
+          - "internal/nexus/health.go"
+          - "internal/api/governance_e2e_test.go#TestInventoryGovernance"
+        notes: "Each entity records its connection, first/last seen and version history; graph health reports per-connection last discovery, age and staleness (24h)."
       - id: CAP-RES-007
         title: "Entity type registry with JSON schemas"
         mode: native
         phase: 2
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/inventory/types.go"
+          - "internal/inventory/governance_test.go#TestValidateAttrs"
+        notes: "Typed registry of PostgreSQL, Kubernetes, host, cache and topic entity types with JSON schemas (GET /entity-types). Discovery counts unknown types and attribute schema problems in its stats; it does not reject them."
       - id: CAP-RES-008
         title: "Resource classification and security context"
         mode: native
         phase: 4
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/platform/db/migrations/0009_inventory_governance.sql"
+          - "internal/api/governance_e2e_test.go#TestInventoryGovernance"
+        notes: "Four-level scale (public, internal, confidential, restricted) enforced by a CHECK; provider hints are normalised, and a governed classification is never overwritten by discovery."
       - id: CAP-RES-009
         title: "Location, region and residency attributes"
         mode: native
         phase: 4
-        status: planned
+        status: prototype
         security: medium
         airgap: full
+        evidence:
+          - "internal/inventory/governance.go"
+          - "internal/api/governance_e2e_test.go#TestInventoryGovernance"
+        notes: "Region, zone and data residency per entity, validated and audited. Residency-aware placement policy is not implemented yet."
       - id: CAP-RES-010
         title: "Cost attribution fields on resources"
         mode: native
@@ -779,9 +811,14 @@ domains:
         title: "Drift detection between desired and observed state"
         mode: native
         phase: 4
-        status: planned
+        status: prototype
         security: medium
         airgap: full
+        evidence:
+          - "internal/inventory/governance.go"
+          - "internal/reconcile/reconcile.go"
+          - "internal/api/governance_e2e_test.go#TestInventoryGovernance"
+        notes: "GET /drift lists entities whose observed state contradicts desired state, field by field, recomputed on every read."
       - id: CAP-RES-012
         title: "Known-unknowns register for incomplete discovery"
         mode: native
@@ -1272,10 +1309,15 @@ domains:
         title: "PostgreSQL"
         mode: connected
         phase: 2
-        status: planned
+        status: prototype
         security: high
         airgap: full
         providers: ["PostgreSQL"]
+        evidence:
+          - "providers/postgres/postgres.go"
+          - "internal/api/e2e_test.go#TestVerticalSlice"
+          - "internal/api/masking_e2e_test.go#TestMaskedSandbox"
+        notes: "Connected PostgreSQL provider: discovery plus create/drop schema, create index, drop table and masked table clone, each with plan, verification and rollback notes."
       - id: CAP-INT-049
         title: "MySQL / MariaDB"
         mode: connected
@@ -2291,9 +2333,14 @@ domains:
         title: "Distinguish discover, connect, provision, manage and replace"
         mode: native
         phase: 2
-        status: planned
+        status: prototype
         security: medium
         airgap: full
+        evidence:
+          - "internal/inventory/governance.go"
+          - "internal/resource/resource.go"
+          - "internal/api/governance_e2e_test.go#TestInventoryGovernance"
+        notes: "Discover (connections + discovery), connect (resource onboarding), provision (environments), manage (management_mode managed + desired state) and replace (environment upgrade replace actions) are separate, explicit steps."
       - id: CAP-INF-018
         title: "Never execute privileged changes from untrusted pull requests"
         mode: native
@@ -3105,9 +3152,13 @@ domains:
         title: "Database discovery (databases, schemas, tables, objects)"
         mode: native
         phase: 2
-        status: planned
+        status: prototype
         security: medium
         airgap: full
+        evidence:
+          - "providers/postgres/postgres.go"
+          - "internal/api/e2e_test.go#TestVerticalSlice"
+        notes: "PostgreSQL discovery of server, roles, databases, schemas, tables, views, materialized views, extensions and foreign keys, against a real database in e2e."
       - id: CAP-DAT-016
         title: "Data classification"
         mode: connected
@@ -4111,9 +4162,13 @@ domains:
         title: "Living System Model: graph freshness and coverage indicators"
         mode: native
         phase: 2
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/nexus/health.go"
+          - "internal/api/governance_e2e_test.go#TestInventoryGovernance"
+        notes: "GET /graph/health: deterministic score from connection freshness and governance coverage (owner, project, classification), relationship confidence, unconnected entities, with evidence, assumptions and unknowns."
       - id: CAP-NEX-003
         title: "Change Intelligence: dependency and impact analysis"
         mode: native
@@ -4231,9 +4286,14 @@ domains:
         title: "Continuous Reconciliation: desired vs observed with remediation proposals"
         mode: native
         phase: 4
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/reconcile/reconcile.go"
+          - "internal/reconcile/reconcile_test.go#TestPropose"
+          - "internal/api/governance_e2e_test.go#TestInventoryGovernance"
+        notes: "Each drift item carries a remediation proposal; POST /entities/{id}/remediate opens an ordinary change (origin drift_remediation, idempotent per observation) so policy, approval and verification apply. Automated for PostgreSQL schema/table lifecycle only; other drift is reported as manual."
       - id: CAP-NEX-018
         title: "Verified Operations: plan, approval, execution, evidence, outcome"
         mode: native

@@ -181,6 +181,12 @@ func IsUniqueViolation(err error) bool {
 	return errors.As(err, &pg) && pg.Code == "23505"
 }
 
+// IsForeignKeyViolation reports whether err is a foreign key violation.
+func IsForeignKeyViolation(err error) bool {
+	var pg *pgconn.PgError
+	return errors.As(err, &pg) && pg.Code == "23503"
+}
+
 // NotFound maps pgx.ErrNoRows to ErrNotFound.
 func NotFound(err error) error {
 	if errors.Is(err, pgx.ErrNoRows) {
