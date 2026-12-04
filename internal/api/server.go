@@ -44,6 +44,7 @@ import (
 	"github.com/aetherion/aetherion/internal/providers"
 	"github.com/aetherion/aetherion/internal/quality"
 	"github.com/aetherion/aetherion/internal/reconcile"
+	"github.com/aetherion/aetherion/internal/remote"
 	"github.com/aetherion/aetherion/internal/resource"
 	"github.com/aetherion/aetherion/internal/secrets"
 	"github.com/aetherion/aetherion/internal/supplychain"
@@ -81,6 +82,7 @@ type Server struct {
 	SupplyChain  *supplychain.Service
 	Delivery     *delivery.Service
 	Quality      *quality.Service
+	Remote       *remote.Service
 	StartedAt    time.Time
 }
 
@@ -334,6 +336,24 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET "+o+"/quality/gate", s.authn(s.getQualityGate))
 	mux.HandleFunc("PUT "+o+"/quality/gate", s.authn(s.putQualityGate))
 	mux.HandleFunc("GET "+o+"/quality/evaluate", s.authn(s.evaluateQuality))
+	mux.HandleFunc("GET "+o+"/remote/gateways", s.authn(s.listGateways))
+	mux.HandleFunc("POST "+o+"/remote/gateways", s.authn(s.createGateway))
+	mux.HandleFunc("GET "+o+"/remote/targets", s.authn(s.listRemoteTargets))
+	mux.HandleFunc("POST "+o+"/remote/targets", s.authn(s.createRemoteTarget))
+	mux.HandleFunc("GET "+o+"/remote/targets/{id}", s.authn(s.getRemoteTarget))
+	mux.HandleFunc("DELETE "+o+"/remote/targets/{id}", s.authn(s.deleteRemoteTarget))
+	mux.HandleFunc("GET "+o+"/remote/access-requests", s.authn(s.listAccessRequests))
+	mux.HandleFunc("POST "+o+"/remote/access-requests", s.authn(s.requestAccess))
+	mux.HandleFunc("POST "+o+"/remote/access-requests/{id}/approve", s.authn(s.approveAccess))
+	mux.HandleFunc("POST "+o+"/remote/access-requests/{id}/deny", s.authn(s.denyAccess))
+	mux.HandleFunc("POST "+o+"/remote/access-requests/{id}/revoke", s.authn(s.revokeAccess))
+	mux.HandleFunc("GET "+o+"/remote/sessions", s.authn(s.listRemoteSessions))
+	mux.HandleFunc("POST "+o+"/remote/sessions", s.authn(s.startRemoteSession))
+	mux.HandleFunc("GET "+o+"/remote/sessions/{id}", s.authn(s.getRemoteSession))
+	mux.HandleFunc("POST "+o+"/remote/sessions/{id}/close", s.authn(s.closeRemoteSession))
+	mux.HandleFunc("POST "+o+"/remote/sessions/{id}/revoke", s.authn(s.revokeRemoteSession))
+	mux.HandleFunc("GET "+o+"/remote/ssh-ca", s.authn(s.sshCA))
+	mux.HandleFunc("GET "+o+"/remote/ssh-ca/revoked-keys", s.authn(s.sshRevokedKeys))
 	mux.HandleFunc("GET "+o+"/ops/services", s.authn(s.listOpsServices))
 	mux.HandleFunc("POST "+o+"/ops/services", s.authn(s.createOpsService))
 	mux.HandleFunc("GET "+o+"/ops/services/{id}", s.authn(s.getOpsService))
@@ -546,7 +566,10 @@ func mapErr(err error) error {
 	var scerr *supplychain.Error
 	var dlerr *delivery.Error
 	var qerr *quality.Error
+	var rmerr *remote.Error
 	switch {
+	case errors.As(err, &rmerr):
+		return httpx.Errorf(rmerr.Code, errCode(rmerr.Code), "%s", rmerr.Msg)
 	case errors.As(err, &qerr):
 		return httpx.Errorf(qerr.Code, errCode(qerr.Code), "%s", qerr.Msg)
 	case errors.As(err, &dlerr):
