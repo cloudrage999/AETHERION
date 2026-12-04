@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 72 |
-| ⚪ planned | 522 |
+| 🟡 prototype | 73 |
+| ⚪ planned | 521 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -28,7 +28,7 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [S2P — Startup-to-Production Factory](#s2p-startup-to-production-factory) (17, 0 started)
 - [BRK — Cloud Resource Brokerage & Marketplace](#brk-cloud-resource-brokerage--marketplace) (12, 0 started)
 - [INF — Infrastructure & Cloud Orchestration](#inf-infrastructure--cloud-orchestration) (18, 0 started)
-- [ENV — Blueprint Engine & Environment Factory](#env-blueprint-engine--environment-factory) (15, 10 started)
+- [ENV — Blueprint Engine & Environment Factory](#env-blueprint-engine--environment-factory) (15, 11 started)
 - [DEV — Developer Experience & Workspaces](#dev-developer-experience--workspaces) (20, 0 started)
 - [CQS — Code Intelligence, Quality & DevSecOps](#cqs-code-intelligence-quality--devsecops) (18, 0 started)
 - [DEL — DevOps, CI/CD, Artifacts & Release](#del-devops-cicd-artifacts--release) (16, 0 started)
@@ -439,7 +439,7 @@ _Source: v6 §5-6_
 | `CAP-ENV-010` | Environment types: development, test/QA, staging, production, DR, preview, agent sandbox, performance<br/><sub>All eight types accepted; blueprints constrain allowed types; the type flows into change policy (production/DR keep approvals).</sub> | native | 4 | 🟡 prototype | high |  |
 | `CAP-ENV-011` | Environments: desired state, owner, quota/budget, isolation, network policy, identity, TTL<br/><sub>Owner, bindings, inputs, TTL with extend, connection-tier isolation (only production/DR environments may bind production connections) and quotas (live environments, per owner, resources, max TTL; org-wide or per type; enforced on create, promote, upgrade and extend; see internal/api/quota_e2e_test.go) are implemented. Budget, network policy and identity not started.</sub> | native | 4 | ⚪ planned | high |  |
 | `CAP-ENV-012` | TTL reconciler and verified teardown for ephemeral environments<br/><sub>Reconciler in aetherd (SKIP LOCKED, safe on every replica) tears down expired environments in reverse dependency order; every removal is an independently verified change; policy R016 auto-approves only owned, dependency-free, non-production teardown. Resources without teardown are reported as retained.</sub> | native | 4 | 🟡 prototype | medium |  |
-| `CAP-ENV-013` | Data masking for lower environments (no production secrets/data by default)<br/><sub>Isolation guard implemented: non-production environments cannot bind production-tier connections (promotion e2e). Data masking/subsetting not started.</sub> | native | 4 | ⚪ planned | critical |  |
+| `CAP-ENV-013` | Data masking for lower environments (no production secrets/data by default)<br/><sub>Non-production environments cannot bind production-tier connections. postgres.clone_table_masked copies a table with a rule on every column (deny by default; personal-looking columns cannot be kept without an explicit keep! override) and verification proves no masked value matches the source. Rules: keep, keep!, null, redact, hash, email, partial, fake_name, zero. Limit: source and copy live on the same non-production server; masked transfer out of a production-tier connection is not yet available.</sub> | native | 4 | 🟡 prototype | critical |  |
 | `CAP-ENV-014` | Promotion rules between environments<br/><sub>Deny-by-default promotion rules per org (from type -> to type, optional same-inputs and minimum ready time); promotion pins the same signed blueprint digest and records promoted_from; each promotion runs the full change pipeline.</sub> | native | 4 | 🟡 prototype | high |  |
 | `CAP-ENV-015` | Orphan detection<br/><sub>Detects retained resources, failed teardowns, resources still observed by discovery after teardown, and environments stuck past TTL; shown in the console and API.</sub> | native | 4 | 🟡 prototype | medium |  |
 

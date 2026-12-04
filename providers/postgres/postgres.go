@@ -10,6 +10,7 @@ import (
 	"net"
 	"net/url"
 	"regexp"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -17,6 +18,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 
+	"github.com/aetherion/aetherion/pkg/masking"
 	"github.com/aetherion/aetherion/pkg/provider"
 )
 
@@ -67,6 +69,19 @@ func (p *Provider) Describe() provider.Capabilities {
 				Description: "DROP SCHEMA (RESTRICT by default, CASCADE when explicitly requested).", Idempotent: true, PlanExact: true,
 				Rollback: "none: dropped objects and data are only recoverable from a backup",
 				Params:   []provider.ParamSpec{dbParam, schemaParam, {Name: "cascade", Type: "bool", Default: false, Description: "Also drop contained objects"}}},
+			{Name: "postgres.drop_table", Title: "Drop table", Support: provider.Supported, BaseRisk: "high", Destructive: true,
+				Description: "DROP TABLE (RESTRICT): fails if other objects depend on it.", Idempotent: true, PlanExact: true,
+				Rollback: "none: dropped data is only recoverable from a backup",
+				Params:   []provider.ParamSpec{dbParam, schemaParam, {Name: "table", Type: "string", Required: true}}},
+			{Name: "postgres.clone_table_masked", Title: "Clone table with masking", Support: provider.SupportedWithLimits, BaseRisk: "low",
+				Description: "Creates schema.table from source_schema.table on the same server and copies rows with a masking rule applied to every column (deny by default).",
+				Idempotent:  true, PlanExact: true, Rollback: "postgres.drop_schema on the target schema",
+				Params: []provider.ParamSpec{dbParam, {Name: "schema", Type: "string", Required: true, Description: "Target schema (must exist)"},
+					{Name: "source_schema", Type: "string", Required: true}, {Name: "table", Type: "string", Required: true},
+					{Name: "rules", Type: "string_list", Required: true, Description: "column:rule for every column; rules: keep, keep!, null, redact, hash, email, partial, fake_name, zero"},
+					{Name: "salt", Type: "string", Default: "", Description: "Salt for hash-based rules (letters, digits, - and _)"}},
+				Limitations: []string{"source and target on the same server and database", "constraints, indexes and defaults are not copied",
+					"columns whose names look like personal data cannot use keep without the explicit keep! override"}},
 		},
 		Limitations: []string{
 			"Discovery reads system catalogs only; it does not sample table data.",
@@ -392,15 +407,16 @@ func discoverDatabase(ctx context.Context, conn *pgx.Conn, dref, sref string, ob
 }
 
 type op struct {
-	database, schema, table, name string
-	columns                       []string
-	cascade                       bool
+	database, schema, table, name, sourceSchema, salt string
+	columns, rules                                    []string
+	cascade                                           bool
 }
 
 func parseOp(r provider.ChangeRequest) (op, error) {
 	o := op{database: provider.StringParam(r.Params, "database"), schema: provider.StringParam(r.Params, "schema"),
 		table: provider.StringParam(r.Params, "table"), name: provider.StringParam(r.Params, "name"),
-		columns: provider.StringListParam(r.Params, "columns"), cascade: provider.BoolParam(r.Params, "cascade", false)}
+		columns: provider.StringListParam(r.Params, "columns"), cascade: provider.BoolParam(r.Params, "cascade", false),
+		sourceSchema: provider.StringParam(r.Params, "source_schema"), rules: provider.StringListParam(r.Params, "rules"), salt: provider.StringParam(r.Params, "salt")}
 	if !validDBName(o.database) {
 		return o, provider.Business("parameter database is required")
 	}
@@ -409,6 +425,20 @@ func parseOp(r provider.ChangeRequest) (op, error) {
 	}
 	if strings.HasPrefix(o.schema, "pg_") || o.schema == "information_schema" {
 		return o, provider.Business("system schemas cannot be changed")
+	}
+	if r.Operation == "postgres.drop_table" && !identRe.MatchString(o.table) {
+		return o, provider.Business("drop_table needs a lowercase table name")
+	}
+	if r.Operation == "postgres.clone_table_masked" {
+		if !identRe.MatchString(o.sourceSchema) || !identRe.MatchString(o.table) || len(o.rules) == 0 {
+			return o, provider.Business("clone_table_masked needs source_schema, table and rules (lowercase identifiers)")
+		}
+		if o.sourceSchema == o.schema {
+			return o, provider.Business("source and target schema must differ")
+		}
+		if _, err := masking.ParseRules(o.rules); err != nil {
+			return o, provider.Business("%v", err)
+		}
 	}
 	if r.Operation == "postgres.create_index" {
 		if !identRe.MatchString(o.table) || !identRe.MatchString(o.name) || len(o.columns) == 0 || len(o.columns) > 8 {
@@ -537,10 +567,101 @@ func (p *Provider) Plan(ctx context.Context, c provider.Connection, r provider.C
 		plan.Statements = []string{fmt.Sprintf("CREATE INDEX CONCURRENTLY IF NOT EXISTS %s ON %s (%s)", qi(o.name), qi(o.schema, o.table), strings.Join(cols, ", "))}
 		plan.Changes = []provider.PlannedChange{{Action: "create", Type: "postgres.index", ProviderRef: tref + "/idx/" + o.name}}
 		plan.Warnings = append(plan.Warnings, "CONCURRENTLY avoids blocking writes but takes longer and cannot run inside a transaction")
+	case "postgres.drop_table":
+		tref := sref + "/rel/" + o.table
+		plan.TargetRef = tref
+		var est int64
+		err := conn.QueryRow(ctx, `SELECT c.reltuples::bigint FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname=$1 AND c.relname=$2 AND c.relkind IN ('r','p')`, o.schema, o.table).Scan(&est)
+		if errors.Is(err, pgx.ErrNoRows) {
+			plan.Noop = true
+			plan.Changes = []provider.PlannedChange{{Action: "noop", Type: "postgres.table", ProviderRef: tref, Detail: "table does not exist"}}
+			return plan, nil
+		}
+		if err != nil {
+			return nil, classify("inspect table", err)
+		}
+		plan.Facts["estimated_rows_lost"] = map[string]any{"value": max(est, 0), "level": "estimate", "source": "pg_class.reltuples"}
+		plan.Statements = []string{"DROP TABLE " + qi(o.schema, o.table) + " RESTRICT"}
+		plan.Changes = []provider.PlannedChange{{Action: "delete", Type: "postgres.table", ProviderRef: tref}}
+	case "postgres.clone_table_masked":
+		tref := sref + "/rel/" + o.table
+		plan.TargetRef = tref
+		if !exists {
+			return nil, provider.Business("target schema %s does not exist", o.schema)
+		}
+		mp, cols, err := maskPlan(ctx, conn, o)
+		if err != nil {
+			return nil, err
+		}
+		var targetExists bool
+		_ = conn.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname=$1 AND c.relname=$2)`, o.schema, o.table).Scan(&targetExists)
+		plan.Facts["masked_columns"] = mp.Masked
+		plan.Facts["kept_columns"] = mp.Kept
+		plan.Facts["source"] = o.sourceSchema + "." + o.table
+		plan.Warnings = append(plan.Warnings, mp.Warnings...)
+		if targetExists {
+			plan.Noop = true
+			plan.Changes = []provider.PlannedChange{{Action: "noop", Type: "postgres.table", ProviderRef: tref, Detail: "masked copy already exists"}}
+			return plan, nil
+		}
+		defs := make([]string, len(cols))
+		names := make([]string, len(cols))
+		for i, c := range cols {
+			defs[i] = qi(c.Name) + " " + c.sqlType
+			names[i] = qi(c.Name)
+		}
+		var est int64
+		_ = conn.QueryRow(ctx, `SELECT c.reltuples::bigint FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname=$1 AND c.relname=$2`, o.sourceSchema, o.table).Scan(&est)
+		plan.Facts["estimated_rows"] = map[string]any{"value": est, "level": "estimate", "source": "pg_class.reltuples"}
+		plan.Statements = []string{
+			fmt.Sprintf("CREATE TABLE %s (%s)", qi(o.schema, o.table), strings.Join(defs, ", ")),
+			fmt.Sprintf("INSERT INTO %s (%s) SELECT %s FROM %s", qi(o.schema, o.table), strings.Join(names, ", "), strings.Join(mp.Exprs, ", "), qi(o.sourceSchema, o.table)),
+		}
+		plan.Changes = []provider.PlannedChange{{Action: "create", Type: "postgres.table", ProviderRef: tref,
+			Detail: fmt.Sprintf("masked copy of %s.%s: %d masked, %d kept", o.sourceSchema, o.table, len(mp.Masked), len(mp.Kept))}}
 	default:
 		return nil, provider.Permanent("unsupported operation "+r.Operation, nil)
 	}
 	return plan, nil
+}
+
+type srcCol struct {
+	masking.Column
+	sqlType string
+}
+
+// maskPlan reads the source table's columns and builds the masking expressions.
+func maskPlan(ctx context.Context, conn *pgx.Conn, o op) (*masking.Plan, []srcCol, error) {
+	rows, err := conn.Query(ctx, `SELECT a.attname, format_type(a.atttypid, a.atttypmod), coalesce(c.data_type, ''), NOT a.attnotnull
+		FROM pg_attribute a JOIN pg_class t ON t.oid=a.attrelid JOIN pg_namespace n ON n.oid=t.relnamespace
+		LEFT JOIN information_schema.columns c ON c.table_schema=n.nspname AND c.table_name=t.relname AND c.column_name=a.attname
+		WHERE n.nspname=$1 AND t.relname=$2 AND t.relkind IN ('r','p') AND a.attnum > 0 AND NOT a.attisdropped ORDER BY a.attnum`, o.sourceSchema, o.table)
+	if err != nil {
+		return nil, nil, classify("inspect source columns", err)
+	}
+	var cols []srcCol
+	for rows.Next() {
+		var c srcCol
+		if err := rows.Scan(&c.Name, &c.sqlType, &c.DataType, &c.Nullable); err != nil {
+			rows.Close()
+			return nil, nil, classify("scan source columns", err)
+		}
+		cols = append(cols, c)
+	}
+	rows.Close()
+	if len(cols) == 0 {
+		return nil, nil, provider.Business("source table %s.%s does not exist or has no columns", o.sourceSchema, o.table)
+	}
+	rules, _ := masking.ParseRules(o.rules)
+	mc := make([]masking.Column, len(cols))
+	for i, c := range cols {
+		mc[i] = c.Column
+	}
+	mp, err := masking.Build(mc, rules, o.salt, func(s string) string { return qi(s) })
+	if err != nil {
+		return nil, nil, provider.Business("masking: %v", err)
+	}
+	return mp, cols, nil
 }
 
 // Apply executes the operation. Statements are rebuilt from validated parameters, never taken
@@ -599,6 +720,12 @@ func (p *Provider) Verify(ctx context.Context, c provider.Connection, r provider
 			provider.Check{Name: "index exists", Passed: found, Detail: o.schema + "." + o.name},
 			provider.Check{Name: "index is valid (pg_index.indisvalid)", Passed: found && valid},
 			provider.Check{Name: "index is ready (pg_index.indisready)", Passed: found && ready})
+	case "postgres.clone_table_masked":
+		v.Checks = append(v.Checks, verifyMasked(ctx, conn, o)...)
+	case "postgres.drop_table":
+		var present bool
+		_ = conn.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname=$1 AND c.relname=$2)`, o.schema, o.table).Scan(&present)
+		v.Checks = append(v.Checks, provider.Check{Name: "table absent from pg_class", Passed: !present, Detail: o.schema + "." + o.table})
 	default:
 		return nil, provider.Permanent("unsupported operation", nil)
 	}
@@ -609,4 +736,50 @@ func (p *Provider) Verify(ctx context.Context, c provider.Connection, r provider
 		}
 	}
 	return v, nil
+}
+
+// verifyMasked independently checks the copy: the table exists, the row count matches the
+// source, and no masked value appears unchanged among the source values of its column.
+func verifyMasked(ctx context.Context, conn *pgx.Conn, o op) []provider.Check {
+	src, dst := qi(o.sourceSchema, o.table), qi(o.schema, o.table)
+	var n, m int64
+	if err := conn.QueryRow(ctx, "SELECT count(*) FROM "+dst).Scan(&n); err != nil {
+		return []provider.Check{{Name: "masked table exists", Passed: false, Detail: err.Error()}}
+	}
+	checks := []provider.Check{{Name: "masked table exists", Passed: true, Detail: o.schema + "." + o.table}}
+	if err := conn.QueryRow(ctx, "SELECT count(*) FROM "+src).Scan(&m); err != nil {
+		return append(checks, provider.Check{Name: "row count matches source", Passed: false, Detail: err.Error()})
+	}
+	checks = append(checks, provider.Check{Name: "row count matches source", Passed: n == m, Detail: fmt.Sprintf("source=%d copy=%d", m, n)})
+	rules, _ := masking.ParseRules(o.rules)
+	cols := make([]string, 0, len(rules))
+	for c := range rules {
+		cols = append(cols, c)
+	}
+	sort.Strings(cols)
+	for _, c := range cols {
+		rule := rules[c]
+		col := qi(c)
+		var leaked int64
+		var err error
+		switch rule {
+		case masking.Keep, masking.KeepPII, masking.Zero:
+			continue
+		case masking.Null:
+			err = conn.QueryRow(ctx, fmt.Sprintf("SELECT count(*) FROM %s WHERE %s IS NOT NULL", dst, col)).Scan(&leaked)
+		default:
+			extra := ""
+			if rule == masking.Partial {
+				extra = fmt.Sprintf(" AND length(t.%s) > 4", col)
+			}
+			err = conn.QueryRow(ctx, fmt.Sprintf("SELECT count(*) FROM %s t WHERE t.%s IS NOT NULL%s AND EXISTS (SELECT 1 FROM %s s WHERE s.%s::text = t.%s::text)",
+				dst, col, extra, src, col, col)).Scan(&leaked)
+		}
+		if err != nil {
+			checks = append(checks, provider.Check{Name: "column " + c + " masked (" + rule + ")", Passed: false, Detail: err.Error()})
+			continue
+		}
+		checks = append(checks, provider.Check{Name: "column " + c + " masked (" + rule + ")", Passed: leaked == 0, Detail: fmt.Sprintf("%d values match the source", leaked)})
+	}
+	return checks
 }
