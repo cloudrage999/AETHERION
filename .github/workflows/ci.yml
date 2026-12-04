@@ -1,0 +1,86 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  go:
+    name: Go (lint, unit, e2e)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 3s --health-timeout 3s --health-retries 20
+    env:
+      AETHER_TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/aether_test?sslmode=disable
+      AETHER_TEST_TARGET_HOST: localhost
+      AETHER_TEST_TARGET_USER: postgres
+      AETHER_TEST_TARGET_PASSWORD: postgres
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-go@v5
+        with: { go-version-file: go.mod }
+      - name: Create test database
+        run: PGPASSWORD=postgres psql -h localhost -U postgres -c "CREATE DATABASE aether_test"
+      - name: gofmt
+        run: make fmt
+      - name: go vet
+        run: make vet
+      - name: Architecture boundaries
+        run: make archlint
+      - name: Capability catalog (no deletions vs base)
+        run: make catalog BASE_REF=origin/${{ github.base_ref || 'main' }}
+      - name: Catalog docs are up to date
+        run: |
+          go run ./cmd/catalogctl generate
+          git diff --exit-code -- docs/CAPABILITY_CATALOG.md docs/TRACEABILITY.md
+      - name: Tests (unit + end-to-end, race detector)
+        run: go test -count=1 -race -coverprofile=coverage.out ./...
+      - name: Build binaries
+        run: make build
+
+  web:
+    name: Web console
+    runs-on: ubuntu-latest
+    defaults:
+      run: { working-directory: web }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+  images:
+    name: Container images
+    runs-on: ubuntu-latest
+    needs: [go, web]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Build aetherd
+        uses: docker/build-push-action@v6
+        with: { context: ., target: aetherd, push: false, tags: "aetherion/aetherd:ci" }
+      - name: Build aeth-worker
+        uses: docker/build-push-action@v6
+        with: { context: ., target: aeth-worker, push: false, tags: "aetherion/aeth-worker:ci" }
