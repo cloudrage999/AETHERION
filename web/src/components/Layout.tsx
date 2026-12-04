@@ -1,6 +1,6 @@
 import {
   Activity, BookOpenCheck, Boxes, ChevronDown, Container, FileCheck2, GitPullRequestArrow, LayoutDashboard, LogOut,
-  Network, Package, Plug, Puzzle, ScrollText, Search, Server, Settings, Workflow,
+  Network, Package, Plug, Puzzle, ScrollText, Search, Server, Settings, ShieldCheck, Workflow,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { NavLink, Navigate, Outlet, useNavigate } from "react-router";
@@ -29,6 +29,7 @@ const nav = [
     { to: "graph", label: "Resource Graph", icon: Network },
     { to: "inventory", label: "Inventory", icon: Boxes },
     { to: "connections", label: "Connections", icon: Plug },
+    { to: "governance", label: "Governance", icon: ShieldCheck },
   ] },
   { section: "Trust", items: [
     { to: "evidence", label: "Evidence", icon: FileCheck2 },

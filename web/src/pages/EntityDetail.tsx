@@ -7,6 +7,7 @@ import { entityStyle } from "@/lib/entityStyle";
 import { dateTime, humanize, timeAgo } from "@/lib/format";
 import { useOrg } from "@/lib/org";
 import type { EntityDetail as ED, HistoryEntry, Impact, Page } from "@/lib/types";
+import { GovernancePanel } from "@/components/GovernancePanel";
 import { ImpactView } from "@/components/ImpactView";
 import { Badge, Button, Card, ConfidenceBar, cx, ErrorBox, JsonView, KV, Mono, SimulatedBadge, Spinner, StatusBadge, Tabs } from "@/components/ui";
 import { NewChangeModal } from "./Changes";
@@ -82,6 +83,7 @@ export default function EntityDetail() {
               </table>
             </Card>
           </div>
+          <div className="space-y-6">
           <Card title="Provenance">
             <KV items={[
               ["Entity ID", <Mono>{e.id}</Mono>],
@@ -93,6 +95,8 @@ export default function EntityDetail() {
               ...(e.missing_since ? [["Missing since", dateTime(e.missing_since)] as [string, string]] : []),
             ]} />
           </Card>
+          <GovernancePanel id={e.id} desired={e.desired_state} />
+          </div>
         </div>
       )}
 

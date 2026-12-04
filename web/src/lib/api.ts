@@ -66,6 +66,7 @@ export const api = {
   get: <T>(p: string, signal?: AbortSignal) => request<T>("GET", p, undefined, { signal }),
   post: <T>(p: string, body?: Body, idempotencyKey?: string) => request<T>("POST", p, body ?? {}, { idempotencyKey }),
   put: <T>(p: string, body?: Body) => request<T>("PUT", p, body ?? {}),
+  patch: <T>(p: string, body?: Body) => request<T>("PATCH", p, body ?? {}),
   del: <T>(p: string) => request<T>("DELETE", p),
 };
 
