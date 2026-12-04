@@ -61,7 +61,29 @@ type Service struct {
 	Discovery  *discovery.Service
 	Registry   *providers.Registry
 	Evidence   *evidence.Service
+	Resources  AllocationChecker // optional: enforces resource allocations
 	Log        *slog.Logger
+}
+
+// AllocationChecker enforces that managed resources are bound only under an active allocation.
+type AllocationChecker interface {
+	CheckBindings(ctx context.Context, tx pgx.Tx, projectID string, connectionIDs []string) error
+}
+
+func (s *Service) checkAllocations(ctx context.Context, tx pgx.Tx, project *string, conns map[string]*discovery.Connection) error {
+	if s.Resources == nil {
+		return nil
+	}
+	p := ""
+	if project != nil {
+		p = *project
+	}
+	cids := make([]string, 0, len(conns))
+	for _, c := range conns {
+		cids = append(cids, c.ID)
+	}
+	slices.Sort(cids)
+	return s.Resources.CheckBindings(ctx, tx, p, cids)
 }
 
 // Register installs the change terminal hook.
@@ -248,6 +270,9 @@ func (s *Service) Create(ctx context.Context, tx pgx.Tx, tenantID, cellID, userI
 	bindings := map[string]string{}
 	for k, c := range conns {
 		bindings[k] = c.ID
+	}
+	if err := s.checkAllocations(ctx, tx, project, conns); err != nil {
+		return nil, err
 	}
 	if err := s.checkQuotas(ctx, tx, tenantID, quotaCheck{envType: r.Type, owner: owner, newEnv: true, resources: len(rows), ttlHours: ttl}); err != nil {
 		return nil, err

@@ -199,6 +199,9 @@ func (s *Service) upgrade(ctx context.Context, tx pgx.Tx, tenantID, cellID, user
 	if err != nil {
 		return nil, nil, err
 	}
+	if err := s.checkAllocations(ctx, tx, e.ProjectID, conns); err != nil {
+		return nil, nil, err
+	}
 	target, err := s.renderResources(spec, inputs, blueprint.Env{ID: e.ID, Name: e.Name, Type: e.Type}, conns)
 	if err != nil {
 		return nil, nil, err
