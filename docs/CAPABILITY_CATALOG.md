@@ -8,18 +8,18 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 93 |
-| ⚪ planned | 501 |
+| 🟡 prototype | 106 |
+| ⚪ planned | 488 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
 ## Domains
 
-- [KRN — Platform Kernel](#krn-platform-kernel) (32, 17 started)
+- [KRN — Platform Kernel](#krn-platform-kernel) (32, 24 started)
 - [TEN — Identity, Tenancy & Access](#ten-identity-tenancy--access) (17, 8 started)
 - [SEC — Security & Governance](#sec-security--governance) (30, 10 started)
 - [RES — Unified Resource Model & Inventory](#res-unified-resource-model--inventory) (13, 10 started)
-- [PRV — Provider Framework](#prv-provider-framework) (10, 5 started)
+- [PRV — Provider Framework](#prv-provider-framework) (10, 6 started)
 - [INT — Integration Catalog](#int-integration-catalog) (104, 1 started)
 - [CMD — Command Center](#cmd-command-center) (4, 0 started)
 - [UXW — Unified User Experience](#uxw-unified-user-experience) (6, 0 started)
@@ -43,11 +43,11 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [AIC — AI & Compute Factory](#aic-ai--compute-factory) (16, 0 started)
 - [AIF — AI Engineering Fabric & Autopilot](#aif-ai-engineering-fabric--autopilot) (13, 1 started)
 - [EXT — Extensions & Marketplace](#ext-extensions--marketplace) (17, 0 started)
-- [ADM — Administration](#adm-administration) (6, 0 started)
+- [ADM — Administration](#adm-administration) (6, 1 started)
 - [NEX — AETHERION NEXUS — Engineering Intelligence](#nex-aetherion-nexus--engineering-intelligence) (38, 10 started)
-- [CHG — Change Pipeline](#chg-change-pipeline) (9, 7 started)
+- [CHG — Change Pipeline](#chg-change-pipeline) (9, 9 started)
 - [DPL — Deployment Profiles](#dpl-deployment-profiles) (10, 0 started)
-- [REL — Reliability, Performance & Quality Engineering](#rel-reliability-performance--quality-engineering) (9, 4 started)
+- [REL — Reliability, Performance & Quality Engineering](#rel-reliability-performance--quality-engineering) (9, 6 started)
 - [XPR — Expert Recommendations](#xpr-expert-recommendations) (8, 0 started)
 
 ## KRN Platform Kernel
@@ -63,19 +63,19 @@ _Source: v6 §24-25,§30; Blueprint ch.5-8_
 | `CAP-KRN-005` | Temporal adapter for large installations behind the workflow interface | managed | 14 | ⚪ planned | low | Temporal |
 | `CAP-KRN-006` | Transactional outbox and inbox deduplication<br/><sub>Transactional outbox with dispatcher and inbox dedup table; delivery exercised end to end.</sub> | native | 1 | 🟡 prototype | medium |  |
 | `CAP-KRN-007` | Event envelope with correlation, causation, schema version, tenant and cell<br/><sub>Envelope carries id, type, schema_version, tenant, cell, correlation and causation.</sub> | native | 1 | 🟡 prototype | medium |  |
-| `CAP-KRN-008` | Event schema registry with compatibility checks in CI | native | 1 | ⚪ planned | low |  |
-| `CAP-KRN-009` | Dead-letter queue and controlled replay | native | 2 | ⚪ planned | high |  |
+| `CAP-KRN-008` | Event schema registry with compatibility checks in CI<br/><sub>Every event type has a versioned JSON Schema in api/events; Publish validates the payload and refuses unregistered types; outbox rows carry the schema version. CI runs tools/eventcompat against the base branch: removed versions or properties, type changes and new required fields fail the build.</sub> | native | 1 | 🟡 prototype | low |  |
+| `CAP-KRN-009` | Dead-letter queue and controlled replay<br/><sub>Failed jobs are dead letters (GET /dead-letters). Replay needs workflow:operate and a reason, runs once in a new run with a fresh attempt budget, links back to the original and is audited. Only kinds registered as replayable (idempotent: discovery) can be replayed; change steps cannot.</sub> | native | 2 | 🟡 prototype | high |  |
 | `CAP-KRN-010` | NATS JetStream event adapter for multi-node fan-out | managed | 14 | ⚪ planned | low | NATS |
 | `CAP-KRN-011` | Kafka / Redpanda event adapter | connected | 14 | ⚪ planned | low | Kafka, Redpanda |
-| `CAP-KRN-012` | Saga and compensation support in workflows | native | 3 | ⚪ planned | high |  |
-| `CAP-KRN-013` | Workflow versioning (instances finish on their start version) | native | 3 | ⚪ planned | low |  |
-| `CAP-KRN-014` | Backpressure, admission control and per-tenant fair scheduling | native | 3 | ⚪ planned | medium |  |
+| `CAP-KRN-012` | Saga and compensation support in workflows<br/><sub>Runs record completed steps with an optional compensation job; Compensate undoes them newest-first, one at a time, marks steps that cannot be undone as not_compensable and settles the run as compensated or compensation_failed. Not yet used by environment installs, which still use their own teardown.</sub> | native | 3 | 🟡 prototype | high |  |
+| `CAP-KRN-013` | Workflow versioning (instances finish on their start version)<br/><sub>Runs record the definition version they started on; jobs inherit it; handlers are registered per version and resolved to the highest version not newer than the run's, so in-flight runs finish on their start version after an upgrade.</sub> | native | 3 | 🟡 prototype | low |  |
+| `CAP-KRN-014` | Backpressure, admission control and per-tenant fair scheduling<br/><sub>Admission control (per-tenant in-flight cap), fair claiming (fewest in-flight first), backpressure (Enqueue refuses beyond the tenant queue limit; API answers 429) and HTTP load shedding (503 with Retry-After).</sub> | native | 3 | 🟡 prototype | medium |  |
 | `CAP-KRN-015` | Idempotency keys on API mutations and jobs<br/><sub>Idempotency-Key on change creation; idempotent job enqueue.</sub> | native | 1 | 🟡 prototype | medium |  |
 | `CAP-KRN-016` | Bounded retries with transient/permanent/business error classification<br/><sub>Transient, permanent and business classes with bounded full-jitter backoff.</sub> | native | 1 | 🟡 prototype | medium |  |
 | `CAP-KRN-017` | Versioned REST API with OpenAPI 3.1 contract<br/><sub>api/openapi.yaml; CI fails if routes and spec drift.</sub> | native | 1 | 🟡 prototype | medium |  |
 | `CAP-KRN-018` | Consistent error model, pagination, filtering and optimistic concurrency<br/><sub>Single error envelope with request IDs, offset pagination and filters. Optimistic concurrency (ETag/If-Match) not yet implemented.</sub> | native | 1 | 🟡 prototype | low |  |
 | `CAP-KRN-019` | Rate limiting per client and per token<br/><sub>Fixed-window limiter per token or client IP, Retry-After on 429. In-memory per instance.</sub> | native | 1 | 🟡 prototype | medium |  |
-| `CAP-KRN-020` | aeth CLI (login, context, discovery, plan, approve, run, logs, evidence, diagnostics)<br/><sub>Implemented in cmd/aeth (login, context, connections, discover, entities, impact, changes, approve, audit verify, offline evidence verify). Awaiting automated tests before status change.</sub> | native | 1 | ⚪ planned | medium |  |
+| `CAP-KRN-020` | aeth CLI (login, context, discovery, plan, approve, run, logs, evidence, diagnostics)<br/><sub>The test builds the real aeth binary and drives login, context, providers, connections, entities, impact, govern, health, drift, changes create --wait, ledger, audit verify, evidence download/verify, dead letters, diagnostics and retention against a live control plane and worker.</sub> | native | 1 | 🟡 prototype | medium |  |
 | `CAP-KRN-021` | Go SDK for automation and extension authors | native | 5 | ⚪ planned | low |  |
 | `CAP-KRN-022` | Python SDK | native | 5 | ⚪ planned | low |  |
 | `CAP-KRN-023` | TypeScript SDK generated from OpenAPI | native | 5 | ⚪ planned | low |  |
@@ -84,7 +84,7 @@ _Source: v6 §24-25,§30; Blueprint ch.5-8_
 | `CAP-KRN-026` | Self-observability: OpenTelemetry traces | native | 2 | ⚪ planned | low | OpenTelemetry |
 | `CAP-KRN-027` | Health and readiness endpoints<br/><sub>/healthz (liveness) and /readyz (database).</sub> | native | 1 | 🟡 prototype | low |  |
 | `CAP-KRN-028` | Database migrations with forward-only versioning and rollback plan<br/><sub>Embedded forward-only SQL migrations under an advisory lock.</sub> | native | 1 | 🟡 prototype | medium |  |
-| `CAP-KRN-029` | Platform database backup and restore procedure (tested) | native | 1 | ⚪ planned | high |  |
+| `CAP-KRN-029` | Platform database backup and restore procedure (tested)<br/><sub>pg_dump plus evidence blobs with a checksummed manifest; restore verifies checksums, refuses non-empty targets and checks the migration set. The test boots a control plane on the restored copy and verifies audit chain, change ledger, evidence and secret decryption. The master key must be backed up separately.</sub> | native | 1 | 🟡 prototype | high |  |
 | `CAP-KRN-030` | Configuration validation at startup<br/><sub>Startup refuses invalid configuration and refuses to run if RLS cannot apply.</sub> | native | 1 | 🟡 prototype | low |  |
 | `CAP-KRN-031` | Blob store interface (filesystem and S3-compatible) with content addressing<br/><sub>Content-addressed filesystem store. S3-compatible backend planned.</sub> | native | 1 | 🟡 prototype | medium | MinIO, S3 |
 | `CAP-KRN-032` | Architecture lint enforcing module dependency rules<br/><sub>7 boundary rules over go list output; runs in make lint and CI.</sub> | native | 1 | 🟡 prototype | low |  |
@@ -184,7 +184,7 @@ _Source: v6 §28; v7 §10; Blueprint ch.9_
 | `CAP-PRV-006` | Provider conformance kit | native | 2 | ⚪ planned | medium |  |
 | `CAP-PRV-007` | Capability matrix generated from conformance results | native | 3 | ⚪ planned | low |  |
 | `CAP-PRV-008` | Labeled simulated provider for demos and CI<br/><sub>Simulated provider labelled everywhere; drift scenario proves verification failure.</sub> | native | 2 | 🟡 prototype | low |  |
-| `CAP-PRV-009` | Error normalization, rate-limit and retry semantics per provider | native | 3 | ⚪ planned | low |  |
+| `CAP-PRV-009` | Error normalization, rate-limit and retry semantics per provider<br/><sub>Normalized error codes (auth_failed, not_found, conflict, rate_limited, unavailable, timeout, invalid, internal) with retry-after; PostgreSQL maps SQLSTATE classes onto them; the engine honours retry-after and stores the code on the job.</sub> | native | 3 | 🟡 prototype | low |  |
 | `CAP-PRV-010` | Provider upgrade and deprecation policy | native | 5 | ⚪ planned | low |  |
 
 ## INT Integration Catalog
@@ -769,7 +769,7 @@ _Source: v6 §4_
 | `CAP-ADM-001` | Organization settings | native | 1 | ⚪ planned | medium |  |
 | `CAP-ADM-002` | User and role administration<br/><sub>Member and role administration via API and console settings.</sub> | native | 1 | ⚪ planned | high |  |
 | `CAP-ADM-003` | Connection and provider administration | native | 2 | ⚪ planned | high |  |
-| `CAP-ADM-004` | Platform diagnostics bundle | native | 3 | ⚪ planned | medium |  |
+| `CAP-ADM-004` | Platform diagnostics bundle<br/><sub>Org-admin support bundle (JSON): build, redacted config, migrations, database, pool, job/dead-letter/worker/outbox/connection/change summaries and recent failures. Refused if any configured secret appears in it; audited; aeth diagnostics downloads it.</sub> | native | 3 | 🟡 prototype | medium |  |
 | `CAP-ADM-005` | License and subscription management (non-billing) | native | 14 | ⚪ planned | low |  |
 | `CAP-ADM-006` | Offline signed updates | native | 14 | ⚪ planned | critical |  |
 
@@ -831,8 +831,8 @@ _Source: Blueprint ch.8; v6 §22.6_
 | `CAP-CHG-005` | Operation state machine (executed never becomes succeeded without verification)<br/><sub>executed never becomes succeeded without verification.</sub> | native | 3 | 🟡 prototype | critical |  |
 | `CAP-CHG-006` | Verifier framework with verified / failed / inconclusive outcomes<br/><sub>verified / failed / inconclusive outcomes from an independent re-observation.</sub> | native | 3 | 🟡 prototype | critical |  |
 | `CAP-CHG-007` | Content-addressed evidence bundles with independent hash verification<br/><sub>Item hashes verifiable server-side, in the browser and offline with aeth evidence verify.</sub> | native | 3 | 🟡 prototype | high |  |
-| `CAP-CHG-008` | Engineering change ledger (immutable record of proposed, approved, executed, verified changes)<br/><sub>EXPERT RECOMMENDATION</sub> | native | 3 | ⚪ planned | high |  |
-| `CAP-CHG-009` | Cancellation semantics (cancel after non-compensable step yields partially_applied) | native | 3 | ⚪ planned | high |  |
+| `CAP-CHG-008` | Engineering change ledger (immutable record of proposed, approved, executed, verified changes)<br/><sub>Every change status transition is a hash-chained ledger entry per organisation, protected by an append-only trigger; GET /change-ledger/verify recomputes the chain and detects tampering done below the trigger.</sub> | native | 3 | 🟡 prototype | high |  |
+| `CAP-CHG-009` | Cancellation semantics (cancel after non-compensable step yields partially_applied)<br/><sub>Cancel while the apply step is still queued withdraws it (cancelled). Once a worker holds the step the request is recorded and the change ends as partially_applied with evidence; cancelling during verification is refused.</sub> | native | 3 | 🟡 prototype | high |  |
 
 ## DPL Deployment Profiles
 
@@ -857,14 +857,14 @@ _Source: v6 §29; Blueprint ch.17_
 
 | ID | Capability | Mode | Phase | Status | Security | Providers |
 |---|---|---|---|---|---|---|
-| `CAP-REL-001` | Circuit breakers, bulkheads, load shedding, timeouts and retry budgets | native | 3 | ⚪ planned | medium |  |
+| `CAP-REL-001` | Circuit breakers, bulkheads, load shedding, timeouts and retry budgets<br/><sub>Per-connection circuit breaker in the worker (3 availability failures open it for 30s, one half-open probe), HTTP load shedding, per-job timeouts, bounded retries with jittered backoff, worker pools as bulkheads. Per-tenant retry budgets are not implemented.</sub> | native | 3 | 🟡 prototype | medium |  |
 | `CAP-REL-002` | SPOF register with failure modes, detection, degraded behavior and recovery | native | 6 | ⚪ planned | medium |  |
 | `CAP-REL-003` | Reproducible benchmark reports (hardware, versions, workload, p50/p95/p99, errors, resources) | native | 10 | ⚪ planned | low |  |
 | `CAP-REL-004` | Authorization test matrix (deny on every endpoint)<br/><sub>Viewer denied on every mutation in e2e; denial audited.</sub> | native | 1 | 🟡 prototype | critical |  |
 | `CAP-REL-005` | Tenant isolation property tests<br/><sub>Example-based isolation tests across API, RLS and tokens. Property-based generation not yet.</sub> | native | 1 | 🟡 prototype | critical |  |
 | `CAP-REL-006` | Workflow crash-resume fault tests<br/><sub>Lease expiry and reclaim without duplicate side effects.</sub> | native | 1 | 🟡 prototype | high |  |
 | `CAP-REL-007` | Provider conformance tests against real systems<br/><sub>PostgreSQL provider exercised against a real PostgreSQL in CI.</sub> | native | 2 | 🟡 prototype | medium |  |
-| `CAP-REL-008` | Honest release test disclosure (real vs simulated vs syntactic) | native | 3 | ⚪ planned | low |  |
+| `CAP-REL-008` | Honest release test disclosure (real vs simulated vs syntactic)<br/><sub>Every Go test is classified (real-target, real-platform, simulated-target, unit, syntactic) by a source heuristic; CI fails when docs/TEST_DISCLOSURE.md is stale.</sub> | native | 3 | 🟡 prototype | low |  |
 | `CAP-REL-009` | CI: build, lint, tests, SBOM, vulnerability scan, release signing<br/><sub>CI builds, lints and tests (Go with race detector, web) and builds images. SBOM, vulnerability scan and signing not yet.</sub> | native | 0 | ⚪ planned | high |  |
 
 ## XPR Expert Recommendations
