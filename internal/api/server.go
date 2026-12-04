@@ -94,6 +94,7 @@ func (s *Server) Handler() http.Handler {
 	o := "/api/v1/orgs/{org}"
 	mux.HandleFunc("GET "+o, s.authn(s.getOrg))
 	mux.HandleFunc("GET "+o+"/summary", s.authn(s.summary))
+	mux.HandleFunc("GET "+o+"/diagnostics", s.authn(s.diagnostics))
 	mux.HandleFunc("GET "+o+"/members", s.authn(s.listMembers))
 	mux.HandleFunc("POST "+o+"/members", s.authn(s.addMember))
 	mux.HandleFunc("GET "+o+"/projects", s.authn(s.listProjects))

@@ -1,0 +1,108 @@
+package api_test
+
+// End-to-end test of the aeth CLI (CAP-KRN-020): the real binary, built from cmd/aeth,
+// driving a real control plane, worker and PostgreSQL through the public API only.
+
+import (
+	"context"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"regexp"
+	"strings"
+	"testing"
+	"time"
+)
+
+func TestCLI(t *testing.T) {
+	e := setup(t)
+	dir := t.TempDir()
+	bin := filepath.Join(dir, "aeth")
+	build := exec.Command("go", "build", "-o", bin, "../../cmd/aeth")
+	if out, err := build.CombinedOutput(); err != nil {
+		t.Fatalf("build aeth: %v\n%s", err, out)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	e.w.Cfg.PollInterval = 50 * time.Millisecond
+	go e.w.Run(ctx)
+	go e.srv.Dispatcher.Run(ctx, 50*time.Millisecond)
+
+	env := append(os.Environ(), "AETH_CONFIG="+filepath.Join(dir, "cli.json"), "AETH_PASSWORD="+adminPass)
+	run := func(want int, args ...string) string {
+		t.Helper()
+		c := exec.Command(bin, args...)
+		c.Env = env
+		c.Dir = dir
+		out, err := c.CombinedOutput()
+		code := 0
+		if ee, ok := err.(*exec.ExitError); ok {
+			code = ee.ExitCode()
+		} else if err != nil {
+			t.Fatal(err)
+		}
+		if code != want {
+			t.Fatalf("aeth %s: exit %d (want %d)\n%s", strings.Join(args, " "), code, want, out)
+		}
+		return string(out)
+	}
+	expect := func(out string, subs ...string) {
+		t.Helper()
+		for _, s := range subs {
+			if !strings.Contains(out, s) {
+				t.Fatalf("output missing %q:\n%s", s, out)
+			}
+		}
+	}
+
+	// Without credentials the CLI fails cleanly.
+	run(1, "--json", "orgs")
+	expect(run(0, "login", "--url", e.ts.URL, "--email", adminEmail), "logged in as "+adminEmail, "organization: acme")
+	expect(run(0, "context"), "acme")
+	expect(run(0, "providers"), "simulated", "postgresql")
+	expect(run(0, "connections", "create", "--provider", "simulated", "--name", "sim", "--discover"), "created; discovery run")
+	var connID string
+	deadline := time.Now().Add(30 * time.Second)
+	for time.Now().Before(deadline) {
+		out := run(0, "connections")
+		if strings.Contains(out, "connected") {
+			connID = regexp.MustCompile(`[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}`).FindString(out)
+			break
+		}
+		time.Sleep(200 * time.Millisecond)
+	}
+	if connID == "" {
+		t.Fatal("connection never connected")
+	}
+	ents := run(0, "entities", "--type", "k8s.deployment")
+	expect(ents, "k8s.deployment", "SIMULATED")
+	entID := regexp.MustCompile(`[0-9a-f]{8}-[0-9a-f-]{27}`).FindString(ents)
+	expect(run(0, "entity", entID), "k8s.deployment")
+	expect(run(0, "impact", entID), "")
+	expect(run(0, "govern", entID, "--owner", "team:search", "--class", "confidential", "--residency", "EU"), "owner team:search", "class confidential (governed)", "residency=EU")
+	expect(run(0, "health"), "graph health", "sim")
+	expect(run(0, "drift"), "ENTITY")
+
+	out := run(0, "changes", "create", "--connection", connID, "--op", "simulated.scale_deployment", "--param", "deployment=search", "--param", "replicas=3", "--env", "development", "--wait")
+	expect(out, "succeeded")
+	expect(run(0, "changes"), "simulated.scale_deployment", "succeeded")
+	expect(run(0, "ledger", "verify"), "ledger valid")
+	expect(run(0, "ledger"), "verifying -> succeeded")
+	expect(run(0, "audit", "verify"), "valid")
+	evs := run(0, "evidence")
+	evID := regexp.MustCompile(`[0-9a-f]{8}-[0-9a-f-]{27}`).FindString(evs)
+	expect(run(0, "evidence", "download", evID, "-o", "ev.json"), "ev.json")
+	expect(run(0, "evidence", "verify", "ev.json"), "all items verified")
+	expect(run(0, "deadletters"), "JOB")
+	expect(run(0, "diagnostics", "-o", "diag.json"), "diag.json", "no secrets")
+	b, _ := os.ReadFile(filepath.Join(dir, "diag.json"))
+	if strings.Contains(string(b), workerTok) || !strings.Contains(string(b), "aetherion.diagnostics/v1") {
+		t.Fatal("diagnostics file")
+	}
+	expect(run(0, "retention", "set", "restricted", "30"), "restricted history kept 30 days")
+	expect(run(0, "retention"), "restricted")
+	// API errors surface with their code and a non-zero exit.
+	expect(run(1, "changes", "show", "00000000-0000-0000-0000-000000000000"), "not_found")
+	expect(run(0, "logout"), "")
+	run(1, "orgs")
+}
