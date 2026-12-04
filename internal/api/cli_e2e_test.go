@@ -114,6 +114,11 @@ func TestCLI(t *testing.T) {
 	expect(run(0, "budgets"), "Org", "org:organisation")
 	expect(run(0, "costs", "waste"), "FINDING")
 	expect(run(0, "costs", "recs", "refresh"), "opened")
+	// Backups: coverage and an empty report work without a database connection.
+	expect(run(0, "backups", "coverage"), "CONNECTION", "unsupported")
+	expect(run(0, "backups", "report"), "POLICY")
+	expect(run(0, "backups", "policies"), "NAME")
+	run(1, "backups", "run", "--connection", "nope", "--schemas", "shop")
 	// Identity and administration.
 	expect(run(0, "settings", "set", "--max-token-ttl", "30"), "settings saved")
 	expect(run(0, "settings"), "max token TTL (days):       30")

@@ -275,6 +275,10 @@ func (w *Worker) execute(ctx context.Context, job *jobs.Job) (any, error) {
 		default:
 			return p.Verify(ctx, conn, in.Request)
 		}
+	case jobs.KindBackupRun:
+		return w.runBackup(ctx, job)
+	case jobs.KindRestoreRun:
+		return w.runRestore(ctx, job)
 	}
 	return nil, provider.Permanent("unknown job kind "+job.Kind, nil)
 }

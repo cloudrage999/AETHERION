@@ -20,6 +20,7 @@ import (
 	"github.com/aetherion/aetherion/internal/access"
 	"github.com/aetherion/aetherion/internal/audit"
 	"github.com/aetherion/aetherion/internal/authz"
+	"github.com/aetherion/aetherion/internal/backup"
 	"github.com/aetherion/aetherion/internal/blueprint"
 	"github.com/aetherion/aetherion/internal/catalog"
 	"github.com/aetherion/aetherion/internal/change"
@@ -65,6 +66,7 @@ type Server struct {
 	Catalog      *catalog.Catalog
 	Access       *access.Service
 	FinOps       *finops.Service
+	Backups      *backup.Service
 	StartedAt    time.Time
 }
 
@@ -228,6 +230,20 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST "+o+"/cost-recommendations/refresh", s.authn(s.refreshRecommendations))
 	mux.HandleFunc("POST "+o+"/cost-recommendations/{id}/decide", s.authn(s.decideRecommendation))
 	mux.HandleFunc("PATCH "+o+"/resources/{id}/cost", s.authn(s.setResourceCost))
+	mux.HandleFunc("GET "+o+"/backup-policies", s.authn(s.listBackupPolicies))
+	mux.HandleFunc("POST "+o+"/backup-policies", s.authn(s.createBackupPolicy))
+	mux.HandleFunc("GET "+o+"/backup-policies/{id}", s.authn(s.getBackupPolicy))
+	mux.HandleFunc("PATCH "+o+"/backup-policies/{id}", s.authn(s.updateBackupPolicy))
+	mux.HandleFunc("POST "+o+"/backup-policies/{id}/run", s.authn(s.runBackupPolicy))
+	mux.HandleFunc("GET "+o+"/backups", s.authn(s.listBackups))
+	mux.HandleFunc("POST "+o+"/backups", s.authn(s.createBackup))
+	mux.HandleFunc("GET "+o+"/backups/{id}", s.authn(s.getBackup))
+	mux.HandleFunc("POST "+o+"/backups/{id}/verify", s.authn(s.verifyBackup))
+	mux.HandleFunc("POST "+o+"/backups/{id}/restore", s.authn(s.restoreBackup))
+	mux.HandleFunc("GET "+o+"/restores", s.authn(s.listRestores))
+	mux.HandleFunc("GET "+o+"/restores/{id}", s.authn(s.getRestore))
+	mux.HandleFunc("GET "+o+"/backup-report", s.authn(s.backupReport))
+	mux.HandleFunc("GET "+o+"/backup-coverage", s.authn(s.backupCoverage))
 	mux.HandleFunc("GET "+o+"/events/stream", s.authn(s.eventStream))
 	mux.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) { httpx.Fail(w, r, httpx.ErrNotFound) })
 
@@ -237,6 +253,8 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /worker/v1/jobs/{id}/credentials", s.worker(s.workerCredentials))
 	mux.HandleFunc("POST /worker/v1/jobs/{id}/complete", s.worker(s.workerComplete))
 	mux.HandleFunc("POST /worker/v1/jobs/{id}/fail", s.worker(s.workerFail))
+	mux.HandleFunc("POST /worker/v1/jobs/{id}/backup-artifact", s.worker(s.workerPutArtifact))
+	mux.HandleFunc("GET /worker/v1/jobs/{id}/backup-artifact", s.worker(s.workerGetArtifact))
 
 	mux.Handle("/", s.web())
 
@@ -356,7 +374,12 @@ func mapErr(err error) error {
 	var iinv *identity.ErrInvalid
 	var dadm *discovery.AdminError
 	var ferr *finops.Error
+	var berr *backup.Error
 	switch {
+	case errors.As(err, &berr):
+		return httpx.Errorf(berr.Code, errCode(berr.Code), "%s", berr.Msg)
+	case errors.Is(err, backup.ErrTampered):
+		return httpx.Errorf(422, "artifact_tampered", "backup artifact failed integrity checks")
 	case errors.Is(err, db.ErrNotFound), errors.Is(err, pgx.ErrNoRows):
 		return httpx.ErrNotFound
 	case errors.As(err, &inv):

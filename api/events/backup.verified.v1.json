@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["backup_id", "restore_id", "ok", "status"],
+  "properties": {
+    "backup_id": { "type": "string" },
+    "restore_id": { "type": "string" },
+    "policy_id": { "type": "string" },
+    "ok": { "type": "boolean" },
+    "status": { "type": "string", "enum": ["verified", "verification_failed"] },
+    "duration_ms": { "type": "integer" },
+    "mismatched": { "type": "integer" },
+    "error": { "type": "string" },
+    "evidence_id": { "type": "string" }
+  },
+  "title": "backup.verified",
+  "description": "Payload of the backup.verified event (schema version 1): the outcome of an isolated restore test."
+}
