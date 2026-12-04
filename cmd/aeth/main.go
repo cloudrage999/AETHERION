@@ -214,6 +214,7 @@ Usage:
   aeth changes create --connection ID --op OPERATION [--param k=v ...] [--env ENV] [--title T] [--wait]
   aeth changes show ID | approve ID [--comment C] | reject ID | cancel ID | wait ID
   aeth blueprints [list] | validate FILE | push FILE | show ID | publish ID | retire ID | verify ID
+  aeth resources [list] | show ID | request RES PROJECT PURPOSE | approve|reject|reclaim ALLOCATION [note] | retire ID
   aeth envs [list] | show ID | teardown ID [--wait] | extend ID HOURS
   aeth envs upgrade ID [--version V] [--input k=v ...] [--bind slot=ID ...] [--plan] [--yes] [--wait]
   aeth envs rollback ID [--plan] [--yes] [--wait] | revisions ID | quotas
@@ -387,6 +388,8 @@ func main() {
 		cmdChanges(rest)
 	case "blueprints":
 		cmdBlueprints(rest)
+	case "resources":
+		cmdResources(rest)
 	case "envs", "environments":
 		cmdEnvs(rest)
 	case "runs":

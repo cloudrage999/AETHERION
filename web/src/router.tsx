@@ -20,6 +20,7 @@ const CatalogPage = lazy(() => import("./pages/Catalog"));
 const SettingsPage = lazy(() => import("./pages/Settings"));
 const Blueprints = lazy(() => import("./pages/Blueprints"));
 const Environments = lazy(() => import("./pages/Environments"));
+const Resources = lazy(() => import("./pages/Resources"));
 const EnvironmentDetail = lazy(() => import("./pages/EnvironmentDetail"));
 
 function RequireAuth() {
@@ -65,6 +66,8 @@ export const router = createBrowserRouter([
           { path: "blueprints", element: s(<Blueprints />) },
           { path: "blueprints/:id", element: s(<Blueprints />) },
           { path: "environments", element: s(<Environments />) },
+          { path: "resources", element: s(<Resources />) },
+          { path: "resources/:id", element: s(<Resources />) },
           { path: "environments/:id", element: s(<EnvironmentDetail />) },
         ],
       },

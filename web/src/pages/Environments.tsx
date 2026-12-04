@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { api } from "@/lib/api";
 import { timeAgo } from "@/lib/format";
 import { useOrg } from "@/lib/org";
-import type { Blueprint, Connection, Environment, EnvironmentQuota, Orphan, Page, ParamSpec, PromotionRule } from "@/lib/types";
+import type { Blueprint, Connection, Environment, EnvironmentQuota, Orphan, Page, ParamSpec, Project, PromotionRule } from "@/lib/types";
 import { Modal } from "@/components/Modal";
 import { cleanParams, ParamForm } from "@/components/ParamForm";
 import { Badge, Button, Card, cx, Empty, ErrorBox, Mono, PageHeader, SimulatedBadge, Spinner, StatusBadge, Tabs } from "@/components/ui";
@@ -276,6 +276,8 @@ export function InstallModal({ open, onClose, blueprint }: { open: boolean; onCl
   const [ttl, setTtl] = useState<number | "">("");
   const [inputs, setInputs] = useState<Record<string, unknown>>({});
   const [bindings, setBindings] = useState<Record<string, string>>({});
+  const [project, setProject] = useState("");
+  const projects = useQuery({ queryKey: [slug, "projects"], queryFn: () => api.get<Page<Project>>(`/orgs/${slug}/projects`) });
   const inputSpecs: ParamSpec[] = useMemo(
     () => (spec?.inputs ?? []).map((i) => ({ name: i.name, type: i.type, required: !!i.required, description: i.description ?? (i.pattern ? `must match ${i.pattern}` : ""), enum: i.enum, default: i.default })),
     [spec],
@@ -284,7 +286,7 @@ export function InstallModal({ open, onClose, blueprint }: { open: boolean; onCl
   const create = useMutation({
     mutationFn: () => api.post<Environment>(`/orgs/${slug}/environments`, {
       name, type: effType, blueprint_id: bp!.id, inputs: cleanParams(inputSpecs, inputs), bindings,
-      ...(ttl !== "" ? { ttl_hours: ttl } : {}),
+      ...(ttl !== "" ? { ttl_hours: ttl } : {}), ...(project ? { project_id: project } : {}),
     }),
     onSuccess: (e) => {
       toast.success("Environment provisioning", { description: `${e.progress.total} resources, each through the change pipeline.` });
@@ -328,6 +330,13 @@ export function InstallModal({ open, onClose, blueprint }: { open: boolean; onCl
                   onChange={(e) => setTtl(e.target.value === "" ? "" : parseInt(e.target.value, 10))} />
               </label>
             </div>
+            <label className="block">
+              <span className="label">Project (needed when a binding is a managed resource)</span>
+              <select className="input" value={project} onChange={(e) => setProject(e.target.value)}>
+                <option value="">No project</option>
+                {projects.data?.items.map((p) => <option key={p.id} value={p.id}>{p.name} ({p.slug})</option>)}
+              </select>
+            </label>
             <div className="rounded-lg border border-white/[0.06] bg-ink-950/40 p-4">
               <div className="mb-3 text-[13px] font-medium text-white">Bindings</div>
               <div className="grid gap-4 sm:grid-cols-2">
