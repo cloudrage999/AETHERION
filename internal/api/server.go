@@ -31,6 +31,7 @@ import (
 	"github.com/aetherion/aetherion/internal/finops"
 	"github.com/aetherion/aetherion/internal/identity"
 	"github.com/aetherion/aetherion/internal/inventory"
+	"github.com/aetherion/aetherion/internal/migration"
 	"github.com/aetherion/aetherion/internal/platform/config"
 	"github.com/aetherion/aetherion/internal/platform/db"
 	"github.com/aetherion/aetherion/internal/platform/httpx"
@@ -67,6 +68,7 @@ type Server struct {
 	Access       *access.Service
 	FinOps       *finops.Service
 	Backups      *backup.Service
+	Migrations   *migration.Service
 	StartedAt    time.Time
 }
 
@@ -244,6 +246,27 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET "+o+"/restores/{id}", s.authn(s.getRestore))
 	mux.HandleFunc("GET "+o+"/backup-report", s.authn(s.backupReport))
 	mux.HandleFunc("GET "+o+"/backup-coverage", s.authn(s.backupCoverage))
+	mux.HandleFunc("GET "+o+"/migration-modes", s.authn(s.migrationModes))
+	mux.HandleFunc("GET "+o+"/migrations", s.authn(s.listMigrations))
+	mux.HandleFunc("POST "+o+"/migrations", s.authn(s.createMigration))
+	mux.HandleFunc("GET "+o+"/migrations/{id}", s.authn(s.getMigration))
+	mux.HandleFunc("POST "+o+"/migrations/{id}/assess", s.authn(s.assessMigration))
+	mux.HandleFunc("GET "+o+"/migrations/{id}/mappings", s.authn(s.listMappings))
+	mux.HandleFunc("PUT "+o+"/migrations/{id}/mapping", s.authn(s.putMapping))
+	mux.HandleFunc("POST "+o+"/migrations/{id}/mappings/{version}/approve", s.authn(s.approveMapping))
+	mux.HandleFunc("POST "+o+"/migrations/{id}/waves", s.authn(s.createWave))
+	mux.HandleFunc("POST "+o+"/migrations/{id}/waves/{wid}/runs", s.authn(s.startMigrationRun))
+	mux.HandleFunc("POST "+o+"/migrations/{id}/waves/{wid}/redrive", s.authn(s.redriveWave))
+	mux.HandleFunc("GET "+o+"/migrations/{id}/runs/{rid}", s.authn(s.getMigrationRun))
+	mux.HandleFunc("POST "+o+"/migrations/{id}/runs/{rid}/pause", s.authn(s.pauseMigrationRun))
+	mux.HandleFunc("POST "+o+"/migrations/{id}/runs/{rid}/resume", s.authn(s.resumeMigrationRun))
+	mux.HandleFunc("GET "+o+"/migrations/{id}/rejects", s.authn(s.listMigrationRejects))
+	mux.HandleFunc("POST "+o+"/migrations/{id}/cutover", s.authn(s.requestCutover))
+	mux.HandleFunc("POST "+o+"/migrations/{id}/decommission", s.authn(s.requestDecommission))
+	mux.HandleFunc("POST "+o+"/migrations/{id}/approvals/{aid}/decide", s.authn(s.decideMigrationApproval))
+	mux.HandleFunc("GET "+o+"/migrations/{id}/rollback-plan", s.authn(s.migrationRollbackPlan))
+	mux.HandleFunc("POST "+o+"/migrations/{id}/rollback", s.authn(s.rollbackMigration))
+	mux.HandleFunc("GET "+o+"/migrations/{id}/report", s.authn(s.migrationReport))
 	mux.HandleFunc("GET "+o+"/events/stream", s.authn(s.eventStream))
 	mux.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) { httpx.Fail(w, r, httpx.ErrNotFound) })
 
@@ -375,7 +398,14 @@ func mapErr(err error) error {
 	var dadm *discovery.AdminError
 	var ferr *finops.Error
 	var berr *backup.Error
+	var merr *migration.Error
 	switch {
+	case errors.As(err, &merr):
+		e := httpx.Errorf(merr.Code, errCode(merr.Code), "%s", merr.Msg)
+		if merr.Details != nil {
+			e.Details = merr.Details
+		}
+		return e
 	case errors.As(err, &berr):
 		return httpx.Errorf(berr.Code, errCode(berr.Code), "%s", berr.Msg)
 	case errors.Is(err, backup.ErrTampered):

@@ -1,0 +1,69 @@
+package worker
+
+import (
+	"context"
+	"encoding/json"
+
+	"github.com/aetherion/aetherion/internal/jobs"
+	"github.com/aetherion/aetherion/pkg/provider"
+)
+
+// runMigration executes migration jobs. Source and target credentials are brokered
+// separately and only for the job's own connections.
+func (w *Worker) runMigration(ctx context.Context, job *jobs.Job) (any, error) {
+	var in jobs.MigrationInput
+	if err := json.Unmarshal(job.Input, &in); err != nil {
+		return nil, provider.Permanent("bad input", err)
+	}
+	sp, src, err := w.connectionAs(ctx, job, in.Connection, "")
+	if err != nil {
+		return nil, err
+	}
+	m, ok := sp.(provider.Migrator)
+	if !ok {
+		return nil, provider.WithCode(provider.Permanent("provider "+in.Connection.Provider+" does not support migrations", nil), provider.CodeInvalid)
+	}
+	var dst provider.Connection
+	if job.Kind != jobs.KindMigRanges {
+		tp, d, err := w.connectionAs(ctx, job, in.Target, "target")
+		if err != nil {
+			return nil, err
+		}
+		if tp.Describe().Name != sp.Describe().Name {
+			return nil, provider.Permanent("source and target must use the same provider in this release", nil)
+		}
+		dst = d
+	}
+	switch job.Kind {
+	case jobs.KindMigAssess:
+		s, err := m.Snapshot(ctx, src, in.SourceSchema)
+		if err != nil {
+			return nil, err
+		}
+		t, err := m.Snapshot(ctx, dst, in.TargetSchema)
+		if err != nil {
+			return nil, err
+		}
+		return jobs.AssessResult{Source: *s, Target: *t}, nil
+	case jobs.KindMigRanges:
+		return m.Ranges(ctx, src, in.SourceSchema, in.Ranges)
+	case jobs.KindMigChunk:
+		if in.Chunk == nil {
+			return nil, provider.Permanent("chunk job without a chunk", nil)
+		}
+		return m.CopyChunk(ctx, src, dst, *in.Chunk)
+	case jobs.KindMigValidate:
+		return m.Validate(ctx, src, dst, in.Validate)
+	case jobs.KindMigClear:
+		out := map[string]int64{}
+		for _, t := range in.Clear {
+			n, err := m.ClearRange(ctx, dst, in.TargetSchema, t.Table, t.Key, nil, nil)
+			if err != nil {
+				return nil, err
+			}
+			out[t.Table] = n
+		}
+		return out, nil
+	}
+	return nil, provider.Permanent("unknown migration job "+job.Kind, nil)
+}
