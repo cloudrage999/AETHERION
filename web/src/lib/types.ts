@@ -283,3 +283,27 @@ export interface BackupCoverage {
   connection_id: string; connection: string; provider: string; enabled_policies: number; last_verified_at?: string; status: string;
   backup_support?: { support: string; method: string; consistency: string; scope: string; encryption: string; limitations: string[]; docs: string };
 }
+
+export interface ColumnCompat { column: string; source_type?: string; target_type?: string; compat: string; note?: string }
+export interface TableAssessment { table: string; rows: number; size_bytes: number; key?: string; chunked: boolean; target_exists: boolean; target_rows: number; columns: ColumnCompat[]; depends_on: string[]; blockers: string[]; warnings: string[] }
+export interface TableDiff { table: string; columns: string[]; indexes_only_in_source: string[]; indexes_only_in_target: string[]; checks_only_in_source: string[]; checks_only_in_target: string[]; foreign_key_differences: string[]; primary_key_difference?: string }
+export interface MigrationAssessment {
+  tables: TableAssessment[]; compare: { only_in_source: string[]; only_in_target: string[]; tables: TableDiff[]; identical: boolean };
+  dependency_levels: string[][]; blockers: string[]; warnings: string[]; total_rows: number; total_size_bytes: number;
+}
+export interface Migration {
+  id: string; name: string; source_connection: string; target_connection: string; source_schema: string; target_schema: string; mode: string; status: string;
+  chunk_rows: number; max_parallel: number; rows_per_second: number; assessment?: MigrationAssessment; assessed_at?: string; assess_error?: string; created_at: string; cutover_at?: string; evidence_id?: string;
+}
+export interface MigrationColumnMap { source?: string; target: string; transform?: string }
+export interface MigrationMapping { version: number; spec: { tables: { source: string; target: string; key?: string; columns: MigrationColumnMap[] }[] }; digest: string; warnings: string[]; created_by: string; created_at: string; approved_by?: string; approved_at?: string }
+export interface MigrationWave { id: string; position: number; name: string; tables: string[]; owner_id?: string; window_start?: string; window_end?: string; acceptance: { max_rejected: number; max_minutes?: number }; status: string }
+export interface MigrationChunk { id: string; table: string; seq: number; level: number; lo?: number; hi?: number; status: string; attempts: number; rows?: number; rejected?: number; target_sha256?: string; accepted_sha256?: string; throttled_ms?: number; error?: string }
+export interface MigrationRun {
+  id: string; wave_id?: string; kind: string; mapping_version: number; status: string; parallel: number; sample: number; accepted?: boolean; started_by: string; started_at: string; finished_at?: string; evidence_id?: string; error?: string;
+  summary?: { totals?: { chunks: number; rows: number; rejected: number; retries: number; duration_ms: number; rows_per_second: number }; reasons?: string[] };
+  adjustments: { from: number; to: number; chunk_ms: number }[]; chunks?: MigrationChunk[];
+  validation?: { table: string; source_rows: number; target_rows: number; expected_rows: number; sampled: number; sample_mismatches: string[]; ok: boolean; notes: string[] }[];
+}
+export interface MigrationApproval { id: string; kind: string; run_id?: string; status: string; reason: string; requested_by: string; decided_by?: string; decided_at?: string; note?: string; created_at: string }
+export interface MigrationReject { id: string; table: string; key: string; reason: string; row: string; status: string; created_at: string }

@@ -1,0 +1,95 @@
+# Data migrations (PostgreSQL to PostgreSQL)
+
+AETHERION moves table data between two PostgreSQL schemas, on the same server or on different
+servers. The control plane plans and decides. Workers read, transform, write and checksum one key
+range at a time. The source is only ever read.
+
+## Lifecycle
+
+1. **Create.** Pick the source and target connections and schemas, a consistency mode, the
+   rows per chunk, the maximum parallelism and an optional rows-per-second limit.
+2. **Assess** (CAP-MIG-001, CAP-DAT-007). Workers snapshot both schemas, with exact row
+   counts, columns, keys, foreign keys, indexes, checks and triggers. The assessment reports:
+   - type compatibility per column: same, widening, narrowing or incompatible;
+   - blockers, such as a target `NOT NULL` column with no source and no default;
+   - a schema comparison;
+   - dependency levels, so parents are loaded before children.
+3. **Map** (CAP-MIG-002). A mapping is versioned and identified by a digest. Each mapping names
+   tables, an integer key and columns. Each column can have a transform: `identity`, `lower`,
+   `upper`, `trim`, `null_if_empty`, `hash`, `cast:<type>`, `constant:<value>` or
+   `coalesce:<value>`. Every mapping is checked against the assessment. Someone other than the
+   author must approve it.
+4. **Plan waves** (CAP-MIG-003). Each wave lists its tables and can set an owner, a time window
+   and acceptance criteria (maximum rejected records and maximum duration). A table belongs to
+   one wave. A table whose parents are in a later wave gets a warning.
+5. **Dry run** (CAP-MIG-004). A sample of every table is copied into the real target tables
+   inside a transaction that is then rolled back. You see the rows that would be rejected, and
+   nothing is written.
+6. **Copy** (CAP-MIG-005..010):
+   - Each table is split into deterministic key ranges. The first and last ranges are open, so
+     together they cover every key.
+   - Each chunk deletes and rewrites its target range in one transaction. Re-running a chunk is
+     therefore idempotent, and a crashed worker's chunk is simply reclaimed and run again.
+   - Rows the target refuses are isolated one by one and kept in a dead-letter store with the
+     database's reason. Once the cause is fixed, re-drive the wave.
+   - The checksum of the accepted rows must equal the checksum of the target range read back.
+     If it doesn't, the chunk fails.
+   - Transient failures retry with exponential backoff and jitter, within an attempt budget.
+   - Parallelism adapts: chunks slower than twice the target lower it, and fast chunks raise it
+     up to the maximum. A rows-per-second limit throttles each chunk.
+   - Runs can be paused and resumed. Completed chunks are never redone.
+7. **Validate** (CAP-MIG-012). Validation compares:
+   - row counts, adjusted for known rejects;
+   - `sum`, `min` and `max` of every numeric column that is copied unchanged;
+   - a random sample of rows, transformed on the source side and compared with the target.
+
+   In offline mode it also checks that the source still has exactly the rows the run copied,
+   and reports any difference as drift. The wave is accepted only if it meets its acceptance
+   criteria. Evidence records the validation, the chunk ledger and the mapping (CAP-MIG-017).
+8. **Cut over** (CAP-MIG-014). Cutover needs every wave accepted. It runs a final validation
+   of every table and opens an approval. The requester can't approve their own request, and
+   approval is refused while the final validation is failing. Approving it saves a
+   migration-report evidence bundle.
+9. **Decommission** (CAP-MIG-016). Retiring the source is a separate approval after cutover.
+   AETHERION never drops the source itself. Drop it through a change request, which goes
+   through the change pipeline's own policy and approvals.
+10. **Roll back** (CAP-MIG-015). The rollback plan says honestly what can be undone:
+    - **full**: before cutover, if the target tables were empty;
+    - **partial**: rows that were already in the target are replaced by the copy, and writes
+      made after cutover aren't copied back, so you must acknowledge the caveats;
+    - **none**: after decommissioning.
+
+## Consistency modes (CAP-MIG-013)
+
+| Mode | Support | Guarantee |
+|---|---|---|
+| `offline` | supported | Writes to the source stop during the run, and you confirm that when you start each copy. Validation detects drift. |
+| `snapshot` | not supported | One snapshot across parallel, resumable chunks needs a long-lived exported snapshot. |
+| `full_load_cdc` | not supported | Needs logical decoding. |
+| `replication` | not supported | Continuous replication is not implemented. |
+| `dual_write` | not supported | Coordinated by the application. |
+
+## Limitations
+
+- Source and target must both use the PostgreSQL provider. Heterogeneous migrations are
+  planned (CAP-MIG-020).
+- Only tables are migrated. Views, functions, triggers, sequences' current values and grants are
+  not. Create the target schema first, for example with `postgres.create_schema` and DDL
+  changes.
+- A table without a single-column integer key is copied as one unchunked range, ordered by row
+  text.
+- Encryption in transit follows each connection's `sslmode`.
+
+## CLI
+
+```
+aeth migrations create crm-move --from SRC_CONN:app --to DST_CONN:crm --chunk 10000 --parallel 4
+aeth migrations assess ID
+aeth migrations map ID mapping.json && aeth migrations approve-mapping ID 1   # second person
+aeth migrations wave ID parents --tables customers,tags
+aeth migrations run ID WAVE --dry-run --sample 100
+aeth migrations run ID WAVE --confirm-quiesced
+aeth migrations status ID RUN && aeth migrations rejects ID && aeth migrations redrive ID WAVE
+aeth migrations cutover ID go live && aeth migrations decide ID APPROVAL approve       # second person
+aeth migrations report ID
+```
