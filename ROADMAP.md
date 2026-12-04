@@ -36,3 +36,19 @@ records, separated allocation approval, reclaim and retire, owner usage). All of
 real PostgreSQL. Still open in Phase 4: masked transfer out of production-tier sources (the rest of
 the exit criterion), budgets, and product provisioning and delivery workflows. See the README
 "Status" section for exactly what is implemented, partial or planned.
+
+Later phases are underway as tested slices (179 of 594 capabilities at `prototype`):
+
+- **Phase 5:** the software supply chain. This covers SBOM ingest and tracking, OSV
+  vulnerability matching, org-key signing, in-toto/DSSE attestations with SLSA provenance,
+  license policy, and an admission decision that blocks unsigned or critical-vulnerability
+  artifacts.
+- **Phase 6:** the data migration center.
+- **Phase 7:** incidents, on-call, alerts, SLOs and postmortems.
+- **Phase 8:**
+  - restore-tested backups;
+  - DR plans and drills with measured RPO and RTO;
+  - compliance evidence, including signed audit export and anchors, retention with legal
+    hold, control checks and framework mappings.
+- **Phase 11:** FinOps cost attribution and budgets.
+

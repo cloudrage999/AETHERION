@@ -211,7 +211,7 @@ export AETH_URL=http://localhost:8080
 
 AETHERION is **pre-alpha**. The [vision](docs/PRODUCT_VISION.md) is very large: it runs from idea to production
 and continuous evolution. This repository implements a deep, tested vertical slice of it, and tracks everything
-else in the [capability catalog](docs/CAPABILITY_CATALOG.md). **79 of 594** capabilities are at `prototype`, and
+else in the [capability catalog](docs/CAPABILITY_CATALOG.md). **179 of 594** capabilities are at `prototype`, and
 each one cites the tests that prove it. The rest are `planned`, and none are hidden.
 
 ### Implemented and tested
@@ -231,11 +231,18 @@ each one cites the tests that prove it. The rest are `planned`, and none are hid
 | Blueprints | `aetherion.io/v1` specs, validation against providers, Ed25519 signing, immutable published versions, provenance check on install, test harness in ephemeral environments | `spec_test.go`, environments e2e |
 | Environments | Install as per-resource changes in dependency order, TTL reconciler, verified reverse-order teardown, evidence per environment; in-place upgrade and rollback with plan preview and revision history; quotas; masked data copies (deny-by-default rules, verified); deny-by-default promotion rules, production-connection isolation, orphan detection | environments, upgrade, quota, masking and promotion e2e against real PostgreSQL |
 | Resource factory | Resources with explicit owner and rights records, allocations to projects approved by someone other than the requester, availability, reclaim and retire, owner usage report | `resources_e2e_test.go` |
+| FinOps | Cost import with source and confidence, estimates kept apart from actuals, attribution by project, environment and resource, budgets that alert and block over-budget provisioning, orphan and idle detection | `TestFinOps` |
+| Backup and recovery | Encrypted, application-consistent PostgreSQL backups; a backup is `verified` only after an isolated restore test matches its manifest; policies, schedules, retention, coverage report | `TestDatabaseBackups` against real PostgreSQL |
+| Disaster recovery | DR plans over backup policies with RPO/RTO targets; drills restore into isolated schemas and measure achieved RPO/RTO; failed or overdue drills raise alerts; drill evidence includes the runbook version used | `TestDRDrill` against real PostgreSQL |
+| Data migrations | Assessed, reviewed, chunked and resumable table-data migrations with waves, validation, cutover and rollback | `TestPostgresMigration` against real PostgreSQL |
+| Incidents and reliability | Service map, on-call rotations and escalation, deduplicated alerts with routing, incidents with correlation hypotheses, versioned runbooks, SLOs with burn-rate alerts, postmortems with tracked actions | `TestOperationsIncidents` |
+| Compliance | Signed audit export verifiable offline, ed25519 audit anchors, retention behind checkpoints with legal hold, 20 live control checks, evidence-backed assessments, mappings to ISO 27001, SOC 2, NIST CSF, NIST 800-53, CIS, SLSA and SAMM (supporting evidence, not certification) | `TestCompliance`, `pkg/auditexport` tests |
+| Software supply chain | Artifacts by digest, CycloneDX/SPDX SBOM ingest and diff, OSV advisory matching with CVSS v3 scoring and time-boxed exceptions, org-key signatures (cosign payload), in-toto/DSSE attestations with SLSA provenance verifiable offline, SPDX license policy, one admission decision | `TestSupplyChain`, `pkg/attest` tests |
 | API and operations | Versioned REST API with [OpenAPI 3.1](api/openapi.yaml) and a drift test; idempotency keys, rate limiting, redacted structured logs, Prometheus metrics, health checks | e2e, unit |
 
 ### Built, awaiting automated tests
 
-- **Web console** (16 pages, live updates, command palette), checked manually in a real browser.
+- **Web console** (26 pages, live updates, command palette), checked manually in a real browser.
 - **`aeth` CLI** covering connections, discovery, entities, impact, changes, blueprints, environments, audit and
   offline evidence verification.
 - **Container images and Compose stack**: they build in CI but haven't been run end to end.
@@ -243,8 +250,8 @@ each one cites the tests that prove it. The rest are `planned`, and none are hid
 ### On the roadmap
 
 Edge agent · gRPC provider plugins · Kubernetes, Git, Prometheus and cloud providers · OIDC/SSO · Vault ·
-OPA/Rego · data masking and promotion between environments · CI/CD and artifact lineage · migration center ·
-backup and DR · FinOps · optional AI and Autopilot · extension marketplace · cells, HA and air-gapped installs.
+OPA/Rego · CI/CD integrations and commit-to-runtime lineage · cross-region failover · resilience lab ·
+optional AI and Autopilot · extension marketplace · cells, HA and air-gapped installs.
 See the [roadmap](ROADMAP.md) for the order.
 
 ## Architecture

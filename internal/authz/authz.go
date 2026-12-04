@@ -9,48 +9,51 @@ import (
 
 // Permission strings.
 const (
-	OrgRead          = "org:read"
-	OrgAdmin         = "org:admin"
-	MembersManage    = "members:manage"
-	ProjectRead      = "project:read"
-	ProjectWrite     = "project:write"
-	TokenManage      = "token:manage"
-	ConnectionRead   = "connection:read"
-	ConnectionWrite  = "connection:write"
-	DiscoveryRun     = "discovery:run"
-	InventoryRead    = "inventory:read"
-	InventoryWrite   = "inventory:write"
-	ChangeRead       = "change:read"
-	ChangeCreate     = "change:create"
-	ChangeApprove    = "change:approve"
-	ChangeCancel     = "change:cancel"
-	WorkflowRead     = "workflow:read"
-	WorkflowOperate  = "workflow:operate"
-	AuditRead        = "audit:read"
-	EvidenceRead     = "evidence:read"
-	PolicySimulate   = "policy:simulate"
-	BlueprintRead    = "blueprint:read"
-	BlueprintWrite   = "blueprint:write"
-	BlueprintPublish = "blueprint:publish"
-	EnvironmentRead  = "environment:read"
-	EnvironmentWrite = "environment:write"
-	ResourceRead     = "resource:read"
-	ResourceWrite    = "resource:write"
-	ResourceRequest  = "resource:request"
-	ResourceApprove  = "resource:approve"
-	CostRead         = "cost:read"
-	CostWrite        = "cost:write"
-	BackupRead       = "backup:read"
-	BackupWrite      = "backup:write"
-	BackupRestore    = "backup:restore"
-	MigrationRead    = "migration:read"
-	MigrationWrite   = "migration:write"
-	MigrationApprove = "migration:approve"
-	OpsRead          = "ops:read"
-	OpsRespond       = "ops:respond"
-	OpsConfigure     = "ops:configure"
-	ComplianceRead   = "compliance:read"
-	ComplianceManage = "compliance:manage"
+	OrgRead           = "org:read"
+	OrgAdmin          = "org:admin"
+	MembersManage     = "members:manage"
+	ProjectRead       = "project:read"
+	ProjectWrite      = "project:write"
+	TokenManage       = "token:manage"
+	ConnectionRead    = "connection:read"
+	ConnectionWrite   = "connection:write"
+	DiscoveryRun      = "discovery:run"
+	InventoryRead     = "inventory:read"
+	InventoryWrite    = "inventory:write"
+	ChangeRead        = "change:read"
+	ChangeCreate      = "change:create"
+	ChangeApprove     = "change:approve"
+	ChangeCancel      = "change:cancel"
+	WorkflowRead      = "workflow:read"
+	WorkflowOperate   = "workflow:operate"
+	AuditRead         = "audit:read"
+	EvidenceRead      = "evidence:read"
+	PolicySimulate    = "policy:simulate"
+	BlueprintRead     = "blueprint:read"
+	BlueprintWrite    = "blueprint:write"
+	BlueprintPublish  = "blueprint:publish"
+	EnvironmentRead   = "environment:read"
+	EnvironmentWrite  = "environment:write"
+	ResourceRead      = "resource:read"
+	ResourceWrite     = "resource:write"
+	ResourceRequest   = "resource:request"
+	ResourceApprove   = "resource:approve"
+	CostRead          = "cost:read"
+	CostWrite         = "cost:write"
+	BackupRead        = "backup:read"
+	BackupWrite       = "backup:write"
+	BackupRestore     = "backup:restore"
+	MigrationRead     = "migration:read"
+	MigrationWrite    = "migration:write"
+	MigrationApprove  = "migration:approve"
+	OpsRead           = "ops:read"
+	OpsRespond        = "ops:respond"
+	OpsConfigure      = "ops:configure"
+	ComplianceRead    = "compliance:read"
+	ComplianceManage  = "compliance:manage"
+	SupplyChainRead   = "supplychain:read"
+	SupplyChainWrite  = "supplychain:write"
+	SupplyChainManage = "supplychain:manage"
 )
 
 // AllPermissions lists every permission.
@@ -58,16 +61,16 @@ var AllPermissions = []string{OrgRead, OrgAdmin, MembersManage, ProjectRead, Pro
 	ConnectionRead, ConnectionWrite, DiscoveryRun, InventoryRead, InventoryWrite, ChangeRead, ChangeCreate,
 	ChangeApprove, ChangeCancel, WorkflowRead, WorkflowOperate, AuditRead, EvidenceRead, PolicySimulate,
 	BlueprintRead, BlueprintWrite, BlueprintPublish, EnvironmentRead, EnvironmentWrite,
-	ResourceRead, ResourceWrite, ResourceRequest, ResourceApprove, CostRead, CostWrite, BackupRead, BackupWrite, BackupRestore, MigrationRead, MigrationWrite, MigrationApprove, OpsRead, OpsRespond, OpsConfigure, ComplianceRead, ComplianceManage}
+	ResourceRead, ResourceWrite, ResourceRequest, ResourceApprove, CostRead, CostWrite, BackupRead, BackupWrite, BackupRestore, MigrationRead, MigrationWrite, MigrationApprove, OpsRead, OpsRespond, OpsConfigure, ComplianceRead, ComplianceManage, SupplyChainRead, SupplyChainWrite, SupplyChainManage}
 
-var readOnly = []string{OrgRead, ProjectRead, ConnectionRead, InventoryRead, ChangeRead, WorkflowRead, PolicySimulate, BlueprintRead, EnvironmentRead, ResourceRead, CostRead, BackupRead, MigrationRead, OpsRead}
+var readOnly = []string{OrgRead, ProjectRead, ConnectionRead, InventoryRead, ChangeRead, WorkflowRead, PolicySimulate, BlueprintRead, EnvironmentRead, ResourceRead, CostRead, BackupRead, MigrationRead, OpsRead, SupplyChainRead}
 
 // Roles maps organization roles to permissions.
 var Roles = map[string][]string{
 	"owner":     AllPermissions,
 	"admin":     AllPermissions,
-	"operator":  append(slices.Clone(readOnly), WorkflowOperate, TokenManage, ConnectionWrite, DiscoveryRun, InventoryWrite, ChangeCreate, ChangeCancel, EvidenceRead, ProjectWrite, BlueprintWrite, EnvironmentWrite, ResourceWrite, ResourceRequest, CostWrite, BackupWrite, MigrationWrite, OpsRespond, OpsConfigure, ComplianceRead),
-	"developer": append(slices.Clone(readOnly), TokenManage, DiscoveryRun, ChangeCreate, ChangeCancel, EvidenceRead, BlueprintWrite, EnvironmentWrite, ResourceRequest, OpsRespond),
+	"operator":  append(slices.Clone(readOnly), WorkflowOperate, TokenManage, ConnectionWrite, DiscoveryRun, InventoryWrite, ChangeCreate, ChangeCancel, EvidenceRead, ProjectWrite, BlueprintWrite, EnvironmentWrite, ResourceWrite, ResourceRequest, CostWrite, BackupWrite, MigrationWrite, OpsRespond, OpsConfigure, ComplianceRead, SupplyChainWrite),
+	"developer": append(slices.Clone(readOnly), TokenManage, DiscoveryRun, ChangeCreate, ChangeCancel, EvidenceRead, BlueprintWrite, EnvironmentWrite, ResourceRequest, OpsRespond, SupplyChainWrite),
 	"approver":  append(slices.Clone(readOnly), TokenManage, ChangeApprove, EvidenceRead, ResourceApprove, MigrationApprove, OpsRespond, ComplianceRead),
 	"viewer":    append(slices.Clone(readOnly), TokenManage),
 	"auditor":   append(slices.Clone(readOnly), TokenManage, AuditRead, EvidenceRead),

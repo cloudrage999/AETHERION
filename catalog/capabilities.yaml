@@ -690,39 +690,65 @@ domains:
         title: "Vulnerability management"
         mode: native
         phase: 5
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/supplychain/vulns.go"
+          - "internal/supplychain/version.go"
+          - "internal/supplychain/pure_test.go"
+          - "internal/api/supplychain_e2e_test.go#TestSupplyChain"
+        notes: "OSV advisories imported (air-gap friendly, newer copies only); components matched by purl-derived ecosystem/package with OSV range semantics (introduced/fixed/last_affected/limit, explicit versions); severity from GHSA rating or computed CVSS v3 base score; time-boxed, audited exceptions mark findings without hiding them. Advisory feeds are not fetched automatically; non-semver ecosystems are compared approximately."
       - id: CAP-SEC-022
         title: "SBOM generation and tracking"
         mode: native
         phase: 5
-        status: planned
+        status: prototype
         security: medium
         airgap: full
         providers: ["Syft"]
+        evidence:
+          - "internal/supplychain/sbom.go"
+          - "internal/supplychain/supplychain.go"
+          - "internal/api/supplychain_e2e_test.go#TestSupplyChain"
+        notes: "CycloneDX and SPDX JSON SBOMs ingested per artifact digest, stored as evidence, indexed by component and diffed against the previous SBOM; where-used search. SBOM generation itself is left to tools such as Syft."
       - id: CAP-SEC-023
         title: "Artifact signing and verification"
         mode: native
         phase: 5
-        status: planned
+        status: prototype
         security: high
         airgap: full
         providers: ["cosign"]
+        evidence:
+          - "internal/supplychain/trust.go"
+          - "internal/api/supplychain_e2e_test.go#TestSupplyChain"
+        notes: "Artifacts signed with the organization ed25519 key using the cosign simple-signing payload; signatures re-verified on read (digest match, key revocation) and verifiable offline with the published key. Signatures are not pushed to OCI registries."
       - id: CAP-SEC-024
         title: "Provenance and attestations (SLSA, in-toto)"
         mode: native
         phase: 5
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "pkg/attest/attest.go"
+          - "pkg/attest/attest_test.go"
+          - "internal/supplychain/trust.go"
+          - "internal/api/supplychain_e2e_test.go#TestSupplyChain"
+        notes: "in-toto Statement v1 in DSSE envelopes (PAE per spec) signed with the org key, including SLSA provenance v1; external envelopes can be imported but only org-key signatures count as verified; offline verification via pkg/attest."
       - id: CAP-SEC-025
         title: "License policy enforcement"
         mode: native
         phase: 5
-        status: planned
+        status: prototype
         security: medium
         airgap: full
+        evidence:
+          - "internal/supplychain/license.go"
+          - "internal/supplychain/trust.go"
+          - "internal/api/supplychain_e2e_test.go#TestSupplyChain"
+        notes: "SPDX expressions (AND/OR/WITH, parentheses) evaluated against allow/deny lists with unknown-license warn or deny; enforced in the admission decision together with signature, provenance, SBOM and blocking vulnerability severity."
       - id: CAP-SEC-026
         title: "Compliance evidence collection"
         mode: native
