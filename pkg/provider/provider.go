@@ -1,0 +1,271 @@
+// Package provider defines the AETHERION provider contract (ADR-0010).
+//
+// A provider connects AETHERION to one kind of external system. It declares exactly what it
+// supports (and what it does not) in Describe, and implements discovery, planning, apply and
+// independent verification. Providers run only in the execution plane (aeth-worker, edge agent
+// or an out-of-process plugin); the control plane only reads Describe and ValidateConfig.
+package provider
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"time"
+)
+
+// ContractVersion is bumped on breaking changes to this package.
+const ContractVersion = "1.0"
+
+// Support levels for a capability.
+type Support string
+
+const (
+	Supported           Support = "supported"
+	SupportedWithLimits Support = "supported_with_limits"
+	Unsupported         Support = "unsupported"
+)
+
+// ParamSpec describes a config field or operation parameter.
+type ParamSpec struct {
+	Name        string   `json:"name"`
+	Type        string   `json:"type"` // string | int | bool | string_list | secret
+	Required    bool     `json:"required"`
+	Description string   `json:"description"`
+	Default     any      `json:"default,omitempty"`
+	Enum        []string `json:"enum,omitempty"`
+}
+
+// OperationSpec declares one change operation.
+type OperationSpec struct {
+	Name        string      `json:"name"`
+	Title       string      `json:"title"`
+	Description string      `json:"description"`
+	Support     Support     `json:"support"`
+	Destructive bool        `json:"destructive"`
+	BaseRisk    string      `json:"base_risk"` // low | medium | high | critical
+	Idempotent  bool        `json:"idempotent"`
+	PlanExact   bool        `json:"plan_exact"`
+	Rollback    string      `json:"rollback"` // how (or whether) the change can be undone
+	Params      []ParamSpec `json:"params"`
+	Limitations []string    `json:"limitations,omitempty"`
+}
+
+// Capabilities is the honest capability declaration of a provider.
+type Capabilities struct {
+	Name            string          `json:"name"`
+	DisplayName     string          `json:"display_name"`
+	Category        string          `json:"category"`
+	Version         string          `json:"version"`
+	ContractVersion string          `json:"contract_version"`
+	Publisher       string          `json:"publisher"`
+	License         string          `json:"license"`
+	Simulated       bool            `json:"simulated"`
+	TestedVersions  []string        `json:"tested_versions"`
+	Discover        Support         `json:"discover"`
+	Operations      []OperationSpec `json:"operations"`
+	Config          []ParamSpec     `json:"config"`
+	SecretHint      string          `json:"secret_hint"`
+	Limitations     []string        `json:"limitations"`
+	CatalogIDs      []string        `json:"catalog_ids"`
+}
+
+// Operation finds an operation declaration.
+func (c Capabilities) Operation(name string) (OperationSpec, bool) {
+	for _, o := range c.Operations {
+		if o.Name == name {
+			return o, true
+		}
+	}
+	return OperationSpec{}, false
+}
+
+// Connection is what a provider receives to talk to a target.
+type Connection struct {
+	ID     string         `json:"id"`
+	Config map[string]any `json:"config"`
+	Secret string         `json:"-"` // resolved by the credential broker for this job only
+}
+
+// EntityObservation is one observed resource.
+type EntityObservation struct {
+	Type           string         `json:"type"`
+	Name           string         `json:"name"`
+	ProviderRef    string         `json:"provider_ref"`
+	Attrs          map[string]any `json:"attrs,omitempty"`
+	ObservedState  map[string]any `json:"observed_state,omitempty"`
+	Classification string         `json:"classification,omitempty"`
+}
+
+// Discovery methods for relationships (ADR-0012).
+const (
+	MethodDeclared        = "declared"
+	MethodObservedConfig  = "observed_config"
+	MethodObservedRuntime = "observed_runtime"
+	MethodInferred        = "inferred"
+)
+
+// RelationshipObservation is one observed edge, by provider references.
+type RelationshipObservation struct {
+	SrcRef     string  `json:"src_ref"`
+	DstRef     string  `json:"dst_ref"`
+	Type       string  `json:"type"` // contains | depends_on | hosts | ...
+	Method     string  `json:"method"`
+	Confidence float64 `json:"confidence"`
+}
+
+// Observation is the result of a discovery run.
+type Observation struct {
+	ObservedAt    time.Time                 `json:"observed_at"`
+	Entities      []EntityObservation       `json:"entities"`
+	Relationships []RelationshipObservation `json:"relationships"`
+	Coverage      map[string]any            `json:"coverage"` // what was and was not inspected
+	Warnings      []string                  `json:"warnings,omitempty"`
+}
+
+// ChangeRequest asks for a plan/apply/verify of one operation.
+type ChangeRequest struct {
+	Operation string         `json:"operation"`
+	Params    map[string]any `json:"params"`
+}
+
+// PlannedChange is one resource-level effect of a plan.
+type PlannedChange struct {
+	Action      string `json:"action"` // create | delete | update | noop
+	Type        string `json:"type"`
+	ProviderRef string `json:"provider_ref"`
+	Detail      string `json:"detail,omitempty"`
+}
+
+// Plan is a dry run.
+type Plan struct {
+	Exact      bool            `json:"exact"`
+	Noop       bool            `json:"noop"`
+	TargetRef  string          `json:"target_ref"`
+	Statements []string        `json:"statements"`
+	Changes    []PlannedChange `json:"changes"`
+	Warnings   []string        `json:"warnings,omitempty"`
+	Facts      map[string]any  `json:"facts,omitempty"`
+}
+
+// ApplyResult reports what the provider did. It is never treated as proof of success.
+type ApplyResult struct {
+	Applied bool     `json:"applied"`
+	Output  []string `json:"output"`
+}
+
+// Verification outcomes.
+const (
+	Verified     = "verified"
+	VerifyFailed = "failed"
+	Inconclusive = "inconclusive"
+)
+
+// Check is one independent verification check.
+type Check struct {
+	Name   string `json:"name"`
+	Passed bool   `json:"passed"`
+	Detail string `json:"detail"`
+}
+
+// VerifyResult is the independent verification result.
+type VerifyResult struct {
+	Outcome string  `json:"outcome"`
+	Checks  []Check `json:"checks"`
+}
+
+// Provider is the contract every provider implements.
+type Provider interface {
+	Describe() Capabilities
+	ValidateConfig(cfg map[string]any) error
+	Health(ctx context.Context, c Connection) error
+	Discover(ctx context.Context, c Connection) (*Observation, error)
+	Plan(ctx context.Context, c Connection, r ChangeRequest) (*Plan, error)
+	Apply(ctx context.Context, c Connection, r ChangeRequest) (*ApplyResult, error)
+	Verify(ctx context.Context, c Connection, r ChangeRequest) (*VerifyResult, error)
+}
+
+// Error classes for provider failures.
+const (
+	ClassTransient = "transient"
+	ClassPermanent = "permanent"
+	ClassBusiness  = "business"
+)
+
+// Error is a classified provider error.
+type Error struct {
+	Class string
+	Msg   string
+	Err   error
+}
+
+func (e *Error) Error() string {
+	if e.Err != nil {
+		return e.Msg + ": " + e.Err.Error()
+	}
+	return e.Msg
+}
+func (e *Error) Unwrap() error { return e.Err }
+
+// Transient wraps a retryable error.
+func Transient(msg string, err error) error { return &Error{Class: ClassTransient, Msg: msg, Err: err} }
+
+// Permanent wraps a non-retryable error.
+func Permanent(msg string, err error) error { return &Error{Class: ClassPermanent, Msg: msg, Err: err} }
+
+// Business wraps a domain-negative outcome (e.g. precondition not met).
+func Business(format string, a ...any) error {
+	return &Error{Class: ClassBusiness, Msg: fmt.Sprintf(format, a...)}
+}
+
+// ClassOf returns the class of err (permanent if unclassified).
+func ClassOf(err error) string {
+	var e *Error
+	if errors.As(err, &e) {
+		return e.Class
+	}
+	return ClassPermanent
+}
+
+// StringParam reads a string parameter.
+func StringParam(p map[string]any, k string) string {
+	if v, ok := p[k].(string); ok {
+		return v
+	}
+	return ""
+}
+
+// BoolParam reads a bool parameter.
+func BoolParam(p map[string]any, k string, def bool) bool {
+	if v, ok := p[k].(bool); ok {
+		return v
+	}
+	return def
+}
+
+// IntParam reads an int parameter (JSON numbers decode as float64).
+func IntParam(p map[string]any, k string, def int) int {
+	switch v := p[k].(type) {
+	case float64:
+		return int(v)
+	case int:
+		return v
+	}
+	return def
+}
+
+// StringListParam reads a list of strings.
+func StringListParam(p map[string]any, k string) []string {
+	switch v := p[k].(type) {
+	case []string:
+		return v
+	case []any:
+		out := make([]string, 0, len(v))
+		for _, x := range v {
+			if s, ok := x.(string); ok {
+				out = append(out, s)
+			}
+		}
+		return out
+	}
+	return nil
+}

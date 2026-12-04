@@ -1,0 +1,62 @@
+// Package providers is the provider registry. The control plane reads capability
+// declarations from it; only the execution plane invokes Discover/Plan/Apply/Verify.
+package providers
+
+import (
+	"sort"
+	"sync"
+
+	"github.com/aetherion/aetherion/pkg/provider"
+	"github.com/aetherion/aetherion/providers/postgres"
+	"github.com/aetherion/aetherion/providers/simulated"
+)
+
+// Registry holds provider implementations by name.
+type Registry struct {
+	mu sync.RWMutex
+	m  map[string]provider.Provider
+}
+
+// Default returns a registry with the first-party providers.
+func Default() *Registry {
+	r := &Registry{m: map[string]provider.Provider{}}
+	r.Register(postgres.New())
+	r.Register(simulated.New())
+	return r
+}
+
+// Register adds a provider.
+func (r *Registry) Register(p provider.Provider) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.m[p.Describe().Name] = p
+}
+
+// Get returns a provider by name.
+func (r *Registry) Get(name string) (provider.Provider, bool) {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	p, ok := r.m[name]
+	return p, ok
+}
+
+// Describe returns one provider's capabilities.
+func (r *Registry) Describe(name string) (provider.Capabilities, bool) {
+	p, ok := r.Get(name)
+	if !ok {
+		return provider.Capabilities{}, false
+	}
+	return p.Describe(), true
+}
+
+// All returns every capability declaration sorted by name.
+func (r *Registry) All() []provider.Capabilities {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	out := make([]provider.Capabilities, 0, len(r.m))
+	for _, p := range r.m {
+		out = append(out, p.Describe())
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
+	return out
+}
