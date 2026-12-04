@@ -173,6 +173,23 @@ export interface EnvironmentRevision {
   inputs: Record<string, unknown>; bindings: Record<string, string>; plan: PlanStep[]; status: "in_progress" | "succeeded" | "failed";
   reason: string; created_at: string; finished_at?: string;
 }
+export interface ResourceRights { ip: string; data: string; infrastructure: string; notes?: string }
+export interface ResourceAllocation {
+  id: string; resource_id: string; resource_name: string; project_id: string; project_slug: string; purpose: string;
+  status: "requested" | "active" | "expired" | "rejected" | "reclaiming" | "reclaimed"; requested_by?: string; decided_by?: string; decision_note?: string;
+  expires_at?: string; live_environments: number; created_at: string; decided_at?: string; ended_at?: string;
+}
+export interface ResourceUsage {
+  window_days: number; changes: number; succeeded: number; failed: number; success_rate?: number; environments_total: number;
+  by_project: { project_id: string; project_slug: string; changes: number; live_environments: number }[];
+}
+export interface ManagedResource {
+  id: string; connection_id: string; connection_name: string; provider: string; tier: string; name: string; kind: string;
+  owner_party: string; owner_contact: string; description: string; rights: ResourceRights; max_allocations?: number;
+  status: "available" | "reclaiming" | "retired"; retired_reason?: string; availability: "available" | "unhealthy" | "fully_allocated" | "reclaiming" | "retired";
+  active_allocations: number; pending_allocations: number; live_environments: number; created_at: string;
+  allocations?: ResourceAllocation[]; usage?: ResourceUsage;
+}
 export interface BlueprintTest {
   id: string; blueprint_id: string; environment_id?: string; environment_name?: string; status: "running" | "passed" | "failed";
   stage: "installing" | "tearing_down" | "done"; applied?: boolean; torn_down?: boolean; error?: string; created_at: string; finished_at?: string;

@@ -33,23 +33,28 @@ const (
 	BlueprintPublish = "blueprint:publish"
 	EnvironmentRead  = "environment:read"
 	EnvironmentWrite = "environment:write"
+	ResourceRead     = "resource:read"
+	ResourceWrite    = "resource:write"
+	ResourceRequest  = "resource:request"
+	ResourceApprove  = "resource:approve"
 )
 
 // AllPermissions lists every permission.
 var AllPermissions = []string{OrgRead, OrgAdmin, MembersManage, ProjectRead, ProjectWrite, TokenManage,
 	ConnectionRead, ConnectionWrite, DiscoveryRun, InventoryRead, InventoryWrite, ChangeRead, ChangeCreate,
 	ChangeApprove, ChangeCancel, WorkflowRead, AuditRead, EvidenceRead, PolicySimulate,
-	BlueprintRead, BlueprintWrite, BlueprintPublish, EnvironmentRead, EnvironmentWrite}
+	BlueprintRead, BlueprintWrite, BlueprintPublish, EnvironmentRead, EnvironmentWrite,
+	ResourceRead, ResourceWrite, ResourceRequest, ResourceApprove}
 
-var readOnly = []string{OrgRead, ProjectRead, ConnectionRead, InventoryRead, ChangeRead, WorkflowRead, PolicySimulate, BlueprintRead, EnvironmentRead}
+var readOnly = []string{OrgRead, ProjectRead, ConnectionRead, InventoryRead, ChangeRead, WorkflowRead, PolicySimulate, BlueprintRead, EnvironmentRead, ResourceRead}
 
 // Roles maps organization roles to permissions.
 var Roles = map[string][]string{
 	"owner":     AllPermissions,
 	"admin":     AllPermissions,
-	"operator":  append(slices.Clone(readOnly), TokenManage, ConnectionWrite, DiscoveryRun, InventoryWrite, ChangeCreate, ChangeCancel, EvidenceRead, ProjectWrite, BlueprintWrite, EnvironmentWrite),
-	"developer": append(slices.Clone(readOnly), TokenManage, DiscoveryRun, ChangeCreate, ChangeCancel, EvidenceRead, BlueprintWrite, EnvironmentWrite),
-	"approver":  append(slices.Clone(readOnly), TokenManage, ChangeApprove, EvidenceRead),
+	"operator":  append(slices.Clone(readOnly), TokenManage, ConnectionWrite, DiscoveryRun, InventoryWrite, ChangeCreate, ChangeCancel, EvidenceRead, ProjectWrite, BlueprintWrite, EnvironmentWrite, ResourceWrite, ResourceRequest),
+	"developer": append(slices.Clone(readOnly), TokenManage, DiscoveryRun, ChangeCreate, ChangeCancel, EvidenceRead, BlueprintWrite, EnvironmentWrite, ResourceRequest),
+	"approver":  append(slices.Clone(readOnly), TokenManage, ChangeApprove, EvidenceRead, ResourceApprove),
 	"viewer":    append(slices.Clone(readOnly), TokenManage),
 	"auditor":   append(slices.Clone(readOnly), TokenManage, AuditRead, EvidenceRead),
 }

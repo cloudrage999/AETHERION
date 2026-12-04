@@ -27,6 +27,7 @@ tags:
   - { name: meta, description: Health, metadata and authentication }
   - { name: orgs, description: Organisations, members, projects and tokens }
   - { name: connections, description: Connected systems and discovery }
+  - { name: resources, description: Resource factory - onboarded resources, ownership and rights, allocations to projects }
   - { name: inventory, description: Entities, relationships, history and impact }
   - { name: changes, description: Verified change pipeline }
   - { name: trust, description: Workflows, audit and evidence }
@@ -831,6 +832,126 @@ paths:
       responses:
         "204": { description: Deleted }
         "404": { $ref: "#/components/responses/Error" }
+  /orgs/{org}/resources:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [resources]
+      summary: Onboarded resources with availability
+      x-permission: resource:read
+      parameters: [{ name: include_retired, in: query, schema: { type: boolean } }]
+      responses:
+        "200":
+          description: Resources
+          content: { application/json: { schema: { type: object, properties: { items: { type: array, items: { $ref: "#/components/schemas/Resource" } } } } } }
+    post:
+      tags: [resources]
+      summary: Onboard a connection as a resource with an explicit owner and rights record
+      x-permission: resource:write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [connection_id, name, owner_party, rights]
+              properties:
+                connection_id: { type: string }
+                name: { type: string }
+                kind: { type: string, enum: [infrastructure, data, platform, service] }
+                owner_party: { type: string }
+                owner_contact: { type: string }
+                description: { type: string }
+                rights: { $ref: "#/components/schemas/ResourceRights" }
+                max_allocations: { type: integer }
+      responses:
+        "201": { description: Onboarded, content: { application/json: { schema: { $ref: "#/components/schemas/Resource" } } } }
+        "400": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /orgs/{org}/resources/{id}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      tags: [resources]
+      summary: Resource with allocations and owner usage report
+      x-permission: resource:read
+      responses:
+        "200": { description: Resource, content: { application/json: { schema: { $ref: "#/components/schemas/Resource" } } } }
+        "404": { $ref: "#/components/responses/Error" }
+  /orgs/{org}/resources/{id}/retire:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      tags: [resources]
+      summary: Retire a resource (no open allocations allowed); the record is kept
+      x-permission: resource:write
+      requestBody: { content: { application/json: { schema: { type: object, properties: { reason: { type: string } } } } } }
+      responses:
+        "200": { description: Retired, content: { application/json: { schema: { $ref: "#/components/schemas/Resource" } } } }
+        "409": { $ref: "#/components/responses/Error" }
+  /orgs/{org}/resources/{id}/allocations:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      tags: [resources]
+      summary: Request a project's use of a resource (granted only when someone else approves)
+      x-permission: resource:request
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [project_id, purpose]
+              properties:
+                project_id: { type: string }
+                purpose: { type: string }
+                expires_at: { type: string, format: date-time }
+      responses:
+        "201": { description: Requested, content: { application/json: { schema: { $ref: "#/components/schemas/ResourceAllocation" } } } }
+        "400": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /orgs/{org}/resource-allocations:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [resources]
+      summary: Allocations, optionally by status
+      x-permission: resource:read
+      parameters: [{ name: status, in: query, schema: { type: string } }]
+      responses:
+        "200":
+          description: Allocations
+          content: { application/json: { schema: { type: object, properties: { items: { type: array, items: { $ref: "#/components/schemas/ResourceAllocation" } } } } } }
+  /orgs/{org}/resource-allocations/{id}/approve:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      tags: [resources]
+      summary: Approve a requested allocation (not your own; capacity enforced)
+      x-permission: resource:approve
+      requestBody: { content: { application/json: { schema: { type: object, properties: { note: { type: string } } } } } }
+      responses:
+        "200": { description: Updated, content: { application/json: { schema: { $ref: "#/components/schemas/ResourceAllocation" } } } }
+        "403": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /orgs/{org}/resource-allocations/{id}/reject:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      tags: [resources]
+      summary: Reject a requested allocation
+      x-permission: resource:approve
+      requestBody: { content: { application/json: { schema: { type: object, properties: { note: { type: string } } } } } }
+      responses:
+        "200": { description: Updated, content: { application/json: { schema: { $ref: "#/components/schemas/ResourceAllocation" } } } }
+        "403": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /orgs/{org}/resource-allocations/{id}/reclaim:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      tags: [resources]
+      summary: Reclaim an allocation; completes when the project's environments on the resource are gone
+      x-permission: resource:write
+      requestBody: { content: { application/json: { schema: { type: object, properties: { reason: { type: string } } } } } }
+      responses:
+        "200": { description: Updated, content: { application/json: { schema: { $ref: "#/components/schemas/ResourceAllocation" } } } }
+        "403": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
   /orgs/{org}/environment-orphans:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
@@ -1174,6 +1295,68 @@ components:
     EnvironmentStatus:
       type: string
       enum: [provisioning, ready, failed, upgrading, tearing_down, torn_down, teardown_failed]
+    ResourceRights:
+      type: object
+      required: [ip, data, infrastructure]
+      description: Who holds each right. All are required; ownership is never assumed.
+      properties:
+        ip: { type: string }
+        data: { type: string }
+        infrastructure: { type: string }
+        notes: { type: string }
+    ResourceAllocation:
+      type: object
+      properties:
+        id: { type: string }
+        resource_id: { type: string }
+        resource_name: { type: string }
+        project_id: { type: string }
+        project_slug: { type: string }
+        purpose: { type: string }
+        status: { type: string, enum: [requested, active, expired, rejected, reclaiming, reclaimed] }
+        requested_by: { type: string }
+        decided_by: { type: string }
+        decision_note: { type: string }
+        expires_at: { type: string, format: date-time }
+        live_environments: { type: integer }
+        created_at: { type: string, format: date-time }
+        decided_at: { type: string, format: date-time }
+        ended_at: { type: string, format: date-time }
+    Resource:
+      type: object
+      properties:
+        id: { type: string }
+        connection_id: { type: string }
+        connection_name: { type: string }
+        provider: { type: string }
+        tier: { type: string }
+        name: { type: string }
+        kind: { type: string }
+        owner_party: { type: string }
+        owner_contact: { type: string }
+        description: { type: string }
+        rights: { $ref: "#/components/schemas/ResourceRights" }
+        max_allocations: { type: integer }
+        status: { type: string, enum: [available, reclaiming, retired] }
+        retired_reason: { type: string }
+        availability: { type: string, enum: [available, unhealthy, fully_allocated, reclaiming, retired] }
+        active_allocations: { type: integer }
+        pending_allocations: { type: integer }
+        live_environments: { type: integer }
+        created_at: { type: string, format: date-time }
+        allocations: { type: array, items: { $ref: "#/components/schemas/ResourceAllocation" } }
+        usage:
+          type: object
+          properties:
+            window_days: { type: integer }
+            changes: { type: integer }
+            succeeded: { type: integer }
+            failed: { type: integer }
+            success_rate: { type: number }
+            environments_total: { type: integer }
+            by_project:
+              type: array
+              items: { type: object, properties: { project_id: { type: string }, project_slug: { type: string }, changes: { type: integer }, live_environments: { type: integer } } }
     BlueprintTest:
       type: object
       properties:
