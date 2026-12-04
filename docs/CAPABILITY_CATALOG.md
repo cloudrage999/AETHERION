@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 69 |
-| ⚪ planned | 525 |
+| 🟡 prototype | 71 |
+| ⚪ planned | 523 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -28,7 +28,7 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [S2P — Startup-to-Production Factory](#s2p-startup-to-production-factory) (17, 0 started)
 - [BRK — Cloud Resource Brokerage & Marketplace](#brk-cloud-resource-brokerage--marketplace) (12, 0 started)
 - [INF — Infrastructure & Cloud Orchestration](#inf-infrastructure--cloud-orchestration) (18, 0 started)
-- [ENV — Blueprint Engine & Environment Factory](#env-blueprint-engine--environment-factory) (15, 7 started)
+- [ENV — Blueprint Engine & Environment Factory](#env-blueprint-engine--environment-factory) (15, 9 started)
 - [DEV — Developer Experience & Workspaces](#dev-developer-experience--workspaces) (20, 0 started)
 - [CQS — Code Intelligence, Quality & DevSecOps](#cqs-code-intelligence-quality--devsecops) (18, 0 started)
 - [DEL — DevOps, CI/CD, Artifacts & Release](#del-devops-cicd-artifacts--release) (16, 0 started)
@@ -437,11 +437,11 @@ _Source: v6 §5-6_
 | `CAP-ENV-008` | Configuration mode: Custom architecture | native | 4 | ⚪ planned | high |  |
 | `CAP-ENV-009` | Configuration mode: Hybrid (managed, observed, external, imported, customer-managed) | native | 4 | ⚪ planned | high |  |
 | `CAP-ENV-010` | Environment types: development, test/QA, staging, production, DR, preview, agent sandbox, performance<br/><sub>All eight types accepted; blueprints constrain allowed types; the type flows into change policy (production/DR keep approvals).</sub> | native | 4 | 🟡 prototype | high |  |
-| `CAP-ENV-011` | Environments: desired state, owner, quota/budget, isolation, network policy, identity, TTL<br/><sub>Owner, bindings, inputs and TTL with extend are implemented (see environments e2e). Quota/budget, isolation, network policy and identity not started.</sub> | native | 4 | ⚪ planned | high |  |
+| `CAP-ENV-011` | Environments: desired state, owner, quota/budget, isolation, network policy, identity, TTL<br/><sub>Owner, bindings, inputs, TTL with extend and connection-tier isolation (only production/DR environments may bind production connections) are implemented. Quota/budget, network policy and identity not started.</sub> | native | 4 | ⚪ planned | high |  |
 | `CAP-ENV-012` | TTL reconciler and verified teardown for ephemeral environments<br/><sub>Reconciler in aetherd (SKIP LOCKED, safe on every replica) tears down expired environments in reverse dependency order; every removal is an independently verified change; policy R016 auto-approves only owned, dependency-free, non-production teardown. Resources without teardown are reported as retained.</sub> | native | 4 | 🟡 prototype | medium |  |
-| `CAP-ENV-013` | Data masking for lower environments (no production secrets/data by default) | native | 4 | ⚪ planned | critical |  |
-| `CAP-ENV-014` | Promotion rules between environments | native | 4 | ⚪ planned | high |  |
-| `CAP-ENV-015` | Orphan detection | native | 4 | ⚪ planned | medium |  |
+| `CAP-ENV-013` | Data masking for lower environments (no production secrets/data by default)<br/><sub>Isolation guard implemented: non-production environments cannot bind production-tier connections (promotion e2e). Data masking/subsetting not started.</sub> | native | 4 | ⚪ planned | critical |  |
+| `CAP-ENV-014` | Promotion rules between environments<br/><sub>Deny-by-default promotion rules per org (from type -> to type, optional same-inputs and minimum ready time); promotion pins the same signed blueprint digest and records promoted_from; each promotion runs the full change pipeline.</sub> | native | 4 | 🟡 prototype | high |  |
+| `CAP-ENV-015` | Orphan detection<br/><sub>Detects retained resources, failed teardowns, resources still observed by discovery after teardown, and environments stuck past TTL; shown in the console and API.</sub> | native | 4 | 🟡 prototype | medium |  |
 
 ## DEV Developer Experience & Workspaces
 
