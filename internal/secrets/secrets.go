@@ -1,0 +1,121 @@
+// Package secrets resolves secret references. Plaintext secrets are never stored in
+// connection config, events, logs or evidence. Supported references:
+//
+//	local:<name>  encrypted (AES-256-GCM) in the platform database, bound to the tenant
+//	env:<VAR>     environment variable on the control-plane host
+//	vault:<path>  OpenBao / Vault (planned, CAP-SEC-014)
+package secrets
+
+import (
+	"context"
+	"crypto/aes"
+	"crypto/cipher"
+	"crypto/rand"
+	"errors"
+	"fmt"
+	"os"
+	"regexp"
+	"strings"
+
+	"github.com/jackc/pgx/v5"
+
+	"github.com/aetherion/aetherion/internal/platform/db"
+	"github.com/aetherion/aetherion/internal/platform/ids"
+)
+
+// Service manages the local secret store.
+type Service struct {
+	DB  *db.DB
+	Key []byte // 32 bytes
+}
+
+var nameRe = regexp.MustCompile(`^[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}$`)
+
+func (s *Service) aead() (cipher.AEAD, error) {
+	if len(s.Key) != 32 {
+		return nil, errors.New("secrets: master key must be 32 bytes")
+	}
+	b, err := aes.NewCipher(s.Key)
+	if err != nil {
+		return nil, err
+	}
+	return cipher.NewGCM(b)
+}
+
+// Put stores (or replaces) a local secret and returns its reference.
+func (s *Service) Put(ctx context.Context, tx pgx.Tx, tenantID, cellID, name, value string) (string, error) {
+	if !nameRe.MatchString(name) {
+		return "", errors.New("invalid secret name")
+	}
+	g, err := s.aead()
+	if err != nil {
+		return "", err
+	}
+	nonce := make([]byte, g.NonceSize())
+	if _, err := rand.Read(nonce); err != nil {
+		return "", err
+	}
+	ct := g.Seal(nil, nonce, []byte(value), []byte(tenantID+"|"+name))
+	_, err = tx.Exec(ctx, `INSERT INTO secrets(id,tenant_id,cell_id,name,nonce,ciphertext) VALUES ($1,$2,$3,$4,$5,$6)
+		ON CONFLICT (tenant_id,name) DO UPDATE SET nonce=EXCLUDED.nonce, ciphertext=EXCLUDED.ciphertext, created_at=now()`,
+		ids.New(), tenantID, cellID, name, nonce, ct)
+	return "local:" + name, err
+}
+
+// ValidRef reports whether ref is syntactically a supported reference (or empty).
+func ValidRef(ref string) bool {
+	if ref == "" {
+		return true
+	}
+	kind, rest, ok := strings.Cut(ref, ":")
+	if !ok || rest == "" {
+		return false
+	}
+	switch kind {
+	case "local":
+		return nameRe.MatchString(rest)
+	case "env":
+		return regexp.MustCompile(`^AETHER_SECRET_[A-Z0-9_]+$`).MatchString(rest)
+	case "vault":
+		return true
+	}
+	return false
+}
+
+// Resolve returns the plaintext for a reference. Callers must only hand it to the execution plane
+// for a job that needs it, never to browsers or logs.
+func (s *Service) Resolve(ctx context.Context, tenantID, ref string) (string, error) {
+	if ref == "" {
+		return "", nil
+	}
+	if !ValidRef(ref) {
+		return "", fmt.Errorf("invalid secret reference")
+	}
+	kind, rest, _ := strings.Cut(ref, ":")
+	switch kind {
+	case "env":
+		v, ok := os.LookupEnv(rest)
+		if !ok {
+			return "", fmt.Errorf("secret reference %s not set on control plane", ref)
+		}
+		return v, nil
+	case "vault":
+		return "", errors.New("vault references are planned (CAP-SEC-014) and not yet supported")
+	}
+	var nonce, ct []byte
+	err := s.DB.InTenant(ctx, tenantID, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx, `SELECT nonce,ciphertext FROM secrets WHERE tenant_id=$1 AND name=$2`, tenantID, rest).Scan(&nonce, &ct)
+	})
+	if err != nil {
+		return "", db.NotFound(err)
+	}
+	g, err := s.aead()
+	if err != nil {
+		return "", err
+	}
+	pt, err := g.Open(nil, nonce, ct, []byte(tenantID+"|"+rest))
+	if err != nil {
+		return "", errors.New("secret decryption failed")
+	}
+	return string(pt), nil
+}

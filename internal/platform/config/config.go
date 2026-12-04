@@ -1,0 +1,118 @@
+// Package config loads and validates aetherd configuration from the environment.
+package config
+
+import (
+	"encoding/hex"
+	"errors"
+	"fmt"
+	"os"
+	"strconv"
+	"strings"
+	"time"
+)
+
+// Config is the control-plane configuration.
+type Config struct {
+	Listen          string
+	DatabaseURL     string
+	DBMaxConns      int32
+	CellID          string
+	CellRegion      string
+	BlobDir         string
+	WebDir          string
+	LogLevel        string
+	LogFormat       string
+	SessionTTL      time.Duration
+	BootstrapEmail  string
+	BootstrapPass   string
+	BootstrapOrg    string
+	WorkerToken     string
+	MasterKey       []byte
+	RateLimitPerMin int
+	AllowedOrigins  []string
+	AIEnabled       bool
+	DemoSeed        bool
+}
+
+// Load reads AETHER_* environment variables.
+func Load() (*Config, error) {
+	c := &Config{
+		Listen:          env("AETHER_LISTEN", ":8080"),
+		DatabaseURL:     env("AETHER_DATABASE_URL", "postgres://postgres:postgres@localhost:5432/aetherion?sslmode=disable"),
+		DBMaxConns:      int32(envInt("AETHER_DB_MAX_CONNS", 20)),
+		CellID:          env("AETHER_CELL_ID", "cell-local-1"),
+		CellRegion:      env("AETHER_CELL_REGION", "local"),
+		BlobDir:         env("AETHER_BLOB_DIR", ".data/blobs"),
+		WebDir:          env("AETHER_WEB_DIR", "web/dist"),
+		LogLevel:        env("AETHER_LOG_LEVEL", "info"),
+		LogFormat:       env("AETHER_LOG_FORMAT", "json"),
+		SessionTTL:      envDuration("AETHER_SESSION_TTL", 12*time.Hour),
+		BootstrapEmail:  os.Getenv("AETHER_BOOTSTRAP_ADMIN_EMAIL"),
+		BootstrapPass:   os.Getenv("AETHER_BOOTSTRAP_ADMIN_PASSWORD"),
+		BootstrapOrg:    env("AETHER_BOOTSTRAP_ORG", "acme"),
+		WorkerToken:     os.Getenv("AETHER_WORKER_TOKEN"),
+		RateLimitPerMin: envInt("AETHER_RATE_LIMIT_PER_MIN", 600),
+		AIEnabled:       env("AETHER_AI_ENABLED", "false") == "true",
+		DemoSeed:        env("AETHER_DEMO_SEED", "false") == "true",
+	}
+	if o := os.Getenv("AETHER_ALLOWED_ORIGINS"); o != "" {
+		c.AllowedOrigins = strings.Split(o, ",")
+	}
+	if k := os.Getenv("AETHER_MASTER_KEY"); k != "" {
+		b, err := hex.DecodeString(k)
+		if err != nil {
+			return nil, fmt.Errorf("AETHER_MASTER_KEY must be hex: %w", err)
+		}
+		c.MasterKey = b
+	}
+	return c, c.Validate()
+}
+
+// Validate checks invariants and fails fast at startup.
+func (c *Config) Validate() error {
+	var errs []error
+	if c.DatabaseURL == "" {
+		errs = append(errs, errors.New("AETHER_DATABASE_URL is required"))
+	}
+	if len(c.WorkerToken) < 32 {
+		errs = append(errs, errors.New("AETHER_WORKER_TOKEN must be set (>= 32 chars) so workers can authenticate"))
+	}
+	if len(c.MasterKey) != 32 {
+		errs = append(errs, errors.New("AETHER_MASTER_KEY must be 64 hex chars (32 bytes) for the local secret store"))
+	}
+	if (c.BootstrapEmail == "") != (c.BootstrapPass == "") {
+		errs = append(errs, errors.New("set both AETHER_BOOTSTRAP_ADMIN_EMAIL and AETHER_BOOTSTRAP_ADMIN_PASSWORD, or neither"))
+	}
+	if c.BootstrapPass != "" && len(c.BootstrapPass) < 12 {
+		errs = append(errs, errors.New("AETHER_BOOTSTRAP_ADMIN_PASSWORD must be at least 12 characters"))
+	}
+	if c.SessionTTL < time.Minute || c.SessionTTL > 7*24*time.Hour {
+		errs = append(errs, errors.New("AETHER_SESSION_TTL must be between 1m and 168h"))
+	}
+	return errors.Join(errs...)
+}
+
+func env(k, def string) string {
+	if v := os.Getenv(k); v != "" {
+		return v
+	}
+	return def
+}
+
+func envInt(k string, def int) int {
+	if v := os.Getenv(k); v != "" {
+		if n, err := strconv.Atoi(v); err == nil {
+			return n
+		}
+	}
+	return def
+}
+
+func envDuration(k string, def time.Duration) time.Duration {
+	if v := os.Getenv(k); v != "" {
+		if d, err := time.ParseDuration(v); err == nil {
+			return d
+		}
+	}
+	return def
+}
