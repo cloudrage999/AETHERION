@@ -32,6 +32,7 @@ import (
 	"github.com/aetherion/aetherion/internal/identity"
 	"github.com/aetherion/aetherion/internal/inventory"
 	"github.com/aetherion/aetherion/internal/migration"
+	"github.com/aetherion/aetherion/internal/ops"
 	"github.com/aetherion/aetherion/internal/platform/config"
 	"github.com/aetherion/aetherion/internal/platform/db"
 	"github.com/aetherion/aetherion/internal/platform/httpx"
@@ -69,6 +70,7 @@ type Server struct {
 	FinOps       *finops.Service
 	Backups      *backup.Service
 	Migrations   *migration.Service
+	Ops          *ops.Service
 	StartedAt    time.Time
 }
 
@@ -247,6 +249,60 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET "+o+"/backup-report", s.authn(s.backupReport))
 	mux.HandleFunc("GET "+o+"/backup-coverage", s.authn(s.backupCoverage))
 	mux.HandleFunc("GET "+o+"/migration-modes", s.authn(s.migrationModes))
+	mux.HandleFunc("GET "+o+"/ops/services", s.authn(s.listOpsServices))
+	mux.HandleFunc("POST "+o+"/ops/services", s.authn(s.createOpsService))
+	mux.HandleFunc("GET "+o+"/ops/services/{id}", s.authn(s.getOpsService))
+	mux.HandleFunc("PATCH "+o+"/ops/services/{id}", s.authn(s.updateOpsService))
+	mux.HandleFunc("POST "+o+"/ops/services/{id}/dependencies", s.authn(s.addOpsDependency))
+	mux.HandleFunc("DELETE "+o+"/ops/services/{id}/dependencies/{dep_id}", s.authn(s.removeOpsDependency))
+	mux.HandleFunc("GET "+o+"/ops/services/{id}/sla", s.authn(s.opsServiceSLA))
+	mux.HandleFunc("GET "+o+"/ops/service-map", s.authn(s.opsServiceMap))
+	mux.HandleFunc("GET "+o+"/ops/health", s.authn(s.opsHealth))
+	mux.HandleFunc("GET "+o+"/oncall/schedules", s.authn(s.listSchedules))
+	mux.HandleFunc("POST "+o+"/oncall/schedules", s.authn(s.createSchedule))
+	mux.HandleFunc("GET "+o+"/oncall/schedules/{id}", s.authn(s.getSchedule))
+	mux.HandleFunc("GET "+o+"/oncall/schedules/{id}/shifts", s.authn(s.scheduleShifts))
+	mux.HandleFunc("POST "+o+"/oncall/schedules/{id}/overrides", s.authn(s.addScheduleOverride))
+	mux.HandleFunc("GET "+o+"/oncall/now", s.authn(s.onCallNow))
+	mux.HandleFunc("GET "+o+"/escalation-policies", s.authn(s.listEscalationPolicies))
+	mux.HandleFunc("POST "+o+"/escalation-policies", s.authn(s.createEscalationPolicy))
+	mux.HandleFunc("GET "+o+"/escalation-policies/{id}", s.authn(s.getEscalationPolicy))
+	mux.HandleFunc("GET "+o+"/alert-rules", s.authn(s.listAlertRules))
+	mux.HandleFunc("POST "+o+"/alert-rules", s.authn(s.createAlertRule))
+	mux.HandleFunc("PATCH "+o+"/alert-rules/{id}", s.authn(s.updateAlertRule))
+	mux.HandleFunc("GET "+o+"/alerts", s.authn(s.listAlerts))
+	mux.HandleFunc("POST "+o+"/alerts", s.authn(s.postAlerts))
+	mux.HandleFunc("POST "+o+"/alerts/alertmanager", s.authn(s.postAlertmanager))
+	mux.HandleFunc("GET "+o+"/alerts/{id}", s.authn(s.getAlert))
+	mux.HandleFunc("POST "+o+"/alerts/{id}/ack", s.authn(s.ackAlert))
+	mux.HandleFunc("POST "+o+"/alerts/{id}/resolve", s.authn(s.resolveAlert))
+	mux.HandleFunc("GET "+o+"/incidents", s.authn(s.listIncidents))
+	mux.HandleFunc("POST "+o+"/incidents", s.authn(s.createIncident))
+	mux.HandleFunc("GET "+o+"/incidents/{id}", s.authn(s.getIncident))
+	mux.HandleFunc("PATCH "+o+"/incidents/{id}", s.authn(s.updateIncident))
+	mux.HandleFunc("POST "+o+"/incidents/{id}/status", s.authn(s.setIncidentStatus))
+	mux.HandleFunc("POST "+o+"/incidents/{id}/assign", s.authn(s.assignIncident))
+	mux.HandleFunc("POST "+o+"/incidents/{id}/notes", s.authn(s.addIncidentNote))
+	mux.HandleFunc("GET "+o+"/incidents/{id}/correlation", s.authn(s.incidentCorrelation))
+	mux.HandleFunc("POST "+o+"/incidents/{id}/close", s.authn(s.closeIncident))
+	mux.HandleFunc("POST "+o+"/incidents/{id}/runbooks", s.authn(s.startIncidentRunbook))
+	mux.HandleFunc("POST "+o+"/incidents/{id}/runbooks/{exec_id}/steps/{index}", s.authn(s.completeRunbookStep))
+	mux.HandleFunc("POST "+o+"/incidents/{id}/postmortem", s.authn(s.startPostmortem))
+	mux.HandleFunc("GET "+o+"/incidents/{id}/postmortem", s.authn(s.getPostmortem))
+	mux.HandleFunc("PUT "+o+"/incidents/{id}/postmortem", s.authn(s.editPostmortem))
+	mux.HandleFunc("POST "+o+"/incidents/{id}/postmortem/submit", s.authn(s.submitPostmortem))
+	mux.HandleFunc("POST "+o+"/incidents/{id}/postmortem/publish", s.authn(s.publishPostmortem))
+	mux.HandleFunc("POST "+o+"/incidents/{id}/postmortem/actions", s.authn(s.addPostmortemAction))
+	mux.HandleFunc("GET "+o+"/ops-tasks", s.authn(s.listOpsTasks))
+	mux.HandleFunc("POST "+o+"/ops-tasks", s.authn(s.createOpsTask))
+	mux.HandleFunc("PATCH "+o+"/ops-tasks/{id}", s.authn(s.updateOpsTask))
+	mux.HandleFunc("GET "+o+"/runbooks", s.authn(s.listRunbooks))
+	mux.HandleFunc("POST "+o+"/runbooks", s.authn(s.saveRunbook))
+	mux.HandleFunc("GET "+o+"/runbooks/{id}", s.authn(s.getRunbook))
+	mux.HandleFunc("GET "+o+"/slos", s.authn(s.listSLOs))
+	mux.HandleFunc("POST "+o+"/slos", s.authn(s.createSLO))
+	mux.HandleFunc("GET "+o+"/slos/{id}", s.authn(s.getSLO))
+	mux.HandleFunc("POST "+o+"/slos/{id}/samples", s.authn(s.addSLOSamples))
 	mux.HandleFunc("GET "+o+"/migrations", s.authn(s.listMigrations))
 	mux.HandleFunc("POST "+o+"/migrations", s.authn(s.createMigration))
 	mux.HandleFunc("GET "+o+"/migrations/{id}", s.authn(s.getMigration))
@@ -399,7 +455,10 @@ func mapErr(err error) error {
 	var ferr *finops.Error
 	var berr *backup.Error
 	var merr *migration.Error
+	var oerr *ops.Error
 	switch {
+	case errors.As(err, &oerr):
+		return httpx.Errorf(oerr.Code, errCode(oerr.Code), "%s", oerr.Msg)
 	case errors.As(err, &merr):
 		e := httpx.Errorf(merr.Code, errCode(merr.Code), "%s", merr.Msg)
 		if merr.Details != nil {

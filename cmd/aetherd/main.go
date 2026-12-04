@@ -71,6 +71,9 @@ func main() {
 	if cfg.BackupTickSec > 0 {
 		go srv.Backups.RunScheduler(ctx, time.Duration(cfg.BackupTickSec)*time.Second)
 	}
+	if cfg.OpsTickSec > 0 {
+		go srv.Ops.RunTicker(ctx, time.Duration(cfg.OpsTickSec)*time.Second)
+	}
 
 	hs := &http.Server{Addr: cfg.Listen, Handler: srv.Handler(), ReadHeaderTimeout: 10 * time.Second,
 		ReadTimeout: 60 * time.Second, IdleTimeout: 120 * time.Second, MaxHeaderBytes: 64 << 10}
