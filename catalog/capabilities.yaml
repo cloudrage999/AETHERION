@@ -1885,6 +1885,7 @@ domains:
         status: planned
         security: medium
         airgap: full
+        notes: "Blueprint registry and install flow exist; product-level architecture selection not started."
       - id: CAP-RPF-007
         title: "Budget allocation to projects"
         mode: native
@@ -1897,9 +1898,12 @@ domains:
         title: "Environment creation from allocated resources"
         mode: native
         phase: 4
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/api/environments_e2e_test.go#TestBlueprintEnvironmentLifecycle"
+        notes: "Environments are created from connections bound at install time and checked against the blueprint's provider bindings."
       - id: CAP-RPF-009
         title: "Resource lifecycle management (onboard → allocate → reclaim → retire)"
         mode: native
@@ -2287,16 +2291,25 @@ domains:
         title: "Blueprint package specification (identity, semver, inputs, constraints, graph, health, lifecycle)"
         mode: native
         phase: 4
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/blueprint/spec_test.go#TestExamplesValidate"
+          - "internal/blueprint/spec_test.go#TestValidateRejectsBadSpecs"
+          - "internal/api/environments_e2e_test.go#TestBlueprintEnvironmentLifecycle"
+        notes: "aetherion.io/v1 spec: identity + semver, typed inputs (enum/pattern/default), constraints (environment types, max/required TTL), connection bindings and a resource DAG of provider operations with optional teardown steps. Health checks and lifecycle hooks not yet in the spec."
       - id: CAP-ENV-002
         title: "Blueprint signing and provenance"
         mode: native
         phase: 4
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/blueprint/spec_test.go#TestSignedMessageBindsIdentity"
+          - "internal/api/environments_e2e_test.go#TestBlueprintEnvironmentLifecycle"
+        notes: "Ed25519 signature over name, version and canonical SHA-256 digest; per-org key sealed with the master key; published versions immutable in the DB; install re-verifies and refuses tampered specs. External/Sigstore signing and key rotation not yet."
       - id: CAP-ENV-003
         title: "Blueprint validation and test harness in ephemeral environments"
         mode: native
@@ -2304,27 +2317,37 @@ domains:
         status: planned
         security: medium
         airgap: full
+        notes: "Static validation against installed providers is implemented (operations, parameter types, templates, cycles). Test harness in ephemeral environments not started."
       - id: CAP-ENV-004
         title: "Private blueprint registry"
         mode: native
         phase: 4
-        status: planned
+        status: prototype
         security: medium
         airgap: full
+        evidence:
+          - "internal/api/environments_e2e_test.go#TestBlueprintEnvironmentLifecycle"
+        notes: "Per-organization registry with versions, drafts, publish and retire (never delete); RLS-protected."
       - id: CAP-ENV-005
         title: "Blueprint lifecycle (draft → validate → test → sign → publish → install → plan → approve → apply → verify → upgrade/rollback → retire)"
         mode: native
         phase: 4
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/api/environments_e2e_test.go#TestBlueprintEnvironmentLifecycle"
+        notes: "draft \u2192 validate \u2192 sign \u2192 publish \u2192 install \u2192 plan \u2192 approve \u2192 apply \u2192 verify \u2192 teardown \u2192 retire. Test-in-ephemeral-environment and upgrade/rollback steps not yet."
       - id: CAP-ENV-006
         title: "Configuration mode: Ready-to-Run blueprint"
         mode: native
         phase: 4
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/api/environments_e2e_test.go#TestBlueprintEnvironmentLifecycle"
+        notes: "Published blueprints install with defaults and only required inputs and bindings; two example blueprints ship and are seeded in demo mode."
       - id: CAP-ENV-007
         title: "Configuration mode: Guided / selective"
         mode: native
@@ -2332,6 +2355,7 @@ domains:
         status: planned
         security: high
         airgap: full
+        notes: "Guided install form renders blueprint inputs and bindings in the console. Selective resource choice not started."
       - id: CAP-ENV-008
         title: "Configuration mode: Custom architecture"
         mode: native
@@ -2350,9 +2374,12 @@ domains:
         title: "Environment types: development, test/QA, staging, production, DR, preview, agent sandbox, performance"
         mode: native
         phase: 4
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/api/environments_e2e_test.go#TestBlueprintEnvironmentLifecycle"
+        notes: "All eight types accepted; blueprints constrain allowed types; the type flows into change policy (production/DR keep approvals)."
       - id: CAP-ENV-011
         title: "Environments: desired state, owner, quota/budget, isolation, network policy, identity, TTL"
         mode: native
@@ -2360,13 +2387,18 @@ domains:
         status: planned
         security: high
         airgap: full
+        notes: "Owner, bindings, inputs and TTL with extend are implemented (see environments e2e). Quota/budget, isolation, network policy and identity not started."
       - id: CAP-ENV-012
         title: "TTL reconciler and verified teardown for ephemeral environments"
         mode: native
         phase: 4
-        status: planned
+        status: prototype
         security: medium
         airgap: full
+        evidence:
+          - "internal/api/environments_e2e_test.go#TestBlueprintEnvironmentLifecycle"
+          - "internal/authz/authz_test.go#TestEnvironmentOwnedTeardownRule"
+        notes: "Reconciler in aetherd (SKIP LOCKED, safe on every replica) tears down expired environments in reverse dependency order; every removal is an independently verified change; policy R016 auto-approves only owned, dependency-free, non-production teardown. Resources without teardown are reported as retained."
       - id: CAP-ENV-013
         title: "Data masking for lower environments (no production secrets/data by default)"
         mode: native

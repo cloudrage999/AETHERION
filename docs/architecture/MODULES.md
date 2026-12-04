@@ -28,7 +28,7 @@ internal/platform/      Infrastructure. Knows no domain module.
 
 internal/identity       users, Argon2id, sessions, API tokens
 internal/tenancy        organisations, members, projects
-internal/authz          RBAC permissions and the built-in change policy (aether.change.v1)
+internal/authz          RBAC permissions and the built-in change policy (aether.change.v2)
 internal/secrets        secret references; local encrypted store
 internal/audit          hash-chained audit log
 internal/evidence       content-addressed evidence bundles
@@ -44,6 +44,8 @@ internal/worker         execution-plane loop (no DB)
 internal/api            HTTP delivery layer (public API, worker API, SPA)
 internal/app            composition root
 internal/catalog        capability catalog model and renderer
+internal/blueprint      blueprint specs: parsing, validation against providers, templating, ordering, Ed25519 signing, registry
+internal/environment    installs blueprints as environments via change requests; terminal hooks, TTL reconciler, verified teardown
 ```
 
 ## Rules (enforced)

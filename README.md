@@ -1,11 +1,12 @@
 <div align="center">
 
-<img src="web/public/favicon.svg" width="84" alt="AETHERION logo" />
+<img src="web/public/favicon.svg" width="88" alt="AETHERION logo" />
 
 # AETHERION
 
-**The engineering intelligence and verified-operations control plane.**
-Discover what you run, understand what depends on what, change it safely, and prove what happened.
+### The engineering intelligence & verified-operations platform
+
+**Know what you run. See what a change will break. Change it safely. Prove what happened.**
 
 [![CI](https://img.shields.io/badge/CI-GitHub_Actions-2088FF?logo=githubactions&logoColor=white)](.github/workflows/ci.yml)
 ![Go](https://img.shields.io/badge/Go-1.26-00ADD8?logo=go&logoColor=white)
@@ -15,7 +16,7 @@ Discover what you run, understand what depends on what, change it safely, and pr
 ![License](https://img.shields.io/badge/license-Apache--2.0-blue)
 ![Stage](https://img.shields.io/badge/stage-pre--alpha-orange)
 
-[Quick start](#quick-start) · [What works today](#status-what-works-today) · [Architecture](#architecture) · [Capability catalog](docs/CAPABILITY_CATALOG.md) · [Roadmap](ROADMAP.md) · [Vision](docs/PRODUCT_VISION.md)
+[Why](#the-problem) · [What it does](#what-aetherion-does) · [Tour](#a-tour-of-the-console) · [Quick start](#quick-start) · [Status](#honest-status) · [Architecture](#architecture) · [Roadmap](ROADMAP.md) · [Vision](docs/PRODUCT_VISION.md)
 
 <img src="docs/assets/screenshots/command-center.png" alt="AETHERION Command Center" width="100%" />
 
@@ -23,31 +24,131 @@ Discover what you run, understand what depends on what, change it safely, and pr
 
 ---
 
-## Why AETHERION
+## The problem
 
-Platform teams run dozens of systems. Each has its own console, its own idea of an inventory, and its own
-"apply" button. Nobody can answer three simple questions with evidence:
+Modern engineering organisations run hundreds of systems: databases, clusters, queues, clouds, SaaS. Each one
+has its own console, its own inventory and its own "apply" button. When something has to change, the same three
+questions come up every time, and nobody can answer them with evidence:
 
-1. **What exists, and what depends on it?**
-2. **If I change this, what breaks?**
-3. **Did the change actually do what it claimed, and can I prove it later?**
+> **1. What exists, and what depends on it?**
+> **2. If I change this, what will break?**
+> **3. Did the change actually work, and can I prove it to an auditor six months from now?**
 
-AETHERION answers them with one model and one pipeline:
+Teams fill the gap with spreadsheets, tribal knowledge, Slack threads and hope. Tools report *"applied"* and
+everyone assumes *"working"*. Post-incident reviews start with *"we didn't know that depended on it."*
 
-- A **temporal resource graph** built from real discovery. Every relationship records *how* it was learned and *how confident* we are. Inferred edges are never shown as fact.
-- A **verified change pipeline**: intent → plan → blast radius → risk → policy → approval → isolated execution → **independent verification** → evidence. "Executed" is never reported as "succeeded".
-- **Trust by construction**: a hash-chained audit log, content-addressed evidence bundles you can verify offline, deny-by-default RBAC, separation of duties, and PostgreSQL row-level security for tenant isolation.
-- **AI is optional.** Every feature works with AI disabled. Nothing simulated is ever presented as real.
+## What AETHERION does
 
-## Highlights
+AETHERION is a self-hostable control plane that puts **one living model of your systems** behind **one trusted
+change pipeline**.
+
+<table>
+<tr>
+<td width="50%" valign="top">
+
+#### 🧭 Discover and understand
+Connect a system and AETHERION builds a **temporal resource graph** from real discovery. Every relationship
+records *how* it was learned (observed config, runtime, declared, inferred) and *how confident* it is. Rewind the
+graph to any point in time with the time machine.
+
+</td>
+<td width="50%" valign="top">
+
+#### 💥 Predict the blast radius
+**NEXUS**, the analysis core, walks the graph to show what a change touches, path by path, with confidence,
+evidence, assumptions, freshness and an explicit list of unknowns. It never shows a guess as a fact.
+
+</td>
+</tr>
+<tr>
+<td valign="top">
+
+#### 🛡️ Change through one verified pipeline
+Every change follows the same path: **intent → plan → impact → risk → policy → approval → isolated execution →
+independent verification → evidence**. A change is `succeeded` only after a separate verifier re-observes the
+target. *Executed* never means *succeeded*.
+
+</td>
+<td valign="top">
+
+#### 🔏 Prove everything
+A **hash-chained audit log** catches tampering. **Content-addressed evidence bundles** can be re-verified in your
+browser or offline with the CLI. You don't have to trust the platform's word: you can check the hashes yourself.
+
+</td>
+</tr>
+<tr>
+<td valign="top">
+
+#### 📦 Package infrastructure as signed blueprints
+Describe a set of resources once in YAML: typed inputs, constraints, bindings and a dependency graph. Blueprints
+are validated against the installed providers, then **signed with your organisation's Ed25519 key**. Installs
+re-check the signature and refuse anything that was tampered with.
+
+</td>
+<td valign="top">
+
+#### ♻️ Run environments that clean up after themselves
+Install a blueprint as a sandbox, preview or test environment. Each resource becomes an ordinary change in
+dependency order. When the **TTL** expires, teardown runs in reverse and **every removal is verified**, so
+temporary environments really are temporary.
+
+</td>
+</tr>
+</table>
+
+### Who it is for
+
+- **Platform and SRE teams** who need one inventory, one approval flow and one audit trail across many systems.
+- **Security and compliance teams** who need evidence they can verify, not screenshots and promises.
+- **Engineering leaders** who want to modernise incrementally, and know the impact of each step before taking it.
+- **Startups** that want production-grade discipline (approvals, audit, verification) from day one, without
+  building it themselves.
+
+### What makes it different
+
+| Typical tooling | AETHERION |
+|---|---|
+| "Applied successfully" | `succeeded` only after an **independent verifier** re-observes the target. Otherwise `verification_failed` or `inconclusive`. |
+| Dependency maps drawn by hand, or guessed | Relationships carry their **discovery method and confidence**; inferred edges are labelled as inferred. |
+| Audit logs you have to trust | A **SHA-256 hash chain** per organisation, append-only in the database, verifiable on demand. |
+| "AI-powered" everything | **AI is optional.** Every feature and the whole test suite run with AI disabled. |
+| Demo data dressed up as real | **Simulated providers are labelled** in the API, UI, audit and evidence. |
+| A feature list in the marketing site | An **honest capability catalog**: 594 capabilities, each with a status; moving past `planned` requires test evidence. |
+
+## A tour of the console
 
 | | |
 |---|---|
-| **Resource graph + time machine.** Explore entities and evidence-backed relationships, then rewind the graph to any point in time. Select a node to see its blast radius with per-path confidence. | <img src="docs/assets/screenshots/graph-blast-radius.png" alt="Resource graph with blast radius" /> |
-| **Verified changes.** Every change shows its plan, impact, transparent risk factors, the policy rules that fired, approvals, and an independent verifier's checks. | <img src="docs/assets/screenshots/change-verified.png" alt="Verified change" /> |
-| **Approvals with separation of duties.** Production and destructive changes wait for the right role. The requester cannot approve their own change. | <img src="docs/assets/screenshots/change-approval.png" alt="Change awaiting approval" /> |
-| **Evidence you don't have to trust us on.** Bundles are content-addressed; the console re-hashes every item in your browser with Web Crypto, and `aeth evidence verify` does the same offline. | <img src="docs/assets/screenshots/evidence-verified.png" alt="Evidence verified in the browser" /> |
-| **Honest capability catalog.** All 594 capabilities from the vision, each with a maturity status. Moving past `planned` requires test evidence, and CI rejects deletions. | <img src="docs/assets/screenshots/capability-catalog.png" alt="Capability catalog" /> |
+| **Resource graph and time machine.** Explore entities and evidence-backed relationships, rewind to any moment, and select a node to see its blast radius with per-path confidence. | <img src="docs/assets/screenshots/graph-blast-radius.png" alt="Resource graph with blast radius" /> |
+| **Verified changes.** Each change shows its plan, impact, transparent risk factors, the policy rules that fired, approvals, and the verifier's checks. | <img src="docs/assets/screenshots/change-verified.png" alt="Verified change" /> |
+| **Approvals with separation of duties.** Production and destructive changes wait for the right role. Requesters can't approve their own changes. | <img src="docs/assets/screenshots/change-approval.png" alt="Change awaiting approval" /> |
+| **Signed blueprints.** Write YAML and see validation, the digest and the resource graph update as you type. Publishing signs and freezes the version. | <img src="docs/assets/screenshots/blueprint-signed.png" alt="Signed blueprint with resource graph" /> |
+| **Live environments.** Watch each resource move through its change, check the TTL, and tear down with verification. | <img src="docs/assets/screenshots/environment-detail.png" alt="Environment with live resource graph" /> |
+| **Evidence you can check yourself.** The console re-hashes every evidence item in your browser with Web Crypto. `aeth evidence verify` does the same offline. | <img src="docs/assets/screenshots/evidence-verified.png" alt="Evidence verified in the browser" /> |
+| **Honest capability catalog.** Every capability from the vision, with phase, maturity and the tests that back each claim. | <img src="docs/assets/screenshots/capability-catalog.png" alt="Capability catalog" /> |
+
+## How a change flows
+
+```mermaid
+flowchart LR
+  I([Intent]) --> P[Plan<br/>execution plane]
+  P --> X[Impact<br/>NEXUS blast radius]
+  X --> R[Risk<br/>aether.risk.v1]
+  R --> Po{Policy<br/>aether.change.v2}
+  Po -- deny --> D([policy_denied])
+  Po -- require approval --> A[Approval<br/>separation of duties]
+  Po -- allow --> E
+  A --> E[Execute<br/>isolated worker]
+  E --> V[Independent verification]
+  V -- verified --> S([succeeded])
+  V -- drifted --> F([verification_failed])
+  V -- unsure --> N([inconclusive])
+  S & F & N --> Ev[(Evidence bundle<br/>+ audit chain)]
+```
+
+Blueprints and environments use exactly this pipeline. An environment is a set of changes started in dependency
+order, so it gets the same policy, approvals and verification as anything else.
 
 ## Quick start
 
@@ -56,7 +157,7 @@ AETHERION answers them with one model and one pipeline:
 Requires Go 1.26+, Node 22+, PostgreSQL 16+ and `make`.
 
 ```bash
-git clone <your-fork-url> aetherion && cd aetherion
+git clone https://github.com/<you>/aetherion.git && cd aetherion
 createdb aetherion_dev            # a local PostgreSQL database
 make web                          # build the console
 make dev                          # control plane on :8080 + one worker, demo data seeded
@@ -64,9 +165,9 @@ make dev                          # control plane on :8080 + one worker, demo da
 
 Open **http://localhost:8080** and sign in with the credentials that `make dev` prints.
 
-The demo seed adds a **simulated** platform (Kubernetes cluster, deployments, a database, a cache, a topic),
-clearly labelled as simulated everywhere, so you can try the whole pipeline without real infrastructure.
-To see real discovery, add a PostgreSQL connection in **Connections → Add connection**.
+The demo seed adds a **simulated** platform (cluster, deployments, a database, a cache, a topic), labelled as
+simulated everywhere, plus two signed example blueprints. You can try the whole pipeline without real
+infrastructure. For real discovery, add a PostgreSQL connection under **Connections → Add connection**.
 
 ### Option B: Docker Compose
 
@@ -75,17 +176,19 @@ cp deploy/compose/.env.example deploy/compose/.env    # replace every value
 make compose-up                                       # PostgreSQL 17 + aetherd + 2 workers
 ```
 
-> The Compose stack and images are written and built in CI, but this repository's own end-to-end
-> tests run against local binaries. See [status](#status-what-works-today).
+> Images build in CI. The repository's own end-to-end tests run against local binaries, not the Compose stack.
 
-### Try the pipeline in five minutes
+### Five-minute walkthrough
 
-1. **Command Center**: see totals, the audit-chain status and the live event feed.
-2. **Resource Graph**: click `orders-primary` to see what depends on it, with confidence per path. Drag the time-machine slider back.
-3. **Changes → Request change**: pick the simulated connection, `Scale deployment`, environment `development`. Watch it plan, auto-approve, execute and verify live.
-4. Request the same in **production**: policy requires approval. Sign in as a second user with the `approver` role to approve. You cannot approve your own change.
-5. Tick **fail_verification** on a simulated change: apply "succeeds" but the target drifts back, so the verifier reports `verification_failed`, not success.
-6. **Evidence → Verify in browser**, then **Audit Log → Verify chain**.
+1. **Command Center**: totals, audit-chain status and the live event feed.
+2. **Resource Graph**: click `orders-primary` to see what depends on it, then drag the time-machine slider back.
+3. **Changes → Request change**: pick the simulated connection, *Scale deployment*, environment `development`.
+   Watch it plan, auto-approve, execute and verify live.
+4. Request the same change in **production**: policy requires approval, and you can't approve your own change.
+5. Tick **fail_verification** on a simulated change. The apply "succeeds", the target drifts back, and the verifier
+   reports `verification_failed`.
+6. **Blueprints → Checkout load test → Install** into a `performance` environment, then **Tear down**.
+7. **Evidence → Verify in browser**, then **Audit Log → Verify chain**.
 
 ### CLI
 
@@ -93,51 +196,53 @@ make compose-up                                       # PostgreSQL 17 + aetherd 
 make build
 export AETH_URL=http://localhost:8080
 ./bin/aeth login --email admin@aetherion.local
-./bin/aeth connections list
 ./bin/aeth changes create --connection <id> --op simulated.scale_deployment \
     --param deployment=checkout --param replicas=4 --env development --wait
+./bin/aeth blueprints validate blueprints/examples/analytics-sandbox.yaml
+./bin/aeth envs create --name sbx-1 --type sandbox --blueprint analytics-sandbox \
+    --input database=warehouse --bind warehouse=<postgres-connection-id> --ttl 4 --wait
 ./bin/aeth audit verify
 ./bin/aeth evidence download <id> -o bundle.json && ./bin/aeth evidence verify bundle.json
 ```
 
-## Status: what works today
+## Honest status
 
-AETHERION is **pre-alpha**. The vision is very large; this repository implements a deep, tested vertical
-slice of it and tracks everything else honestly in the [capability catalog](docs/CAPABILITY_CATALOG.md)
-(**61 of 594** capabilities at `prototype`, each citing the tests that prove it; the rest `planned`).
+AETHERION is **pre-alpha**. The [vision](docs/PRODUCT_VISION.md) is very large: it runs from idea to production
+and continuous evolution. This repository implements a deep, tested vertical slice of it, and tracks everything
+else in the [capability catalog](docs/CAPABILITY_CATALOG.md). **69 of 594** capabilities are at `prototype`, and
+each one cites the tests that prove it. The rest are `planned`, and none are hidden.
 
 ### Implemented and tested
 
 | Area | What you get | Evidence |
 |---|---|---|
-| Control plane | `aetherd` modular monolith; boundaries enforced by `tools/archlint` | CI |
-| Execution plane | `aeth-worker` claims jobs over a worker API, receives per-job credentials, links **no** control-plane DB code | e2e, archlint |
-| Workflows | Durable runs/jobs on PostgreSQL: `SKIP LOCKED` leases, crash-resume, error classes, jittered backoff, budgets, idempotent enqueue | `workflow_test.go` |
-| Identity | Argon2id passwords, opaque revocable sessions, scoped expiring API tokens | unit + e2e |
-| Tenancy | Organisations with cell IDs; forced PostgreSQL RLS (superusers drop to an unprivileged role) | `TestTenantIsolation` |
+| Control plane | `aetherd` modular monolith; module boundaries enforced by `tools/archlint` | CI |
+| Execution plane | `aeth-worker` claims jobs over a worker API, gets per-job credentials, and links **no** control-plane DB code | e2e, archlint |
+| Workflows | Durable runs and jobs on PostgreSQL: `SKIP LOCKED` leases, crash-resume, error classes, jittered backoff, idempotent enqueue | `workflow_test.go` |
+| Identity and tenancy | Argon2id passwords, revocable sessions, scoped API tokens; organisations with forced PostgreSQL row-level security | unit, `TestTenantIsolation` |
 | Authorization | Deny-by-default RBAC (7 roles), token scopes, built-in change policy with per-rule reasons, policy simulation | `authz_test.go`, e2e |
-| Audit | Per-org SHA-256 hash chain, append-only trigger, verify endpoint; tampering detected | e2e |
-| Evidence | Content-addressed bundles; item hashes verified server-side, in the browser and offline | unit + e2e + web test |
-| Events | Transactional outbox, dispatcher, inbox dedup, SSE to the console | e2e |
+| Audit and evidence | Per-org SHA-256 hash chain (tampering detected); content-addressed bundles verified server-side, in the browser and offline | unit, e2e, web test |
+| Events | Transactional outbox, dispatcher, inbox dedup, live SSE to the console | e2e |
 | Providers | Contract: Describe, ValidateConfig, Health, Discover, Plan, Apply, Verify. **PostgreSQL** (real) and **Simulated** (labelled) | e2e against real PostgreSQL |
-| Inventory | Idempotent discovery, entity history, relationship method + confidence, missing-entity tracking, as-of graph | e2e |
-| NEXUS | Blast radius with confidence, evidence, assumptions, freshness and unknowns | e2e |
-| Change pipeline | Full state machine; risk rules `aether.risk.v1`; policy `aether.change.v1`; approvals; cancel; independent verification | e2e |
-| API | Versioned REST API, [OpenAPI 3.1](api/openapi.yaml) with a drift test, error envelope, idempotency keys, rate limiting, request IDs | e2e + unit |
-| Operability | Structured logs with secret redaction, Prometheus metrics, health/readiness, config validation at startup | e2e + unit |
+| Inventory and NEXUS | Idempotent discovery, bitemporal history, relationship method and confidence, as-of graph, blast radius with unknowns | e2e |
+| Change pipeline | Full state machine, risk rules, policy, approvals, cancel, independent verification | e2e |
+| Blueprints | `aetherion.io/v1` specs, validation against providers, Ed25519 signing, immutable published versions, provenance check on install | `spec_test.go`, environments e2e |
+| Environments | Install as per-resource changes in dependency order, TTL reconciler, verified reverse-order teardown, evidence per environment | environments e2e against real PostgreSQL |
+| API and operations | Versioned REST API with [OpenAPI 3.1](api/openapi.yaml) and a drift test; idempotency keys, rate limiting, redacted structured logs, Prometheus metrics, health checks | e2e, unit |
 
 ### Built, awaiting automated tests
 
-- **Web console** (React 19, Vite 8, TypeScript 7, Tailwind 4, React Flow): 13 pages, live updates, command palette. Exercised manually in a real browser against the running stack.
-- **`aeth` CLI**: login, contexts, connections, discovery, entities, impact, the change lifecycle, audit and offline evidence verification.
-- **Container images and Compose stack**: images build in CI; the stack has not been exercised end to end.
+- **Web console** (16 pages, live updates, command palette), checked manually in a real browser.
+- **`aeth` CLI** covering connections, discovery, entities, impact, changes, blueprints, environments, audit and
+  offline evidence verification.
+- **Container images and Compose stack**: they build in CI but haven't been run end to end.
 
-### Not built yet (planned, all tracked)
+### On the roadmap
 
-Edge agent, out-of-process gRPC provider plugins, more providers (Kubernetes, Git, Prometheus, clouds), OIDC/SSO,
-Vault secrets, OPA/Rego policy, blueprints and environment factory, CI/CD and artifact lineage, migration center,
-backup/DR, FinOps, AI & Autopilot, extensions marketplace, cells/HA/air-gap profiles, and more. See
-[ROADMAP.md](ROADMAP.md) for the order and [docs/CAPABILITY_CATALOG.md](docs/CAPABILITY_CATALOG.md) for every item.
+Edge agent · gRPC provider plugins · Kubernetes, Git, Prometheus and cloud providers · OIDC/SSO · Vault ·
+OPA/Rego · data masking and promotion between environments · CI/CD and artifact lineage · migration center ·
+backup and DR · FinOps · optional AI and Autopilot · extension marketplace · cells, HA and air-gapped installs.
+See the [roadmap](ROADMAP.md) for the order.
 
 ## Architecture
 
@@ -147,50 +252,78 @@ flowchart LR
     UI[Web console]
     CLI[aeth CLI]
   end
-  subgraph CP["aetherd (control plane, trusted)"]
+  subgraph CP["aetherd: control plane (trusted)"]
     API[REST API + SSE]
     AZ[authn / RBAC / policy]
     CHG[change engine]
+    ENV[blueprints + environments]
     NX[NEXUS impact]
     INV[inventory graph]
     WF[workflow engine]
     TR[audit chain + evidence]
   end
-  subgraph EP["aeth-worker (execution plane, untrusted)"]
+  subgraph EP["aeth-worker: execution plane (untrusted)"]
     W[job runner]
     P[providers]
   end
   PG[(PostgreSQL<br/>system of record, graph, RLS)]
   BLOB[(evidence blobs)]
   T[(target systems)]
-  UI & CLI --> API --> AZ --> CHG & INV & NX
-  CHG --> WF
+  UI & CLI --> API --> AZ --> CHG & ENV & INV & NX
+  ENV --> CHG --> WF
   WF -. lease jobs over worker API .-> W --> P --> T
   CP --> PG
   TR --> BLOB
 ```
 
-- **Modular monolith control plane, separate untrusted execution plane.** The control plane never runs provider code against targets; workers never touch the control-plane database. ([ADR-0002](docs/adr/0002-modular-monolith-control-plane.md))
-- **PostgreSQL is the system of record and the graph** (recursive CTEs, bitemporal history, RLS). Heavier infrastructure is designed for behind interfaces and adopted only on measured need. ([ADR-0003](docs/adr/0003-postgresql-system-of-record-and-graph.md), [ADR-0004](docs/adr/0004-durable-workflow-engine-on-postgresql.md))
-- **Verified operations**: a change only becomes `succeeded` after an independent verifier re-observes the target. ([ADR-0011](docs/adr/0011-verified-operations.md))
-- **Analysis output levels**: every analysis states whether it is deterministic, graph-derived, heuristic or AI-assisted, with evidence and unknowns. ([ADR-0012](docs/adr/0012-analysis-output-levels.md))
+- **A trusted control plane and an untrusted execution plane.** The control plane never runs provider code
+  against targets, and workers never touch its database. ([ADR-0002](docs/adr/0002-modular-monolith-control-plane.md))
+- **PostgreSQL is the system of record and the graph**, using recursive CTEs, bitemporal history and RLS. Heavier
+  infrastructure sits behind interfaces and is adopted only when measured need justifies it.
+  ([ADR-0003](docs/adr/0003-postgresql-system-of-record-and-graph.md), [ADR-0004](docs/adr/0004-durable-workflow-engine-on-postgresql.md))
+- **Verified operations**: success requires independent re-observation. ([ADR-0011](docs/adr/0011-verified-operations.md))
+- **Analysis output levels**: every analysis says whether it is deterministic, graph-derived, heuristic or
+  AI-assisted, and shows its evidence and unknowns. ([ADR-0012](docs/adr/0012-analysis-output-levels.md))
 
-More: [Master architecture](docs/architecture/MASTER_ARCHITECTURE.md) · [Modules and boundaries](docs/architecture/MODULES.md) · [Threat model](docs/security/THREAT_MODEL.md) · [All ADRs](docs/adr/README.md)
+More: [Master architecture](docs/architecture/MASTER_ARCHITECTURE.md) · [Modules](docs/architecture/MODULES.md) ·
+[Threat model](docs/security/THREAT_MODEL.md) · [ADRs](docs/adr/README.md)
+
+## Principles
+
+These are enforced by code, tests or CI, not just written down:
+
+1. **No fake success.** `executed` ≠ `succeeded`. Simulated providers are always labelled.
+2. **Evidence or it didn't happen.** Every catalog status claim cites tests.
+3. **Never delete a capability.** Scope can be deferred with a reason, never silently dropped. CI fails on deletions.
+4. **Secrets are references.** They never appear in config, logs, events, evidence or API responses.
+5. **The control plane never runs untrusted work.** Execution happens in workers with per-job credentials.
+6. **AI is optional.** The full test suite runs with AI disabled.
 
 ## Repository layout
 
 ```
-cmd/            aetherd, aeth-worker, aeth (CLI), catalogctl
+cmd/            aetherd (control plane), aeth-worker, aeth (CLI), catalogctl
 internal/       control-plane modules (see docs/architecture/MODULES.md)
 pkg/provider    public provider contract (SDK)
 providers/      postgres (real), simulated (labelled)
+blueprints/     example blueprints (embedded, seeded in demo mode)
 web/            React console
 api/            OpenAPI 3.1 spec
-catalog/        capabilities.yaml (source of truth)
+catalog/        capabilities.yaml, the source of truth for scope and status
 deploy/         Docker Compose
 tools/archlint  module-boundary linter
 docs/           vision, ADRs, architecture, security, guides, generated catalog
 ```
+
+## Tech stack
+
+| Layer | Choice |
+|---|---|
+| Control plane, worker, CLI | Go 1.26, `net/http` routing, pgx v5, slog, Prometheus client |
+| Data | PostgreSQL 16/17 (RLS, recursive CTEs, advisory locks, `SKIP LOCKED`) |
+| Console | React 19, Vite 8, TypeScript 7, Tailwind CSS 4, TanStack Query, React Router, React Flow + dagre |
+| Security | Argon2id, AES-256-GCM secret store, Ed25519 blueprint signing, SHA-256 hash chains, CSP |
+| Delivery | Multi-stage distroless images (non-root), Docker Compose, GitHub Actions, Dependabot |
 
 ## Development
 
@@ -201,36 +334,19 @@ make test-e2e    # full suite against PostgreSQL with the race detector
 make dev-web     # console with hot reload on :5173
 ```
 
-Read the [development guide](docs/guides/DEVELOPMENT.md) for environment variables, the test database, how to add a
-provider and how catalog statuses change.
-
-## Tech stack
-
-| Layer | Choice |
-|---|---|
-| Control plane, worker, CLI | Go 1.26, `net/http` routing, pgx v5, slog, Prometheus client |
-| Data | PostgreSQL 16/17 (RLS, recursive CTEs, advisory locks, `SKIP LOCKED`) |
-| Console | React 19, Vite 8, TypeScript 7, Tailwind CSS 4, TanStack Query, React Router, React Flow + dagre, lucide |
-| Security | Argon2id, AES-256-GCM secret store, SHA-256 hash chains, CSP and security headers |
-| Delivery | Multi-stage distroless images (non-root), Docker Compose, GitHub Actions, Dependabot |
-
-## Principles
-
-These are enforced by code, tests or CI, not just written down:
-
-1. **Never delete a capability.** Defer it with a reason. CI fails on deletions.
-2. **No fake success.** `executed` ≠ `succeeded`. Simulated providers are labelled in the API, UI, audit and evidence.
-3. **Secrets are references.** Never in config, logs, events, evidence or API responses.
-4. **The control plane never runs untrusted work.** Execution happens in workers with per-job credentials.
-5. **AI is optional.** The full test suite runs with AI disabled.
-6. **Evidence or it didn't happen.** Status claims in the catalog cite tests.
+The [development guide](docs/guides/DEVELOPMENT.md) covers environment variables, the test database, adding a
+provider, and how catalog statuses change.
 
 ## Contributing
 
 Contributions are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md) (conventional commits, DCO sign-off,
-`make check` before opening a PR), the [Code of Conduct](CODE_OF_CONDUCT.md), and report vulnerabilities privately
+`make check` before opening a PR) and the [Code of Conduct](CODE_OF_CONDUCT.md). Report vulnerabilities privately
 as described in [SECURITY.md](SECURITY.md).
 
 ## License
 
 [Apache License 2.0](LICENSE).
+
+<div align="center">
+<sub><b>Build with intelligence. Operate with confidence. Evolve without limits.</b></sub>
+</div>

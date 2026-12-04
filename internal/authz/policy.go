@@ -3,7 +3,7 @@ package authz
 import "fmt"
 
 // PolicyVersion identifies the active built-in rule set. Bump on any rule change.
-const PolicyVersion = "aether.change.v1"
+const PolicyVersion = "aether.change.v2"
 
 // Effects of a change policy decision.
 const (
@@ -24,6 +24,9 @@ type ChangeInput struct {
 	ImpactUnknown      bool   `json:"impact_unknown"`
 	Simulated          bool   `json:"simulated"`
 	RestrictedTargets  int    `json:"restricted_targets"`
+	// EnvironmentOwnedTeardown is set when an environment tears down a resource that it created
+	// and whose creation was independently verified.
+	EnvironmentOwnedTeardown bool `json:"environment_owned_teardown"`
 }
 
 // Reason explains one rule's contribution.
@@ -87,15 +90,26 @@ func (BuiltinEngine) EvaluateChange(in ChangeInput) ChangeDecision {
 		escalate(approverRoles, 1)
 		add("R010-production-approval", EffectRequireApproval, "production changes require approval")
 	}
+	// R016: an ephemeral environment may remove what it created itself, without a human, when
+	// nothing else has come to depend on it. Production and DR always keep the human in the loop.
+	ownedTeardown := in.EnvironmentOwnedTeardown && in.Environment != "production" && in.Environment != "dr" &&
+		!in.ImpactUnknown && in.ImpactCount == 0 && in.RestrictedTargets == 0 && in.PlanExact
+	if ownedTeardown {
+		add("R016-environment-owned-teardown", EffectAllow, "teardown of a resource this environment created and verified; nothing in the graph depends on it")
+	} else if in.EnvironmentOwnedTeardown {
+		add("R016-environment-owned-teardown", "info", "environment teardown needs review: production/DR, unknown or non-empty impact, or approximate plan")
+	}
 	switch in.RiskLevel {
 	case "high":
-		escalate(approverRoles, 1)
-		add("R011-high-risk-approval", EffectRequireApproval, "high-risk changes require approval")
+		if !ownedTeardown {
+			escalate(approverRoles, 1)
+			add("R011-high-risk-approval", EffectRequireApproval, "high-risk changes require approval")
+		}
 	case "critical":
 		escalate(seniorRoles, 1)
 		add("R012-critical-risk-senior-approval", EffectRequireApproval, "critical-risk changes require admin or owner approval")
 	}
-	if in.Destructive {
+	if in.Destructive && !ownedTeardown {
 		escalate(approverRoles, 1)
 		add("R013-destructive-approval", EffectRequireApproval, "destructive operations always require approval")
 	}

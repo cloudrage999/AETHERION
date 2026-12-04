@@ -31,6 +31,8 @@ tags:
   - { name: changes, description: Verified change pipeline }
   - { name: trust, description: Workflows, audit and evidence }
   - { name: platform, description: Providers, catalog and policy }
+  - { name: blueprints, description: Signed blueprint registry }
+  - { name: environments, description: Environments installed from blueprints, TTL and verified teardown }
 
 paths:
   /meta:
@@ -472,6 +474,7 @@ paths:
                 impact_unknown: { type: boolean }
                 simulated: { type: boolean }
                 restricted_targets: { type: integer }
+                environment_owned_teardown: { type: boolean }
       responses:
         "200":
           description: Decision (nothing is created)
@@ -483,6 +486,196 @@ paths:
                   decision: { $ref: "#/components/schemas/Policy" }
                   input: { type: object, description: The normalised input that was evaluated }
                   simulated: { type: boolean, const: true }
+  /orgs/{org}/blueprints:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [blueprints]
+      summary: List blueprint versions (specs omitted)
+      x-permission: blueprint:read
+      parameters: [{ name: status, in: query, schema: { type: string, enum: [draft, published, retired] } }]
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: object, properties: { items: { type: array, items: { $ref: "#/components/schemas/Blueprint" } } } } } } }
+    post:
+      tags: [blueprints]
+      summary: Create a draft blueprint version
+      description: Validated against installed providers (operations, parameter types, templates, dependency cycles). Unknown fields are rejected.
+      x-permission: blueprint:write
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/BlueprintInput" } } } }
+      responses:
+        "201": { description: Created, content: { application/json: { schema: { $ref: "#/components/schemas/Blueprint" } } } }
+        "400": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /orgs/{org}/blueprints/validate:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    post:
+      tags: [blueprints]
+      summary: Validate a spec without saving it
+      x-permission: blueprint:read
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/BlueprintInput" } } } }
+      responses:
+        "200":
+          description: Validation result
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  valid: { type: boolean }
+                  problems: { type: array, items: { $ref: "#/components/schemas/BlueprintProblem" } }
+                  digest: { type: string, example: "sha256:…" }
+                  order: { type: array, items: { type: string }, description: Resource apply order }
+                  spec: { type: object, description: Canonical spec }
+  /orgs/{org}/blueprints/{id}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      tags: [blueprints]
+      summary: Blueprint version with its canonical spec
+      x-permission: blueprint:read
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Blueprint" } } } }
+        "404": { $ref: "#/components/responses/Error" }
+    put:
+      tags: [blueprints]
+      summary: Replace a draft's spec (published versions are immutable)
+      x-permission: blueprint:write
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/BlueprintInput" } } } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Blueprint" } } } }
+        "400": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /orgs/{org}/blueprints/{id}/publish:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      tags: [blueprints]
+      summary: Re-validate, sign (Ed25519) and freeze a draft
+      description: The signature covers `aetherion-blueprint-v1\n<name>\n<version>\n<digest>`. The organisation key is created on first publish and its private half is sealed with the platform master key.
+      x-permission: blueprint:publish
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Blueprint" } } } }
+        "409": { $ref: "#/components/responses/Error" }
+  /orgs/{org}/blueprints/{id}/retire:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      tags: [blueprints]
+      summary: Stop new installs of a published version (versions are never deleted)
+      x-permission: blueprint:publish
+      requestBody: { content: { application/json: { schema: { type: object, properties: { reason: { type: string, maxLength: 500 } } } } } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Blueprint" } } } }
+        "409": { $ref: "#/components/responses/Error" }
+  /orgs/{org}/blueprints/{id}/verify:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      tags: [blueprints]
+      summary: Recompute the digest and verify the signature
+      x-permission: blueprint:read
+      responses:
+        "200":
+          description: Verification result
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  valid: { type: boolean }
+                  digest: { type: string }
+                  computed_digest: { type: string }
+                  key_id: { type: string }
+                  algorithm: { type: string, enum: [ed25519] }
+                  problems: { type: array, items: { type: string } }
+  /orgs/{org}/signing-keys:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [blueprints]
+      summary: Public blueprint signing keys of the organisation
+      x-permission: blueprint:read
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        key_id: { type: string }
+                        algorithm: { type: string }
+                        public_key: { type: string, description: Base64 raw 32-byte Ed25519 public key }
+                        created_at: { type: string, format: date-time }
+                        revoked_at: { type: string, format: date-time }
+  /orgs/{org}/environments:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [environments]
+      summary: List environments
+      x-permission: environment:read
+      parameters: [{ name: status, in: query, schema: { $ref: "#/components/schemas/EnvironmentStatus" } }]
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: object, properties: { items: { type: array, items: { $ref: "#/components/schemas/Environment" } } } } } } }
+    post:
+      tags: [environments]
+      summary: Install a published, signature-verified blueprint as an environment
+      description: |
+        Every resource becomes an ordinary change request (policy, approvals, independent verification, evidence),
+        started in dependency order. Requires `change:create` as well.
+      x-permission: environment:write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, type, bindings]
+              properties:
+                name: { type: string, pattern: "^[a-z][a-z0-9-]{1,62}$" }
+                type: { type: string, enum: [development, test, staging, production, dr, preview, sandbox, performance] }
+                blueprint_id: { type: string }
+                blueprint: { type: string, description: Blueprint name (with blueprint_version, or the newest published) }
+                blueprint_version: { type: string }
+                inputs: { type: object, additionalProperties: true }
+                bindings: { type: object, additionalProperties: { type: string }, description: Binding name → connection id }
+                ttl_hours: { type: integer, minimum: 0, maximum: 8760 }
+                project_id: { type: string }
+                owner: { type: string }
+      responses:
+        "201": { description: Created, content: { application/json: { schema: { $ref: "#/components/schemas/Environment" } } } }
+        "400": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /orgs/{org}/environments/{id}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      tags: [environments]
+      summary: Environment with resources and their change status
+      x-permission: environment:read
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Environment" } } } }
+        "404": { $ref: "#/components/responses/Error" }
+  /orgs/{org}/environments/{id}/teardown:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      tags: [environments]
+      summary: Start verified teardown in reverse dependency order
+      description: Allowed from ready, failed or teardown_failed (retry). Resources without a teardown step are reported as retained.
+      x-permission: environment:write
+      requestBody: { content: { application/json: { schema: { type: object, properties: { reason: { type: string, maxLength: 500 } } } } } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Environment" } } } }
+        "409": { $ref: "#/components/responses/Error" }
+  /orgs/{org}/environments/{id}/extend:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      tags: [environments]
+      summary: Set a new TTL from now (within the blueprint maximum; 0 clears it unless the blueprint requires a TTL)
+      x-permission: environment:write
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [ttl_hours], properties: { ttl_hours: { type: integer, minimum: 0, maximum: 8760 } } } } } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Environment" } } } }
+        "400": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
   /orgs/{org}/events/stream:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
@@ -717,10 +910,88 @@ components:
         requester_email: { type: string }
         run_id: { type: string }
         evidence_id: { type: string }
+        origin: { type: string, enum: [user, environment_apply, environment_teardown] }
+        environment_id: { type: string }
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }
         timeline: { type: array, items: { type: object, properties: { from: { type: string }, to: { type: string }, actor: { type: string }, note: { type: string }, at: { type: string, format: date-time } } } }
         approvals: { type: array, items: { type: object, properties: { decided_by: { type: string }, email: { type: string }, decision: { type: string }, comment: { type: string }, decided_at: { type: string, format: date-time } } } }
+    BlueprintInput:
+      type: object
+      description: Provide either `spec` (JSON object) or `source` (YAML or JSON text).
+      properties:
+        spec: { type: object, additionalProperties: true }
+        source: { type: string }
+    BlueprintProblem:
+      type: object
+      properties:
+        path: { type: string, example: "resources[0].params.schema" }
+        message: { type: string }
+    Blueprint:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        version: { type: string }
+        title: { type: string }
+        description: { type: string }
+        spec: { type: object, description: Canonical spec (omitted in lists) }
+        digest: { type: string }
+        status: { type: string, enum: [draft, published, retired] }
+        signature: { type: string, description: Base64 Ed25519 signature }
+        key_id: { type: string }
+        published_at: { type: string, format: date-time }
+        retired_reason: { type: string }
+        resources: { type: integer }
+        order: { type: array, items: { type: string } }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    EnvironmentStatus:
+      type: string
+      enum: [provisioning, ready, failed, tearing_down, torn_down, teardown_failed]
+    Environment:
+      type: object
+      properties:
+        id: { type: string }
+        project_id: { type: string }
+        name: { type: string }
+        type: { type: string }
+        blueprint_id: { type: string }
+        blueprint_name: { type: string }
+        blueprint_version: { type: string }
+        blueprint_digest: { type: string }
+        inputs: { type: object, additionalProperties: true }
+        bindings: { type: object, additionalProperties: { type: string } }
+        status: { $ref: "#/components/schemas/EnvironmentStatus" }
+        owner: { type: string }
+        expires_at: { type: string, format: date-time }
+        teardown_reason: { type: string }
+        error: { type: string }
+        evidence_id: { type: string }
+        progress: { type: object, properties: { total: { type: integer }, applied: { type: integer }, done: { type: integer } } }
+        resources:
+          type: array
+          items:
+            type: object
+            properties:
+              resource_id: { type: string }
+              position: { type: integer }
+              title: { type: string }
+              binding: { type: string }
+              connection_id: { type: string }
+              connection_name: { type: string }
+              provider: { type: string }
+              simulated: { type: boolean }
+              operation: { type: string }
+              params: { type: object, additionalProperties: true }
+              depends_on: { type: array, items: { type: string } }
+              teardown_operation: { type: string }
+              teardown_params: { type: object, additionalProperties: true }
+              status: { type: string, enum: [pending, applying, applied, failed, skipped, tearing_down, torn_down, teardown_failed, retained] }
+              change_id: { type: string }
+              change_status: { $ref: "#/components/schemas/ChangeStatus" }
+              teardown_change_id: { type: string }
+              teardown_change_status: { $ref: "#/components/schemas/ChangeStatus" }
     AuditVerify:
       type: object
       properties:

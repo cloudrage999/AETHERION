@@ -26,5 +26,10 @@ The roadmap orders delivery; it never removes scope. Every item maps to capabili
 ## Current position
 
 Phase 0 complete. Kernel (Phase 1), the first provider and graph (Phase 2) and the first change
-pipeline slice (Phase 3) are implemented as a **pre-alpha** vertical slice; see the README
-"Status" section for exactly what is implemented, partial or planned.
+pipeline slice (Phase 3) are implemented as a **pre-alpha** vertical slice.
+
+Phase 4 has started: signed blueprints, environment install through the change pipeline, the TTL
+reconciler and verified teardown are implemented and tested against real PostgreSQL. Still open in
+Phase 4: data masking for lower environments (the exit criterion), promotion rules, orphan
+detection, blueprint upgrade/rollback and test harness, quotas/isolation, and the resource and
+product factory. See the README "Status" section for exactly what is implemented, partial or planned.

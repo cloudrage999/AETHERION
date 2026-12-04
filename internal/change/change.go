@@ -79,6 +79,8 @@ type Change struct {
 	RequesterEmail string          `json:"requester_email"`
 	RunID          *string         `json:"run_id,omitempty"`
 	EvidenceID     *string         `json:"evidence_id,omitempty"`
+	Origin         string          `json:"origin"`
+	EnvironmentID  *string         `json:"environment_id,omitempty"`
 	CreatedAt      time.Time       `json:"created_at"`
 	UpdatedAt      time.Time       `json:"updated_at"`
 	Timeline       []Event         `json:"timeline,omitempty"`
@@ -111,6 +113,10 @@ type Service struct {
 	Evidence  *evidence.Service
 	Discovery *discovery.Service
 	Policy    authz.PolicyEngine
+	// OnTerminal hooks run in the same transaction after a change reaches a terminal status (and its
+	// evidence is written),
+	// so dependent orchestration (environments) advances atomically with the change.
+	OnTerminal []func(ctx context.Context, tx pgx.Tx, tenantID, cellID, changeID, status string) error
 }
 
 // Register installs job handlers.
@@ -129,6 +135,9 @@ type Request struct {
 	Title          string         `json:"title"`
 	ProjectID      string         `json:"project_id,omitempty"`
 	IdempotencyKey string         `json:"-"`
+	ActorKind      string         `json:"-"` // defaults to "user"; "system" for orchestrated changes
+	Origin         string         `json:"-"` // user | environment_apply | environment_teardown
+	EnvironmentID  string         `json:"-"`
 }
 
 // ErrInvalid wraps validation errors.
@@ -147,7 +156,7 @@ var environments = map[string]bool{"development": true, "test": true, "staging":
 func (s *Service) Create(ctx context.Context, tx pgx.Tx, tenantID, cellID, userID, actor string, r Request, correlationID string) (*Change, bool, error) {
 	if r.IdempotencyKey != "" {
 		var id string
-		if err := tx.QueryRow(ctx, `SELECT id FROM change_requests WHERE idempotency_key=$1`, r.IdempotencyKey).Scan(&id); err == nil {
+		if err := tx.QueryRow(ctx, `SELECT id FROM change_requests WHERE tenant_id=$1 AND idempotency_key=$2`, tenantID, r.IdempotencyKey).Scan(&id); err == nil {
 			c, err := s.Get(ctx, tx, id)
 			return c, false, err
 		}
@@ -186,13 +195,20 @@ func (s *Service) Create(ctx context.Context, tx pgx.Tx, tenantID, cellID, userI
 	if r.IdempotencyKey != "" {
 		key = &r.IdempotencyKey
 	}
+	if r.Origin == "" {
+		r.Origin = "user"
+	}
+	var envID *string
+	if r.EnvironmentID != "" {
+		envID = &r.EnvironmentID
+	}
 	id := ids.New()
 	runID, err := s.Engine.StartRun(ctx, tx, tenantID, cellID, "change", "change:"+id, correlationID, actor)
 	if err != nil {
 		return nil, false, err
 	}
-	if _, err := tx.Exec(ctx, `INSERT INTO change_requests(id,tenant_id,cell_id,project_id,connection_id,title,operation,params,environment,status,requested_by,run_id,idempotency_key)
-		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,'planning',$10,$11,$12)`, id, tenantID, cellID, project, conn.ID, r.Title, r.Operation, r.Params, r.Environment, userID, runID, key); err != nil {
+	if _, err := tx.Exec(ctx, `INSERT INTO change_requests(id,tenant_id,cell_id,project_id,connection_id,title,operation,params,environment,status,requested_by,run_id,idempotency_key,origin,environment_id)
+		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,'planning',$10,$11,$12,$13,$14)`, id, tenantID, cellID, project, conn.ID, r.Title, r.Operation, r.Params, r.Environment, userID, runID, key, r.Origin, envID); err != nil {
 		return nil, false, err
 	}
 	if err := s.event(ctx, tx, tenantID, cellID, id, "", StatusPlanning, actor, "change requested"); err != nil {
@@ -203,7 +219,11 @@ func (s *Service) Create(ctx context.Context, tx pgx.Tx, tenantID, cellID, userI
 		Kind: jobs.KindChangePlan, Key: "change:" + id + ":plan", Input: in, MaxAttempts: 3}); err != nil {
 		return nil, false, err
 	}
-	if _, err := audit.Append(ctx, tx, tenantID, cellID, audit.Entry{Actor: actor, ActorKind: "user", Action: "change.create", Target: "change:" + id,
+	actorKind := r.ActorKind
+	if actorKind == "" {
+		actorKind = "user"
+	}
+	if _, err := audit.Append(ctx, tx, tenantID, cellID, audit.Entry{Actor: actor, ActorKind: actorKind, Action: "change.create", Target: "change:" + id,
 		Outcome: "success", RequestID: correlationID, Payload: map[string]any{"operation": r.Operation, "environment": r.Environment, "connection_id": conn.ID, "params": r.Params}}); err != nil {
 		return nil, false, err
 	}
@@ -238,8 +258,10 @@ func (s *Service) transition(ctx context.Context, tx pgx.Tx, tenantID, cellID, i
 	if err := s.event(ctx, tx, tenantID, cellID, id, from, to, actor, note); err != nil {
 		return "", err
 	}
-	_, err = events.Publish(ctx, tx, tenantID, cellID, "change.status_changed", id, "", map[string]any{"change_id": id, "from": from, "to": to, "note": note})
-	return from, err
+	if _, err = events.Publish(ctx, tx, tenantID, cellID, "change.status_changed", id, "", map[string]any{"change_id": id, "from": from, "to": to, "note": note}); err != nil {
+		return "", err
+	}
+	return from, nil
 }
 
 func (s *Service) input(job *workflow.Job) (jobs.ChangeInput, error) {
@@ -257,8 +279,8 @@ func (s *Service) onPlanned(ctx context.Context, tx pgx.Tx, job *workflow.Job, r
 	if err := json.Unmarshal(result, &plan); err != nil {
 		return err
 	}
-	var env string
-	if err := tx.QueryRow(ctx, `SELECT environment FROM change_requests WHERE id=$1 AND tenant_id=$2`, in.ChangeID, job.TenantID).Scan(&env); err != nil {
+	var env, origin string
+	if err := tx.QueryRow(ctx, `SELECT environment,origin FROM change_requests WHERE id=$1 AND tenant_id=$2`, in.ChangeID, job.TenantID).Scan(&env, &origin); err != nil {
 		return err
 	}
 	caps, _ := s.Registry.Describe(in.Connection.Provider)
@@ -296,7 +318,7 @@ func (s *Service) onPlanned(ctx context.Context, tx pgx.Tx, job *workflow.Job, r
 	risk := Assess(op, &plan, env, impactCount, impactKnown)
 	decision := s.Policy.EvaluateChange(authz.ChangeInput{Operation: in.Request.Operation, OperationSupported: supported && op.Support != provider.Unsupported,
 		Destructive: op.Destructive, RiskLevel: risk.Level, Environment: env, PlanExact: plan.Exact, ImpactCount: impactCount,
-		ImpactUnknown: !impactKnown, Simulated: caps.Simulated, RestrictedTargets: restricted})
+		ImpactUnknown: !impactKnown, Simulated: caps.Simulated, RestrictedTargets: restricted, EnvironmentOwnedTeardown: origin == "environment_teardown"})
 
 	if _, err := tx.Exec(ctx, `UPDATE change_requests SET plan=$2, impact=$3, risk=$4, risk_level=$5, policy=$6, target_entity_id=$7, updated_at=now() WHERE id=$1`,
 		in.ChangeID, plan, impact, risk, risk.Level, decision, targetID); err != nil {
@@ -440,6 +462,9 @@ func (s *Service) Cancel(ctx context.Context, tx pgx.Tx, tenantID, cellID, chang
 	}
 	if _, err := audit.Append(ctx, tx, tenantID, cellID, audit.Entry{Actor: actor, ActorKind: "user", Action: "change.cancel", Target: "change:" + changeID,
 		Outcome: "success", RequestID: requestID, Payload: map[string]any{"reason": reason}}); err != nil {
+		return nil, err
+	}
+	if err := s.terminalHooks(ctx, tx, tenantID, cellID, changeID, StatusCancelled); err != nil {
 		return nil, err
 	}
 	return s.Get(ctx, tx, changeID)
@@ -603,17 +628,27 @@ func (s *Service) finish(ctx context.Context, tx pgx.Tx, job *workflow.Job, chan
 			}
 		}
 	}
+	return s.terminalHooks(ctx, tx, job.TenantID, job.CellID, c.ID, status)
+}
+
+// terminalHooks runs OnTerminal hooks after the change's evidence is written.
+func (s *Service) terminalHooks(ctx context.Context, tx pgx.Tx, tenantID, cellID, changeID, status string) error {
+	for _, h := range s.OnTerminal {
+		if err := h(ctx, tx, tenantID, cellID, changeID, status); err != nil {
+			return fmt.Errorf("terminal hook: %w", err)
+		}
+	}
 	return nil
 }
 
 const changeCols = `c.id,c.project_id,c.connection_id,cn.name,cn.provider,c.title,c.operation,c.params,c.environment,c.target_entity_id,c.status,
-	c.risk_level,c.risk,c.plan,c.impact,c.policy,c.verification,c.outcome,c.requested_by,u.email,c.run_id,c.evidence_id,c.created_at,c.updated_at`
+	c.risk_level,c.risk,c.plan,c.impact,c.policy,c.verification,c.outcome,c.requested_by,u.email,c.run_id,c.evidence_id,c.origin,c.environment_id,c.created_at,c.updated_at`
 
 func (s *Service) scan(r pgx.Row) (*Change, error) {
 	c := &Change{}
 	err := r.Scan(&c.ID, &c.ProjectID, &c.ConnectionID, &c.ConnectionName, &c.Provider, &c.Title, &c.Operation, &c.Params, &c.Environment, &c.TargetEntityID,
 		&c.Status, &c.RiskLevel, &c.Risk, &c.Plan, &c.Impact, &c.Policy, &c.Verification, &c.Outcome, &c.RequestedBy, &c.RequesterEmail, &c.RunID,
-		&c.EvidenceID, &c.CreatedAt, &c.UpdatedAt)
+		&c.EvidenceID, &c.Origin, &c.EnvironmentID, &c.CreatedAt, &c.UpdatedAt)
 	if err != nil {
 		return nil, err
 	}

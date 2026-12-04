@@ -119,3 +119,30 @@ func (s *Service) Resolve(ctx context.Context, tenantID, ref string) (string, er
 	}
 	return string(pt), nil
 }
+
+// Seal encrypts platform-owned key material (for example blueprint signing keys) with the
+// master key. aad binds the ciphertext to its tenant and purpose so it cannot be swapped.
+func (s *Service) Seal(plaintext []byte, aad string) (nonce, ciphertext []byte, err error) {
+	g, err := s.aead()
+	if err != nil {
+		return nil, nil, err
+	}
+	nonce = make([]byte, g.NonceSize())
+	if _, err := rand.Read(nonce); err != nil {
+		return nil, nil, err
+	}
+	return nonce, g.Seal(nil, nonce, plaintext, []byte(aad)), nil
+}
+
+// Open decrypts material produced by Seal with the same aad.
+func (s *Service) Open(nonce, ciphertext []byte, aad string) ([]byte, error) {
+	g, err := s.aead()
+	if err != nil {
+		return nil, err
+	}
+	pt, err := g.Open(nil, nonce, ciphertext, []byte(aad))
+	if err != nil {
+		return nil, errors.New("sealed material decryption failed")
+	}
+	return pt, nil
+}
