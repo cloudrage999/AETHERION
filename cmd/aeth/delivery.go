@@ -161,7 +161,6 @@ func cmdPipelines(args []string) {
 	}
 }
 
-
 func cmdReleases(args []string) {
 	if len(args) == 0 {
 		usageDelivery()

@@ -20,6 +20,7 @@ const CompliancePage = lazy(() => import("./pages/Compliance"));
 const DisasterRecoveryPage = lazy(() => import("./pages/DisasterRecovery"));
 const SupplyChainPage = lazy(() => import("./pages/SupplyChain"));
 const DeliveryPage = lazy(() => import("./pages/Delivery"));
+const QualityPage = lazy(() => import("./pages/Quality"));
 const Connections = lazy(() => import("./pages/Connections"));
 const Workflows = lazy(() => import("./pages/Workflows"));
 const Evidence = lazy(() => import("./pages/Evidence"));
@@ -73,6 +74,7 @@ export const router = createBrowserRouter([
           { path: "disaster-recovery", element: s(<DisasterRecoveryPage />) },
           { path: "supply-chain", element: s(<SupplyChainPage />) },
           { path: "delivery", element: s(<DeliveryPage />) },
+          { path: "quality", element: s(<QualityPage />) },
           { path: "connections", element: s(<Connections />) },
           { path: "workflows", element: s(<Workflows />) },
           { path: "workflows/:id", element: s(<Workflows />) },
