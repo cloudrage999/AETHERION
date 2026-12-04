@@ -65,6 +65,7 @@ type Resource struct {
 	Pending        int          `json:"pending_allocations"`
 	LiveEnvs       int          `json:"live_environments"`
 	CreatedAt      time.Time    `json:"created_at"`
+	Cost           CostFields   `json:"cost"`
 	Allocations    []Allocation `json:"allocations,omitempty"`
 	Usage          *Usage       `json:"usage,omitempty"`
 }
@@ -181,13 +182,23 @@ const resCols = `r.id,r.connection_id,c.name,c.provider,c.tier,r.name,r.kind,r.o
 	r.status,r.retired_reason,r.created_at,c.status,
 	(SELECT count(*) FROM resource_allocations a WHERE a.resource_id=r.id AND a.status='active' AND (a.expires_at IS NULL OR a.expires_at > now())),
 	(SELECT count(*) FROM resource_allocations a WHERE a.resource_id=r.id AND a.status='requested'),
-	(SELECT count(*) FROM environments e WHERE e.status<>'torn_down' AND EXISTS (SELECT 1 FROM jsonb_each_text(e.bindings) b WHERE b.value = r.connection_id::text))`
+	(SELECT count(*) FROM environments e WHERE e.status<>'torn_down' AND EXISTS (SELECT 1 FROM jsonb_each_text(e.bindings) b WHERE b.value = r.connection_id::text)),
+	r.cost_center, r.chargeback_code, r.monthly_cost::float8, r.cost_currency`
+
+// CostFields are a resource's cost attribution fields (CAP-RES-010).
+type CostFields struct {
+	CostCenter     string   `json:"cost_center"`
+	ChargebackCode string   `json:"chargeback_code"`
+	MonthlyCost    *float64 `json:"monthly_cost,omitempty"`
+	Currency       string   `json:"currency,omitempty"`
+}
 
 func scan(row pgx.Row) (*Resource, error) {
 	x := &Resource{}
 	var connStatus string
 	if err := row.Scan(&x.ID, &x.ConnectionID, &x.ConnectionName, &x.Provider, &x.Tier, &x.Name, &x.Kind, &x.OwnerParty, &x.OwnerContact, &x.Description,
-		&x.Rights, &x.MaxAllocations, &x.Status, &x.RetiredReason, &x.CreatedAt, &connStatus, &x.Active, &x.Pending, &x.LiveEnvs); err != nil {
+		&x.Rights, &x.MaxAllocations, &x.Status, &x.RetiredReason, &x.CreatedAt, &connStatus, &x.Active, &x.Pending, &x.LiveEnvs,
+		&x.Cost.CostCenter, &x.Cost.ChargebackCode, &x.Cost.MonthlyCost, &x.Cost.Currency); err != nil {
 		return nil, err
 	}
 	// Availability (CAP-RPF-003): lifecycle first, then connection health, then capacity.

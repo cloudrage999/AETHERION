@@ -3,6 +3,7 @@ package app
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"io/fs"
 	"log/slog"
@@ -23,6 +24,7 @@ import (
 	"github.com/aetherion/aetherion/internal/environment"
 	"github.com/aetherion/aetherion/internal/events"
 	"github.com/aetherion/aetherion/internal/evidence"
+	"github.com/aetherion/aetherion/internal/finops"
 	"github.com/aetherion/aetherion/internal/identity"
 	"github.com/aetherion/aetherion/internal/notify"
 	"github.com/aetherion/aetherion/internal/platform/config"
@@ -48,7 +50,8 @@ func Build(cfg *config.Config, d *db.DB, log *slog.Logger) (*api.Server, error) 
 	sec := &secrets.Service{DB: d, Key: cfg.MasterKey}
 	bps := &blueprint.Service{DB: d, Registry: reg, Keys: sec}
 	res := &resource.Service{DB: d}
-	envs := &environment.Service{DB: d, Blueprints: bps, Changes: chg, Discovery: disc, Registry: reg, Evidence: ev, Resources: res, Log: log}
+	fin := &finops.Service{}
+	envs := &environment.Service{DB: d, Blueprints: bps, Changes: chg, Discovery: disc, Registry: reg, Evidence: ev, Resources: res, Budget: budgetGuard{fin}, Log: log}
 	disc.Register()
 	chg.Register()
 	envs.Register()
@@ -56,7 +59,7 @@ func Build(cfg *config.Config, d *db.DB, log *slog.Logger) (*api.Server, error) 
 	(&notify.Service{DB: d}).Register(disp)
 	return &api.Server{Cfg: cfg, DB: d, Log: log, Identity: &identity.Service{DB: d}, Engine: eng, Registry: reg, Evidence: ev,
 		Secrets: sec, Discovery: disc, Changes: chg, Blueprints: bps, Environments: envs, Resources: res,
-		Dispatcher: disp, Catalog: cat, Access: &access.Service{Evidence: ev}, StartedAt: time.Now().UTC()}, nil
+		Dispatcher: disp, Catalog: cat, Access: &access.Service{Evidence: ev}, FinOps: fin, StartedAt: time.Now().UTC()}, nil
 }
 
 // Bootstrap registers the local cell and, when configured, the bootstrap admin and org.
@@ -130,4 +133,23 @@ func seedBlueprints(ctx context.Context, tx pgx.Tx, s *api.Server, orgID, cellID
 		}
 	}
 	return nil
+}
+
+// budgetGuard adapts finops to the environment module's provisioning guard (CAP-FIN-004).
+type budgetGuard struct{ f *finops.Service }
+
+func (g budgetGuard) GuardProvision(ctx context.Context, tx pgx.Tx, project *string, items []environment.CostItem) (*environment.CostEstimate, error) {
+	in := make([]finops.Item, len(items))
+	for i, it := range items {
+		in[i] = finops.Item{Resource: it.Resource, Provider: it.Provider, Operation: it.Operation}
+	}
+	e, err := g.f.CheckProvision(ctx, tx, project, in)
+	if e == nil {
+		return nil, err
+	}
+	var detail map[string]any
+	if b, jerr := json.Marshal(e); jerr == nil {
+		_ = json.Unmarshal(b, &detail)
+	}
+	return &environment.CostEstimate{Monthly: e.Monthly, Currency: e.Currency, Detail: detail}, err
 }

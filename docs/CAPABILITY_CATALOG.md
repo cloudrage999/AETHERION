@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 118 |
-| ⚪ planned | 476 |
+| 🟡 prototype | 126 |
+| ⚪ planned | 468 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -18,13 +18,13 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [KRN — Platform Kernel](#krn-platform-kernel) (32, 24 started)
 - [TEN — Identity, Tenancy & Access](#ten-identity-tenancy--access) (17, 12 started)
 - [SEC — Security & Governance](#sec-security--governance) (30, 12 started)
-- [RES — Unified Resource Model & Inventory](#res-unified-resource-model--inventory) (13, 10 started)
+- [RES — Unified Resource Model & Inventory](#res-unified-resource-model--inventory) (13, 11 started)
 - [PRV — Provider Framework](#prv-provider-framework) (10, 6 started)
 - [INT — Integration Catalog](#int-integration-catalog) (104, 1 started)
 - [CMD — Command Center](#cmd-command-center) (4, 1 started)
 - [UXW — Unified User Experience](#uxw-unified-user-experience) (6, 0 started)
 - [PRJ — Products & Projects](#prj-products--projects) (4, 2 started)
-- [RPF — Resource & Product Factory](#rpf-resource--product-factory) (13, 7 started)
+- [RPF — Resource & Product Factory](#rpf-resource--product-factory) (13, 8 started)
 - [S2P — Startup-to-Production Factory](#s2p-startup-to-production-factory) (17, 0 started)
 - [BRK — Cloud Resource Brokerage & Marketplace](#brk-cloud-resource-brokerage--marketplace) (12, 0 started)
 - [INF — Infrastructure & Cloud Orchestration](#inf-infrastructure--cloud-orchestration) (18, 1 started)
@@ -38,7 +38,7 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [MIG — Migration & Consolidation Center](#mig-migration--consolidation-center) (34, 0 started)
 - [TRF — Universal Transfer & Knowledge Center](#trf-universal-transfer--knowledge-center) (6, 0 started)
 - [BDR — Backup & Disaster Recovery](#bdr-backup--disaster-recovery) (16, 0 started)
-- [FIN — FinOps & Capacity Intelligence](#fin-finops--capacity-intelligence) (14, 0 started)
+- [FIN — FinOps & Capacity Intelligence](#fin-finops--capacity-intelligence) (14, 6 started)
 - [PMC — Project Management, Collaboration & ITSM](#pmc-project-management-collaboration--itsm) (11, 0 started)
 - [AIC — AI & Compute Factory](#aic-ai--compute-factory) (16, 0 started)
 - [AIF — AI Engineering Fabric & Autopilot](#aif-ai-engineering-fabric--autopilot) (13, 1 started)
@@ -165,7 +165,7 @@ _Source: v6 §23; v7 §8,§9.8_
 | `CAP-RES-007` | Entity type registry with JSON schemas<br/><sub>Typed registry of PostgreSQL, Kubernetes, host, cache and topic entity types with JSON schemas (GET /entity-types). Discovery counts unknown types and attribute schema problems in its stats; it does not reject them.</sub> | native | 2 | 🟡 prototype | low |  |
 | `CAP-RES-008` | Resource classification and security context<br/><sub>Four-level scale (public, internal, confidential, restricted) enforced by a CHECK; provider hints are normalised, and a governed classification is never overwritten by discovery.</sub> | native | 4 | 🟡 prototype | high |  |
 | `CAP-RES-009` | Location, region and residency attributes<br/><sub>Region, zone and data residency per entity, validated and audited. Residency-aware placement policy is not implemented yet.</sub> | native | 4 | 🟡 prototype | medium |  |
-| `CAP-RES-010` | Cost attribution fields on resources | native | 11 | ⚪ planned | low |  |
+| `CAP-RES-010` | Cost attribution fields on resources<br/><sub>Resources carry cost center, chargeback code and a declared monthly cost with currency; exposed on the resource and used for idle impact.</sub> | native | 11 | 🟡 prototype | low |  |
 | `CAP-RES-011` | Drift detection between desired and observed state<br/><sub>GET /drift lists entities whose observed state contradicts desired state, field by field, recomputed on every read.</sub> | native | 4 | 🟡 prototype | medium |  |
 | `CAP-RES-012` | Known-unknowns register for incomplete discovery<br/><sub>EXPERT RECOMMENDATION</sub> | native | 9 | ⚪ planned | low |  |
 | `CAP-RES-013` | Full canonical entity coverage (Organization..Evidence, AI Model, GPU Resource, Dataset, Contract Reference) | native | 15 | ⚪ planned | medium |  |
@@ -345,7 +345,7 @@ _Source: v7 §4.1, §3.3_
 | `CAP-RPF-004` | Resource allocation to projects under explicit authorization<br/><sub>Allocations are requested for a project and granted only when a different person with resource:approve decides; capacity and expiry enforced; environments on a managed resource need an active allocation for their project.</sub> | native | 4 | 🟡 prototype | high |  |
 | `CAP-RPF-005` | Project and product provisioning from resources | native | 4 | ⚪ planned | high |  |
 | `CAP-RPF-006` | Architecture and blueprint selection for a product<br/><sub>Blueprint registry and install flow exist; product-level architecture selection not started.</sub> | native | 4 | ⚪ planned | medium |  |
-| `CAP-RPF-007` | Budget allocation to projects<br/><sub>Visibility and policy only; no money movement</sub> | native | 4 | ⚪ planned | medium |  |
+| `CAP-RPF-007` | Budget allocation to projects<br/><sub>Project, team or environment budgets can be allocated from a parent budget in the same currency and period; allocations never exceed the parent and a parent cannot shrink below its allocations.</sub> | native | 4 | 🟡 prototype | medium |  |
 | `CAP-RPF-008` | Environment creation from allocated resources<br/><sub>Environments are created from connections bound at install time and checked against the blueprint's provider bindings; connections onboarded as resources require an active allocation for the environment's project (resource e2e).</sub> | native | 4 | 🟡 prototype | high |  |
 | `CAP-RPF-009` | Resource lifecycle management (onboard → allocate → reclaim → retire)<br/><sub>onboard -> allocate -> reclaim (new environments refused at once; completes when the project's environments are gone) -> retire (only without open allocations).</sub> | native | 4 | 🟡 prototype | high |  |
 | `CAP-RPF-010` | Product delivery workflows | native | 4 | ⚪ planned | medium |  |
@@ -660,19 +660,19 @@ _Source: v6 §17; v7 §4.12_
 
 | ID | Capability | Mode | Phase | Status | Security | Providers |
 |---|---|---|---|---|---|---|
-| `CAP-FIN-001` | Cost data import with source, timestamp, currency, granularity and confidence | native | 11 | ⚪ planned | low |  |
-| `CAP-FIN-002` | Estimates strictly separated from actuals | native | 11 | ⚪ planned | medium |  |
-| `CAP-FIN-003` | Cost attribution by organization, team, project, product, service, environment, resource | native | 11 | ⚪ planned | low |  |
-| `CAP-FIN-004` | Budgets that alert and feed policy (block over-budget provisioning) | native | 11 | ⚪ planned | high |  |
+| `CAP-FIN-001` | Cost data import with source, timestamp, currency, granularity and confidence<br/><sub>JSON or CSV imports carry source, kind, currency (ISO 4217), period, granularity and confidence; per-row validation with reasons; idempotent per source/kind/key; audited and evented.</sub> | native | 11 | 🟡 prototype | low |  |
+| `CAP-FIN-002` | Estimates strictly separated from actuals<br/><sub>Actuals and estimates share a table but every report groups by kind and totals keep them apart; environment estimates are stored on the environment, never as cost records; no currency conversion.</sub> | native | 11 | 🟡 prototype | medium |  |
+| `CAP-FIN-003` | Cost attribution by organization, team, project, product, service, environment, resource<br/><sub>Report by org, project, team, product, service, environment, resource, connection, entity, source, attribution or month; project inherited from entity, active resource allocation or environment, with the attribution method recorded.</sub> | native | 11 | 🟡 prototype | low |  |
+| `CAP-FIN-004` | Budgets that alert and feed policy (block over-budget provisioning)<br/><sub>Budgets per org, project, team, environment or connection with thresholds that fire once per period (event plus notifications); enforcing budgets refuse environment installs whose rate-card estimate plus actual spend would exceed them (409 budget_exceeded).</sub> | native | 11 | 🟡 prototype | high |  |
 | `CAP-FIN-005` | Quotas | native | 11 | ⚪ planned | medium |  |
 | `CAP-FIN-006` | Resource utilization | native | 11 | ⚪ planned | low |  |
 | `CAP-FIN-007` | Rightsizing and overprovisioning detection | native | 11 | ⚪ planned | low |  |
-| `CAP-FIN-008` | Orphan and idle resource detection | native | 11 | ⚪ planned | low |  |
+| `CAP-FIN-008` | Orphan and idle resource detection<br/><sub>Finds spend on entities discovery no longer sees, unattributed spend, onboarded resources without allocations past an idle window, and expired environments still standing; each with its basis (actual, estimate, declared).</sub> | native | 11 | 🟡 prototype | low |  |
 | `CAP-FIN-009` | Capacity planning, trends and forecasts | native | 11 | ⚪ planned | low |  |
 | `CAP-FIN-010` | Cost-aware architecture planning | native | 11 | ⚪ planned | low |  |
 | `CAP-FIN-011` | Cloud provider comparison | native | 11 | ⚪ planned | low |  |
 | `CAP-FIN-012` | GPU and AI workload cost analysis | native | 11 | ⚪ planned | low |  |
-| `CAP-FIN-013` | Optimization recommendations with evidence, impact, risk, change cost and rollback | native | 11 | ⚪ planned | medium |  |
+| `CAP-FIN-013` | Optimization recommendations with evidence, impact, risk, change cost and rollback<br/><sub>Recommendations from findings carry evidence, monthly impact, risk, change cost, rollback and the API action; accept or dismiss with reason; idempotent refresh resolves recommendations whose finding disappeared.</sub> | native | 11 | 🟡 prototype | medium |  |
 | `CAP-FIN-014` | Auto-remediation only for low-risk pre-approved cases | native | 11 | ⚪ planned | high |  |
 
 ## PMC Project Management, Collaboration & ITSM
