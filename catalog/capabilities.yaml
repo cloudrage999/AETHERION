@@ -1,0 +1,4439 @@
+# AETHERION Master Capability Catalog — single source of truth (ADR-0013).
+# Never delete an entry: change status/phase or mark deprecated with a reason.
+# Validate and regenerate docs with: go run ./cmd/catalogctl validate && go run ./cmd/catalogctl generate
+schema_version: 1
+domains:
+  - code: KRN
+    name: "Platform Kernel"
+    source: "v6 §24-25,§30; Blueprint ch.5-8"
+    capabilities:
+      - id: CAP-KRN-001
+        title: "Single control-plane binary (aetherd) with enforced module boundaries"
+        mode: native
+        phase: 1
+        status: planned
+        security: medium
+        airgap: full
+      - id: CAP-KRN-002
+        title: "Separate execution plane worker (aeth-worker) with job pools"
+        mode: native
+        phase: 1
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-KRN-003
+        title: "Edge agent with outbound-only connection for hybrid and restricted networks"
+        mode: native
+        phase: 2
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-KRN-004
+        title: "Durable workflow engine on PostgreSQL (leases, retries with jitter, cancellation)"
+        mode: native
+        phase: 1
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-KRN-005
+        title: "Temporal adapter for large installations behind the workflow interface"
+        mode: managed
+        phase: 14
+        status: planned
+        security: low
+        airgap: full
+        providers: ["Temporal"]
+      - id: CAP-KRN-006
+        title: "Transactional outbox and inbox deduplication"
+        mode: native
+        phase: 1
+        status: planned
+        security: medium
+        airgap: full
+      - id: CAP-KRN-007
+        title: "Event envelope with correlation, causation, schema version, tenant and cell"
+        mode: native
+        phase: 1
+        status: planned
+        security: medium
+        airgap: full
+      - id: CAP-KRN-008
+        title: "Event schema registry with compatibility checks in CI"
+        mode: native
+        phase: 1
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-KRN-009
+        title: "Dead-letter queue and controlled replay"
+        mode: native
+        phase: 2
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-KRN-010
+        title: "NATS JetStream event adapter for multi-node fan-out"
+        mode: managed
+        phase: 14
+        status: planned
+        security: low
+        airgap: full
+        providers: ["NATS"]
+      - id: CAP-KRN-011
+        title: "Kafka / Redpanda event adapter"
+        mode: connected
+        phase: 14
+        status: planned
+        security: low
+        airgap: full
+        providers: ["Kafka", "Redpanda"]
+      - id: CAP-KRN-012
+        title: "Saga and compensation support in workflows"
+        mode: native
+        phase: 3
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-KRN-013
+        title: "Workflow versioning (instances finish on their start version)"
+        mode: native
+        phase: 3
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-KRN-014
+        title: "Backpressure, admission control and per-tenant fair scheduling"
+        mode: native
+        phase: 3
+        status: planned
+        security: medium
+        airgap: full
+      - id: CAP-KRN-015
+        title: "Idempotency keys on API mutations and jobs"
+        mode: native
+        phase: 1
+        status: planned
+        security: medium
+        airgap: full
+      - id: CAP-KRN-016
+        title: "Bounded retries with transient/permanent/business error classification"
+        mode: native
+        phase: 1
+        status: planned
+        security: medium
+        airgap: full
+      - id: CAP-KRN-017
+        title: "Versioned REST API with OpenAPI 3.1 contract"
+        mode: native
+        phase: 1
+        status: planned
+        security: medium
+        airgap: full
+      - id: CAP-KRN-018
+        title: "Consistent error model, pagination, filtering and optimistic concurrency"
+        mode: native
+        phase: 1
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-KRN-019
+        title: "Rate limiting per client and per token"
+        mode: native
+        phase: 1
+        status: planned
+        security: medium
+        airgap: full
+      - id: CAP-KRN-020
+        title: "aeth CLI (login, context, discovery, plan, approve, run, logs, evidence, diagnostics)"
+        mode: native
+        phase: 1
+        status: planned
+        security: medium
+        airgap: full
+      - id: CAP-KRN-021
+        title: "Go SDK for automation and extension authors"
+        mode: native
+        phase: 5
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-KRN-022
+        title: "Python SDK"
+        mode: native
+        phase: 5
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-KRN-023
+        title: "TypeScript SDK generated from OpenAPI"
+        mode: native
+        phase: 5
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-KRN-024
+        title: "Self-observability: structured logs with correlation IDs"
+        mode: native
+        phase: 1
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-KRN-025
+        title: "Self-observability: Prometheus metrics endpoint"
+        mode: native
+        phase: 1
+        status: planned
+        security: low
+        airgap: full
+        providers: ["Prometheus"]
+      - id: CAP-KRN-026
+        title: "Self-observability: OpenTelemetry traces"
+        mode: native
+        phase: 2
+        status: planned
+        security: low
+        airgap: full
+        providers: ["OpenTelemetry"]
+      - id: CAP-KRN-027
+        title: "Health and readiness endpoints"
+        mode: native
+        phase: 1
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-KRN-028
+        title: "Database migrations with forward-only versioning and rollback plan"
+        mode: native
+        phase: 1
+        status: planned
+        security: medium
+        airgap: full
+      - id: CAP-KRN-029
+        title: "Platform database backup and restore procedure (tested)"
+        mode: native
+        phase: 1
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-KRN-030
+        title: "Configuration validation at startup"
+        mode: native
+        phase: 1
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-KRN-031
+        title: "Blob store interface (filesystem and S3-compatible) with content addressing"
+        mode: native
+        phase: 1
+        status: planned
+        security: medium
+        airgap: connected-only
+        providers: ["MinIO", "S3"]
+      - id: CAP-KRN-032
+        title: "Architecture lint enforcing module dependency rules"
+        mode: native
+        phase: 1
+        status: planned
+        security: low
+        airgap: full
+  - code: TEN
+    name: "Identity, Tenancy & Access"
+    source: "v6 §19; v7 §4.9"
+    capabilities:
+      - id: CAP-TEN-001
+        title: "Organizations and tenants with explicit cell placement"
+        mode: native
+        phase: 1
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-TEN-002
+        title: "Teams and memberships"
+        mode: native
+        phase: 1
+        status: planned
+        security: medium
+        airgap: full
+      - id: CAP-TEN-003
+        title: "Local bootstrap administrator and break-glass recovery"
+        mode: native
+        phase: 1
+        status: planned
+        security: critical
+        airgap: full
+      - id: CAP-TEN-004
+        title: "Local accounts with Argon2id password hashing"
+        mode: native
+        phase: 1
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-TEN-005
+        title: "Opaque revocable sessions"
+        mode: native
+        phase: 1
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-TEN-006
+        title: "Scoped, expiring API tokens"
+        mode: native
+        phase: 1
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-TEN-007
+        title: "Service accounts and workload identities"
+        mode: native
+        phase: 2
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-TEN-008
+        title: "OIDC single sign-on"
+        mode: connected
+        phase: 2
+        status: planned
+        security: high
+        airgap: full
+        providers: ["Keycloak", "OIDC"]
+      - id: CAP-TEN-009
+        title: "SAML federation"
+        mode: connected
+        phase: 8
+        status: planned
+        security: high
+        airgap: full
+        providers: ["SAML", "Keycloak"]
+      - id: CAP-TEN-010
+        title: "LDAP integration"
+        mode: connected
+        phase: 8
+        status: planned
+        security: high
+        airgap: full
+        providers: ["LDAP"]
+      - id: CAP-TEN-011
+        title: "SCIM provisioning and deprovisioning"
+        mode: connected
+        phase: 8
+        status: planned
+        security: high
+        airgap: full
+        providers: ["SCIM"]
+      - id: CAP-TEN-012
+        title: "Session revocation and forced logout"
+        mode: native
+        phase: 1
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-TEN-013
+        title: "PostgreSQL row-level security by tenant"
+        mode: native
+        phase: 1
+        status: planned
+        security: critical
+        airgap: full
+      - id: CAP-TEN-014
+        title: "Tenant-scoped data access layer"
+        mode: native
+        phase: 1
+        status: planned
+        security: critical
+        airgap: full
+      - id: CAP-TEN-015
+        title: "Tenant isolation across events, cache, object storage and workers"
+        mode: native
+        phase: 2
+        status: planned
+        security: critical
+        airgap: full
+      - id: CAP-TEN-016
+        title: "Tenant placement registry and future tenant migration between cells"
+        mode: native
+        phase: 14
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-TEN-017
+        title: "Delegated authorization and short-lived credentials"
+        mode: native
+        phase: 7
+        status: planned
+        security: high
+        airgap: full
+  - code: SEC
+    name: "Security & Governance"
+    source: "v6 §19,§28; v7 §4.9,§11"
+    capabilities:
+      - id: CAP-SEC-001
+        title: "Deny-by-default role-based access control"
+        mode: native
+        phase: 1
+        status: planned
+        security: critical
+        airgap: full
+      - id: CAP-SEC-002
+        title: "Attribute-based policy evaluation (environment, risk, data class, time)"
+        mode: native
+        phase: 1
+        status: planned
+        security: critical
+        airgap: full
+      - id: CAP-SEC-003
+        title: "Policy-as-code with embedded OPA/Rego engine"
+        mode: native
+        phase: 3
+        status: planned
+        security: critical
+        airgap: full
+        providers: ["OPA"]
+      - id: CAP-SEC-004
+        title: "Policy simulation and decision explanation"
+        mode: native
+        phase: 1
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-SEC-005
+        title: "Relationship-based authorization (OpenFGA or equivalent) when justified"
+        mode: connected
+        phase: 14
+        status: planned
+        security: high
+        airgap: full
+        providers: ["OpenFGA"]
+      - id: CAP-SEC-006
+        title: "Separation of duties (requester cannot approve)"
+        mode: native
+        phase: 1
+        status: planned
+        security: critical
+        airgap: full
+      - id: CAP-SEC-007
+        title: "Approval workflows with role requirements by risk"
+        mode: native
+        phase: 1
+        status: planned
+        security: critical
+        airgap: full
+      - id: CAP-SEC-008
+        title: "Tamper-evident hash-chained audit log"
+        mode: native
+        phase: 1
+        status: planned
+        security: critical
+        airgap: full
+      - id: CAP-SEC-009
+        title: "Audit chain verification tool"
+        mode: native
+        phase: 1
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-SEC-010
+        title: "Audit export and external anchoring"
+        mode: native
+        phase: 8
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-SEC-011
+        title: "Configurable audit and evidence retention"
+        mode: native
+        phase: 8
+        status: planned
+        security: medium
+        airgap: full
+      - id: CAP-SEC-012
+        title: "Access reviews"
+        mode: native
+        phase: 8
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-SEC-013
+        title: "Secrets broker with secret references (no plaintext storage)"
+        mode: native
+        phase: 2
+        status: planned
+        security: critical
+        airgap: full
+      - id: CAP-SEC-014
+        title: "OpenBao integration"
+        mode: managed
+        phase: 7
+        status: planned
+        security: critical
+        airgap: full
+        providers: ["OpenBao"]
+      - id: CAP-SEC-015
+        title: "External secret managers via plugins"
+        mode: connected
+        phase: 7
+        status: planned
+        security: critical
+        airgap: full
+      - id: CAP-SEC-016
+        title: "Customer-managed keys (BYOK)"
+        mode: native
+        phase: 14
+        status: planned
+        security: critical
+        airgap: full
+      - id: CAP-SEC-017
+        title: "Encryption in transit and at rest"
+        mode: native
+        phase: 3
+        status: planned
+        security: critical
+        airgap: full
+      - id: CAP-SEC-018
+        title: "Network segmentation and egress controls for execution"
+        mode: native
+        phase: 3
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-SEC-019
+        title: "Zero-trust service-to-service authentication (mTLS workload identity)"
+        mode: native
+        phase: 7
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-SEC-020
+        title: "Security posture monitoring"
+        mode: native
+        phase: 8
+        status: planned
+        security: medium
+        airgap: full
+      - id: CAP-SEC-021
+        title: "Vulnerability management"
+        mode: native
+        phase: 5
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-SEC-022
+        title: "SBOM generation and tracking"
+        mode: native
+        phase: 5
+        status: planned
+        security: medium
+        airgap: full
+        providers: ["Syft"]
+      - id: CAP-SEC-023
+        title: "Artifact signing and verification"
+        mode: native
+        phase: 5
+        status: planned
+        security: high
+        airgap: full
+        providers: ["cosign"]
+      - id: CAP-SEC-024
+        title: "Provenance and attestations (SLSA, in-toto)"
+        mode: native
+        phase: 5
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-SEC-025
+        title: "License policy enforcement"
+        mode: native
+        phase: 5
+        status: planned
+        security: medium
+        airgap: full
+      - id: CAP-SEC-026
+        title: "Compliance evidence collection"
+        mode: native
+        phase: 8
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-SEC-027
+        title: "Framework mappings: ISO 27001, SOC 2, NIST CSF, NIST 800-53, CIS, SLSA, OWASP SAMM"
+        mode: native
+        phase: 8
+        status: planned
+        security: medium
+        airgap: full
+        notes: "Evidence mapping only; never claims certification"
+      - id: CAP-SEC-028
+        title: "High-risk action classification with mandatory plan, blast radius and approval"
+        mode: native
+        phase: 3
+        status: planned
+        security: critical
+        airgap: full
+      - id: CAP-SEC-029
+        title: "Data classification and retention policies"
+        mode: native
+        phase: 4
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-SEC-030
+        title: "Deprovisioning workflows"
+        mode: native
+        phase: 8
+        status: planned
+        security: high
+        airgap: full
+  - code: RES
+    name: "Unified Resource Model & Inventory"
+    source: "v6 §23; v7 §8,§9.8"
+    capabilities:
+      - id: CAP-RES-001
+        title: "Canonical resource entities with AETHERION IDs independent of provider IDs"
+        mode: native
+        phase: 2
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-RES-002
+        title: "Owner separate from management mode (managed, observed, external, imported, retired)"
+        mode: native
+        phase: 2
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-RES-003
+        title: "Desired state and observed state per resource"
+        mode: native
+        phase: 2
+        status: planned
+        security: medium
+        airgap: full
+      - id: CAP-RES-004
+        title: "Relationships with confidence and discovery method"
+        mode: native
+        phase: 2
+        status: planned
+        security: medium
+        airgap: full
+      - id: CAP-RES-005
+        title: "Entity history with temporal validity (as-of queries)"
+        mode: native
+        phase: 2
+        status: planned
+        security: medium
+        airgap: full
+      - id: CAP-RES-006
+        title: "Provenance and source freshness per observation"
+        mode: native
+        phase: 2
+        status: planned
+        security: medium
+        airgap: full
+      - id: CAP-RES-007
+        title: "Entity type registry with JSON schemas"
+        mode: native
+        phase: 2
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-RES-008
+        title: "Resource classification and security context"
+        mode: native
+        phase: 4
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-RES-009
+        title: "Location, region and residency attributes"
+        mode: native
+        phase: 4
+        status: planned
+        security: medium
+        airgap: full
+      - id: CAP-RES-010
+        title: "Cost attribution fields on resources"
+        mode: native
+        phase: 11
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-RES-011
+        title: "Drift detection between desired and observed state"
+        mode: native
+        phase: 4
+        status: planned
+        security: medium
+        airgap: full
+      - id: CAP-RES-012
+        title: "Known-unknowns register for incomplete discovery"
+        mode: native
+        phase: 9
+        status: planned
+        security: low
+        airgap: full
+        notes: "EXPERT RECOMMENDATION"
+      - id: CAP-RES-013
+        title: "Full canonical entity coverage (Organization..Evidence, AI Model, GPU Resource, Dataset, Contract Reference)"
+        mode: native
+        phase: 15
+        status: planned
+        security: medium
+        airgap: full
+  - code: PRV
+    name: "Provider Framework"
+    source: "v6 §28; v7 §10; Blueprint ch.9"
+    capabilities:
+      - id: CAP-PRV-001
+        title: "Provider contract (Describe, ValidateConfig, Health, Discover, Plan, Apply, Verify, Cancel)"
+        mode: native
+        phase: 2
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-PRV-002
+        title: "Capability declarations per operation with limitations and tested versions"
+        mode: native
+        phase: 2
+        status: planned
+        security: medium
+        airgap: full
+      - id: CAP-PRV-003
+        title: "Provider registry and connection management"
+        mode: native
+        phase: 2
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-PRV-004
+        title: "Credential references for connections (never returned to clients)"
+        mode: native
+        phase: 2
+        status: planned
+        security: critical
+        airgap: full
+      - id: CAP-PRV-005
+        title: "Out-of-process plugins over versioned gRPC"
+        mode: native
+        phase: 3
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-PRV-006
+        title: "Provider conformance kit"
+        mode: native
+        phase: 2
+        status: planned
+        security: medium
+        airgap: full
+      - id: CAP-PRV-007
+        title: "Capability matrix generated from conformance results"
+        mode: native
+        phase: 3
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-PRV-008
+        title: "Labeled simulated provider for demos and CI"
+        mode: native
+        phase: 2
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-PRV-009
+        title: "Error normalization, rate-limit and retry semantics per provider"
+        mode: native
+        phase: 3
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-PRV-010
+        title: "Provider upgrade and deprecation policy"
+        mode: native
+        phase: 5
+        status: planned
+        security: low
+        airgap: full
+  - code: INT
+    name: "Integration Catalog"
+    source: "v6 §28; v7 §10"
+    capabilities:
+      - id: CAP-INT-001
+        title: "Keycloak identity provider"
+        mode: connected
+        phase: 2
+        status: planned
+        security: high
+        airgap: full
+        providers: ["Keycloak"]
+      - id: CAP-INT-002
+        title: "Generic OIDC providers"
+        mode: connected
+        phase: 2
+        status: planned
+        security: high
+        airgap: full
+        providers: ["OIDC"]
+      - id: CAP-INT-003
+        title: "SAML identity providers"
+        mode: connected
+        phase: 8
+        status: planned
+        security: high
+        airgap: full
+        providers: ["SAML"]
+      - id: CAP-INT-004
+        title: "LDAP directories"
+        mode: connected
+        phase: 8
+        status: planned
+        security: high
+        airgap: full
+        providers: ["LDAP"]
+      - id: CAP-INT-005
+        title: "SCIM provisioning"
+        mode: connected
+        phase: 8
+        status: planned
+        security: high
+        airgap: full
+        providers: ["SCIM"]
+      - id: CAP-INT-006
+        title: "OpenFGA authorization"
+        mode: connected
+        phase: 14
+        status: planned
+        security: high
+        airgap: full
+        providers: ["OpenFGA"]
+      - id: CAP-INT-007
+        title: "Proxmox VE"
+        mode: connected
+        phase: 4
+        status: planned
+        security: high
+        airgap: full
+        providers: ["Proxmox"]
+      - id: CAP-INT-008
+        title: "VMware vSphere"
+        mode: connected
+        phase: 15
+        status: planned
+        security: high
+        airgap: full
+        providers: ["VMware"]
+      - id: CAP-INT-009
+        title: "OpenStack"
+        mode: connected
+        phase: 15
+        status: planned
+        security: high
+        airgap: full
+        providers: ["OpenStack"]
+      - id: CAP-INT-010
+        title: "libvirt / KVM"
+        mode: connected
+        phase: 4
+        status: planned
+        security: high
+        airgap: full
+        providers: ["libvirt"]
+      - id: CAP-INT-011
+        title: "Bare-metal inventory"
+        mode: connected
+        phase: 4
+        status: planned
+        security: high
+        airgap: full
+        providers: ["bare-metal"]
+      - id: CAP-INT-012
+        title: "IPMI"
+        mode: connected
+        phase: 15
+        status: planned
+        security: critical
+        airgap: full
+        providers: ["IPMI"]
+      - id: CAP-INT-013
+        title: "Redfish"
+        mode: connected
+        phase: 15
+        status: planned
+        security: critical
+        airgap: full
+        providers: ["Redfish"]
+      - id: CAP-INT-014
+        title: "OpenTofu"
+        mode: managed
+        phase: 3
+        status: planned
+        security: high
+        airgap: full
+        providers: ["OpenTofu"]
+      - id: CAP-INT-015
+        title: "Terraform-compatible providers"
+        mode: managed
+        phase: 3
+        status: planned
+        security: high
+        airgap: full
+        providers: ["Terraform"]
+        notes: "License review required for Terraform BSL; OpenTofu preferred"
+      - id: CAP-INT-016
+        title: "Ansible"
+        mode: managed
+        phase: 4
+        status: planned
+        security: high
+        airgap: full
+        providers: ["Ansible"]
+      - id: CAP-INT-017
+        title: "Packer"
+        mode: managed
+        phase: 4
+        status: planned
+        security: medium
+        airgap: full
+        providers: ["Packer"]
+        notes: "BSL license review"
+      - id: CAP-INT-018
+        title: "Crossplane"
+        mode: connected
+        phase: 15
+        status: planned
+        security: high
+        airgap: full
+        providers: ["Crossplane"]
+      - id: CAP-INT-019
+        title: "Docker / container runtimes"
+        mode: connected
+        phase: 3
+        status: planned
+        security: high
+        airgap: full
+        providers: ["Docker"]
+      - id: CAP-INT-020
+        title: "Kubernetes"
+        mode: connected
+        phase: 2
+        status: planned
+        security: high
+        airgap: full
+        providers: ["Kubernetes"]
+      - id: CAP-INT-021
+        title: "Helm"
+        mode: managed
+        phase: 3
+        status: planned
+        security: high
+        airgap: full
+        providers: ["Helm"]
+      - id: CAP-INT-022
+        title: "Argo CD"
+        mode: connected
+        phase: 5
+        status: planned
+        security: high
+        airgap: full
+        providers: ["Argo CD"]
+      - id: CAP-INT-023
+        title: "Flux CD"
+        mode: connected
+        phase: 5
+        status: planned
+        security: high
+        airgap: full
+        providers: ["Flux CD"]
+      - id: CAP-INT-024
+        title: "GitHub"
+        mode: connected
+        phase: 2
+        status: planned
+        security: medium
+        airgap: connected-only
+        providers: ["GitHub"]
+      - id: CAP-INT-025
+        title: "GitLab"
+        mode: connected
+        phase: 2
+        status: planned
+        security: medium
+        airgap: full
+        providers: ["GitLab"]
+      - id: CAP-INT-026
+        title: "Forgejo"
+        mode: connected
+        phase: 2
+        status: planned
+        security: medium
+        airgap: full
+        providers: ["Forgejo"]
+      - id: CAP-INT-027
+        title: "Jenkins"
+        mode: connected
+        phase: 5
+        status: planned
+        security: medium
+        airgap: full
+        providers: ["Jenkins"]
+      - id: CAP-INT-028
+        title: "Tekton"
+        mode: connected
+        phase: 5
+        status: planned
+        security: medium
+        airgap: full
+        providers: ["Tekton"]
+      - id: CAP-INT-029
+        title: "Woodpecker CI"
+        mode: connected
+        phase: 5
+        status: planned
+        security: medium
+        airgap: full
+        providers: ["Woodpecker"]
+      - id: CAP-INT-030
+        title: "Harbor"
+        mode: connected
+        phase: 5
+        status: planned
+        security: medium
+        airgap: full
+        providers: ["Harbor"]
+      - id: CAP-INT-031
+        title: "OCI registries"
+        mode: connected
+        phase: 5
+        status: planned
+        security: medium
+        airgap: full
+        providers: ["OCI"]
+      - id: CAP-INT-032
+        title: "OpenTelemetry"
+        mode: connected
+        phase: 7
+        status: planned
+        security: low
+        airgap: full
+        providers: ["OpenTelemetry"]
+      - id: CAP-INT-033
+        title: "Prometheus"
+        mode: connected
+        phase: 2
+        status: planned
+        security: low
+        airgap: full
+        providers: ["Prometheus"]
+      - id: CAP-INT-034
+        title: "Grafana"
+        mode: connected
+        phase: 7
+        status: planned
+        security: low
+        airgap: full
+        providers: ["Grafana"]
+      - id: CAP-INT-035
+        title: "Loki"
+        mode: connected
+        phase: 7
+        status: planned
+        security: low
+        airgap: full
+        providers: ["Loki"]
+      - id: CAP-INT-036
+        title: "Tempo"
+        mode: connected
+        phase: 7
+        status: planned
+        security: low
+        airgap: full
+        providers: ["Tempo"]
+      - id: CAP-INT-037
+        title: "Jaeger"
+        mode: connected
+        phase: 7
+        status: planned
+        security: low
+        airgap: full
+        providers: ["Jaeger"]
+      - id: CAP-INT-038
+        title: "VictoriaMetrics"
+        mode: connected
+        phase: 7
+        status: planned
+        security: low
+        airgap: full
+        providers: ["VictoriaMetrics"]
+      - id: CAP-INT-039
+        title: "Alertmanager"
+        mode: connected
+        phase: 7
+        status: planned
+        security: low
+        airgap: full
+        providers: ["Alertmanager"]
+      - id: CAP-INT-040
+        title: "Zabbix"
+        mode: connected
+        phase: 7
+        status: planned
+        security: low
+        airgap: full
+        providers: ["Zabbix"]
+      - id: CAP-INT-041
+        title: "Nagios Core"
+        mode: connected
+        phase: 7
+        status: planned
+        security: low
+        airgap: full
+        providers: ["Nagios"]
+      - id: CAP-INT-042
+        title: "Apache Guacamole"
+        mode: connected
+        phase: 7
+        status: planned
+        security: critical
+        airgap: full
+        providers: ["Guacamole"]
+      - id: CAP-INT-043
+        title: "MeshCentral"
+        mode: connected
+        phase: 7
+        status: planned
+        security: critical
+        airgap: full
+        providers: ["MeshCentral"]
+      - id: CAP-INT-044
+        title: "SSH"
+        mode: connected
+        phase: 7
+        status: planned
+        security: critical
+        airgap: full
+        providers: ["SSH"]
+      - id: CAP-INT-045
+        title: "RDP"
+        mode: connected
+        phase: 7
+        status: planned
+        security: critical
+        airgap: full
+        providers: ["RDP"]
+      - id: CAP-INT-046
+        title: "VNC"
+        mode: connected
+        phase: 7
+        status: planned
+        security: critical
+        airgap: full
+        providers: ["VNC"]
+      - id: CAP-INT-047
+        title: "OpenBao"
+        mode: managed
+        phase: 7
+        status: planned
+        security: critical
+        airgap: full
+        providers: ["OpenBao"]
+      - id: CAP-INT-048
+        title: "PostgreSQL"
+        mode: connected
+        phase: 2
+        status: planned
+        security: high
+        airgap: full
+        providers: ["PostgreSQL"]
+      - id: CAP-INT-049
+        title: "MySQL / MariaDB"
+        mode: connected
+        phase: 6
+        status: planned
+        security: high
+        airgap: full
+        providers: ["MySQL", "MariaDB"]
+      - id: CAP-INT-050
+        title: "Oracle Database"
+        mode: connected
+        phase: 6
+        status: planned
+        security: high
+        airgap: full
+        providers: ["Oracle"]
+      - id: CAP-INT-051
+        title: "Microsoft SQL Server"
+        mode: connected
+        phase: 6
+        status: planned
+        security: high
+        airgap: full
+        providers: ["SQL Server"]
+      - id: CAP-INT-052
+        title: "MongoDB"
+        mode: connected
+        phase: 6
+        status: planned
+        security: high
+        airgap: full
+        providers: ["MongoDB"]
+      - id: CAP-INT-053
+        title: "Redis / Valkey"
+        mode: connected
+        phase: 6
+        status: planned
+        security: medium
+        airgap: full
+        providers: ["Redis", "Valkey"]
+      - id: CAP-INT-054
+        title: "ClickHouse"
+        mode: connected
+        phase: 6
+        status: planned
+        security: medium
+        airgap: full
+        providers: ["ClickHouse"]
+      - id: CAP-INT-055
+        title: "Apache Kafka"
+        mode: connected
+        phase: 6
+        status: planned
+        security: medium
+        airgap: full
+        providers: ["Kafka"]
+      - id: CAP-INT-056
+        title: "Redpanda"
+        mode: connected
+        phase: 6
+        status: planned
+        security: medium
+        airgap: full
+        providers: ["Redpanda"]
+      - id: CAP-INT-057
+        title: "RabbitMQ"
+        mode: connected
+        phase: 6
+        status: planned
+        security: medium
+        airgap: full
+        providers: ["RabbitMQ"]
+      - id: CAP-INT-058
+        title: "Apache Pulsar"
+        mode: connected
+        phase: 15
+        status: planned
+        security: medium
+        airgap: full
+        providers: ["Pulsar"]
+      - id: CAP-INT-059
+        title: "MinIO"
+        mode: connected
+        phase: 6
+        status: planned
+        security: medium
+        airgap: full
+        providers: ["MinIO"]
+      - id: CAP-INT-060
+        title: "Amazon S3 and S3-compatible storage"
+        mode: connected
+        phase: 6
+        status: planned
+        security: medium
+        airgap: connected-only
+        providers: ["S3"]
+      - id: CAP-INT-061
+        title: "NFS"
+        mode: connected
+        phase: 6
+        status: planned
+        security: medium
+        airgap: full
+        providers: ["NFS"]
+      - id: CAP-INT-062
+        title: "SMB"
+        mode: connected
+        phase: 6
+        status: planned
+        security: medium
+        airgap: full
+        providers: ["SMB"]
+      - id: CAP-INT-063
+        title: "SFTP"
+        mode: connected
+        phase: 6
+        status: planned
+        security: medium
+        airgap: full
+        providers: ["SFTP"]
+      - id: CAP-INT-064
+        title: "WebDAV"
+        mode: connected
+        phase: 6
+        status: planned
+        security: medium
+        airgap: full
+        providers: ["WebDAV"]
+      - id: CAP-INT-065
+        title: "SonarQube"
+        mode: connected
+        phase: 5
+        status: planned
+        security: low
+        airgap: full
+        providers: ["SonarQube"]
+        notes: "Verify edition and license"
+      - id: CAP-INT-066
+        title: "Cppcheck"
+        mode: connected
+        phase: 5
+        status: planned
+        security: low
+        airgap: full
+        providers: ["Cppcheck"]
+      - id: CAP-INT-067
+        title: "Clang-Tidy"
+        mode: connected
+        phase: 5
+        status: planned
+        security: low
+        airgap: full
+        providers: ["Clang-Tidy"]
+      - id: CAP-INT-068
+        title: "Clang Static Analyzer"
+        mode: connected
+        phase: 5
+        status: planned
+        security: low
+        airgap: full
+        providers: ["Clang Static Analyzer"]
+      - id: CAP-INT-069
+        title: "Semgrep"
+        mode: connected
+        phase: 5
+        status: planned
+        security: low
+        airgap: full
+        providers: ["Semgrep"]
+      - id: CAP-INT-070
+        title: "Gitleaks"
+        mode: connected
+        phase: 5
+        status: planned
+        security: medium
+        airgap: full
+        providers: ["Gitleaks"]
+      - id: CAP-INT-071
+        title: "Trivy"
+        mode: connected
+        phase: 5
+        status: planned
+        security: medium
+        airgap: full
+        providers: ["Trivy"]
+      - id: CAP-INT-072
+        title: "Grype"
+        mode: connected
+        phase: 5
+        status: planned
+        security: medium
+        airgap: full
+        providers: ["Grype"]
+      - id: CAP-INT-073
+        title: "Syft"
+        mode: connected
+        phase: 5
+        status: planned
+        security: low
+        airgap: full
+        providers: ["Syft"]
+      - id: CAP-INT-074
+        title: "OSV-Scanner"
+        mode: connected
+        phase: 5
+        status: planned
+        security: low
+        airgap: full
+        providers: ["OSV-Scanner"]
+      - id: CAP-INT-075
+        title: "Valgrind"
+        mode: connected
+        phase: 5
+        status: planned
+        security: low
+        airgap: full
+        providers: ["Valgrind"]
+      - id: CAP-INT-076
+        title: "perf"
+        mode: connected
+        phase: 5
+        status: planned
+        security: low
+        airgap: full
+        providers: ["perf"]
+      - id: CAP-INT-077
+        title: "GoogleTest"
+        mode: connected
+        phase: 5
+        status: planned
+        security: low
+        airgap: connected-only
+        providers: ["GoogleTest"]
+      - id: CAP-INT-078
+        title: "Catch2"
+        mode: connected
+        phase: 5
+        status: planned
+        security: low
+        airgap: full
+        providers: ["Catch2"]
+      - id: CAP-INT-079
+        title: "pytest"
+        mode: connected
+        phase: 5
+        status: planned
+        security: low
+        airgap: full
+        providers: ["pytest"]
+      - id: CAP-INT-080
+        title: "JUnit"
+        mode: connected
+        phase: 5
+        status: planned
+        security: low
+        airgap: full
+        providers: ["JUnit"]
+      - id: CAP-INT-081
+        title: "Playwright"
+        mode: connected
+        phase: 5
+        status: planned
+        security: low
+        airgap: full
+        providers: ["Playwright"]
+      - id: CAP-INT-082
+        title: "Doxygen"
+        mode: connected
+        phase: 5
+        status: planned
+        security: low
+        airgap: full
+        providers: ["Doxygen"]
+      - id: CAP-INT-083
+        title: "Sphinx"
+        mode: connected
+        phase: 5
+        status: planned
+        security: low
+        airgap: full
+        providers: ["Sphinx"]
+      - id: CAP-INT-084
+        title: "MkDocs"
+        mode: connected
+        phase: 5
+        status: planned
+        security: low
+        airgap: full
+        providers: ["MkDocs"]
+      - id: CAP-INT-085
+        title: "Graphviz"
+        mode: connected
+        phase: 5
+        status: planned
+        security: low
+        airgap: full
+        providers: ["Graphviz"]
+      - id: CAP-INT-086
+        title: "code-server"
+        mode: managed
+        phase: 5
+        status: planned
+        security: high
+        airgap: full
+        providers: ["code-server"]
+      - id: CAP-INT-087
+        title: "OpenVSCode Server"
+        mode: managed
+        phase: 5
+        status: planned
+        security: high
+        airgap: full
+        providers: ["OpenVSCode Server"]
+      - id: CAP-INT-088
+        title: "Eclipse Theia"
+        mode: managed
+        phase: 5
+        status: planned
+        security: high
+        airgap: full
+        providers: ["Eclipse Theia"]
+      - id: CAP-INT-089
+        title: "DuckDB"
+        mode: native
+        phase: 15
+        status: planned
+        security: low
+        airgap: full
+        providers: ["DuckDB"]
+      - id: CAP-INT-090
+        title: "OpenAI"
+        mode: connected
+        phase: 12
+        status: planned
+        security: high
+        airgap: connected-only
+        providers: ["OpenAI"]
+      - id: CAP-INT-091
+        title: "Anthropic"
+        mode: connected
+        phase: 12
+        status: planned
+        security: high
+        airgap: connected-only
+        providers: ["Anthropic"]
+      - id: CAP-INT-092
+        title: "Google AI"
+        mode: connected
+        phase: 12
+        status: planned
+        security: high
+        airgap: connected-only
+        providers: ["Google"]
+      - id: CAP-INT-093
+        title: "vLLM"
+        mode: managed
+        phase: 12
+        status: planned
+        security: high
+        airgap: full
+        providers: ["vLLM"]
+      - id: CAP-INT-094
+        title: "Ollama"
+        mode: managed
+        phase: 12
+        status: planned
+        security: high
+        airgap: full
+        providers: ["Ollama"]
+      - id: CAP-INT-095
+        title: "OpenAI-compatible enterprise endpoints"
+        mode: connected
+        phase: 12
+        status: planned
+        security: high
+        airgap: connected-only
+        providers: ["OpenAI-compatible"]
+      - id: CAP-INT-096
+        title: "Chaos Mesh / Litmus"
+        mode: connected
+        phase: 10
+        status: planned
+        security: critical
+        airgap: full
+        providers: ["Chaos Mesh", "Litmus"]
+      - id: CAP-INT-097
+        title: "k6 load testing"
+        mode: connected
+        phase: 10
+        status: planned
+        security: medium
+        airgap: full
+        providers: ["k6"]
+      - id: CAP-INT-098
+        title: "restic / Kopia"
+        mode: connected
+        phase: 8
+        status: planned
+        security: high
+        airgap: full
+        providers: ["restic", "Kopia"]
+      - id: CAP-INT-099
+        title: "pgBackRest"
+        mode: connected
+        phase: 8
+        status: planned
+        security: high
+        airgap: full
+        providers: ["pgBackRest"]
+      - id: CAP-INT-100
+        title: "Velero"
+        mode: connected
+        phase: 8
+        status: planned
+        security: high
+        airgap: full
+        providers: ["Velero"]
+      - id: CAP-INT-101
+        title: "OpenCost and cloud cost exports"
+        mode: connected
+        phase: 11
+        status: planned
+        security: low
+        airgap: full
+        providers: ["OpenCost"]
+      - id: CAP-INT-102
+        title: "KServe / MLflow"
+        mode: connected
+        phase: 12
+        status: planned
+        security: medium
+        airgap: full
+        providers: ["KServe", "MLflow"]
+      - id: CAP-INT-103
+        title: "Jira / ServiceNow and ticketing systems"
+        mode: connected
+        phase: 15
+        status: planned
+        security: medium
+        airgap: full
+        providers: ["Jira", "ServiceNow"]
+      - id: CAP-INT-104
+        title: "Chat platforms (Slack, Microsoft Teams, Mattermost)"
+        mode: connected
+        phase: 15
+        status: planned
+        security: medium
+        airgap: full
+        providers: ["Slack", "Teams", "Mattermost"]
+  - code: CMD
+    name: "Command Center"
+    source: "v6 §4; v7 §13"
+    capabilities:
+      - id: CAP-CMD-001
+        title: "Unified command center dashboard with platform, inventory and change health"
+        mode: native
+        phase: 1
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-CMD-002
+        title: "Role-aware contextual navigation"
+        mode: native
+        phase: 3
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-CMD-003
+        title: "Activity feed and notifications"
+        mode: native
+        phase: 3
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-CMD-004
+        title: "Global search across resources, changes and documentation"
+        mode: native
+        phase: 5
+        status: planned
+        security: low
+        airgap: full
+  - code: UXW
+    name: "Unified User Experience"
+    source: "v7 §7"
+    capabilities:
+      - id: CAP-UXW-001
+        title: "Enterprise workspace (dashboard, inventory, discovery, graph, migration, governance, cost, change intelligence)"
+        mode: native
+        phase: 3
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-UXW-002
+        title: "Startup workspace (idea intake, requirements, architecture wizard, blueprints, budget, CI/CD, deployment, readiness)"
+        mode: native
+        phase: 12
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-UXW-003
+        title: "Investor & resource-provider workspace (catalog, capacity, allocations, commitments, utilization, ownership records)"
+        mode: native
+        phase: 11
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-UXW-004
+        title: "Localization and right-to-left (Persian) support"
+        mode: native
+        phase: 15
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-UXW-005
+        title: "Accessibility audit (WCAG 2.2 AA)"
+        mode: native
+        phase: 15
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-UXW-006
+        title: "Optional 3D visualization of the digital twin"
+        mode: native
+        phase: 15
+        status: planned
+        security: low
+        airgap: full
+        notes: "Optional; model and evidence are essential, 3D is not"
+  - code: PRJ
+    name: "Products & Projects"
+    source: "v6 §4; v7 §4.1"
+    capabilities:
+      - id: CAP-PRJ-001
+        title: "Projects and products with ownership"
+        mode: native
+        phase: 2
+        status: planned
+        security: medium
+        airgap: full
+      - id: CAP-PRJ-002
+        title: "Services with unified context (repo, pipelines, artifacts, deployments, environments, SLOs, incidents, costs)"
+        mode: native
+        phase: 5
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-PRJ-003
+        title: "Service catalog with owners and on-call"
+        mode: native
+        phase: 5
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-PRJ-004
+        title: "Project membership and roles"
+        mode: native
+        phase: 2
+        status: planned
+        security: low
+        airgap: full
+  - code: RPF
+    name: "Resource & Product Factory"
+    source: "v7 §4.1, §3.3"
+    capabilities:
+      - id: CAP-RPF-001
+        title: "Resource onboarding wizard"
+        mode: native
+        phase: 4
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-RPF-002
+        title: "Resource inventory and ownership records"
+        mode: native
+        phase: 4
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-RPF-003
+        title: "Resource availability tracking"
+        mode: native
+        phase: 4
+        status: planned
+        security: medium
+        airgap: full
+      - id: CAP-RPF-004
+        title: "Resource allocation to projects under explicit authorization"
+        mode: native
+        phase: 4
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-RPF-005
+        title: "Project and product provisioning from resources"
+        mode: native
+        phase: 4
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-RPF-006
+        title: "Architecture and blueprint selection for a product"
+        mode: native
+        phase: 4
+        status: planned
+        security: medium
+        airgap: full
+      - id: CAP-RPF-007
+        title: "Budget allocation to projects"
+        mode: native
+        phase: 4
+        status: planned
+        security: medium
+        airgap: full
+        notes: "Visibility and policy only; no money movement"
+      - id: CAP-RPF-008
+        title: "Environment creation from allocated resources"
+        mode: native
+        phase: 4
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-RPF-009
+        title: "Resource lifecycle management (onboard → allocate → reclaim → retire)"
+        mode: native
+        phase: 4
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-RPF-010
+        title: "Product delivery workflows"
+        mode: native
+        phase: 4
+        status: planned
+        security: medium
+        airgap: full
+      - id: CAP-RPF-011
+        title: "Product readiness evaluation"
+        mode: native
+        phase: 4
+        status: planned
+        security: medium
+        airgap: full
+      - id: CAP-RPF-012
+        title: "Contractual ownership records (IP, data, infrastructure rights explicit)"
+        mode: native
+        phase: 11
+        status: planned
+        security: high
+        airgap: full
+        notes: "Platform never assumes investor ownership"
+      - id: CAP-RPF-013
+        title: "Resource-owner usage and performance reporting"
+        mode: native
+        phase: 11
+        status: planned
+        security: low
+        airgap: full
+  - code: S2P
+    name: "Startup-to-Production Factory"
+    source: "v7 §4.2; v6 §2.3"
+    capabilities:
+      - id: CAP-S2P-001
+        title: "Idea intake"
+        mode: native
+        phase: 12
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-S2P-002
+        title: "Requirements discovery"
+        mode: native
+        phase: 12
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-S2P-003
+        title: "Product specification"
+        mode: native
+        phase: 12
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-S2P-004
+        title: "Architecture proposals"
+        mode: native
+        phase: 12
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-S2P-005
+        title: "Technology stack recommendations (stack profiles)"
+        mode: native
+        phase: 4
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-S2P-006
+        title: "Repository initialization"
+        mode: native
+        phase: 5
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-S2P-007
+        title: "Development workspace provisioning"
+        mode: native
+        phase: 5
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-S2P-008
+        title: "Database and API setup"
+        mode: native
+        phase: 4
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-S2P-009
+        title: "Infrastructure provisioning"
+        mode: native
+        phase: 4
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-S2P-010
+        title: "CI/CD generation"
+        mode: native
+        phase: 5
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-S2P-011
+        title: "Automated testing setup"
+        mode: native
+        phase: 5
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-S2P-012
+        title: "Security scanning setup"
+        mode: native
+        phase: 5
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-S2P-013
+        title: "Staging deployment"
+        mode: native
+        phase: 5
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-S2P-014
+        title: "Production readiness assessment"
+        mode: native
+        phase: 5
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-S2P-015
+        title: "Production deployment"
+        mode: native
+        phase: 5
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-S2P-016
+        title: "Observability and backup configuration"
+        mode: native
+        phase: 7
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-S2P-017
+        title: "Scaling and optimization guidance"
+        mode: native
+        phase: 11
+        status: planned
+        security: low
+        airgap: full
+  - code: BRK
+    name: "Cloud Resource Brokerage & Marketplace"
+    source: "v7 §4.4"
+    capabilities:
+      - id: CAP-BRK-001
+        title: "Internal resource catalog (compute, bare metal, GPU, Kubernetes, DBs, storage, backup, networking, models, inference)"
+        mode: native
+        phase: 4
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-BRK-002
+        title: "Provider comparison: price and billing model"
+        mode: native
+        phase: 11
+        status: planned
+        security: low
+        airgap: full
+        notes: "Architecture blueprint removed commercial brokerage; kept in vision per v7.0, requires reliable pricing sources"
+      - id: CAP-BRK-003
+        title: "Provider comparison: capacity, region and availability"
+        mode: native
+        phase: 11
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-BRK-004
+        title: "Provider comparison: performance and SLA"
+        mode: native
+        phase: 11
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-BRK-005
+        title: "Provider comparison: data residency and security capabilities"
+        mode: native
+        phase: 11
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-BRK-006
+        title: "Provider comparison: reliability, quotas and limits"
+        mode: native
+        phase: 11
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-BRK-007
+        title: "Provider comparison: contractual restrictions, portability and exit costs"
+        mode: native
+        phase: 11
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-BRK-008
+        title: "Resource acquisition through provider APIs"
+        mode: native
+        phase: 11
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-BRK-009
+        title: "Resource acquisition through customer-owned accounts"
+        mode: native
+        phase: 11
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-BRK-010
+        title: "Contracted services and manually approved procurement workflows"
+        mode: native
+        phase: 11
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-BRK-011
+        title: "Truthful acquisition labeling (never imply automatic purchase)"
+        mode: native
+        phase: 11
+        status: planned
+        security: medium
+        airgap: full
+      - id: CAP-BRK-012
+        title: "Public resource-provider marketplace"
+        mode: native
+        phase: 15
+        status: planned
+        security: low
+        airgap: full
+        notes: "Only after trust, SDK and lifecycle controls exist"
+  - code: INF
+    name: "Infrastructure & Cloud Orchestration"
+    source: "v6 §7; v7 §4.3"
+    capabilities:
+      - id: CAP-INF-001
+        title: "Bare-metal inventory and lifecycle"
+        mode: connected
+        phase: 4
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-INF-002
+        title: "BMC management via IPMI and Redfish where supported and safe"
+        mode: connected
+        phase: 15
+        status: planned
+        security: critical
+        airgap: full
+      - id: CAP-INF-003
+        title: "Virtual machine provisioning and lifecycle"
+        mode: connected
+        phase: 4
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-INF-004
+        title: "Public cloud account integration"
+        mode: connected
+        phase: 15
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-INF-005
+        title: "Private and hybrid cloud orchestration"
+        mode: connected
+        phase: 14
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-INF-006
+        title: "Kubernetes clusters, nodes, namespaces and workloads"
+        mode: connected
+        phase: 2
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-INF-007
+        title: "GitOps (Argo CD, Flux CD)"
+        mode: connected
+        phase: 5
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-INF-008
+        title: "Infrastructure as code plan/apply in sandboxed runners"
+        mode: connected
+        phase: 3
+        status: planned
+        security: critical
+        airgap: full
+      - id: CAP-INF-009
+        title: "Networking: networks, subnets and segmentation"
+        mode: connected
+        phase: 4
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-INF-010
+        title: "DNS management"
+        mode: connected
+        phase: 4
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-INF-011
+        title: "Load balancers and ingress/egress"
+        mode: connected
+        phase: 4
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-INF-012
+        title: "Firewall policies"
+        mode: connected
+        phase: 4
+        status: planned
+        security: critical
+        airgap: full
+      - id: CAP-INF-013
+        title: "Certificates lifecycle"
+        mode: connected
+        phase: 7
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-INF-014
+        title: "Storage, volumes and object stores"
+        mode: connected
+        phase: 4
+        status: planned
+        security: medium
+        airgap: full
+      - id: CAP-INF-015
+        title: "Capacity and quota management"
+        mode: connected
+        phase: 4
+        status: planned
+        security: medium
+        airgap: full
+      - id: CAP-INF-016
+        title: "Topology and inventory views"
+        mode: connected
+        phase: 2
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-INF-017
+        title: "Distinguish discover, connect, provision, manage and replace"
+        mode: native
+        phase: 2
+        status: planned
+        security: medium
+        airgap: full
+      - id: CAP-INF-018
+        title: "Never execute privileged changes from untrusted pull requests"
+        mode: native
+        phase: 3
+        status: planned
+        security: critical
+        airgap: full
+  - code: ENV
+    name: "Blueprint Engine & Environment Factory"
+    source: "v6 §5-6"
+    capabilities:
+      - id: CAP-ENV-001
+        title: "Blueprint package specification (identity, semver, inputs, constraints, graph, health, lifecycle)"
+        mode: native
+        phase: 4
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-ENV-002
+        title: "Blueprint signing and provenance"
+        mode: native
+        phase: 4
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-ENV-003
+        title: "Blueprint validation and test harness in ephemeral environments"
+        mode: native
+        phase: 4
+        status: planned
+        security: medium
+        airgap: full
+      - id: CAP-ENV-004
+        title: "Private blueprint registry"
+        mode: native
+        phase: 4
+        status: planned
+        security: medium
+        airgap: full
+      - id: CAP-ENV-005
+        title: "Blueprint lifecycle (draft → validate → test → sign → publish → install → plan → approve → apply → verify → upgrade/rollback → retire)"
+        mode: native
+        phase: 4
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-ENV-006
+        title: "Configuration mode: Ready-to-Run blueprint"
+        mode: native
+        phase: 4
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-ENV-007
+        title: "Configuration mode: Guided / selective"
+        mode: native
+        phase: 4
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-ENV-008
+        title: "Configuration mode: Custom architecture"
+        mode: native
+        phase: 4
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-ENV-009
+        title: "Configuration mode: Hybrid (managed, observed, external, imported, customer-managed)"
+        mode: native
+        phase: 4
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-ENV-010
+        title: "Environment types: development, test/QA, staging, production, DR, preview, agent sandbox, performance"
+        mode: native
+        phase: 4
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-ENV-011
+        title: "Environments: desired state, owner, quota/budget, isolation, network policy, identity, TTL"
+        mode: native
+        phase: 4
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-ENV-012
+        title: "TTL reconciler and verified teardown for ephemeral environments"
+        mode: native
+        phase: 4
+        status: planned
+        security: medium
+        airgap: full
+      - id: CAP-ENV-013
+        title: "Data masking for lower environments (no production secrets/data by default)"
+        mode: native
+        phase: 4
+        status: planned
+        security: critical
+        airgap: full
+      - id: CAP-ENV-014
+        title: "Promotion rules between environments"
+        mode: native
+        phase: 4
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-ENV-015
+        title: "Orphan detection"
+        mode: native
+        phase: 4
+        status: planned
+        security: medium
+        airgap: full
+  - code: DEV
+    name: "Developer Experience & Workspaces"
+    source: "v6 §8; v7 §4.5"
+    capabilities:
+      - id: CAP-DEV-001
+        title: "Project and repository explorer"
+        mode: connected
+        phase: 5
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-DEV-002
+        title: "Remote development workspaces"
+        mode: native
+        phase: 5
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-DEV-003
+        title: "Dev Containers support"
+        mode: connected
+        phase: 5
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-DEV-004
+        title: "Persistent developer home directories"
+        mode: native
+        phase: 5
+        status: planned
+        security: medium
+        airgap: full
+      - id: CAP-DEV-005
+        title: "Workspace snapshots"
+        mode: native
+        phase: 5
+        status: planned
+        security: medium
+        airgap: full
+      - id: CAP-DEV-006
+        title: "Workspace quotas, TTL and idle shutdown"
+        mode: native
+        phase: 5
+        status: planned
+        security: medium
+        airgap: full
+      - id: CAP-DEV-007
+        title: "Workspace isolation, egress controls and secret isolation"
+        mode: native
+        phase: 5
+        status: planned
+        security: critical
+        airgap: full
+      - id: CAP-DEV-008
+        title: "Toolchain profiles: C/C++, Java, .NET, Go, Python, JavaScript/TypeScript, Rust"
+        mode: native
+        phase: 5
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-DEV-009
+        title: "IDE integrations: VS Code, Visual Studio, JetBrains IDEs, CLion, Qt Creator, IntelliJ, terminal"
+        mode: extension
+        phase: 5
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-DEV-010
+        title: "Browser IDE providers (code-server, OpenVSCode Server, Eclipse Theia)"
+        mode: managed
+        phase: 5
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-DEV-011
+        title: "Build hosts, SDKs and compilers"
+        mode: native
+        phase: 5
+        status: planned
+        security: medium
+        airgap: full
+      - id: CAP-DEV-012
+        title: "Ephemeral preview environments"
+        mode: native
+        phase: 4
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-DEV-013
+        title: "Developer self-service workflows"
+        mode: native
+        phase: 5
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-DEV-014
+        title: "Task-to-code traceability"
+        mode: native
+        phase: 5
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-DEV-015
+        title: "API catalog and schema explorer"
+        mode: native
+        phase: 5
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-DEV-016
+        title: "Dependency intelligence"
+        mode: native
+        phase: 5
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-DEV-017
+        title: "Build and test history"
+        mode: native
+        phase: 5
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-DEV-018
+        title: "Architecture visualization"
+        mode: native
+        phase: 5
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-DEV-019
+        title: "Developer dashboards"
+        mode: native
+        phase: 5
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-DEV-020
+        title: "Git hooks integration"
+        mode: extension
+        phase: 5
+        status: planned
+        security: low
+        airgap: full
+  - code: CQS
+    name: "Code Intelligence, Quality & DevSecOps"
+    source: "v6 §9"
+    capabilities:
+      - id: CAP-CQS-001
+        title: "Normalized findings framework (SARIF) preserving tool metadata"
+        mode: native
+        phase: 5
+        status: planned
+        security: medium
+        airgap: full
+      - id: CAP-CQS-002
+        title: "Suppression with rationale and audit"
+        mode: native
+        phase: 5
+        status: planned
+        security: medium
+        airgap: full
+      - id: CAP-CQS-003
+        title: "Quality gates in policy"
+        mode: native
+        phase: 5
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-CQS-004
+        title: "C/C++ analysis: Cppcheck, Clang-Tidy, Clang Static Analyzer, clang-format"
+        mode: connected
+        phase: 5
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-CQS-005
+        title: "C/C++ runtime analysis: AddressSanitizer, ThreadSanitizer, Valgrind, perf"
+        mode: connected
+        phase: 5
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-CQS-006
+        title: "Static analysis: SonarQube, Semgrep, language-native linters and type checkers"
+        mode: connected
+        phase: 5
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-CQS-007
+        title: "Formatting: Prettier, Black, Ruff, gofmt, rustfmt, clang-format"
+        mode: connected
+        phase: 5
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-CQS-008
+        title: "Secret scanning (Gitleaks)"
+        mode: connected
+        phase: 5
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-CQS-009
+        title: "SAST"
+        mode: connected
+        phase: 5
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-CQS-010
+        title: "SCA and dependency scanning"
+        mode: connected
+        phase: 5
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-CQS-011
+        title: "Container scanning (Trivy, Grype)"
+        mode: connected
+        phase: 5
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-CQS-012
+        title: "IaC scanning"
+        mode: connected
+        phase: 5
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-CQS-013
+        title: "Testing integrations: GoogleTest, Catch2, pytest, JUnit, Playwright"
+        mode: connected
+        phase: 5
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-CQS-014
+        title: "Contract testing"
+        mode: connected
+        phase: 5
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-CQS-015
+        title: "Fuzzing"
+        mode: connected
+        phase: 10
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-CQS-016
+        title: "Performance and load testing"
+        mode: connected
+        phase: 10
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-CQS-017
+        title: "Documentation generation: Doxygen, Sphinx, MkDocs, Graphviz, C4 tooling"
+        mode: connected
+        phase: 5
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-CQS-018
+        title: "Metrics: coverage, complexity, duplication, coupling/cohesion, dependency freshness, architecture boundaries, technical debt"
+        mode: native
+        phase: 5
+        status: planned
+        security: low
+        airgap: full
+        notes: "No single metric proves quality"
+  - code: DEL
+    name: "DevOps, CI/CD, Artifacts & Release"
+    source: "v6 §10; v7 §4.6"
+    capabilities:
+      - id: CAP-DEL-001
+        title: "Pipeline visualization and run history"
+        mode: connected
+        phase: 5
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-DEL-002
+        title: "CI/CD orchestration and pipeline templates"
+        mode: connected
+        phase: 5
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-DEL-003
+        title: "Build agents"
+        mode: connected
+        phase: 5
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-DEL-004
+        title: "Test reports and approvals"
+        mode: connected
+        phase: 5
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-DEL-005
+        title: "Artifact repositories and container registries"
+        mode: connected
+        phase: 5
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-DEL-006
+        title: "Artifact lineage (commit → pipeline → tests → artifact → release → deployment → runtime)"
+        mode: native
+        phase: 5
+        status: planned
+        security: medium
+        airgap: full
+      - id: CAP-DEL-007
+        title: "Release management"
+        mode: native
+        phase: 5
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-DEL-008
+        title: "Environment promotion"
+        mode: native
+        phase: 5
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-DEL-009
+        title: "Deployment strategies: blue-green"
+        mode: native
+        phase: 5
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-DEL-010
+        title: "Deployment strategies: canary and progressive delivery"
+        mode: native
+        phase: 5
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-DEL-011
+        title: "Rollback orchestration and compensation"
+        mode: native
+        phase: 5
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-DEL-012
+        title: "Deployment verification from outside the cluster"
+        mode: native
+        phase: 3
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-DEL-013
+        title: "Database migration gates"
+        mode: native
+        phase: 5
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-DEL-014
+        title: "Reproducible build guidance and pinned dependencies"
+        mode: native
+        phase: 5
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-DEL-015
+        title: "Software supply-chain security gates (SBOM, signature, provenance)"
+        mode: native
+        phase: 5
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-DEL-016
+        title: "Treat repository code and build scripts as untrusted"
+        mode: native
+        phase: 3
+        status: planned
+        security: critical
+        airgap: full
+  - code: OBS
+    name: "Operate & Observe"
+    source: "v6 §11; v7 §4.10"
+    capabilities:
+      - id: CAP-OBS-001
+        title: "Unified service health"
+        mode: native
+        phase: 7
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-OBS-002
+        title: "Correlated metrics, logs and traces"
+        mode: connected
+        phase: 7
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-OBS-003
+        title: "Service dependency map"
+        mode: native
+        phase: 2
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-OBS-004
+        title: "SLI/SLO and error budgets"
+        mode: native
+        phase: 7
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-OBS-005
+        title: "SLA tracking"
+        mode: native
+        phase: 7
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-OBS-006
+        title: "Alert routing and deduplication"
+        mode: native
+        phase: 7
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-OBS-007
+        title: "Incident management with timeline and ownership"
+        mode: native
+        phase: 7
+        status: planned
+        security: medium
+        airgap: full
+      - id: CAP-OBS-008
+        title: "On-call integration"
+        mode: connected
+        phase: 7
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-OBS-009
+        title: "Deployment-to-incident (change) correlation"
+        mode: native
+        phase: 7
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-OBS-010
+        title: "Postmortems and action tracking"
+        mode: native
+        phase: 7
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-OBS-011
+        title: "Alert-to-task automation"
+        mode: native
+        phase: 7
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-OBS-012
+        title: "Runbooks"
+        mode: native
+        phase: 7
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-OBS-013
+        title: "Evidence-based root-cause investigation with uncertainty"
+        mode: native
+        phase: 7
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-OBS-014
+        title: "Operational evidence"
+        mode: native
+        phase: 7
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-OBS-015
+        title: "Provider failure isolation (observability outage does not affect control plane)"
+        mode: native
+        phase: 7
+        status: planned
+        security: high
+        airgap: full
+  - code: ROC
+    name: "Remote Operations Center"
+    source: "v6 §12; v7 §4.10"
+    capabilities:
+      - id: CAP-ROC-001
+        title: "Remote target inventory"
+        mode: native
+        phase: 7
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-ROC-002
+        title: "Session launch (SSH, RDP, VNC, terminal gateways)"
+        mode: connected
+        phase: 7
+        status: planned
+        security: critical
+        airgap: full
+      - id: CAP-ROC-003
+        title: "Just-in-time access with approval and expiry"
+        mode: native
+        phase: 7
+        status: planned
+        security: critical
+        airgap: full
+      - id: CAP-ROC-004
+        title: "Credential brokering (never exposed to browser or agent)"
+        mode: native
+        phase: 7
+        status: planned
+        security: critical
+        airgap: full
+      - id: CAP-ROC-005
+        title: "Session revocation"
+        mode: native
+        phase: 7
+        status: planned
+        security: critical
+        airgap: full
+      - id: CAP-ROC-006
+        title: "Session audit and recording where provider and policy allow"
+        mode: connected
+        phase: 7
+        status: planned
+        security: high
+        airgap: full
+  - code: DAT
+    name: "Data Services, Messaging, API & Data Studio"
+    source: "v6 §13"
+    capabilities:
+      - id: CAP-DAT-001
+        title: "Secure database connection profiles and credential brokering"
+        mode: native
+        phase: 6
+        status: planned
+        security: critical
+        airgap: full
+      - id: CAP-DAT-002
+        title: "Schema and resource explorer"
+        mode: connected
+        phase: 2
+        status: planned
+        security: medium
+        airgap: full
+      - id: CAP-DAT-003
+        title: "Permission-aware query editor"
+        mode: connected
+        phase: 15
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-DAT-004
+        title: "Query history and explain plans"
+        mode: connected
+        phase: 15
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-DAT-005
+        title: "Replication and health views"
+        mode: connected
+        phase: 6
+        status: planned
+        security: medium
+        airgap: full
+      - id: CAP-DAT-006
+        title: "Database backup/restore workflows"
+        mode: connected
+        phase: 8
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-DAT-007
+        title: "Schema comparison and migration review"
+        mode: connected
+        phase: 6
+        status: planned
+        security: medium
+        airgap: full
+      - id: CAP-DAT-008
+        title: "Import/export and masking"
+        mode: connected
+        phase: 6
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-DAT-009
+        title: "Topic/queue exploration and payload inspection"
+        mode: connected
+        phase: 15
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-DAT-010
+        title: "Consumer lag, DLQ management and controlled replay"
+        mode: connected
+        phase: 15
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-DAT-011
+        title: "API catalog, OpenAPI import, API testing and contract testing"
+        mode: connected
+        phase: 5
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-DAT-012
+        title: "Data lineage across sources, pipelines, tables, objects and consumers"
+        mode: connected
+        phase: 9
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-DAT-013
+        title: "Data analysis: CSV, XLSX, JSON, JSONL, XML, Parquet, Arrow, databases, telemetry, APIs, object storage"
+        mode: connected
+        phase: 15
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-DAT-014
+        title: "DuckDB / ClickHouse analytics where justified"
+        mode: connected
+        phase: 15
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-DAT-015
+        title: "Database discovery (databases, schemas, tables, objects)"
+        mode: native
+        phase: 2
+        status: planned
+        security: medium
+        airgap: full
+      - id: CAP-DAT-016
+        title: "Data classification"
+        mode: connected
+        phase: 8
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-DAT-017
+        title: "Destructive query and replay operations require explicit warning and authorization"
+        mode: native
+        phase: 6
+        status: planned
+        security: critical
+        airgap: full
+  - code: MIG
+    name: "Migration & Consolidation Center"
+    source: "v6 §16; v7 §4.7"
+    capabilities:
+      - id: CAP-MIG-001
+        title: "Migration inventory and compatibility assessment"
+        mode: native
+        phase: 6
+        status: planned
+        security: medium
+        airgap: full
+      - id: CAP-MIG-002
+        title: "Source-target mapping and versioned transformations"
+        mode: native
+        phase: 6
+        status: planned
+        security: medium
+        airgap: full
+      - id: CAP-MIG-003
+        title: "Migration waves, units, owners, windows and acceptance criteria"
+        mode: native
+        phase: 6
+        status: planned
+        security: medium
+        airgap: full
+      - id: CAP-MIG-004
+        title: "Samples and dry runs"
+        mode: native
+        phase: 6
+        status: planned
+        security: medium
+        airgap: full
+      - id: CAP-MIG-005
+        title: "Chunked transfer with deterministic ranges and checkpoints"
+        mode: native
+        phase: 6
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-MIG-006
+        title: "Resume after crash with idempotency"
+        mode: native
+        phase: 6
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-MIG-007
+        title: "Per-chunk checksums and reconciliation"
+        mode: native
+        phase: 6
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-MIG-008
+        title: "Bounded retries with exponential backoff and jitter"
+        mode: native
+        phase: 6
+        status: planned
+        security: medium
+        airgap: full
+      - id: CAP-MIG-009
+        title: "Rate limiting and adaptive source/target load protection"
+        mode: native
+        phase: 6
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-MIG-010
+        title: "Rejected-record dead-letter store with re-drive"
+        mode: native
+        phase: 6
+        status: planned
+        security: medium
+        airgap: full
+      - id: CAP-MIG-011
+        title: "Data lineage and encryption in transit"
+        mode: native
+        phase: 6
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-MIG-012
+        title: "Validation (row counts, aggregates, sampled deep comparison)"
+        mode: native
+        phase: 6
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-MIG-013
+        title: "Explicit consistency modes (offline, snapshot, full-load + CDC, replication, app-supported dual read/write)"
+        mode: native
+        phase: 6
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-MIG-014
+        title: "Cutover management"
+        mode: native
+        phase: 6
+        status: planned
+        security: critical
+        airgap: full
+      - id: CAP-MIG-015
+        title: "Rollback and compensation planning with honest feasibility"
+        mode: native
+        phase: 6
+        status: planned
+        security: critical
+        airgap: full
+      - id: CAP-MIG-016
+        title: "Approved decommissioning as a separate approval"
+        mode: native
+        phase: 6
+        status: planned
+        security: critical
+        airgap: full
+      - id: CAP-MIG-017
+        title: "Migration evidence bundle and reporting"
+        mode: native
+        phase: 6
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-MIG-018
+        title: "Coexistence and parallel operation where technically safe"
+        mode: native
+        phase: 6
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-MIG-019
+        title: "Type: PostgreSQL to PostgreSQL"
+        mode: native
+        phase: 6
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-MIG-020
+        title: "Type: heterogeneous database-to-database (Oracle, MySQL, SQL Server, MongoDB)"
+        mode: native
+        phase: 6
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-MIG-021
+        title: "Type: database version, schema and data upgrade"
+        mode: native
+        phase: 6
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-MIG-022
+        title: "Type: file and object storage"
+        mode: native
+        phase: 6
+        status: planned
+        security: medium
+        airgap: full
+      - id: CAP-MIG-023
+        title: "Type: VM and workload"
+        mode: native
+        phase: 15
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-MIG-024
+        title: "Type: Kubernetes workloads"
+        mode: native
+        phase: 15
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-MIG-025
+        title: "Type: source control"
+        mode: native
+        phase: 6
+        status: planned
+        security: medium
+        airgap: full
+      - id: CAP-MIG-026
+        title: "Type: artifact repositories"
+        mode: native
+        phase: 6
+        status: planned
+        security: medium
+        airgap: full
+      - id: CAP-MIG-027
+        title: "Type: CI/CD pipelines"
+        mode: native
+        phase: 6
+        status: planned
+        security: medium
+        airgap: full
+      - id: CAP-MIG-028
+        title: "Type: identity and access"
+        mode: native
+        phase: 15
+        status: planned
+        security: critical
+        airgap: full
+      - id: CAP-MIG-029
+        title: "Type: monitoring, dashboards and alerts"
+        mode: native
+        phase: 15
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-MIG-030
+        title: "Type: secrets by secure re-issuance (never plaintext export)"
+        mode: native
+        phase: 15
+        status: planned
+        security: critical
+        airgap: full
+      - id: CAP-MIG-031
+        title: "Type: projects, tasks, documentation and knowledge bases"
+        mode: native
+        phase: 15
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-MIG-032
+        title: "Type: backup repositories"
+        mode: native
+        phase: 8
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-MIG-033
+        title: "Type: DNS, network, certificates and endpoints"
+        mode: native
+        phase: 15
+        status: planned
+        security: critical
+        airgap: full
+      - id: CAP-MIG-034
+        title: "Type: provider/extension replacement"
+        mode: native
+        phase: 15
+        status: planned
+        security: high
+        airgap: full
+  - code: TRF
+    name: "Universal Transfer & Knowledge Center"
+    source: "v6 §14"
+    capabilities:
+      - id: CAP-TRF-001
+        title: "Worker-side server-to-server transfer (never through the browser)"
+        mode: native
+        phase: 15
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-TRF-002
+        title: "Transfer resume, retry, checksum and progress"
+        mode: native
+        phase: 15
+        status: planned
+        security: medium
+        airgap: full
+      - id: CAP-TRF-003
+        title: "Transfer audit, encryption, quotas and bandwidth controls"
+        mode: native
+        phase: 15
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-TRF-004
+        title: "Transfer endpoints: SFTP, S3, SMB, NFS, WebDAV, MinIO"
+        mode: connected
+        phase: 15
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-TRF-005
+        title: "Knowledge center: documentation, runbooks, ADRs, procedures with versioning"
+        mode: native
+        phase: 15
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-TRF-006
+        title: "Service-linked knowledge with access control and search"
+        mode: native
+        phase: 15
+        status: planned
+        security: medium
+        airgap: full
+  - code: BDR
+    name: "Backup & Disaster Recovery"
+    source: "v6 §15; v7 §4.11"
+    capabilities:
+      - id: CAP-BDR-001
+        title: "Backup policy management and scheduling"
+        mode: native
+        phase: 8
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-BDR-002
+        title: "Full, incremental and differential backups where supported"
+        mode: connected
+        phase: 8
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-BDR-003
+        title: "Immutable backups (object lock)"
+        mode: native
+        phase: 8
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-BDR-004
+        title: "Offsite replication"
+        mode: native
+        phase: 8
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-BDR-005
+        title: "Application-consistent vs crash-consistent labeling"
+        mode: native
+        phase: 8
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-BDR-006
+        title: "Database-aware backups"
+        mode: connected
+        phase: 8
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-BDR-007
+        title: "Object and file backups"
+        mode: connected
+        phase: 8
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-BDR-008
+        title: "Encryption and retention policies"
+        mode: native
+        phase: 8
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-BDR-009
+        title: "Versioned backup manifests with checksums and dependencies"
+        mode: native
+        phase: 8
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-BDR-010
+        title: "Automated restore testing in isolated environments"
+        mode: native
+        phase: 8
+        status: planned
+        security: critical
+        airgap: full
+      - id: CAP-BDR-011
+        title: "Backup verified only after successful restore"
+        mode: native
+        phase: 8
+        status: planned
+        security: critical
+        airgap: full
+      - id: CAP-BDR-012
+        title: "RPO/RTO tracking and reporting"
+        mode: native
+        phase: 8
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-BDR-013
+        title: "DR plans and drills"
+        mode: native
+        phase: 8
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-BDR-014
+        title: "Failover and failback workflows"
+        mode: native
+        phase: 8
+        status: planned
+        security: critical
+        airgap: full
+      - id: CAP-BDR-015
+        title: "Recovery runbooks and evidence"
+        mode: native
+        phase: 8
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-BDR-016
+        title: "Coverage and limitation documentation per datastore"
+        mode: native
+        phase: 8
+        status: planned
+        security: medium
+        airgap: full
+  - code: FIN
+    name: "FinOps & Capacity Intelligence"
+    source: "v6 §17; v7 §4.12"
+    capabilities:
+      - id: CAP-FIN-001
+        title: "Cost data import with source, timestamp, currency, granularity and confidence"
+        mode: native
+        phase: 11
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-FIN-002
+        title: "Estimates strictly separated from actuals"
+        mode: native
+        phase: 11
+        status: planned
+        security: medium
+        airgap: full
+      - id: CAP-FIN-003
+        title: "Cost attribution by organization, team, project, product, service, environment, resource"
+        mode: native
+        phase: 11
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-FIN-004
+        title: "Budgets that alert and feed policy (block over-budget provisioning)"
+        mode: native
+        phase: 11
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-FIN-005
+        title: "Quotas"
+        mode: native
+        phase: 11
+        status: planned
+        security: medium
+        airgap: full
+      - id: CAP-FIN-006
+        title: "Resource utilization"
+        mode: native
+        phase: 11
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-FIN-007
+        title: "Rightsizing and overprovisioning detection"
+        mode: native
+        phase: 11
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-FIN-008
+        title: "Orphan and idle resource detection"
+        mode: native
+        phase: 11
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-FIN-009
+        title: "Capacity planning, trends and forecasts"
+        mode: native
+        phase: 11
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-FIN-010
+        title: "Cost-aware architecture planning"
+        mode: native
+        phase: 11
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-FIN-011
+        title: "Cloud provider comparison"
+        mode: native
+        phase: 11
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-FIN-012
+        title: "GPU and AI workload cost analysis"
+        mode: native
+        phase: 11
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-FIN-013
+        title: "Optimization recommendations with evidence, impact, risk, change cost and rollback"
+        mode: native
+        phase: 11
+        status: planned
+        security: medium
+        airgap: full
+      - id: CAP-FIN-014
+        title: "Auto-remediation only for low-risk pre-approved cases"
+        mode: native
+        phase: 11
+        status: planned
+        security: high
+        airgap: full
+  - code: PMC
+    name: "Project Management, Collaboration & ITSM"
+    source: "v6 §18; v7 §4.13"
+    capabilities:
+      - id: CAP-PMC-001
+        title: "Tasks, issues, epics, milestones and sprints"
+        mode: native
+        phase: 15
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-PMC-002
+        title: "Boards, roadmaps and Gantt"
+        mode: native
+        phase: 15
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-PMC-003
+        title: "Approvals and attachments"
+        mode: native
+        phase: 15
+        status: planned
+        security: medium
+        airgap: full
+      - id: CAP-PMC-004
+        title: "Documentation, runbooks, ADRs, ownership and service catalog"
+        mode: native
+        phase: 15
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-PMC-005
+        title: "Traceability to repositories, commits, builds, artifacts, deployments, incidents, resources"
+        mode: native
+        phase: 15
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-PMC-006
+        title: "Notifications, comments, mentions and decision logs"
+        mode: native
+        phase: 15
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-PMC-007
+        title: "Ticketing system integration (two-way sync)"
+        mode: connected
+        phase: 15
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-PMC-008
+        title: "Chat platform integration"
+        mode: connected
+        phase: 15
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-PMC-009
+        title: "Documentation platform integration"
+        mode: connected
+        phase: 15
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-PMC-010
+        title: "Change management system integration"
+        mode: connected
+        phase: 15
+        status: planned
+        security: medium
+        airgap: full
+      - id: CAP-PMC-011
+        title: "Incident and on-call tool integration"
+        mode: connected
+        phase: 15
+        status: planned
+        security: low
+        airgap: full
+  - code: AIC
+    name: "AI & Compute Factory"
+    source: "v7 §4.8"
+    capabilities:
+      - id: CAP-AIC-001
+        title: "GPU resource discovery and provisioning"
+        mode: native
+        phase: 12
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-AIC-002
+        title: "GPU scheduling and allocation"
+        mode: native
+        phase: 12
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-AIC-003
+        title: "Model hosting"
+        mode: managed
+        phase: 12
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-AIC-004
+        title: "Model inference endpoints"
+        mode: native
+        phase: 12
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-AIC-005
+        title: "LLM gateway (routing, fallback, quotas, cost, rate limits, redaction, residency, health, tracing)"
+        mode: native
+        phase: 12
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-AIC-006
+        title: "Model registry and versioning"
+        mode: native
+        phase: 12
+        status: planned
+        security: medium
+        airgap: full
+      - id: CAP-AIC-007
+        title: "Model evaluation"
+        mode: native
+        phase: 12
+        status: planned
+        security: medium
+        airgap: full
+      - id: CAP-AIC-008
+        title: "Model monitoring and AI observability"
+        mode: native
+        phase: 12
+        status: planned
+        security: medium
+        airgap: full
+      - id: CAP-AIC-009
+        title: "RAG infrastructure and vector databases"
+        mode: connected
+        phase: 12
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-AIC-010
+        title: "Dataset management"
+        mode: native
+        phase: 12
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-AIC-011
+        title: "Training and fine-tuning workflows"
+        mode: native
+        phase: 12
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-AIC-012
+        title: "MLOps pipelines"
+        mode: connected
+        phase: 12
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-AIC-013
+        title: "AI workload scheduling"
+        mode: native
+        phase: 12
+        status: planned
+        security: medium
+        airgap: full
+      - id: CAP-AIC-014
+        title: "Model cost management"
+        mode: native
+        phase: 12
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-AIC-015
+        title: "Model access policies"
+        mode: native
+        phase: 12
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-AIC-016
+        title: "Deployment kinds: external hosted APIs, customer-hosted, AETHERION-managed, dedicated GPU, hybrid inference"
+        mode: native
+        phase: 12
+        status: planned
+        security: medium
+        airgap: full
+  - code: AIF
+    name: "AI Engineering Fabric & Autopilot"
+    source: "v6 §20; v7 §5.8"
+    capabilities:
+      - id: CAP-AIF-001
+        title: "Mode: traditional (no model) — all core workflows usable with AI disabled"
+        mode: native
+        phase: 1
+        status: planned
+        security: critical
+        airgap: full
+      - id: CAP-AIF-002
+        title: "Mode: assisted (recommendations with human review)"
+        mode: native
+        phase: 12
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-AIF-003
+        title: "Mode: scoped autonomous / human-supervised execution"
+        mode: native
+        phase: 12
+        status: planned
+        security: critical
+        airgap: full
+      - id: CAP-AIF-004
+        title: "Mode: policy-bounded autonomous"
+        mode: native
+        phase: 12
+        status: planned
+        security: critical
+        airgap: full
+      - id: CAP-AIF-005
+        title: "Agent identities (owner, purpose, version, scope, tool permissions, budgets, limits, egress, retention, expiry)"
+        mode: native
+        phase: 12
+        status: planned
+        security: critical
+        airgap: full
+      - id: CAP-AIF-006
+        title: "Agent revocation and kill switch"
+        mode: native
+        phase: 12
+        status: planned
+        security: critical
+        airgap: full
+      - id: CAP-AIF-007
+        title: "Agent tool registry (MCP, OpenAPI, SDK, CLI, events, webhooks)"
+        mode: native
+        phase: 12
+        status: planned
+        security: critical
+        airgap: full
+      - id: CAP-AIF-008
+        title: "Per-call tool authorization, policy evaluation and audit"
+        mode: native
+        phase: 12
+        status: planned
+        security: critical
+        airgap: full
+      - id: CAP-AIF-009
+        title: "Sandboxed agent execution with egress limits and secret broker"
+        mode: native
+        phase: 12
+        status: planned
+        security: critical
+        airgap: full
+      - id: CAP-AIF-010
+        title: "Prompt-injection defenses (untrusted logs, issues, repos, web, tool output)"
+        mode: native
+        phase: 12
+        status: planned
+        security: critical
+        airgap: full
+      - id: CAP-AIF-011
+        title: "Natural-language intent front end producing structured intents"
+        mode: native
+        phase: 12
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-AIF-012
+        title: "Controlled multi-agent orchestration"
+        mode: native
+        phase: 12
+        status: planned
+        security: critical
+        airgap: full
+      - id: CAP-AIF-013
+        title: "Agents for project creation, architecture, coding, review, testing, build, infra planning, deployment, release, operations"
+        mode: native
+        phase: 12
+        status: planned
+        security: high
+        airgap: full
+  - code: EXT
+    name: "Extensions & Marketplace"
+    source: "v6 §21; v7 §6"
+    capabilities:
+      - id: CAP-EXT-001
+        title: "Extension manifest specification"
+        mode: native
+        phase: 13
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-EXT-002
+        title: "Extension SDK"
+        mode: native
+        phase: 13
+        status: planned
+        security: medium
+        airgap: full
+      - id: CAP-EXT-003
+        title: "Extension registry"
+        mode: native
+        phase: 13
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-EXT-004
+        title: "Universal Extension Manager"
+        mode: native
+        phase: 13
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-EXT-005
+        title: "Dependency resolver with semver and lockfiles"
+        mode: native
+        phase: 13
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-EXT-006
+        title: "Isolated build and packaging service"
+        mode: native
+        phase: 13
+        status: planned
+        security: critical
+        airgap: full
+      - id: CAP-EXT-007
+        title: "Extension runtime (out-of-process, constrained WASM)"
+        mode: native
+        phase: 13
+        status: planned
+        security: critical
+        airgap: full
+      - id: CAP-EXT-008
+        title: "Integration gateway"
+        mode: native
+        phase: 13
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-EXT-009
+        title: "UI extension framework (declarative or sandboxed)"
+        mode: native
+        phase: 13
+        status: planned
+        security: critical
+        airgap: full
+      - id: CAP-EXT-010
+        title: "Trust and verification (signatures, digests, SBOM, provenance, license and vuln scan)"
+        mode: native
+        phase: 13
+        status: planned
+        security: critical
+        airgap: full
+      - id: CAP-EXT-011
+        title: "Extension lifecycle manager (staged rollout, health, update policy, rollback, quarantine, uninstall)"
+        mode: native
+        phase: 13
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-EXT-012
+        title: "Private enterprise registry"
+        mode: native
+        phase: 13
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-EXT-013
+        title: "Public marketplace (non-commercial index)"
+        mode: native
+        phase: 15
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-EXT-014
+        title: "Discovery sources: GitHub, GitLab, Forgejo, OCI, Helm, OpenTofu providers, MCP registries, local packages"
+        mode: native
+        phase: 13
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-EXT-015
+        title: "Anti-typosquatting and namespace protection"
+        mode: native
+        phase: 13
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-EXT-016
+        title: "Revocation propagation"
+        mode: native
+        phase: 13
+        status: planned
+        security: critical
+        airgap: full
+      - id: CAP-EXT-017
+        title: "Evidence-based extension trust scoring"
+        mode: native
+        phase: 13
+        status: planned
+        security: medium
+        airgap: full
+  - code: ADM
+    name: "Administration"
+    source: "v6 §4"
+    capabilities:
+      - id: CAP-ADM-001
+        title: "Organization settings"
+        mode: native
+        phase: 1
+        status: planned
+        security: medium
+        airgap: full
+      - id: CAP-ADM-002
+        title: "User and role administration"
+        mode: native
+        phase: 1
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-ADM-003
+        title: "Connection and provider administration"
+        mode: native
+        phase: 2
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-ADM-004
+        title: "Platform diagnostics bundle"
+        mode: native
+        phase: 3
+        status: planned
+        security: medium
+        airgap: full
+      - id: CAP-ADM-005
+        title: "License and subscription management (non-billing)"
+        mode: native
+        phase: 14
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-ADM-006
+        title: "Offline signed updates"
+        mode: native
+        phase: 14
+        status: planned
+        security: critical
+        airgap: full
+  - code: NEX
+    name: "AETHERION NEXUS — Engineering Intelligence"
+    source: "v6 §22; v7 §5"
+    capabilities:
+      - id: CAP-NEX-001
+        title: "Living System Model: temporal resource graph with canonical IDs"
+        mode: native
+        phase: 2
+        status: planned
+        security: medium
+        airgap: full
+      - id: CAP-NEX-002
+        title: "Living System Model: graph freshness and coverage indicators"
+        mode: native
+        phase: 2
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-NEX-003
+        title: "Change Intelligence: dependency and impact analysis"
+        mode: native
+        phase: 3
+        status: planned
+        security: medium
+        airgap: full
+      - id: CAP-NEX-004
+        title: "Change Intelligence: blast-radius estimation with confidence weighting"
+        mode: native
+        phase: 3
+        status: planned
+        security: medium
+        airgap: full
+      - id: CAP-NEX-005
+        title: "Change Intelligence: compatibility analysis"
+        mode: native
+        phase: 9
+        status: planned
+        security: medium
+        airgap: full
+      - id: CAP-NEX-006
+        title: "Change Intelligence: security impact"
+        mode: native
+        phase: 9
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-NEX-007
+        title: "Change Intelligence: cost and capacity impact"
+        mode: native
+        phase: 9
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-NEX-008
+        title: "Change Intelligence: downtime estimation with ranges"
+        mode: native
+        phase: 9
+        status: planned
+        security: medium
+        airgap: full
+      - id: CAP-NEX-009
+        title: "Change Intelligence: recovery feasibility"
+        mode: native
+        phase: 9
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-NEX-010
+        title: "Change Intelligence: transparent, versioned risk scoring rules"
+        mode: native
+        phase: 3
+        status: planned
+        security: medium
+        airgap: full
+      - id: CAP-NEX-011
+        title: "Change Rehearsal: plan and dry run before execution"
+        mode: native
+        phase: 3
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-NEX-012
+        title: "Change Rehearsal: ephemeral environment rehearsal where blueprints support it"
+        mode: native
+        phase: 9
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-NEX-013
+        title: "Change Rehearsal: rehearsed vs actual outcome comparison"
+        mode: native
+        phase: 9
+        status: planned
+        security: medium
+        airgap: full
+      - id: CAP-NEX-014
+        title: "What-if simulation (host failure, DB migration, 5x traffic, Kubernetes removal, provider replacement)"
+        mode: native
+        phase: 9
+        status: planned
+        security: medium
+        airgap: full
+      - id: CAP-NEX-015
+        title: "Output levels on every analysis (deterministic, graph-derived, estimate, prediction, unknown)"
+        mode: native
+        phase: 2
+        status: planned
+        security: medium
+        airgap: full
+      - id: CAP-NEX-016
+        title: "Intent-to-Execution Compiler (structured)"
+        mode: native
+        phase: 9
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-NEX-017
+        title: "Continuous Reconciliation: desired vs observed with remediation proposals"
+        mode: native
+        phase: 4
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-NEX-018
+        title: "Verified Operations: plan, approval, execution, evidence, outcome"
+        mode: native
+        phase: 3
+        status: planned
+        security: critical
+        airgap: full
+      - id: CAP-NEX-019
+        title: "Engineering Memory: source-backed, time-aware decisions and lessons"
+        mode: native
+        phase: 9
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-NEX-020
+        title: "TIME MACHINE: historical state and dependency reconstruction (as-of queries)"
+        mode: native
+        phase: 2
+        status: planned
+        security: medium
+        airgap: full
+      - id: CAP-NEX-021
+        title: "TIME MACHINE: change timelines and before/after comparison"
+        mode: native
+        phase: 9
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-NEX-022
+        title: "TIME MACHINE: historical incident reconstruction and counterfactuals where evidence supports"
+        mode: native
+        phase: 9
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-NEX-023
+        title: "ORACLE: capacity exhaustion forecasts"
+        mode: native
+        phase: 9
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-NEX-024
+        title: "ORACLE: performance regression and reliability degradation detection"
+        mode: native
+        phase: 9
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-NEX-025
+        title: "ORACLE: deployment and migration risk with confidence, evidence, model version, limitations"
+        mode: native
+        phase: 9
+        status: planned
+        security: medium
+        airgap: full
+      - id: CAP-NEX-026
+        title: "ORACLE: cost growth prediction"
+        mode: native
+        phase: 9
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-NEX-027
+        title: "ORACLE: prediction backtesting and calibration tracking"
+        mode: native
+        phase: 9
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-NEX-028
+        title: "RESILIENCE LAB: failure scenario design and cascading failure analysis"
+        mode: native
+        phase: 10
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-NEX-029
+        title: "RESILIENCE LAB: isolated, authorized, bounded fault injection with auto-abort"
+        mode: native
+        phase: 10
+        status: planned
+        security: critical
+        airgap: full
+      - id: CAP-NEX-030
+        title: "RESILIENCE LAB: failover rehearsal and RTO/RPO validation"
+        mode: native
+        phase: 10
+        status: planned
+        security: critical
+        airgap: full
+      - id: CAP-NEX-031
+        title: "ENGINEERING BENCHMARK: API, database, broker, network, CPU/memory/storage benchmarks with full conditions"
+        mode: native
+        phase: 10
+        status: planned
+        security: medium
+        airgap: full
+      - id: CAP-NEX-032
+        title: "ENGINEERING BENCHMARK: performance regression detection and architecture comparison"
+        mode: native
+        phase: 10
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-NEX-033
+        title: "DIGITAL TWIN: synchronized engineering model with simulation entry points"
+        mode: native
+        phase: 9
+        status: planned
+        security: medium
+        airgap: full
+        notes: "Never marketed as an exact replica"
+      - id: CAP-NEX-034
+        title: "COMPLIANCE INTELLIGENCE: continuous policy evaluation and evidence"
+        mode: native
+        phase: 8
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-NEX-035
+        title: "COST INTELLIGENCE: architecture choices linked to actual and projected costs"
+        mode: native
+        phase: 11
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-NEX-036
+        title: "ENGINEERING KNOWLEDGE GRAPH: decisions, rationale, incidents, lessons, constraints, outcomes"
+        mode: native
+        phase: 9
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-NEX-037
+        title: "EVOLUTION ENGINE: detectors for SPOFs, duplicate tools, overprovisioning, legacy, security weaknesses, cost, deployment complexity"
+        mode: native
+        phase: 15
+        status: planned
+        security: medium
+        airgap: full
+      - id: CAP-NEX-038
+        title: "EVOLUTION ENGINE: staged evolution paths with validation, pilots and decommissioning decisions"
+        mode: native
+        phase: 15
+        status: planned
+        security: high
+        airgap: full
+  - code: CHG
+    name: "Change Pipeline"
+    source: "Blueprint ch.8; v6 §22.6"
+    capabilities:
+      - id: CAP-CHG-001
+        title: "Change requests (intent) with structured parameters"
+        mode: native
+        phase: 3
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-CHG-002
+        title: "Plans with exact/approximate labeling and impact report"
+        mode: native
+        phase: 3
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-CHG-003
+        title: "Policy decision with reasons recorded on every change"
+        mode: native
+        phase: 3
+        status: planned
+        security: critical
+        airgap: full
+      - id: CAP-CHG-004
+        title: "Approvals with required roles and separation of duties"
+        mode: native
+        phase: 3
+        status: planned
+        security: critical
+        airgap: full
+      - id: CAP-CHG-005
+        title: "Operation state machine (executed never becomes succeeded without verification)"
+        mode: native
+        phase: 3
+        status: planned
+        security: critical
+        airgap: full
+      - id: CAP-CHG-006
+        title: "Verifier framework with verified / failed / inconclusive outcomes"
+        mode: native
+        phase: 3
+        status: planned
+        security: critical
+        airgap: full
+      - id: CAP-CHG-007
+        title: "Content-addressed evidence bundles with independent hash verification"
+        mode: native
+        phase: 3
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-CHG-008
+        title: "Engineering change ledger (immutable record of proposed, approved, executed, verified changes)"
+        mode: native
+        phase: 3
+        status: planned
+        security: high
+        airgap: full
+        notes: "EXPERT RECOMMENDATION"
+      - id: CAP-CHG-009
+        title: "Cancellation semantics (cancel after non-compensable step yields partially_applied)"
+        mode: native
+        phase: 3
+        status: planned
+        security: high
+        airgap: full
+  - code: DPL
+    name: "Deployment Profiles"
+    source: "v6 §27; v7 §12"
+    capabilities:
+      - id: CAP-DPL-001
+        title: "Local evaluation profile (single node / Compose, explicitly non-HA)"
+        mode: native
+        phase: 0
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-DPL-002
+        title: "Small self-hosted profile"
+        mode: native
+        phase: 3
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-DPL-003
+        title: "Resilient multi-node profile"
+        mode: native
+        phase: 14
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-DPL-004
+        title: "Enterprise private cloud profile (Kubernetes, VMs)"
+        mode: native
+        phase: 14
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-DPL-005
+        title: "Bare-metal enterprise deployment profile"
+        mode: native
+        phase: 14
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-DPL-006
+        title: "Air-gapped and restricted profile with signed offline bundles and local registries"
+        mode: native
+        phase: 14
+        status: planned
+        security: critical
+        airgap: full
+      - id: CAP-DPL-007
+        title: "Managed cloud with isolated cells"
+        mode: native
+        phase: 14
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-DPL-008
+        title: "Hybrid global management with customer-controlled cells"
+        mode: native
+        phase: 14
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-DPL-009
+        title: "Helm chart for Kubernetes installation"
+        mode: native
+        phase: 5
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-DPL-010
+        title: "Per-profile sizing, ports, backup/restore, upgrade, HA claims, failure modes, runbooks"
+        mode: native
+        phase: 14
+        status: planned
+        security: medium
+        airgap: full
+  - code: REL
+    name: "Reliability, Performance & Quality Engineering"
+    source: "v6 §29; Blueprint ch.17"
+    capabilities:
+      - id: CAP-REL-001
+        title: "Circuit breakers, bulkheads, load shedding, timeouts and retry budgets"
+        mode: native
+        phase: 3
+        status: planned
+        security: medium
+        airgap: full
+      - id: CAP-REL-002
+        title: "SPOF register with failure modes, detection, degraded behavior and recovery"
+        mode: native
+        phase: 6
+        status: planned
+        security: medium
+        airgap: full
+      - id: CAP-REL-003
+        title: "Reproducible benchmark reports (hardware, versions, workload, p50/p95/p99, errors, resources)"
+        mode: native
+        phase: 10
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-REL-004
+        title: "Authorization test matrix (deny on every endpoint)"
+        mode: native
+        phase: 1
+        status: planned
+        security: critical
+        airgap: full
+      - id: CAP-REL-005
+        title: "Tenant isolation property tests"
+        mode: native
+        phase: 1
+        status: planned
+        security: critical
+        airgap: full
+      - id: CAP-REL-006
+        title: "Workflow crash-resume fault tests"
+        mode: native
+        phase: 1
+        status: planned
+        security: high
+        airgap: full
+      - id: CAP-REL-007
+        title: "Provider conformance tests against real systems"
+        mode: native
+        phase: 2
+        status: planned
+        security: medium
+        airgap: full
+      - id: CAP-REL-008
+        title: "Honest release test disclosure (real vs simulated vs syntactic)"
+        mode: native
+        phase: 3
+        status: planned
+        security: low
+        airgap: full
+      - id: CAP-REL-009
+        title: "CI: build, lint, tests, SBOM, vulnerability scan, release signing"
+        mode: native
+        phase: 0
+        status: planned
+        security: high
+        airgap: full
+  - code: XPR
+    name: "Expert Recommendations"
+    source: "v6 §33"
+    capabilities:
+      - id: CAP-XPR-001
+        title: "Counterfactual engineering (actual vs alternative plans and baselines)"
+        mode: native
+        phase: 9
+        status: planned
+        security: low
+        airgap: full
+        notes: "EXPERT RECOMMENDATION"
+      - id: CAP-XPR-002
+        title: "Architecture decision intelligence (ADR rationale linked to topology, incidents, costs)"
+        mode: native
+        phase: 9
+        status: planned
+        security: low
+        airgap: full
+        notes: "EXPERT RECOMMENDATION"
+      - id: CAP-XPR-003
+        title: "Change risk benchmarking from internal outcomes without false statistical confidence"
+        mode: native
+        phase: 9
+        status: planned
+        security: low
+        airgap: full
+        notes: "EXPERT RECOMMENDATION"
+      - id: CAP-XPR-004
+        title: "Architecture evolution paths with coexistence and rollback"
+        mode: native
+        phase: 15
+        status: planned
+        security: low
+        airgap: full
+        notes: "EXPERT RECOMMENDATION"
+      - id: CAP-XPR-005
+        title: "Capability maturity scoring and connector conformance scorecards"
+        mode: native
+        phase: 3
+        status: planned
+        security: low
+        airgap: full
+        notes: "EXPERT RECOMMENDATION"
+      - id: CAP-XPR-006
+        title: "Integration health and freshness score"
+        mode: native
+        phase: 2
+        status: planned
+        security: low
+        airgap: full
+        notes: "EXPERT RECOMMENDATION"
+      - id: CAP-XPR-007
+        title: "Tenant portability and export formats to reduce lock-in"
+        mode: native
+        phase: 14
+        status: planned
+        security: low
+        airgap: full
+        notes: "EXPERT RECOMMENDATION"
+      - id: CAP-XPR-008
+        title: "Customer-controlled evidence vault for regulated deployments"
+        mode: native
+        phase: 8
+        status: planned
+        security: low
+        airgap: full
+        notes: "EXPERT RECOMMENDATION"
