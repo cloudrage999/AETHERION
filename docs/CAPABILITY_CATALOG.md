@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 79 |
-| ⚪ planned | 515 |
+| 🟡 prototype | 93 |
+| ⚪ planned | 501 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -17,24 +17,24 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 
 - [KRN — Platform Kernel](#krn-platform-kernel) (32, 17 started)
 - [TEN — Identity, Tenancy & Access](#ten-identity-tenancy--access) (17, 8 started)
-- [SEC — Security & Governance](#sec-security--governance) (30, 9 started)
-- [RES — Unified Resource Model & Inventory](#res-unified-resource-model--inventory) (13, 2 started)
+- [SEC — Security & Governance](#sec-security--governance) (30, 10 started)
+- [RES — Unified Resource Model & Inventory](#res-unified-resource-model--inventory) (13, 10 started)
 - [PRV — Provider Framework](#prv-provider-framework) (10, 5 started)
-- [INT — Integration Catalog](#int-integration-catalog) (104, 0 started)
+- [INT — Integration Catalog](#int-integration-catalog) (104, 1 started)
 - [CMD — Command Center](#cmd-command-center) (4, 0 started)
 - [UXW — Unified User Experience](#uxw-unified-user-experience) (6, 0 started)
 - [PRJ — Products & Projects](#prj-products--projects) (4, 0 started)
 - [RPF — Resource & Product Factory](#rpf-resource--product-factory) (13, 7 started)
 - [S2P — Startup-to-Production Factory](#s2p-startup-to-production-factory) (17, 0 started)
 - [BRK — Cloud Resource Brokerage & Marketplace](#brk-cloud-resource-brokerage--marketplace) (12, 0 started)
-- [INF — Infrastructure & Cloud Orchestration](#inf-infrastructure--cloud-orchestration) (18, 0 started)
+- [INF — Infrastructure & Cloud Orchestration](#inf-infrastructure--cloud-orchestration) (18, 1 started)
 - [ENV — Blueprint Engine & Environment Factory](#env-blueprint-engine--environment-factory) (15, 11 started)
 - [DEV — Developer Experience & Workspaces](#dev-developer-experience--workspaces) (20, 0 started)
 - [CQS — Code Intelligence, Quality & DevSecOps](#cqs-code-intelligence-quality--devsecops) (18, 0 started)
 - [DEL — DevOps, CI/CD, Artifacts & Release](#del-devops-cicd-artifacts--release) (16, 0 started)
 - [OBS — Operate & Observe](#obs-operate--observe) (15, 0 started)
 - [ROC — Remote Operations Center](#roc-remote-operations-center) (6, 0 started)
-- [DAT — Data Services, Messaging, API & Data Studio](#dat-data-services-messaging-api--data-studio) (17, 0 started)
+- [DAT — Data Services, Messaging, API & Data Studio](#dat-data-services-messaging-api--data-studio) (17, 1 started)
 - [MIG — Migration & Consolidation Center](#mig-migration--consolidation-center) (34, 0 started)
 - [TRF — Universal Transfer & Knowledge Center](#trf-universal-transfer--knowledge-center) (6, 0 started)
 - [BDR — Backup & Disaster Recovery](#bdr-backup--disaster-recovery) (16, 0 started)
@@ -44,7 +44,7 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [AIF — AI Engineering Fabric & Autopilot](#aif-ai-engineering-fabric--autopilot) (13, 1 started)
 - [EXT — Extensions & Marketplace](#ext-extensions--marketplace) (17, 0 started)
 - [ADM — Administration](#adm-administration) (6, 0 started)
-- [NEX — AETHERION NEXUS — Engineering Intelligence](#nex-aetherion-nexus--engineering-intelligence) (38, 8 started)
+- [NEX — AETHERION NEXUS — Engineering Intelligence](#nex-aetherion-nexus--engineering-intelligence) (38, 10 started)
 - [CHG — Change Pipeline](#chg-change-pipeline) (9, 7 started)
 - [DPL — Deployment Profiles](#dpl-deployment-profiles) (10, 0 started)
 - [REL — Reliability, Performance & Quality Engineering](#rel-reliability-performance--quality-engineering) (9, 4 started)
@@ -147,7 +147,7 @@ _Source: v6 §19,§28; v7 §4.9,§11_
 | `CAP-SEC-026` | Compliance evidence collection | native | 8 | ⚪ planned | high |  |
 | `CAP-SEC-027` | Framework mappings: ISO 27001, SOC 2, NIST CSF, NIST 800-53, CIS, SLSA, OWASP SAMM<br/><sub>Evidence mapping only; never claims certification</sub> | native | 8 | ⚪ planned | medium |  |
 | `CAP-SEC-028` | High-risk action classification with mandatory plan, blast radius and approval<br/><sub>Destructive and production changes require plan, blast radius and approval; unknown destructive targets are denied.</sub> | native | 3 | 🟡 prototype | critical |  |
-| `CAP-SEC-029` | Data classification and retention policies | native | 4 | ⚪ planned | high |  |
+| `CAP-SEC-029` | Data classification and retention policies<br/><sub>Per-classification history retention (1-3650 days); apply prunes only closed history versions, is audited, and records last run and rows pruned. Not yet scheduled automatically.</sub> | native | 4 | 🟡 prototype | high |  |
 | `CAP-SEC-030` | Deprovisioning workflows | native | 8 | ⚪ planned | high |  |
 
 ## RES Unified Resource Model & Inventory
@@ -156,17 +156,17 @@ _Source: v6 §23; v7 §8,§9.8_
 
 | ID | Capability | Mode | Phase | Status | Security | Providers |
 |---|---|---|---|---|---|---|
-| `CAP-RES-001` | Canonical resource entities with AETHERION IDs independent of provider IDs | native | 2 | ⚪ planned | high |  |
-| `CAP-RES-002` | Owner separate from management mode (managed, observed, external, imported, retired) | native | 2 | ⚪ planned | high |  |
-| `CAP-RES-003` | Desired state and observed state per resource | native | 2 | ⚪ planned | medium |  |
+| `CAP-RES-001` | Canonical resource entities with AETHERION IDs independent of provider IDs<br/><sub>Every entity has a platform UUID independent of its provider reference; ingest keys on (connection, provider_ref) and governance, history and relationships all hang off the platform ID.</sub> | native | 2 | 🟡 prototype | high |  |
+| `CAP-RES-002` | Owner separate from management mode (managed, observed, external, imported, retired)<br/><sub>owner_ref and management_mode (managed, observed, external, imported, retired) are separate governed fields set through PATCH /entities/{id}; audited as entity.govern and kept across rediscovery.</sub> | native | 2 | 🟡 prototype | high |  |
+| `CAP-RES-003` | Desired state and observed state per resource<br/><sub>desired_state is set by governance; observed_state comes only from discovery. Drift compares the two key by key.</sub> | native | 2 | 🟡 prototype | medium |  |
 | `CAP-RES-004` | Relationships with confidence and discovery method<br/><sub>Every relationship records method (observed_config, observed_runtime, declared, inferred) and confidence.</sub> | native | 2 | 🟡 prototype | medium |  |
 | `CAP-RES-005` | Entity history with temporal validity (as-of queries)<br/><sub>Bitemporal entity history and as-of graph snapshots.</sub> | native | 2 | 🟡 prototype | medium |  |
-| `CAP-RES-006` | Provenance and source freshness per observation | native | 2 | ⚪ planned | medium |  |
-| `CAP-RES-007` | Entity type registry with JSON schemas | native | 2 | ⚪ planned | low |  |
-| `CAP-RES-008` | Resource classification and security context | native | 4 | ⚪ planned | high |  |
-| `CAP-RES-009` | Location, region and residency attributes | native | 4 | ⚪ planned | medium |  |
+| `CAP-RES-006` | Provenance and source freshness per observation<br/><sub>Each entity records its connection, first/last seen and version history; graph health reports per-connection last discovery, age and staleness (24h).</sub> | native | 2 | 🟡 prototype | medium |  |
+| `CAP-RES-007` | Entity type registry with JSON schemas<br/><sub>Typed registry of PostgreSQL, Kubernetes, host, cache and topic entity types with JSON schemas (GET /entity-types). Discovery counts unknown types and attribute schema problems in its stats; it does not reject them.</sub> | native | 2 | 🟡 prototype | low |  |
+| `CAP-RES-008` | Resource classification and security context<br/><sub>Four-level scale (public, internal, confidential, restricted) enforced by a CHECK; provider hints are normalised, and a governed classification is never overwritten by discovery.</sub> | native | 4 | 🟡 prototype | high |  |
+| `CAP-RES-009` | Location, region and residency attributes<br/><sub>Region, zone and data residency per entity, validated and audited. Residency-aware placement policy is not implemented yet.</sub> | native | 4 | 🟡 prototype | medium |  |
 | `CAP-RES-010` | Cost attribution fields on resources | native | 11 | ⚪ planned | low |  |
-| `CAP-RES-011` | Drift detection between desired and observed state | native | 4 | ⚪ planned | medium |  |
+| `CAP-RES-011` | Drift detection between desired and observed state<br/><sub>GET /drift lists entities whose observed state contradicts desired state, field by field, recomputed on every read.</sub> | native | 4 | 🟡 prototype | medium |  |
 | `CAP-RES-012` | Known-unknowns register for incomplete discovery<br/><sub>EXPERT RECOMMENDATION</sub> | native | 9 | ⚪ planned | low |  |
 | `CAP-RES-013` | Full canonical entity coverage (Organization..Evidence, AI Model, GPU Resource, Dataset, Contract Reference) | native | 15 | ⚪ planned | medium |  |
 
@@ -240,7 +240,7 @@ _Source: v6 §28; v7 §10_
 | `CAP-INT-045` | RDP | connected | 7 | ⚪ planned | critical | RDP |
 | `CAP-INT-046` | VNC | connected | 7 | ⚪ planned | critical | VNC |
 | `CAP-INT-047` | OpenBao | managed | 7 | ⚪ planned | critical | OpenBao |
-| `CAP-INT-048` | PostgreSQL | connected | 2 | ⚪ planned | high | PostgreSQL |
+| `CAP-INT-048` | PostgreSQL<br/><sub>Connected PostgreSQL provider: discovery plus create/drop schema, create index, drop table and masked table clone, each with plan, verification and rollback notes.</sub> | connected | 2 | 🟡 prototype | high | PostgreSQL |
 | `CAP-INT-049` | MySQL / MariaDB | connected | 6 | ⚪ planned | high | MySQL, MariaDB |
 | `CAP-INT-050` | Oracle Database | connected | 6 | ⚪ planned | high | Oracle |
 | `CAP-INT-051` | Microsoft SQL Server | connected | 6 | ⚪ planned | high | SQL Server |
@@ -418,7 +418,7 @@ _Source: v6 §7; v7 §4.3_
 | `CAP-INF-014` | Storage, volumes and object stores | connected | 4 | ⚪ planned | medium |  |
 | `CAP-INF-015` | Capacity and quota management | connected | 4 | ⚪ planned | medium |  |
 | `CAP-INF-016` | Topology and inventory views | connected | 2 | ⚪ planned | low |  |
-| `CAP-INF-017` | Distinguish discover, connect, provision, manage and replace | native | 2 | ⚪ planned | medium |  |
+| `CAP-INF-017` | Distinguish discover, connect, provision, manage and replace<br/><sub>Discover (connections + discovery), connect (resource onboarding), provision (environments), manage (management_mode managed + desired state) and replace (environment upgrade replace actions) are separate, explicit steps.</sub> | native | 2 | 🟡 prototype | medium |  |
 | `CAP-INF-018` | Never execute privileged changes from untrusted pull requests | native | 3 | ⚪ planned | critical |  |
 
 ## ENV Blueprint Engine & Environment Factory
@@ -573,7 +573,7 @@ _Source: v6 §13_
 | `CAP-DAT-012` | Data lineage across sources, pipelines, tables, objects and consumers | connected | 9 | ⚪ planned | low |  |
 | `CAP-DAT-013` | Data analysis: CSV, XLSX, JSON, JSONL, XML, Parquet, Arrow, databases, telemetry, APIs, object storage | connected | 15 | ⚪ planned | low |  |
 | `CAP-DAT-014` | DuckDB / ClickHouse analytics where justified | connected | 15 | ⚪ planned | low |  |
-| `CAP-DAT-015` | Database discovery (databases, schemas, tables, objects) | native | 2 | ⚪ planned | medium |  |
+| `CAP-DAT-015` | Database discovery (databases, schemas, tables, objects)<br/><sub>PostgreSQL discovery of server, roles, databases, schemas, tables, views, materialized views, extensions and foreign keys, against a real database in e2e.</sub> | native | 2 | 🟡 prototype | medium |  |
 | `CAP-DAT-016` | Data classification | connected | 8 | ⚪ planned | high |  |
 | `CAP-DAT-017` | Destructive query and replay operations require explicit warning and authorization | native | 6 | ⚪ planned | critical |  |
 
@@ -780,7 +780,7 @@ _Source: v6 §22; v7 §5_
 | ID | Capability | Mode | Phase | Status | Security | Providers |
 |---|---|---|---|---|---|---|
 | `CAP-NEX-001` | Living System Model: temporal resource graph with canonical IDs<br/><sub>Temporal resource graph in PostgreSQL with canonical UUIDv7 IDs.</sub> | native | 2 | 🟡 prototype | medium |  |
-| `CAP-NEX-002` | Living System Model: graph freshness and coverage indicators | native | 2 | ⚪ planned | low |  |
+| `CAP-NEX-002` | Living System Model: graph freshness and coverage indicators<br/><sub>GET /graph/health: deterministic score from connection freshness and governance coverage (owner, project, classification), relationship confidence, unconnected entities, with evidence, assumptions and unknowns.</sub> | native | 2 | 🟡 prototype | low |  |
 | `CAP-NEX-003` | Change Intelligence: dependency and impact analysis<br/><sub>Reverse depends_on / contains traversal with recursive CTEs.</sub> | native | 3 | 🟡 prototype | medium |  |
 | `CAP-NEX-004` | Change Intelligence: blast-radius estimation with confidence weighting<br/><sub>Path confidence is the product of edge confidences; low-confidence paths flagged.</sub> | native | 3 | 🟡 prototype | medium |  |
 | `CAP-NEX-005` | Change Intelligence: compatibility analysis | native | 9 | ⚪ planned | medium |  |
@@ -795,7 +795,7 @@ _Source: v6 §22; v7 §5_
 | `CAP-NEX-014` | What-if simulation (host failure, DB migration, 5x traffic, Kubernetes removal, provider replacement) | native | 9 | ⚪ planned | medium |  |
 | `CAP-NEX-015` | Output levels on every analysis (deterministic, graph-derived, estimate, prediction, unknown)<br/><sub>Impact and risk carry output level, evidence, assumptions, freshness and unknowns.</sub> | native | 2 | 🟡 prototype | medium |  |
 | `CAP-NEX-016` | Intent-to-Execution Compiler (structured) | native | 9 | ⚪ planned | high |  |
-| `CAP-NEX-017` | Continuous Reconciliation: desired vs observed with remediation proposals | native | 4 | ⚪ planned | high |  |
+| `CAP-NEX-017` | Continuous Reconciliation: desired vs observed with remediation proposals<br/><sub>Each drift item carries a remediation proposal; POST /entities/{id}/remediate opens an ordinary change (origin drift_remediation, idempotent per observation) so policy, approval and verification apply. Automated for PostgreSQL schema/table lifecycle only; other drift is reported as manual.</sub> | native | 4 | 🟡 prototype | high |  |
 | `CAP-NEX-018` | Verified Operations: plan, approval, execution, evidence, outcome<br/><sub>Plan, policy, approval, execution, independent verification, evidence and outcome.</sub> | native | 3 | 🟡 prototype | critical |  |
 | `CAP-NEX-019` | Engineering Memory: source-backed, time-aware decisions and lessons | native | 9 | ⚪ planned | low |  |
 | `CAP-NEX-020` | TIME MACHINE: historical state and dependency reconstruction (as-of queries)<br/><sub>GET /graph?as_of= and entity history; console time machine.</sub> | native | 2 | 🟡 prototype | medium |  |
