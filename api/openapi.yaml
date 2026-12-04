@@ -47,6 +47,7 @@ tags:
   - { name: compliance, description: Signed audit export and anchors, retention with legal hold, control checks, assessments and framework mappings }
   - { name: dr, description: Disaster recovery plans and drills that restore into isolated schemas and measure achieved RPO and RTO }
   - { name: supply-chain, description: Artifacts, SBOMs, OSV vulnerability matching, org-key signatures, in-toto DSSE attestations and license policy }
+  - { name: delivery, description: CI pipelines and runs, test reports, releases, gated progressive deployments with rollback, and lineage }
 
 paths:
   /meta:
@@ -2555,6 +2556,217 @@ paths:
       x-permission: supplychain:read
       responses:
         "200": { description: OK }
+  /orgs/{org}/pipelines:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [delivery]
+      summary: "CI pipelines with last run and success rate"
+      x-permission: delivery:read
+      responses:
+        "200": { description: OK }
+    post:
+      tags: [delivery]
+      summary: "Register a CI pipeline (webhook secret by reference)"
+      x-permission: delivery:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "201": { description: OK }
+  /orgs/{org}/pipelines/{id}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      tags: [delivery]
+      summary: "A pipeline"
+      x-permission: delivery:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/pipelines/{id}/history:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      tags: [delivery]
+      summary: "Build and test history with recurring failures"
+      x-permission: delivery:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/pipelines/{id}/runs:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      tags: [delivery]
+      summary: "Runs of a pipeline"
+      x-permission: delivery:read
+      responses:
+        "200": { description: OK }
+    post:
+      tags: [delivery]
+      summary: "Record or update a run by external id"
+      x-permission: delivery:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/pipeline-runs/{id}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      tags: [delivery]
+      summary: "A run with stages, artifacts and test reports"
+      x-permission: delivery:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/pipeline-runs/{id}/artifacts:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      tags: [delivery]
+      summary: "Link an artifact the run produced"
+      x-permission: delivery:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/pipeline-runs/{id}/test-reports:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      tags: [delivery]
+      summary: "Upload a JUnit XML test report"
+      x-permission: delivery:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "201": { description: OK }
+  /orgs/{org}/pipeline-templates:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    post:
+      tags: [delivery]
+      summary: "Generate a GitHub Actions or GitLab CI configuration"
+      x-permission: delivery:read
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/releases:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [delivery]
+      summary: "Releases"
+      x-permission: delivery:read
+      responses:
+        "200": { description: OK }
+    post:
+      tags: [delivery]
+      summary: "Create a release from artifacts or a build run"
+      x-permission: delivery:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "201": { description: OK }
+  /orgs/{org}/releases/{id}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      tags: [delivery]
+      summary: "A release and where it is deployed"
+      x-permission: delivery:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/releases/{id}/approve:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      tags: [delivery]
+      summary: "Approve a release (not by its creator)"
+      x-permission: delivery:approve
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/ops/services/{id}/promotion-path:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      tags: [delivery]
+      summary: "A service's promotion stages"
+      x-permission: delivery:read
+      responses:
+        "200": { description: OK }
+    put:
+      tags: [delivery]
+      summary: "Set promotion stages and the migration backup policy"
+      x-permission: delivery:approve
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/ops/services/{id}/context:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      tags: [delivery]
+      summary: "Unified service context"
+      x-permission: delivery:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/deployments:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [delivery]
+      summary: "Deployments"
+      x-permission: delivery:read
+      responses:
+        "200": { description: OK }
+    post:
+      tags: [delivery]
+      summary: "Start a gated deployment (rolling, blue-green, canary)"
+      x-permission: delivery:deploy
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "201": { description: OK }
+  /orgs/{org}/deployments/gates:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [delivery]
+      summary: "Preview deployment gates for a release and stage"
+      x-permission: delivery:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/deployments/{id}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      tags: [delivery]
+      summary: "A deployment"
+      x-permission: delivery:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/deployments/{id}/advance:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      tags: [delivery]
+      summary: "Report the outcome of the current deployment step"
+      x-permission: delivery:deploy
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/deployments/{id}/rollback:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      tags: [delivery]
+      summary: "Roll a stage back to the previous release"
+      x-permission: delivery:deploy
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "201": { description: OK }
+  /orgs/{org}/lineage:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [delivery]
+      summary: "Commit or artifact lineage to deployments and runtime"
+      x-permission: delivery:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/artifacts/{id}/reproducibility:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      tags: [delivery]
+      summary: "Reproducibility checks and guidance for an artifact"
+      x-permission: supplychain:read
+      responses:
+        "200": { description: OK }
+  /hooks/pipelines/{id}/{provider}:
+    parameters: [{ $ref: "#/components/parameters/id" }, { name: provider, in: path, required: true, schema: { type: string, enum: [github, gitlab] } }]
+    post:
+      tags: [delivery]
+      summary: "GitHub workflow_run or GitLab pipeline webhook, authenticated by the pipeline's webhook secret (X-Hub-Signature-256 or X-Gitlab-Token)"
+      security: []
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "202": { description: Run recorded }
+        "204": { description: Event acknowledged and ignored }
+        "401": { description: Invalid signature or token }
 components:
   securitySchemes:
     bearer:

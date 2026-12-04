@@ -420,3 +420,22 @@ func (s *Service) resolveLevel(ctx context.Context, tx pgx.Tx, l Level, t time.T
 	sort.Strings(users)
 	return users, nil
 }
+
+// FirstResponders returns who the first level of a service's escalation policy pages right now
+// (CAP-PRJ-003). It is empty when the service has no policy.
+func (s *Service) FirstResponders(ctx context.Context, tx pgx.Tx, sv *OpsService) ([]string, error) {
+	if sv.EscalationPolicyID == nil {
+		return []string{}, nil
+	}
+	p, err := s.GetPolicy(ctx, tx, *sv.EscalationPolicyID)
+	if err != nil {
+		if err == db.ErrNotFound {
+			return []string{}, nil
+		}
+		return nil, err
+	}
+	if len(p.Levels) == 0 {
+		return []string{}, nil
+	}
+	return s.resolveLevel(ctx, tx, p.Levels[0], s.now())
+}

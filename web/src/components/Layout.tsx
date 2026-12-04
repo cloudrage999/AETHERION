@@ -1,5 +1,5 @@
 import {
-  Activity, ArrowRightLeft, Scale, Siren, BookOpenCheck, Boxes, ChevronDown, Container, DatabaseBackup, LifeBuoy, PackageSearch, FileCheck2, GitPullRequestArrow, LayoutDashboard, LogOut,
+  Activity, ArrowRightLeft, Scale, Siren, BookOpenCheck, Boxes, ChevronDown, Container, DatabaseBackup, LifeBuoy, PackageSearch, Rocket, FileCheck2, GitPullRequestArrow, LayoutDashboard, LogOut,
   Network, Package, Plug, Puzzle, ScrollText, Search, Server, Settings, ShieldCheck, Wallet, Workflow,
 } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -20,6 +20,7 @@ const nav = [
     { to: "", label: "Command Center", icon: LayoutDashboard, end: true },
     { to: "changes", label: "Changes", icon: GitPullRequestArrow, badge: "approvals" as const },
     { to: "environments", label: "Environments", icon: Container },
+    { to: "delivery", label: "Delivery", icon: Rocket },
     { to: "workflows", label: "Workflows", icon: Workflow },
   ] },
   { section: "Build", items: [
