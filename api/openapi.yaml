@@ -41,6 +41,9 @@ tags:
   - { name: costs, description: Cost imports, attribution, budgets, estimates, waste and recommendations }
   - { name: backups, description: Database-aware backups, encrypted artifacts, restore tests, restores, RPO/RTO and coverage }
   - { name: migrations, description: Assessed, reviewed and resumable table-data migrations with waves, validation, cutover and rollback }
+  - { name: operations, description: Service catalog, dependency map, unified health, SLOs with error budgets and SLA reports }
+  - { name: incidents, description: Alert ingestion with dedup and routing, incidents with timelines, change correlation, runbooks, postmortems and tracked actions }
+  - { name: oncall, description: On-call rotations with overrides and escalation policies that page until acknowledged }
 
 paths:
   /meta:
@@ -1827,6 +1830,436 @@ paths:
       x-permission: migration:read
       responses:
         "200": { description: OK }
+  /orgs/{org}/ops/services:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [operations]
+      summary: "List ops services"
+      x-permission: ops:read
+      responses:
+        "200": { description: OK }
+    post:
+      tags: [operations]
+      summary: "Create ops service"
+      x-permission: ops:configure
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "201": { description: OK }
+  /orgs/{org}/ops/services/{id}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      tags: [operations]
+      summary: "Get ops service"
+      x-permission: ops:read
+      responses:
+        "200": { description: OK }
+    patch:
+      tags: [operations]
+      summary: "Update ops service"
+      x-permission: ops:configure
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/ops/services/{id}/dependencies:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      tags: [operations]
+      summary: "Add ops dependency"
+      x-permission: ops:configure
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/ops/services/{id}/dependencies/{dep_id}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }, { name: dep_id, in: path, required: true, schema: { type: string } }]
+    delete:
+      tags: [operations]
+      summary: "Remove ops dependency"
+      x-permission: ops:configure
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/ops/services/{id}/sla:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      tags: [operations]
+      summary: "Ops service s l a"
+      x-permission: ops:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/ops/service-map:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [operations]
+      summary: "Ops service map"
+      x-permission: ops:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/ops/health:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [operations]
+      summary: "Ops health"
+      x-permission: ops:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/oncall/schedules:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [oncall]
+      summary: "List schedules"
+      x-permission: ops:read
+      responses:
+        "200": { description: OK }
+    post:
+      tags: [oncall]
+      summary: "Create schedule"
+      x-permission: ops:configure
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "201": { description: OK }
+  /orgs/{org}/oncall/schedules/{id}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      tags: [oncall]
+      summary: "Get schedule"
+      x-permission: ops:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/oncall/schedules/{id}/shifts:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      tags: [oncall]
+      summary: "Schedule shifts"
+      x-permission: ops:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/oncall/schedules/{id}/overrides:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      tags: [oncall]
+      summary: "Add schedule override"
+      x-permission: ops:respond
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "201": { description: OK }
+  /orgs/{org}/oncall/now:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [oncall]
+      summary: "On call now"
+      x-permission: ops:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/escalation-policies:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [oncall]
+      summary: "List escalation policies"
+      x-permission: ops:read
+      responses:
+        "200": { description: OK }
+    post:
+      tags: [oncall]
+      summary: "Create escalation policy"
+      x-permission: ops:configure
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "201": { description: OK }
+  /orgs/{org}/escalation-policies/{id}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      tags: [oncall]
+      summary: "Get escalation policy"
+      x-permission: ops:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/alert-rules:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [incidents]
+      summary: "List alert rules"
+      x-permission: ops:read
+      responses:
+        "200": { description: OK }
+    post:
+      tags: [incidents]
+      summary: "Create alert rule"
+      x-permission: ops:configure
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "201": { description: OK }
+  /orgs/{org}/alert-rules/{id}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    patch:
+      tags: [incidents]
+      summary: "Update alert rule"
+      x-permission: ops:configure
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/alerts:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [incidents]
+      summary: "List alerts"
+      x-permission: ops:read
+      responses:
+        "200": { description: OK }
+    post:
+      tags: [incidents]
+      summary: "Post alerts"
+      x-permission: ops:respond
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "202": { description: OK }
+  /orgs/{org}/alerts/alertmanager:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    post:
+      tags: [incidents]
+      summary: "Post alertmanager"
+      x-permission: ops:respond
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "202": { description: OK }
+  /orgs/{org}/alerts/{id}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      tags: [incidents]
+      summary: "Get alert"
+      x-permission: ops:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/alerts/{id}/ack:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      tags: [incidents]
+      summary: "Ack alert"
+      x-permission: ops:respond
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/alerts/{id}/resolve:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      tags: [incidents]
+      summary: "Resolve alert"
+      x-permission: ops:respond
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/incidents:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [incidents]
+      summary: "List incidents"
+      x-permission: ops:read
+      responses:
+        "200": { description: OK }
+    post:
+      tags: [incidents]
+      summary: "Create incident"
+      x-permission: ops:respond
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "201": { description: OK }
+  /orgs/{org}/incidents/{id}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      tags: [incidents]
+      summary: "Get incident"
+      x-permission: ops:read
+      responses:
+        "200": { description: OK }
+    patch:
+      tags: [incidents]
+      summary: "Update incident"
+      x-permission: ops:respond
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/incidents/{id}/status:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      tags: [incidents]
+      summary: "Set incident status"
+      x-permission: ops:respond
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/incidents/{id}/assign:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      tags: [incidents]
+      summary: "Assign incident"
+      x-permission: ops:respond
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/incidents/{id}/notes:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      tags: [incidents]
+      summary: "Add incident note"
+      x-permission: ops:respond
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "201": { description: OK }
+  /orgs/{org}/incidents/{id}/correlation:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      tags: [incidents]
+      summary: "Incident correlation"
+      x-permission: ops:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/incidents/{id}/close:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      tags: [incidents]
+      summary: "Close incident"
+      x-permission: ops:respond
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/incidents/{id}/runbooks:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      tags: [incidents]
+      summary: "Start incident runbook"
+      x-permission: ops:respond
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "201": { description: OK }
+  /orgs/{org}/incidents/{id}/runbooks/{exec_id}/steps/{index}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }, { name: exec_id, in: path, required: true, schema: { type: string } }, { name: index, in: path, required: true, schema: { type: string } }]
+    post:
+      tags: [incidents]
+      summary: "Complete runbook step"
+      x-permission: ops:respond
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/incidents/{id}/postmortem:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      tags: [incidents]
+      summary: "Start postmortem"
+      x-permission: ops:respond
+      responses:
+        "201": { description: OK }
+    get:
+      tags: [incidents]
+      summary: "Get postmortem"
+      x-permission: ops:read
+      responses:
+        "200": { description: OK }
+    put:
+      tags: [incidents]
+      summary: "Edit postmortem"
+      x-permission: ops:respond
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/incidents/{id}/postmortem/submit:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      tags: [incidents]
+      summary: "Submit postmortem"
+      x-permission: ops:respond
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/incidents/{id}/postmortem/publish:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      tags: [incidents]
+      summary: "Publish postmortem"
+      x-permission: ops:respond
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/incidents/{id}/postmortem/actions:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      tags: [incidents]
+      summary: "Add postmortem action"
+      x-permission: ops:respond
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "201": { description: OK }
+  /orgs/{org}/ops-tasks:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [incidents]
+      summary: "List ops tasks"
+      x-permission: ops:read
+      responses:
+        "200": { description: OK }
+    post:
+      tags: [incidents]
+      summary: "Create ops task"
+      x-permission: ops:respond
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "201": { description: OK }
+  /orgs/{org}/ops-tasks/{id}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    patch:
+      tags: [incidents]
+      summary: "Update ops task"
+      x-permission: ops:respond
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/runbooks:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [incidents]
+      summary: "List runbooks"
+      x-permission: ops:read
+      responses:
+        "200": { description: OK }
+    post:
+      tags: [incidents]
+      summary: "Save runbook"
+      x-permission: ops:configure
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "201": { description: OK }
+  /orgs/{org}/runbooks/{id}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      tags: [incidents]
+      summary: "Get runbook"
+      x-permission: ops:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/slos:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [operations]
+      summary: "List s l os"
+      x-permission: ops:read
+      responses:
+        "200": { description: OK }
+    post:
+      tags: [operations]
+      summary: "Create s l o"
+      x-permission: ops:configure
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "201": { description: OK }
+  /orgs/{org}/slos/{id}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      tags: [operations]
+      summary: "Get s l o"
+      x-permission: ops:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/slos/{id}/samples:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      tags: [operations]
+      summary: "Add s l o samples"
+      x-permission: ops:respond
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "202": { description: OK }
 components:
   securitySchemes:
     bearer:
