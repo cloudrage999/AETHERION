@@ -564,6 +564,44 @@ paths:
       responses:
         "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Blueprint" } } } }
         "409": { $ref: "#/components/responses/Error" }
+  /orgs/{org}/blueprints/{id}/tests:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      tags: [blueprints]
+      summary: Test runs for a blueprint version, newest first
+      x-permission: blueprint:read
+      responses:
+        "200":
+          description: Test runs
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items: { type: array, items: { $ref: "#/components/schemas/BlueprintTest" } }
+    post:
+      tags: [blueprints]
+      summary: Test a blueprint version (drafts included) in an ephemeral environment
+      description: >-
+        Installs the version into a one-hour non-production environment through the change pipeline, then
+        tears it down with verification. The run passes only if both succeed. Unsigned drafts can be
+        installed only this way.
+      x-permission: blueprint:write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [bindings]
+              properties:
+                type: { type: string, description: Non-production environment type; defaults to the first one the blueprint allows }
+                inputs: { type: object, additionalProperties: true }
+                bindings: { type: object, additionalProperties: { type: string } }
+      responses:
+        "201": { description: Started, content: { application/json: { schema: { $ref: "#/components/schemas/BlueprintTest" } } } }
+        "400": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
   /orgs/{org}/blueprints/{id}/verify:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     get:
@@ -1136,6 +1174,20 @@ components:
     EnvironmentStatus:
       type: string
       enum: [provisioning, ready, failed, upgrading, tearing_down, torn_down, teardown_failed]
+    BlueprintTest:
+      type: object
+      properties:
+        id: { type: string }
+        blueprint_id: { type: string }
+        environment_id: { type: string }
+        environment_name: { type: string }
+        status: { type: string, enum: [running, passed, failed] }
+        stage: { type: string, enum: [installing, tearing_down, done] }
+        applied: { type: boolean }
+        torn_down: { type: boolean }
+        error: { type: string }
+        created_at: { type: string, format: date-time }
+        finished_at: { type: string, format: date-time }
     EnvironmentQuota:
       type: object
       properties:
@@ -1219,6 +1271,7 @@ components:
         promoted_from: { type: string, description: Source environment when created by promotion }
         ready_at: { type: string, format: date-time }
         revision: { type: integer, description: Current revision (1 = install) }
+        purpose: { type: string, enum: [standard, blueprint_test] }
         error: { type: string }
         evidence_id: { type: string }
         progress: { type: object, properties: { total: { type: integer }, applied: { type: integer }, done: { type: integer } } }
