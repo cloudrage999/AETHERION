@@ -1,0 +1,120 @@
+import { ArrowRight, KeyRound, Lock, Mail, ShieldCheck } from "lucide-react";
+import { useState, type FormEvent } from "react";
+import { Navigate, useNavigate } from "react-router";
+import { useQuery } from "@tanstack/react-query";
+import { api } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
+import type { Meta } from "@/lib/types";
+import { Logo } from "@/components/Logo";
+import { Button, ErrorBox } from "@/components/ui";
+
+export function LoginPage() {
+  const { login, loginWithToken, authenticated } = useAuth();
+  const navigate = useNavigate();
+  const [mode, setMode] = useState<"password" | "token">("password");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [token, setToken] = useState("");
+  const [remember, setRemember] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<unknown>(null);
+  const meta = useQuery({ queryKey: ["meta"], queryFn: () => api.get<Meta>("/meta"), retry: false });
+
+  if (authenticated) return <Navigate to="/" replace />;
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setErr(null);
+    try {
+      if (mode === "password") await login(email, password, remember);
+      else await loginWithToken(token.trim(), remember);
+      navigate("/");
+    } catch (e) {
+      setErr(e);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="aurora relative grid min-h-dvh place-items-center overflow-hidden px-4">
+      <div className="grid-bg pointer-events-none absolute inset-0 [mask-image:radial-gradient(ellipse_at_center,black_30%,transparent_75%)]" />
+      <Orbits />
+      <div className="relative w-full max-w-[400px] animate-fade-in">
+        <div className="mb-8 flex flex-col items-center text-center">
+          <Logo className="size-14 drop-shadow-[0_0_30px_rgba(34,211,238,0.35)]" />
+          <h1 className="mt-5 text-[26px] font-semibold tracking-[0.22em] text-white">AETHERION</h1>
+          <p className="mt-1.5 text-[13px] text-ink-400">Graph-native platform control plane</p>
+        </div>
+        <form onSubmit={submit} className="panel space-y-4 bg-ink-900/80 p-6">
+          <div className="flex gap-1 rounded-lg border border-white/[0.06] bg-ink-950/50 p-1 text-xs">
+            {(["password", "token"] as const).map((m) => (
+              <button type="button" key={m} onClick={() => setMode(m)} className={`flex-1 rounded-md py-1.5 font-medium transition ${mode === m ? "bg-white/[0.08] text-white" : "text-ink-400 hover:text-ink-200"}`}>
+                {m === "password" ? "Email & password" : "API token"}
+              </button>
+            ))}
+          </div>
+          {mode === "password" ? (
+            <>
+              <Field icon={<Mail className="size-4" />} label="Email">
+                <input className="input pl-9" type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@company.com" autoFocus />
+              </Field>
+              <Field icon={<Lock className="size-4" />} label="Password">
+                <input className="input pl-9" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••••••" />
+              </Field>
+            </>
+          ) : (
+            <Field icon={<KeyRound className="size-4" />} label="Token">
+              <input className="input pl-9 font-mono text-xs" required value={token} onChange={(e) => setToken(e.target.value)} placeholder="aet_…" autoFocus />
+            </Field>
+          )}
+          <label className="flex items-center gap-2 text-[12.5px] text-ink-300">
+            <input type="checkbox" className="size-3.5 accent-aether-400" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
+            Keep me signed in on this device
+          </label>
+          {err != null && <ErrorBox error={err} />}
+          <Button type="submit" variant="primary" className="w-full" loading={busy}>
+            Sign in <ArrowRight className="size-4" />
+          </Button>
+        </form>
+        <div className="mt-6 flex items-center justify-center gap-2 text-[11px] text-ink-500">
+          <ShieldCheck className="size-3.5" />
+          {meta.data ? `${meta.data.product} ${meta.data.version} · ${meta.data.cell_id} · ${meta.data.stage}` : "Control plane unreachable"}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Field({ icon, label, children }: { icon: React.ReactNode; label: string; children: React.ReactNode }) {
+  return (
+    <label className="block">
+      <span className="label">{label}</span>
+      <span className="relative block">
+        <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-500">{icon}</span>
+        {children}
+      </span>
+    </label>
+  );
+}
+
+function Orbits() {
+  return (
+    <svg className="pointer-events-none absolute left-1/2 top-1/2 h-[900px] w-[900px] -translate-x-1/2 -translate-y-1/2 opacity-40" viewBox="0 0 900 900" aria-hidden>
+      <defs>
+        <linearGradient id="orb" x1="0" x2="1">
+          <stop offset="0" stopColor="#22d3ee" stopOpacity="0.5" />
+          <stop offset="1" stopColor="#a78bfa" stopOpacity="0.05" />
+        </linearGradient>
+      </defs>
+      {[180, 270, 360, 440].map((r, i) => (
+        <g key={r} style={{ transformOrigin: "450px 450px", animation: `spin ${60 + i * 25}s linear infinite ${i % 2 ? "reverse" : ""}` }}>
+          <circle cx="450" cy="450" r={r} fill="none" stroke="url(#orb)" strokeWidth="1" strokeDasharray={i % 2 ? "2 10" : "none"} />
+          <circle cx={450 + r} cy="450" r={i === 1 ? 4 : 2.5} fill={i % 2 ? "#a78bfa" : "#22d3ee"} />
+        </g>
+      ))}
+      <style>{"@keyframes spin{to{transform:rotate(360deg)}}"}</style>
+    </svg>
+  );
+}

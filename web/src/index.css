@@ -1,0 +1,83 @@
+@import "tailwindcss";
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/jetbrains-mono";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, SFMono-Regular, monospace;
+
+  --color-ink-950: #05070d;
+  --color-ink-900: #0a0f1a;
+  --color-ink-850: #0e1422;
+  --color-ink-800: #131a2b;
+  --color-ink-700: #1c2539;
+  --color-ink-600: #2a3550;
+  --color-ink-500: #45516d;
+  --color-ink-400: #6b7794;
+  --color-ink-300: #98a2bb;
+  --color-ink-200: #c4cbdc;
+  --color-ink-100: #e6e9f2;
+
+  --color-aether-300: #67e8f9;
+  --color-aether-400: #22d3ee;
+  --color-aether-500: #06b6d4;
+  --color-nebula-300: #c4b5fd;
+  --color-nebula-400: #a78bfa;
+  --color-nebula-500: #8b5cf6;
+
+  --animate-pulse-slow: pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  --animate-fade-in: fade-in 220ms ease-out both;
+
+  @keyframes fade-in {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: none; }
+  }
+}
+
+@layer base {
+  html { @apply bg-ink-950 text-ink-100 antialiased; font-feature-settings: "cv11", "ss01"; }
+  body { @apply min-h-dvh font-sans text-[13.5px] leading-relaxed; }
+  ::selection { @apply bg-aether-500/30 text-white; }
+  * { scrollbar-width: thin; scrollbar-color: var(--color-ink-600) transparent; }
+  :focus-visible { @apply outline-2 outline-offset-2 outline-aether-400; }
+  code, kbd, pre { @apply font-mono; }
+}
+
+@layer components {
+  .aurora {
+    background:
+      radial-gradient(60rem 30rem at 85% -10%, rgb(139 92 246 / 0.13), transparent 60%),
+      radial-gradient(50rem 28rem at 0% 0%, rgb(34 211 238 / 0.09), transparent 60%),
+      var(--color-ink-950);
+  }
+  .grid-bg {
+    background-image:
+      linear-gradient(rgb(255 255 255 / 0.025) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(255 255 255 / 0.025) 1px, transparent 1px);
+    background-size: 32px 32px;
+  }
+  .panel {
+    @apply rounded-xl border border-white/[0.06] bg-ink-900/70 shadow-[0_1px_0_0_rgb(255_255_255/0.03)_inset,0_8px_30px_-12px_rgb(0_0_0/0.6)] backdrop-blur-xl;
+  }
+  .panel-hover { @apply transition-colors hover:border-white/[0.12] hover:bg-ink-850/80; }
+  .text-gradient { @apply bg-gradient-to-r from-aether-300 via-sky-300 to-nebula-300 bg-clip-text text-transparent; }
+  .input {
+    @apply h-9 w-full rounded-lg border border-white/[0.08] bg-ink-950/60 px-3 text-ink-100 placeholder:text-ink-500 transition focus:border-aether-400/60 focus:outline-none focus:ring-2 focus:ring-aether-400/20;
+  }
+  .label { @apply mb-1.5 block text-[11px] font-medium uppercase tracking-wider text-ink-400; }
+  .kbd { @apply rounded border border-white/10 bg-white/5 px-1.5 py-0.5 font-mono text-[10px] text-ink-300; }
+  .table-base { @apply w-full border-separate border-spacing-0 text-left; }
+  .table-base th { @apply sticky top-0 z-10 border-b border-white/[0.06] bg-ink-900/95 px-4 py-2.5 text-[11px] font-medium uppercase tracking-wider text-ink-400 backdrop-blur; }
+  .table-base td { @apply border-b border-white/[0.04] px-4 py-2.5 align-middle; }
+  .table-base tbody tr { @apply transition-colors hover:bg-white/[0.025]; }
+}
+
+/* React Flow theming */
+.react-flow { --xy-background-color: transparent; }
+.react-flow__controls { @apply overflow-hidden rounded-lg border border-white/10 shadow-xl; }
+.react-flow__controls-button { @apply border-b-white/10 bg-ink-850 fill-ink-200 text-ink-200 hover:bg-ink-700; }
+.react-flow__minimap { @apply overflow-hidden rounded-lg border border-white/10 bg-ink-900; }
+.react-flow__edge-path { stroke-linecap: round; }
+.react-flow__attribution { display: none; }

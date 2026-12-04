@@ -1,0 +1,123 @@
+// Types mirror the aetherd v1 JSON API. Keep them in sync with internal/api.
+
+export type Role = "owner" | "admin" | "operator" | "developer" | "approver" | "viewer" | "auditor";
+
+export interface Org { id: string; slug: string; name: string; cell_id: string; role: Role; created_at: string }
+export interface User { id: string; email: string; display_name: string; platform_admin: boolean }
+export interface Me { auth_kind: string; orgs: Org[]; permissions: Record<string, string[]>; scopes: string[] | null; user: User }
+export interface Meta { product: string; version: string; api_version: string; stage: string; cell_id: string; ai_enabled: boolean; started_at: string }
+export interface LoginResponse { token: string; expires_in: number; orgs: Org[]; user: User }
+
+export interface AuditRecord {
+  seq: number; ts: string; actor: string; actor_kind: string; action: string; target: string;
+  outcome: string; request_id: string; payload: Record<string, unknown>;
+  payload_hash: string; prev_hash: string; entry_hash: string;
+}
+export interface AuditVerify { valid: boolean; entries: number; head_seq: number; head_hash: string; broken_at?: number; reason?: string }
+
+export interface Summary {
+  totals: {
+    entities: number; relationships: number; connections: number; projects: number;
+    changes_awaiting_approval: number; changes_in_flight: number; changes_succeeded: number; changes_unsuccessful: number;
+  };
+  entity_types: { type: string; count: number }[];
+  relationship_methods: { method: string; count: number; avg_confidence: number }[];
+  freshness: { newest_discovery?: string | null; oldest_discovery?: string | null };
+  recent_audit: AuditRecord[];
+  recent_changes: Change[];
+}
+
+export interface ParamSpec { name: string; type: string; required: boolean; description: string; enum?: string[]; default?: unknown }
+export interface Operation {
+  name: string; title: string; description: string; support: string; destructive: boolean;
+  base_risk: string; idempotent: boolean; plan_exact: boolean; rollback: string; params: ParamSpec[];
+}
+export interface Provider {
+  name: string; display_name: string; category: string; version: string; contract_version: string;
+  publisher: string; license: string; simulated: boolean; tested_versions: string[]; discover: string;
+  operations: Operation[]; config: ParamSpec[]; secret_hint: string; limitations: string[]; catalog_ids: string[];
+}
+
+export interface Connection {
+  id: string; provider: string; name: string; config: Record<string, unknown>; has_secret: boolean;
+  management_mode: string; status: string; status_detail?: string; last_discovery_at?: string | null;
+  created_by: string; created_at: string; simulated: boolean; entity_count: number;
+}
+
+export interface Entity {
+  id: string; connection_id?: string; type: string; name: string; provider: string; provider_ref: string;
+  owner_ref: string; management_mode: string; lifecycle_state: string; observed_state: Record<string, unknown>;
+  attrs: Record<string, unknown>; classification: string; simulated: boolean; version: number;
+  first_seen: string; last_seen: string; missing_since?: string | null;
+}
+export interface Edge {
+  id: string; src_id: string; dst_id: string; type: string; confidence: number; discovery_method: string;
+  source: string; valid_from: string; last_seen: string; direction: "in" | "out";
+  other_id: string; other_name: string; other_type: string;
+}
+export interface EntityDetail { entity: Entity; edges: Edge[] }
+export interface HistoryEntry { version: number; valid_from: string; valid_to?: string; snapshot: Record<string, unknown>; source: string }
+
+export interface GraphNode { id: string; type: string; name: string; provider: string; lifecycle_state: string; simulated: boolean }
+export interface GraphEdge { id: string; src: string; dst: string; type: string; confidence: number; method: string }
+export interface Graph { nodes: GraphNode[]; edges: GraphEdge[]; truncated: boolean }
+
+export interface ImpactNode { id: string; name: string; type: string; depth: number; confidence: number; via: string; methods: string[] | null; simulated: boolean }
+export interface Impact {
+  level: string; target: ImpactNode; max_depth: number; impacted: ImpactNode[]; summary: Record<string, number>;
+  evidence: string[]; assumptions: string[]; unknowns: string[] | null; low_confidence: number;
+  freshness: { newest_observation?: string; oldest_observation?: string; max_age_seconds?: number };
+  computed_at: string;
+}
+
+export type ChangeStatus =
+  | "planning" | "policy_denied" | "awaiting_approval" | "approved" | "executing" | "executed" | "verifying"
+  | "succeeded" | "verification_failed" | "inconclusive" | "failed" | "rejected" | "cancelled";
+
+export interface PolicyReason { rule: string; effect: string; message: string }
+export interface Policy { effect: string; engine: string; reasons: PolicyReason[]; min_approvals: number; policy_version: string; required_roles?: string[] }
+export interface Risk { level: string; factors: { factor: string; detail: string; effect: number }[]; output_level: string; rules_version: string }
+export interface Plan {
+  noop: boolean; exact: boolean; facts: Record<string, unknown>; target_ref: string; statements: string[];
+  changes: { type: string; action: string; detail: string; provider_ref: string }[]; warnings?: string[];
+}
+export interface Verification { outcome: string; checks: { name: string; detail: string; passed: boolean }[]; verified_at?: string; apply_output?: string[]; error?: string }
+export interface Change {
+  id: string; project_id?: string; connection_id: string; connection_name: string; provider: string; simulated: boolean;
+  title: string; operation: string; params: Record<string, unknown>; environment: string; target_entity_id?: string;
+  status: ChangeStatus; risk_level?: string; risk?: Risk; plan?: Plan; impact?: Impact; policy?: Policy;
+  verification?: Verification; outcome?: string; requested_by: string; requester_email: string;
+  run_id?: string; evidence_id?: string; created_at: string; updated_at: string;
+  timeline?: { from: string; to: string; actor: string; note: string; at: string }[];
+  approvals?: { decided_by: string; email: string; decision: string; comment: string; decided_at: string }[];
+}
+
+export interface Run {
+  id: string; kind: string; definition_version: number; subject: string; status: string; correlation_id: string;
+  started_by: string; created_at: string; finished_at?: string; error?: string;
+  jobs?: Job[];
+}
+export interface Job {
+  id: string; pool: string; kind: string; status: string; attempt?: number; max_attempts?: number;
+  input: unknown; result?: unknown; error?: string; error_class?: string; created_at?: string; finished_at?: string;
+  lease_owner?: string; [k: string]: unknown;
+}
+
+export interface EvidenceRecord { id: string; subject: string; kind: string; blob_sha256: string; size_bytes: number; summary: Record<string, unknown>; created_at: string }
+export interface EvidenceItem { name: string; sha256: string; body: unknown }
+export interface EvidenceBundle { format: string; subject: string; kind: string; created_at: string; items: EvidenceItem[]; summary?: Record<string, unknown> }
+export interface EvidenceDetail { bundle: EvidenceBundle; record: EvidenceRecord; integrity: { valid: boolean; blob_sha256_verified: boolean; items_failed: string[] } }
+
+export interface Capability {
+  id: string; title: string; mode: string; phase: number; status: string; security: string; airgap: string;
+  providers?: string[]; depends_on?: string[]; acceptance?: string[]; evidence?: string[]; notes?: string; reason?: string;
+}
+export interface Domain { code: string; name: string; source: string; capabilities: Capability[] }
+export interface Catalog { stats: { total: number; by_status: Record<string, number>; by_phase: Record<string, number>; by_mode: Record<string, number> }; domains: Domain[] }
+
+export interface Project { id: string; slug: string; name: string; description: string; owner_ref: string; created_at: string }
+export interface Member { user_id: string; email: string; display_name: string; role: Role; created_at: string }
+export interface Token { id: string; name: string; prefix?: string; scopes: string[]; created_at: string; expires_at?: string | null; last_used_at?: string | null; revoked_at?: string | null }
+
+export interface Page<T> { items: T[]; total?: number; limit?: number; offset?: number }
+export interface AetherEvent { id: string; type: string; correlation_id: string; occurred_at: string; payload: Record<string, unknown> }
