@@ -62,7 +62,27 @@ type Service struct {
 	Registry   *providers.Registry
 	Evidence   *evidence.Service
 	Resources  AllocationChecker // optional: enforces resource allocations
+	Budget     BudgetGuard       // optional: prices installs and enforces budgets
 	Log        *slog.Logger
+}
+
+// CostItem is one resource an install would create, for pricing.
+type CostItem struct {
+	Resource  string `json:"resource"`
+	Provider  string `json:"provider"`
+	Operation string `json:"operation"`
+}
+
+// CostEstimate is a priced install (an estimate, never an actual).
+type CostEstimate struct {
+	Monthly  float64
+	Currency string
+	Detail   map[string]any
+}
+
+// BudgetGuard prices an install and refuses it when an enforcing budget would be exceeded.
+type BudgetGuard interface {
+	GuardProvision(ctx context.Context, tx pgx.Tx, projectID *string, items []CostItem) (*CostEstimate, error)
 }
 
 // AllocationChecker enforces that managed resources are bound only under an active allocation.
@@ -117,6 +137,9 @@ type Environment struct {
 	CreatedAt        time.Time         `json:"created_at"`
 	UpdatedAt        time.Time         `json:"updated_at"`
 	Progress         Progress          `json:"progress"`
+	EstimatedMonthly *float64          `json:"estimated_monthly,omitempty"` // provisioning estimate, never an actual
+	EstimateCurrency string            `json:"estimate_currency,omitempty"`
+	Estimate         map[string]any    `json:"estimate,omitempty"`
 	Resources        []Resource        `json:"resources,omitempty"`
 }
 
@@ -281,6 +304,17 @@ func (s *Service) Create(ctx context.Context, tx pgx.Tx, tenantID, cellID, userI
 	if err := s.checkQuotas(ctx, tx, tenantID, quotaCheck{envType: r.Type, owner: owner, newEnv: true, resources: len(rows), ttlHours: ttl}); err != nil {
 		return nil, err
 	}
+	var est *CostEstimate
+	if s.Budget != nil {
+		items := make([]CostItem, 0, len(rows))
+		for _, rw := range rows {
+			items = append(items, CostItem{Resource: rw.res.ID, Provider: conns[rw.res.Binding].Provider, Operation: rw.res.Operation})
+		}
+		var err error
+		if est, err = s.Budget.GuardProvision(ctx, tx, project, items); err != nil {
+			return nil, err
+		}
+	}
 	var promotedFrom *string
 	if r.promotedFrom != "" {
 		promotedFrom = &r.promotedFrom
@@ -295,6 +329,11 @@ func (s *Service) Create(ctx context.Context, tx pgx.Tx, tenantID, cellID, userI
 			return nil, conflict("an environment named %s already exists", r.Name)
 		}
 		return nil, err
+	}
+	if est != nil && est.Currency != "" {
+		if _, err := tx.Exec(ctx, `UPDATE environments SET estimated_monthly=$2, estimate_currency=$3, estimate=$4 WHERE id=$1`, id, est.Monthly, est.Currency, est.Detail); err != nil {
+			return nil, err
+		}
 	}
 	for _, rw := range rows {
 		var tdOp *string
@@ -870,13 +909,14 @@ const envCols = `e.id,e.project_id,e.name,e.type,e.blueprint_id,b.name,b.version
 	e.teardown_reason,e.promoted_from,e.ready_at,e.revision,e.purpose,e.error,e.evidence_id,e.created_by,e.created_at,e.updated_at,
 	(SELECT count(*) FROM environment_resources r WHERE r.environment_id=e.id AND r.removed_at IS NULL AND NOT r.retire),
 	(SELECT count(*) FROM environment_resources r WHERE r.environment_id=e.id AND r.removed_at IS NULL AND NOT r.retire AND r.status='applied'),
-	(SELECT count(*) FROM environment_resources r WHERE r.environment_id=e.id AND r.removed_at IS NULL AND NOT r.retire AND r.status IN ('applied','failed','skipped','torn_down','teardown_failed','retained'))`
+	(SELECT count(*) FROM environment_resources r WHERE r.environment_id=e.id AND r.removed_at IS NULL AND NOT r.retire AND r.status IN ('applied','failed','skipped','torn_down','teardown_failed','retained')),
+	e.estimated_monthly::float8, e.estimate_currency, e.estimate`
 
 func scanEnv(r pgx.Row) (*Environment, error) {
 	e := &Environment{}
 	err := r.Scan(&e.ID, &e.ProjectID, &e.Name, &e.Type, &e.BlueprintID, &e.BlueprintName, &e.BlueprintVersion, &e.BlueprintDigest, &e.Inputs, &e.Bindings,
 		&e.Status, &e.Owner, &e.ExpiresAt, &e.TeardownReason, &e.PromotedFrom, &e.ReadyAt, &e.Revision, &e.Purpose, &e.Error, &e.EvidenceID, &e.CreatedBy, &e.CreatedAt, &e.UpdatedAt,
-		&e.Progress.Total, &e.Progress.Applied, &e.Progress.Done)
+		&e.Progress.Total, &e.Progress.Applied, &e.Progress.Done, &e.EstimatedMonthly, &e.EstimateCurrency, &e.Estimate)
 	return e, err
 }
 

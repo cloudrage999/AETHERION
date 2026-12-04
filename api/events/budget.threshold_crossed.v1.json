@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["budget_id", "name", "threshold", "spent", "amount", "currency", "period"],
+  "properties": {
+    "budget_id": { "type": "string" },
+    "name": { "type": "string" },
+    "threshold": { "type": "integer" },
+    "spent": { "type": "number" },
+    "amount": { "type": "number" },
+    "currency": { "type": "string" },
+    "period": { "type": "string" }
+  },
+  "title": "budget.threshold_crossed",
+  "description": "Payload of the budget.threshold_crossed event (schema version 1)."
+}
