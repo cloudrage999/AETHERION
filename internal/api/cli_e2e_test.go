@@ -101,6 +101,19 @@ func TestCLI(t *testing.T) {
 	}
 	expect(run(0, "retention", "set", "restricted", "30"), "restricted history kept 30 days")
 	expect(run(0, "retention"), "restricted")
+	// Cost and budgets.
+	csv := "key,period_start,period_end,amount,team\nr1,2026-01-05,2026-01-06,40.5,search\nr2,bad,2026-01-06,1,x\n"
+	if err := os.WriteFile(filepath.Join(dir, "bill.csv"), []byte(csv), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	expect(run(0, "costs", "import", "--source", "bill", "--currency", "EUR", "bill.csv"), "1 new, 0 updated, 1 rejected", "row 3")
+	expect(run(0, "costs", "report", "--by", "team", "--from", "2026-01-01", "--to", "2026-02-01"), "search", "40.50", "never added together")
+	expect(run(0, "rates", "set", "simulated", "simulated.scale_deployment", "99", "EUR"), "rate saved")
+	expect(run(0, "rates"), "simulated.scale_deployment", "99.00 EUR")
+	expect(run(0, "budgets", "create", "Org", "--amount", "1000", "--currency", "EUR"), "budget", "created")
+	expect(run(0, "budgets"), "Org", "org:organisation")
+	expect(run(0, "costs", "waste"), "FINDING")
+	expect(run(0, "costs", "recs", "refresh"), "opened")
 	// Identity and administration.
 	expect(run(0, "settings", "set", "--max-token-ttl", "30"), "settings saved")
 	expect(run(0, "settings"), "max token TTL (days):       30")

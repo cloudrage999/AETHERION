@@ -27,6 +27,7 @@ import (
 	"github.com/aetherion/aetherion/internal/environment"
 	"github.com/aetherion/aetherion/internal/events"
 	"github.com/aetherion/aetherion/internal/evidence"
+	"github.com/aetherion/aetherion/internal/finops"
 	"github.com/aetherion/aetherion/internal/identity"
 	"github.com/aetherion/aetherion/internal/inventory"
 	"github.com/aetherion/aetherion/internal/platform/config"
@@ -63,6 +64,7 @@ type Server struct {
 	Dispatcher   *events.Dispatcher
 	Catalog      *catalog.Catalog
 	Access       *access.Service
+	FinOps       *finops.Service
 	StartedAt    time.Time
 }
 
@@ -208,6 +210,24 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST "+o+"/resource-allocations/{id}/reclaim", s.authn(s.reclaimAllocation))
 	mux.HandleFunc("POST "+o+"/environment-quotas", s.authn(s.createQuota))
 	mux.HandleFunc("DELETE "+o+"/environment-quotas/{id}", s.authn(s.deleteQuota))
+	mux.HandleFunc("POST "+o+"/costs/import", s.authn(s.importCosts))
+	mux.HandleFunc("GET "+o+"/costs/imports", s.authn(s.listCostImports))
+	mux.HandleFunc("GET "+o+"/costs/report", s.authn(s.costReport))
+	mux.HandleFunc("POST "+o+"/costs/estimate", s.authn(s.estimateCost))
+	mux.HandleFunc("GET "+o+"/costs/waste", s.authn(s.costWaste))
+	mux.HandleFunc("GET "+o+"/cost-rates", s.authn(s.listRates))
+	mux.HandleFunc("PUT "+o+"/cost-rates", s.authn(s.putRate))
+	mux.HandleFunc("DELETE "+o+"/cost-rates/{id}", s.authn(s.deleteRate))
+	mux.HandleFunc("GET "+o+"/budgets", s.authn(s.listBudgets))
+	mux.HandleFunc("POST "+o+"/budgets", s.authn(s.createBudget))
+	mux.HandleFunc("GET "+o+"/budgets/{id}", s.authn(s.getBudget))
+	mux.HandleFunc("PUT "+o+"/budgets/{id}", s.authn(s.updateBudget))
+	mux.HandleFunc("DELETE "+o+"/budgets/{id}", s.authn(s.archiveBudget))
+	mux.HandleFunc("GET "+o+"/budget-alerts", s.authn(s.listBudgetAlerts))
+	mux.HandleFunc("GET "+o+"/cost-recommendations", s.authn(s.listRecommendations))
+	mux.HandleFunc("POST "+o+"/cost-recommendations/refresh", s.authn(s.refreshRecommendations))
+	mux.HandleFunc("POST "+o+"/cost-recommendations/{id}/decide", s.authn(s.decideRecommendation))
+	mux.HandleFunc("PATCH "+o+"/resources/{id}/cost", s.authn(s.setResourceCost))
 	mux.HandleFunc("GET "+o+"/events/stream", s.authn(s.eventStream))
 	mux.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) { httpx.Fail(w, r, httpx.ErrNotFound) })
 
@@ -335,6 +355,7 @@ func mapErr(err error) error {
 	var aerr *access.Error
 	var iinv *identity.ErrInvalid
 	var dadm *discovery.AdminError
+	var ferr *finops.Error
 	switch {
 	case errors.Is(err, db.ErrNotFound), errors.Is(err, pgx.ErrNoRows):
 		return httpx.ErrNotFound
@@ -359,6 +380,16 @@ func mapErr(err error) error {
 		return httpx.Errorf(cerr.Code, errCode(cerr.Code), "%s", cerr.Msg)
 	case errors.As(err, &terr):
 		return httpx.Errorf(terr.Code, errCode(terr.Code), "%s", terr.Msg)
+	case errors.As(err, &ferr):
+		code := errCode(ferr.Code)
+		if ferr.Code == 409 && strings.HasPrefix(ferr.Msg, "over budget") {
+			code = "budget_exceeded"
+		}
+		e := httpx.Errorf(ferr.Code, code, "%s", ferr.Msg)
+		if ferr.Details != nil {
+			e.Details = ferr.Details
+		}
+		return e
 	case errors.As(err, &aerr):
 		return httpx.Errorf(aerr.Code, errCode(aerr.Code), "%s", aerr.Msg)
 	case errors.As(err, &iinv):

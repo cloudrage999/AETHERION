@@ -227,6 +227,9 @@ Usage:
   aeth runs                                      workflow runs
   aeth deadletters [replay JOB_ID REASON...]     failed jobs and controlled replay
   aeth ledger [verify]                           hash-chained change ledger
+  aeth costs [report --by DIM | import --source S FILE | waste | recs [refresh|accept|dismiss]]
+  aeth budgets [create NAME --amount N --currency EUR [--scope project:x] [--parent ID] [--enforce] | archive ID]
+  aeth rates [set PROVIDER OPERATION MONTHLY CURRENCY]
   aeth settings [set --providers a,b --max-token-ttl N --default-env-ttl H --require-project]
   aeth members [role ID ROLE | remove ID | signout ID | offboard ID TO REASON...]
   aeth sa [create NAME [ROLE] | token ID NAME SCOPES [DAYS] | disable ID]   service accounts
@@ -406,6 +409,12 @@ func main() {
 		cmdResources(rest)
 	case "govern":
 		cmdGovern(rest)
+	case "costs":
+		cmdCosts(rest)
+	case "budgets":
+		cmdBudgets(rest)
+	case "rates":
+		cmdRates(rest)
 	case "settings":
 		cmdSettings(rest)
 	case "members":

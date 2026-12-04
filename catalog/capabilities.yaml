@@ -860,9 +860,13 @@ domains:
         title: "Cost attribution fields on resources"
         mode: native
         phase: 11
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/api/finops_e2e_test.go#TestFinOps"
+          - "internal/finops/finops.go"
+        notes: "Resources carry cost center, chargeback code and a declared monthly cost with currency; exposed on the resource and used for idle impact."
       - id: CAP-RES-011
         title: "Drift detection between desired and observed state"
         mode: native
@@ -2014,10 +2018,13 @@ domains:
         title: "Budget allocation to projects"
         mode: native
         phase: 4
-        status: planned
+        status: prototype
         security: medium
         airgap: full
-        notes: "Visibility and policy only; no money movement"
+        evidence:
+          - "internal/api/finops_e2e_test.go#TestFinOps"
+          - "internal/finops/budgets.go"
+        notes: "Project, team or environment budgets can be allocated from a parent budget in the same currency and period; allocations never exceed the parent and a parent cannot shrink below its allocations."
       - id: CAP-RPF-008
         title: "Environment creation from allocated resources"
         mode: native
@@ -3657,30 +3664,46 @@ domains:
         title: "Cost data import with source, timestamp, currency, granularity and confidence"
         mode: native
         phase: 11
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/api/finops_e2e_test.go#TestFinOps"
+          - "internal/finops/finops.go"
+        notes: "JSON or CSV imports carry source, kind, currency (ISO 4217), period, granularity and confidence; per-row validation with reasons; idempotent per source/kind/key; audited and evented."
       - id: CAP-FIN-002
         title: "Estimates strictly separated from actuals"
         mode: native
         phase: 11
-        status: planned
+        status: prototype
         security: medium
         airgap: full
+        evidence:
+          - "internal/api/finops_e2e_test.go#TestFinOps"
+          - "internal/finops/finops.go"
+        notes: "Actuals and estimates share a table but every report groups by kind and totals keep them apart; environment estimates are stored on the environment, never as cost records; no currency conversion."
       - id: CAP-FIN-003
         title: "Cost attribution by organization, team, project, product, service, environment, resource"
         mode: native
         phase: 11
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/api/finops_e2e_test.go#TestFinOps"
+          - "internal/finops/finops.go"
+        notes: "Report by org, project, team, product, service, environment, resource, connection, entity, source, attribution or month; project inherited from entity, active resource allocation or environment, with the attribution method recorded."
       - id: CAP-FIN-004
         title: "Budgets that alert and feed policy (block over-budget provisioning)"
         mode: native
         phase: 11
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/api/finops_e2e_test.go#TestFinOps"
+          - "internal/finops/guard.go"
+        notes: "Budgets per org, project, team, environment or connection with thresholds that fire once per period (event plus notifications); enforcing budgets refuse environment installs whose rate-card estimate plus actual spend would exceed them (409 budget_exceeded)."
       - id: CAP-FIN-005
         title: "Quotas"
         mode: native
@@ -3706,9 +3729,13 @@ domains:
         title: "Orphan and idle resource detection"
         mode: native
         phase: 11
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/api/finops_e2e_test.go#TestFinOps"
+          - "internal/finops/waste.go"
+        notes: "Finds spend on entities discovery no longer sees, unattributed spend, onboarded resources without allocations past an idle window, and expired environments still standing; each with its basis (actual, estimate, declared)."
       - id: CAP-FIN-009
         title: "Capacity planning, trends and forecasts"
         mode: native
@@ -3741,9 +3768,13 @@ domains:
         title: "Optimization recommendations with evidence, impact, risk, change cost and rollback"
         mode: native
         phase: 11
-        status: planned
+        status: prototype
         security: medium
         airgap: full
+        evidence:
+          - "internal/api/finops_e2e_test.go#TestFinOps"
+          - "internal/finops/waste.go"
+        notes: "Recommendations from findings carry evidence, monthly impact, risk, change cost, rollback and the API action; accept or dismiss with reason; idempotent refresh resolves recommendations whose finding disappeared."
       - id: CAP-FIN-014
         title: "Auto-remediation only for low-risk pre-approved cases"
         mode: native

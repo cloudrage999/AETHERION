@@ -38,6 +38,7 @@ tags:
   - { name: admin, description: Organisation settings, member administration, notifications and activity }
   - { name: projects, description: Projects and products with membership }
   - { name: security, description: Access reviews and offboarding }
+  - { name: costs, description: Cost imports, attribution, budgets, estimates, waste and recommendations }
 
 paths:
   /meta:
@@ -1394,6 +1395,149 @@ paths:
       tags: [connections]
       summary: "Retire a connection (refused with work in flight)"
       x-permission: connection:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/costs/import:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    post:
+      tags: [costs]
+      summary: "Import cost data (JSON body, or text/csv with source, kind, currency, granularity query parameters); idempotent per source, kind and key"
+      x-permission: cost:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "201": { description: Import result with row errors and fired budget alerts }
+  /orgs/{org}/costs/imports:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [costs]
+      summary: "Recent cost imports"
+      x-permission: cost:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/costs/report:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [costs]
+      summary: "Cost by project, team, product, service, environment, resource, connection, entity, source, attribution or month; actual and estimate kept apart"
+      x-permission: cost:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/costs/estimate:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    post:
+      tags: [costs]
+      summary: "Price items from the rate card and show which budgets they would breach"
+      x-permission: cost:read
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/costs/waste:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [costs]
+      summary: "Orphan, unattributed, idle and expired spend"
+      x-permission: cost:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/cost-rates:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [costs]
+      summary: "Rate card used for estimates"
+      x-permission: cost:read
+      responses:
+        "200": { description: OK }
+    put:
+      tags: [costs]
+      summary: "Set the monthly price of a provider operation"
+      x-permission: cost:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/cost-rates/{id}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    delete:
+      tags: [costs]
+      summary: "Remove a rate"
+      x-permission: cost:write
+      responses:
+        "204": { description: Removed }
+  /orgs/{org}/budgets:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [costs]
+      summary: "Budgets with spend, forecast and status for the current period"
+      x-permission: cost:read
+      responses:
+        "200": { description: OK }
+    post:
+      tags: [costs]
+      summary: "Create a budget or an allocation of a parent budget"
+      x-permission: cost:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "201": { description: Created }
+  /orgs/{org}/budgets/{id}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      tags: [costs]
+      summary: "Budget with its alerts"
+      x-permission: cost:read
+      responses:
+        "200": { description: OK }
+    put:
+      tags: [costs]
+      summary: "Update a budget"
+      x-permission: cost:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+    delete:
+      tags: [costs]
+      summary: "Archive a budget"
+      x-permission: cost:write
+      responses:
+        "204": { description: Archived }
+  /orgs/{org}/budget-alerts:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [costs]
+      summary: "Fired budget thresholds"
+      x-permission: cost:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/cost-recommendations:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [costs]
+      summary: "Optimisation recommendations with evidence, impact, risk, change cost and rollback"
+      x-permission: cost:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/cost-recommendations/refresh:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    post:
+      tags: [costs]
+      summary: "Regenerate recommendations from current findings"
+      x-permission: cost:write
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/cost-recommendations/{id}/decide:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      tags: [costs]
+      summary: "Accept or dismiss (with a reason)"
+      x-permission: cost:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/resources/{id}/cost:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    patch:
+      tags: [resources]
+      summary: "Set cost center, chargeback code and declared monthly cost"
+      x-permission: resource:write
       requestBody: { content: { application/json: { schema: { type: object } } } }
       responses:
         "200": { description: OK }
