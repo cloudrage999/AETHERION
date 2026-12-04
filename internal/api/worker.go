@@ -66,10 +66,21 @@ func (s *Server) workerCredentials(w http.ResponseWriter, r *http.Request) {
 		s.leaseErr(w, r, err)
 		return
 	}
+	var req struct {
+		Role string `json:"role"`
+	}
+	_ = httpx.Decode(r, &req)
 	var in struct {
 		Connection jobs.ConnectionRef `json:"connection"`
+		Target     jobs.ConnectionRef `json:"target"`
 	}
-	if err := json.Unmarshal(job.Input, &in); err != nil || in.Connection.ID == "" {
+	if err := json.Unmarshal(job.Input, &in); err == nil && req.Role == "target" {
+		in.Connection = in.Target // only jobs that carry a target connection have one
+	} else if req.Role != "" {
+		httpx.Fail(w, r, httpx.Errorf(400, "invalid", "unknown credential role"))
+		return
+	}
+	if err := json.Unmarshal(job.Input, &struct{}{}); err != nil || in.Connection.ID == "" {
 		httpx.Fail(w, r, httpx.Errorf(400, "invalid", "job has no connection"))
 		return
 	}
@@ -89,7 +100,7 @@ func (s *Server) workerCredentials(w http.ResponseWriter, r *http.Request) {
 	_ = s.DB.InTenant(r.Context(), job.TenantID, func(tx pgx.Tx) error {
 		_, err := audit.Append(r.Context(), tx, job.TenantID, job.CellID, audit.Entry{Actor: "worker:" + workerID(r), ActorKind: "worker",
 			Action: "credential.issued", Target: "connection:" + in.Connection.ID, Outcome: "success",
-			Payload: map[string]any{"job_id": job.ID, "job_kind": job.Kind, "has_secret": secret != ""}})
+			Payload: map[string]any{"job_id": job.ID, "job_kind": job.Kind, "role": req.Role, "has_secret": secret != ""}})
 		return err
 	})
 	w.Header().Set("Cache-Control", "no-store")

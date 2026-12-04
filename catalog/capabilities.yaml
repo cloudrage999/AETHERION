@@ -3180,9 +3180,14 @@ domains:
         title: "Schema comparison and migration review"
         mode: connected
         phase: 6
-        status: planned
+        status: prototype
         security: medium
         airgap: full
+        evidence:
+          - "internal/migration/assess.go"
+          - "internal/migration/mapping.go"
+          - "internal/api/migration_e2e_test.go"
+        notes: "Schema comparison (tables only on one side, column type/nullability, indexes, checks, FKs, primary keys) and migration review: mappings must be approved by someone other than their author before any copy."
       - id: CAP-DAT-008
         title: "Import/export and masking"
         mode: connected
@@ -3265,72 +3270,120 @@ domains:
         title: "Migration inventory and compatibility assessment"
         mode: native
         phase: 6
-        status: planned
+        status: prototype
         security: medium
         airgap: full
+        evidence:
+          - "internal/migration/assess.go"
+          - "providers/postgres/migrate.go"
+          - "internal/api/migration_e2e_test.go"
+        notes: "Workers snapshot both schemas (exact counts, columns, keys, FKs, indexes, checks, triggers); the control plane reports per-column compatibility, blockers, warnings, unsupported objects and FK dependency levels."
       - id: CAP-MIG-002
         title: "Source-target mapping and versioned transformations"
         mode: native
         phase: 6
-        status: planned
+        status: prototype
         security: medium
         airgap: full
+        evidence:
+          - "internal/migration/mapping.go"
+          - "pkg/provider/migrate.go"
+          - "internal/api/migration_e2e_test.go"
+        notes: "Versioned, digest-identified mappings (tables, integer key, columns) with a fixed set of transforms (lower, upper, trim, null_if_empty, hash, cast, constant, coalesce) validated against the assessment; runs pin the mapping version."
       - id: CAP-MIG-003
         title: "Migration waves, units, owners, windows and acceptance criteria"
         mode: native
         phase: 6
-        status: planned
+        status: prototype
         security: medium
         airgap: full
+        evidence:
+          - "internal/migration/runs.go"
+          - "internal/api/migration_e2e_test.go"
+        notes: "Waves group tables with an owner, a time window enforced at start, and acceptance criteria (max open rejects, max duration) evaluated after validation; FK ordering warnings across waves."
       - id: CAP-MIG-004
         title: "Samples and dry runs"
         mode: native
         phase: 6
-        status: planned
+        status: prototype
         security: medium
         airgap: full
+        evidence:
+          - "providers/postgres/migrate.go"
+          - "internal/migration/runs.go"
+          - "internal/api/migration_e2e_test.go"
+        notes: "Dry runs copy a per-table sample into the real target tables inside a transaction that is rolled back, previewing rows that would be rejected without writing anything."
       - id: CAP-MIG-005
         title: "Chunked transfer with deterministic ranges and checkpoints"
         mode: native
         phase: 6
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/migration/runs.go"
+          - "providers/postgres/migrate.go"
+          - "internal/api/migration_e2e_test.go"
+        notes: "Deterministic integer key ranges per table (open first and last range cover every key), persisted as chunk checkpoints and dispatched by dependency level."
       - id: CAP-MIG-006
         title: "Resume after crash with idempotency"
         mode: native
         phase: 6
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "providers/postgres/migrate_test.go"
+          - "internal/api/migration_e2e_test.go"
+        notes: "Each chunk deletes and rewrites its target range in one transaction, so re-runs are idempotent; the e2e test kills a worker mid-chunk (expired lease), the chunk is reclaimed and completes with no duplicates; pause/resume continues from checkpoints."
       - id: CAP-MIG-007
         title: "Per-chunk checksums and reconciliation"
         mode: native
         phase: 6
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "providers/postgres/migrate.go"
+          - "internal/migration/runs.go"
+          - "internal/api/migration_e2e_test.go"
+        notes: "Per chunk: SHA-256 of the transformed source rows, of the accepted rows and of the target range re-read in canonical order; accepted must equal target or the chunk fails reconciliation."
       - id: CAP-MIG-008
         title: "Bounded retries with exponential backoff and jitter"
         mode: native
         phase: 6
-        status: planned
+        status: prototype
         security: medium
         airgap: full
+        evidence:
+          - "internal/migration/runs.go"
+          - "internal/workflow/workflow.go"
+          - "internal/api/migration_e2e_test.go"
+        notes: "Chunk jobs carry an attempt budget with classified transient/permanent errors and exponential backoff with full jitter from the workflow engine; attempts are recorded per chunk."
       - id: CAP-MIG-009
         title: "Rate limiting and adaptive source/target load protection"
         mode: native
         phase: 6
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "providers/postgres/migrate.go"
+          - "internal/migration/runs.go"
+          - "internal/api/migration_e2e_test.go"
+        notes: "A rows-per-second budget split across parallel chunks throttles each chunk; parallelism adapts per chunk (slower than 2x target lowers it, faster than half raises it up to max_parallel) with every adjustment recorded."
       - id: CAP-MIG-010
         title: "Rejected-record dead-letter store with re-drive"
         mode: native
         phase: 6
-        status: planned
+        status: prototype
         security: medium
         airgap: full
+        evidence:
+          - "providers/postgres/migrate.go"
+          - "internal/migration/runs.go"
+          - "internal/api/migration_e2e_test.go"
+        notes: "Rows the target refuses (data/constraint errors) are isolated row by row and stored with key, reason and row; re-drive re-runs the affected chunks and resolves records that now load."
       - id: CAP-MIG-011
         title: "Data lineage and encryption in transit"
         mode: native
@@ -3342,44 +3395,71 @@ domains:
         title: "Validation (row counts, aggregates, sampled deep comparison)"
         mode: native
         phase: 6
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "providers/postgres/migrate.go"
+          - "internal/migration/runs.go"
+          - "internal/api/migration_e2e_test.go"
+        notes: "Validation compares row counts adjusted for rejects, sum/min/max of numeric identity columns and a random sample of transformed rows; offline-mode drift (source changed after copy) fails validation."
       - id: CAP-MIG-013
         title: "Explicit consistency modes (offline, snapshot, full-load + CDC, replication, app-supported dual read/write)"
         mode: native
         phase: 6
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "pkg/provider/migrate.go"
+          - "internal/migration/migration.go"
+          - "internal/api/migration_e2e_test.go"
+        notes: "Explicit modes with honest support: offline is supported (requires a per-run quiescence attestation plus drift detection); snapshot, full_load_cdc, replication and dual_write are listed as unsupported with reasons and refused."
       - id: CAP-MIG-014
         title: "Cutover management"
         mode: native
         phase: 6
-        status: planned
+        status: prototype
         security: critical
         airgap: full
+        evidence:
+          - "internal/migration/cutover.go"
+          - "internal/api/migration_e2e_test.go"
+        notes: "Cutover requires every mapped table in an accepted wave, runs a final validation of all tables and opens an approval the requester cannot decide; approval is refused while the final check fails."
       - id: CAP-MIG-015
         title: "Rollback and compensation planning with honest feasibility"
         mode: native
         phase: 6
-        status: planned
+        status: prototype
         security: critical
         airgap: full
+        evidence:
+          - "internal/migration/cutover.go"
+          - "internal/api/migration_e2e_test.go"
+        notes: "Rollback plans state feasibility (full/partial/none) with caveats: pre-existing target rows are not restorable, writes after cutover are not copied back; partial rollbacks after cutover need acknowledgement; executed rollback clears the target."
       - id: CAP-MIG-016
         title: "Approved decommissioning as a separate approval"
         mode: native
         phase: 6
-        status: planned
+        status: prototype
         security: critical
         airgap: full
+        evidence:
+          - "internal/migration/cutover.go"
+          - "internal/api/migration_e2e_test.go"
+        notes: "Decommissioning is a separate approval after cutover, decided by someone other than the requester; AETHERION never drops the source itself."
       - id: CAP-MIG-017
         title: "Migration evidence bundle and reporting"
         mode: native
         phase: 6
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/migration/runs.go"
+          - "internal/migration/cutover.go"
+          - "internal/api/migration_e2e_test.go"
+        notes: "Evidence bundles per validated run (validation, chunk ledger with checksums, mapping version and approver) and at cutover (full report); GET /report summarises waves, runs, totals, approvals and evidence ids."
       - id: CAP-MIG-018
         title: "Coexistence and parallel operation where technically safe"
         mode: native
@@ -3391,9 +3471,14 @@ domains:
         title: "Type: PostgreSQL to PostgreSQL"
         mode: native
         phase: 6
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "providers/postgres/migrate.go"
+          - "providers/postgres/migrate_test.go"
+          - "internal/api/migration_e2e_test.go"
+        notes: "PostgreSQL to PostgreSQL schema-to-schema table data migration across databases or servers, via API, CLI (aeth migrations) and the Data Migrations page; documented in docs/guides/data-migrations.md."
       - id: CAP-MIG-020
         title: "Type: heterogeneous database-to-database (Oracle, MySQL, SQL Server, MongoDB)"
         mode: native

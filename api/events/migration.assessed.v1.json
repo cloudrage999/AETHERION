@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["migration_id", "tables", "blockers", "warnings"],
+  "properties": {
+    "migration_id": { "type": "string" },
+    "tables": { "type": "integer" },
+    "blockers": { "type": "integer" },
+    "warnings": { "type": "integer" },
+    "total_rows": { "type": "integer" }
+  },
+  "title": "migration.assessed",
+  "description": "Payload of the migration.assessed event (schema version 1)."
+}

@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 136 |
-| ⚪ planned | 458 |
+| 🟡 prototype | 154 |
+| ⚪ planned | 440 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -34,8 +34,8 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [DEL — DevOps, CI/CD, Artifacts & Release](#del-devops-cicd-artifacts--release) (16, 0 started)
 - [OBS — Operate & Observe](#obs-operate--observe) (15, 0 started)
 - [ROC — Remote Operations Center](#roc-remote-operations-center) (6, 0 started)
-- [DAT — Data Services, Messaging, API & Data Studio](#dat-data-services-messaging-api--data-studio) (17, 2 started)
-- [MIG — Migration & Consolidation Center](#mig-migration--consolidation-center) (34, 0 started)
+- [DAT — Data Services, Messaging, API & Data Studio](#dat-data-services-messaging-api--data-studio) (17, 3 started)
+- [MIG — Migration & Consolidation Center](#mig-migration--consolidation-center) (34, 17 started)
 - [TRF — Universal Transfer & Knowledge Center](#trf-universal-transfer--knowledge-center) (6, 0 started)
 - [BDR — Backup & Disaster Recovery](#bdr-backup--disaster-recovery) (16, 9 started)
 - [FIN — FinOps & Capacity Intelligence](#fin-finops--capacity-intelligence) (14, 6 started)
@@ -565,7 +565,7 @@ _Source: v6 §13_
 | `CAP-DAT-004` | Query history and explain plans | connected | 15 | ⚪ planned | low |  |
 | `CAP-DAT-005` | Replication and health views | connected | 6 | ⚪ planned | medium |  |
 | `CAP-DAT-006` | Database backup/restore workflows<br/><sub>Backup, restore-test and restore workflows for PostgreSQL via API, CLI and UI; restores only create new schemas (optionally on another connection of the same provider), need a reason, are audited and leave evidence.</sub> | connected | 8 | 🟡 prototype | high |  |
-| `CAP-DAT-007` | Schema comparison and migration review | connected | 6 | ⚪ planned | medium |  |
+| `CAP-DAT-007` | Schema comparison and migration review<br/><sub>Schema comparison (tables only on one side, column type/nullability, indexes, checks, FKs, primary keys) and migration review: mappings must be approved by someone other than their author before any copy.</sub> | connected | 6 | 🟡 prototype | medium |  |
 | `CAP-DAT-008` | Import/export and masking | connected | 6 | ⚪ planned | high |  |
 | `CAP-DAT-009` | Topic/queue exploration and payload inspection | connected | 15 | ⚪ planned | high |  |
 | `CAP-DAT-010` | Consumer lag, DLQ management and controlled replay | connected | 15 | ⚪ planned | high |  |
@@ -583,25 +583,25 @@ _Source: v6 §16; v7 §4.7_
 
 | ID | Capability | Mode | Phase | Status | Security | Providers |
 |---|---|---|---|---|---|---|
-| `CAP-MIG-001` | Migration inventory and compatibility assessment | native | 6 | ⚪ planned | medium |  |
-| `CAP-MIG-002` | Source-target mapping and versioned transformations | native | 6 | ⚪ planned | medium |  |
-| `CAP-MIG-003` | Migration waves, units, owners, windows and acceptance criteria | native | 6 | ⚪ planned | medium |  |
-| `CAP-MIG-004` | Samples and dry runs | native | 6 | ⚪ planned | medium |  |
-| `CAP-MIG-005` | Chunked transfer with deterministic ranges and checkpoints | native | 6 | ⚪ planned | high |  |
-| `CAP-MIG-006` | Resume after crash with idempotency | native | 6 | ⚪ planned | high |  |
-| `CAP-MIG-007` | Per-chunk checksums and reconciliation | native | 6 | ⚪ planned | high |  |
-| `CAP-MIG-008` | Bounded retries with exponential backoff and jitter | native | 6 | ⚪ planned | medium |  |
-| `CAP-MIG-009` | Rate limiting and adaptive source/target load protection | native | 6 | ⚪ planned | high |  |
-| `CAP-MIG-010` | Rejected-record dead-letter store with re-drive | native | 6 | ⚪ planned | medium |  |
+| `CAP-MIG-001` | Migration inventory and compatibility assessment<br/><sub>Workers snapshot both schemas (exact counts, columns, keys, FKs, indexes, checks, triggers); the control plane reports per-column compatibility, blockers, warnings, unsupported objects and FK dependency levels.</sub> | native | 6 | 🟡 prototype | medium |  |
+| `CAP-MIG-002` | Source-target mapping and versioned transformations<br/><sub>Versioned, digest-identified mappings (tables, integer key, columns) with a fixed set of transforms (lower, upper, trim, null_if_empty, hash, cast, constant, coalesce) validated against the assessment; runs pin the mapping version.</sub> | native | 6 | 🟡 prototype | medium |  |
+| `CAP-MIG-003` | Migration waves, units, owners, windows and acceptance criteria<br/><sub>Waves group tables with an owner, a time window enforced at start, and acceptance criteria (max open rejects, max duration) evaluated after validation; FK ordering warnings across waves.</sub> | native | 6 | 🟡 prototype | medium |  |
+| `CAP-MIG-004` | Samples and dry runs<br/><sub>Dry runs copy a per-table sample into the real target tables inside a transaction that is rolled back, previewing rows that would be rejected without writing anything.</sub> | native | 6 | 🟡 prototype | medium |  |
+| `CAP-MIG-005` | Chunked transfer with deterministic ranges and checkpoints<br/><sub>Deterministic integer key ranges per table (open first and last range cover every key), persisted as chunk checkpoints and dispatched by dependency level.</sub> | native | 6 | 🟡 prototype | high |  |
+| `CAP-MIG-006` | Resume after crash with idempotency<br/><sub>Each chunk deletes and rewrites its target range in one transaction, so re-runs are idempotent; the e2e test kills a worker mid-chunk (expired lease), the chunk is reclaimed and completes with no duplicates; pause/resume continues from checkpoints.</sub> | native | 6 | 🟡 prototype | high |  |
+| `CAP-MIG-007` | Per-chunk checksums and reconciliation<br/><sub>Per chunk: SHA-256 of the transformed source rows, of the accepted rows and of the target range re-read in canonical order; accepted must equal target or the chunk fails reconciliation.</sub> | native | 6 | 🟡 prototype | high |  |
+| `CAP-MIG-008` | Bounded retries with exponential backoff and jitter<br/><sub>Chunk jobs carry an attempt budget with classified transient/permanent errors and exponential backoff with full jitter from the workflow engine; attempts are recorded per chunk.</sub> | native | 6 | 🟡 prototype | medium |  |
+| `CAP-MIG-009` | Rate limiting and adaptive source/target load protection<br/><sub>A rows-per-second budget split across parallel chunks throttles each chunk; parallelism adapts per chunk (slower than 2x target lowers it, faster than half raises it up to max_parallel) with every adjustment recorded.</sub> | native | 6 | 🟡 prototype | high |  |
+| `CAP-MIG-010` | Rejected-record dead-letter store with re-drive<br/><sub>Rows the target refuses (data/constraint errors) are isolated row by row and stored with key, reason and row; re-drive re-runs the affected chunks and resolves records that now load.</sub> | native | 6 | 🟡 prototype | medium |  |
 | `CAP-MIG-011` | Data lineage and encryption in transit | native | 6 | ⚪ planned | high |  |
-| `CAP-MIG-012` | Validation (row counts, aggregates, sampled deep comparison) | native | 6 | ⚪ planned | high |  |
-| `CAP-MIG-013` | Explicit consistency modes (offline, snapshot, full-load + CDC, replication, app-supported dual read/write) | native | 6 | ⚪ planned | high |  |
-| `CAP-MIG-014` | Cutover management | native | 6 | ⚪ planned | critical |  |
-| `CAP-MIG-015` | Rollback and compensation planning with honest feasibility | native | 6 | ⚪ planned | critical |  |
-| `CAP-MIG-016` | Approved decommissioning as a separate approval | native | 6 | ⚪ planned | critical |  |
-| `CAP-MIG-017` | Migration evidence bundle and reporting | native | 6 | ⚪ planned | high |  |
+| `CAP-MIG-012` | Validation (row counts, aggregates, sampled deep comparison)<br/><sub>Validation compares row counts adjusted for rejects, sum/min/max of numeric identity columns and a random sample of transformed rows; offline-mode drift (source changed after copy) fails validation.</sub> | native | 6 | 🟡 prototype | high |  |
+| `CAP-MIG-013` | Explicit consistency modes (offline, snapshot, full-load + CDC, replication, app-supported dual read/write)<br/><sub>Explicit modes with honest support: offline is supported (requires a per-run quiescence attestation plus drift detection); snapshot, full_load_cdc, replication and dual_write are listed as unsupported with reasons and refused.</sub> | native | 6 | 🟡 prototype | high |  |
+| `CAP-MIG-014` | Cutover management<br/><sub>Cutover requires every mapped table in an accepted wave, runs a final validation of all tables and opens an approval the requester cannot decide; approval is refused while the final check fails.</sub> | native | 6 | 🟡 prototype | critical |  |
+| `CAP-MIG-015` | Rollback and compensation planning with honest feasibility<br/><sub>Rollback plans state feasibility (full/partial/none) with caveats: pre-existing target rows are not restorable, writes after cutover are not copied back; partial rollbacks after cutover need acknowledgement; executed rollback clears the target.</sub> | native | 6 | 🟡 prototype | critical |  |
+| `CAP-MIG-016` | Approved decommissioning as a separate approval<br/><sub>Decommissioning is a separate approval after cutover, decided by someone other than the requester; AETHERION never drops the source itself.</sub> | native | 6 | 🟡 prototype | critical |  |
+| `CAP-MIG-017` | Migration evidence bundle and reporting<br/><sub>Evidence bundles per validated run (validation, chunk ledger with checksums, mapping version and approver) and at cutover (full report); GET /report summarises waves, runs, totals, approvals and evidence ids.</sub> | native | 6 | 🟡 prototype | high |  |
 | `CAP-MIG-018` | Coexistence and parallel operation where technically safe | native | 6 | ⚪ planned | high |  |
-| `CAP-MIG-019` | Type: PostgreSQL to PostgreSQL | native | 6 | ⚪ planned | high |  |
+| `CAP-MIG-019` | Type: PostgreSQL to PostgreSQL<br/><sub>PostgreSQL to PostgreSQL schema-to-schema table data migration across databases or servers, via API, CLI (aeth migrations) and the Data Migrations page; documented in docs/guides/data-migrations.md.</sub> | native | 6 | 🟡 prototype | high |  |
 | `CAP-MIG-020` | Type: heterogeneous database-to-database (Oracle, MySQL, SQL Server, MongoDB) | native | 6 | ⚪ planned | high |  |
 | `CAP-MIG-021` | Type: database version, schema and data upgrade | native | 6 | ⚪ planned | high |  |
 | `CAP-MIG-022` | Type: file and object storage | native | 6 | ⚪ planned | medium |  |
