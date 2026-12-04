@@ -448,3 +448,81 @@ func (s *Server) listOrphans(w http.ResponseWriter, r *http.Request) {
 	}
 	httpx.JSON(w, 200, map[string]any{"items": out})
 }
+
+type upgradeResponse struct {
+	Plan        *environment.UpgradePlan `json:"plan"`
+	Environment *environment.Environment `json:"environment"`
+	DryRun      bool                     `json:"dry_run"`
+}
+
+func (s *Server) upgradeEnvironment(w http.ResponseWriter, r *http.Request) {
+	s.changeEnvironmentRevision(w, r, false)
+}
+
+func (s *Server) rollbackEnvironment(w http.ResponseWriter, r *http.Request) {
+	s.changeEnvironmentRevision(w, r, true)
+}
+
+// changeEnvironmentRevision serves upgrade and rollback; both run every step through the change pipeline.
+func (s *Server) changeEnvironmentRevision(w http.ResponseWriter, r *http.Request, rollback bool) {
+	t := s.org(w, r, authz.EnvironmentWrite)
+	if t == nil {
+		return
+	}
+	if d := authz.Check(authz.Subject{Role: t.Role, Scopes: t.scopes()}, authz.ChangeCreate); !d.Allowed {
+		httpx.Fail(w, r, httpx.Errorf(403, "forbidden", "%s", d.Reason))
+		return
+	}
+	id, ok := s.entityID(w, r)
+	if !ok {
+		return
+	}
+	var in environment.UpgradeRequest
+	if err := httpx.Decode(r, &in); err != nil {
+		httpx.Fail(w, r, err)
+		return
+	}
+	var out upgradeResponse
+	if err := s.tx(r, t, func(tx pgx.Tx) error {
+		var err error
+		if rollback {
+			out.Plan, out.Environment, err = s.Environments.Rollback(r.Context(), tx, t.Org.ID, t.Org.CellID, t.P.UserID, t.actor(), id, in.Reason, in.DryRun, logx.RequestID(r.Context()))
+		} else {
+			out.Plan, out.Environment, err = s.Environments.Upgrade(r.Context(), tx, t.Org.ID, t.Org.CellID, t.P.UserID, t.actor(), id, in, logx.RequestID(r.Context()))
+		}
+		return err
+	}); err != nil {
+		httpx.Fail(w, r, mapErr(err))
+		return
+	}
+	out.DryRun = in.DryRun
+	code := 202
+	if in.DryRun {
+		code = 200
+	}
+	httpx.JSON(w, code, out)
+}
+
+func (s *Server) environmentRevisions(w http.ResponseWriter, r *http.Request) {
+	t := s.org(w, r, authz.EnvironmentRead)
+	if t == nil {
+		return
+	}
+	id, ok := s.entityID(w, r)
+	if !ok {
+		return
+	}
+	var out []environment.Revision
+	if err := s.tx(r, t, func(tx pgx.Tx) error {
+		var err error
+		out, err = s.Environments.Revisions(r.Context(), tx, id)
+		return err
+	}); err != nil {
+		httpx.Fail(w, r, mapErr(err))
+		return
+	}
+	if out == nil {
+		out = []environment.Revision{}
+	}
+	httpx.JSON(w, 200, map[string]any{"items": out})
+}
