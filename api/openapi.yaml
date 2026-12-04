@@ -40,6 +40,7 @@ tags:
   - { name: security, description: Access reviews and offboarding }
   - { name: costs, description: Cost imports, attribution, budgets, estimates, waste and recommendations }
   - { name: backups, description: Database-aware backups, encrypted artifacts, restore tests, restores, RPO/RTO and coverage }
+  - { name: migrations, description: Assessed, reviewed and resumable table-data migrations with waves, validation, cutover and rollback }
 
 paths:
   /meta:
@@ -1650,6 +1651,180 @@ paths:
       tags: [backups]
       summary: "Backup support, documented limitations and protection status per connection"
       x-permission: backup:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/migration-modes:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [migrations]
+      summary: "Consistency modes with their support status and guarantees"
+      x-permission: migration:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/migrations:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [migrations]
+      summary: "Migrations"
+      x-permission: migration:read
+      responses:
+        "200": { description: OK }
+    post:
+      tags: [migrations]
+      summary: "Create a migration between two connections (schema to schema) with a consistency mode, chunk size, parallelism and rate limit"
+      x-permission: migration:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "201": { description: The migration }
+  /orgs/{org}/migrations/{id}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      tags: [migrations]
+      summary: "A migration with its assessment, latest mapping, waves, runs and approvals"
+      x-permission: migration:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/migrations/{id}/assess:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      tags: [migrations]
+      summary: "Snapshot both schemas and compute compatibility, schema comparison and dependency levels"
+      x-permission: migration:write
+      responses:
+        "202": { description: The migration (assessing) }
+  /orgs/{org}/migrations/{id}/mappings:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      tags: [migrations]
+      summary: "Every mapping version, newest first"
+      x-permission: migration:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/migrations/{id}/mapping:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    put:
+      tags: [migrations]
+      summary: "Save a new mapping version (tables, key, columns and transforms); validated against the assessment"
+      x-permission: migration:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: The mapping version }
+  /orgs/{org}/migrations/{id}/mappings/{version}/approve:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }, { name: version, in: path, required: true, schema: { type: string } }]
+    post:
+      tags: [migrations]
+      summary: "Review and approve the latest mapping version (not by its author)"
+      x-permission: migration:approve
+      responses:
+        "200": { description: The mapping version }
+  /orgs/{org}/migrations/{id}/waves:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      tags: [migrations]
+      summary: "Plan a wave with tables, owner, window and acceptance criteria"
+      x-permission: migration:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "201": { description: The wave with dependency warnings }
+  /orgs/{org}/migrations/{id}/waves/{wid}/runs:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }, { name: wid, in: path, required: true, schema: { type: string } }]
+    post:
+      tags: [migrations]
+      summary: "Start a dry run on a sample or a copy of the wave (offline mode requires confirm_source_quiesced)"
+      x-permission: migration:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "202": { description: The run }
+  /orgs/{org}/migrations/{id}/waves/{wid}/redrive:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }, { name: wid, in: path, required: true, schema: { type: string } }]
+    post:
+      tags: [migrations]
+      summary: "Re-run the chunks that produced open rejected records"
+      x-permission: migration:write
+      responses:
+        "202": { description: The run }
+  /orgs/{org}/migrations/{id}/runs/{rid}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }, { name: rid, in: path, required: true, schema: { type: string } }]
+    get:
+      tags: [migrations]
+      summary: "A run with its chunks, checksums, adjustments and validation"
+      x-permission: migration:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/migrations/{id}/runs/{rid}/pause:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }, { name: rid, in: path, required: true, schema: { type: string } }]
+    post:
+      tags: [migrations]
+      summary: "Pause a run; chunks already handed to workers finish"
+      x-permission: migration:write
+      responses:
+        "200": { description: The run }
+  /orgs/{org}/migrations/{id}/runs/{rid}/resume:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }, { name: rid, in: path, required: true, schema: { type: string } }]
+    post:
+      tags: [migrations]
+      summary: "Resume a paused run from its checkpoints"
+      x-permission: migration:write
+      responses:
+        "200": { description: The run }
+  /orgs/{org}/migrations/{id}/rejects:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      tags: [migrations]
+      summary: "Dead-lettered records with reasons (filter by status)"
+      x-permission: migration:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/migrations/{id}/cutover:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      tags: [migrations]
+      summary: "Request cutover: runs a final validation and opens a two-person approval"
+      x-permission: migration:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "202": { description: The approval }
+  /orgs/{org}/migrations/{id}/decommission:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      tags: [migrations]
+      summary: "Request decommissioning of the source, a separate approval after cutover"
+      x-permission: migration:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "202": { description: The approval }
+  /orgs/{org}/migrations/{id}/approvals/{aid}/decide:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }, { name: aid, in: path, required: true, schema: { type: string } }]
+    post:
+      tags: [migrations]
+      summary: "Approve or reject a cutover or decommission request (not by its requester)"
+      x-permission: migration:approve
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: The approval }
+  /orgs/{org}/migrations/{id}/rollback-plan:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      tags: [migrations]
+      summary: "What a rollback can and cannot undo right now"
+      x-permission: migration:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/migrations/{id}/rollback:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      tags: [migrations]
+      summary: "Clear the migrated target tables (partial rollbacks need acknowledge_partial)"
+      x-permission: migration:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "202": { description: The run }
+  /orgs/{org}/migrations/{id}/report:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      tags: [migrations]
+      summary: "Migration report with waves, runs, totals, approvals and evidence"
+      x-permission: migration:read
       responses:
         "200": { description: OK }
 components:

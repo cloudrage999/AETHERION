@@ -12,10 +12,16 @@ const (
 	KindChangeVerify = "change.verify"
 	KindBackupRun    = "backup.run"
 	KindRestoreRun   = "backup.restore"
+	KindMigAssess    = "migration.assess"
+	KindMigRanges    = "migration.ranges"
+	KindMigChunk     = "migration.chunk"
+	KindMigValidate  = "migration.validate"
+	KindMigClear     = "migration.clear"
 
 	PoolDiscovery = "discovery"
 	PoolChanges   = "changes"
 	PoolBackups   = "backups"
+	PoolMigration = "migrations"
 )
 
 // ConnectionRef identifies a connection for the worker.
@@ -67,4 +73,32 @@ type RestoreInput struct {
 type RestoreResult struct {
 	Result      provider.RestoreResult `json:"result"`
 	ScratchDrop string                 `json:"scratch_drop,omitempty"` // "dropped" or the error
+}
+
+// MigrationInput is the input of every migration.* job. Connection is the source and Target
+// the target; the credential broker issues each one's secret separately.
+type MigrationInput struct {
+	MigrationID  string                   `json:"migration_id"`
+	RunID        string                   `json:"run_id,omitempty"`
+	ChunkID      string                   `json:"chunk_id,omitempty"`
+	Connection   ConnectionRef            `json:"connection"`
+	Target       ConnectionRef            `json:"target"`
+	SourceSchema string                   `json:"source_schema"`
+	TargetSchema string                   `json:"target_schema"`
+	Ranges       []provider.RangeRequest  `json:"ranges,omitempty"`
+	Chunk        *provider.ChunkRequest   `json:"chunk,omitempty"`
+	Validate     []provider.ValidateTable `json:"validate,omitempty"`
+	Clear        []ClearTable             `json:"clear,omitempty"`
+}
+
+// ClearTable names a target table to clear on rollback.
+type ClearTable struct {
+	Table string `json:"table"`
+	Key   string `json:"key,omitempty"`
+}
+
+// AssessResult is the result of migration.assess.
+type AssessResult struct {
+	Source provider.SchemaSnapshot `json:"source"`
+	Target provider.SchemaSnapshot `json:"target"`
 }

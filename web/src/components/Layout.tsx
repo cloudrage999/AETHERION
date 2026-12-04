@@ -1,5 +1,5 @@
 import {
-  Activity, BookOpenCheck, Boxes, ChevronDown, Container, DatabaseBackup, FileCheck2, GitPullRequestArrow, LayoutDashboard, LogOut,
+  Activity, ArrowRightLeft, BookOpenCheck, Boxes, ChevronDown, Container, DatabaseBackup, FileCheck2, GitPullRequestArrow, LayoutDashboard, LogOut,
   Network, Package, Plug, Puzzle, ScrollText, Search, Server, Settings, ShieldCheck, Wallet, Workflow,
 } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -27,6 +27,7 @@ const nav = [
     { to: "resources", label: "Resources", icon: Server },
     { to: "costs", label: "Costs & Budgets", icon: Wallet },
     { to: "backups", label: "Backups & Recovery", icon: DatabaseBackup },
+    { to: "migrations", label: "Data Migrations", icon: ArrowRightLeft },
   ] },
   { section: "Understand", items: [
     { to: "graph", label: "Resource Graph", icon: Network },

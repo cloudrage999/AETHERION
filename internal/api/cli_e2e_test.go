@@ -119,6 +119,8 @@ func TestCLI(t *testing.T) {
 	expect(run(0, "backups", "report"), "POLICY")
 	expect(run(0, "backups", "policies"), "NAME")
 	run(1, "backups", "run", "--connection", "nope", "--schemas", "shop")
+	expect(run(0, "migrations", "modes"), "offline", "supported", "full_load_cdc")
+	expect(run(0, "migrations"), "NAME")
 	// Identity and administration.
 	expect(run(0, "settings", "set", "--max-token-ttl", "30"), "settings saved")
 	expect(run(0, "settings"), "max token TTL (days):       30")
