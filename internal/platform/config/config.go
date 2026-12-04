@@ -13,55 +13,57 @@ import (
 
 // Config is the control-plane configuration.
 type Config struct {
-	Listen          string
-	DatabaseURL     string
-	DBMaxConns      int32
-	CellID          string
-	CellRegion      string
-	BlobDir         string
-	WebDir          string
-	LogLevel        string
-	LogFormat       string
-	SessionTTL      time.Duration
-	BootstrapEmail  string
-	BootstrapPass   string
-	BootstrapOrg    string
-	WorkerToken     string
-	MasterKey       []byte
-	RateLimitPerMin int
-	AllowedOrigins  []string
-	AIEnabled       bool
-	DemoSeed        bool
-	TTLReconcileSec int
-	BackupTickSec   int
-	OpsTickSec      int
-	MaxInFlight     int // load shedding bound on concurrent requests
+	Listen            string
+	DatabaseURL       string
+	DBMaxConns        int32
+	CellID            string
+	CellRegion        string
+	BlobDir           string
+	WebDir            string
+	LogLevel          string
+	LogFormat         string
+	SessionTTL        time.Duration
+	BootstrapEmail    string
+	BootstrapPass     string
+	BootstrapOrg      string
+	WorkerToken       string
+	MasterKey         []byte
+	RateLimitPerMin   int
+	AllowedOrigins    []string
+	AIEnabled         bool
+	DemoSeed          bool
+	TTLReconcileSec   int
+	BackupTickSec     int
+	OpsTickSec        int
+	ComplianceTickSec int
+	MaxInFlight       int // load shedding bound on concurrent requests
 }
 
 // Load reads AETHER_* environment variables.
 func Load() (*Config, error) {
 	c := &Config{
-		Listen:          env("AETHER_LISTEN", ":8080"),
-		DatabaseURL:     env("AETHER_DATABASE_URL", "postgres://postgres:postgres@localhost:5432/aetherion?sslmode=disable"),
-		DBMaxConns:      int32(envInt("AETHER_DB_MAX_CONNS", 20)),
-		CellID:          env("AETHER_CELL_ID", "cell-local-1"),
-		CellRegion:      env("AETHER_CELL_REGION", "local"),
-		BlobDir:         env("AETHER_BLOB_DIR", ".data/blobs"),
-		WebDir:          env("AETHER_WEB_DIR", "web/dist"),
-		LogLevel:        env("AETHER_LOG_LEVEL", "info"),
-		LogFormat:       env("AETHER_LOG_FORMAT", "json"),
-		SessionTTL:      envDuration("AETHER_SESSION_TTL", 12*time.Hour),
-		BootstrapEmail:  os.Getenv("AETHER_BOOTSTRAP_ADMIN_EMAIL"),
-		BootstrapPass:   os.Getenv("AETHER_BOOTSTRAP_ADMIN_PASSWORD"),
-		BootstrapOrg:    env("AETHER_BOOTSTRAP_ORG", "acme"),
-		WorkerToken:     os.Getenv("AETHER_WORKER_TOKEN"),
-		RateLimitPerMin: envInt("AETHER_RATE_LIMIT_PER_MIN", 600),
-		MaxInFlight:     envInt("AETHER_MAX_IN_FLIGHT", 512),
-		AIEnabled:       env("AETHER_AI_ENABLED", "false") == "true",
-		DemoSeed:        env("AETHER_DEMO_SEED", "false") == "true",
-		TTLReconcileSec: envInt("AETHER_TTL_RECONCILE_SECONDS", 30),
-		BackupTickSec:   envInt("AETHER_BACKUP_TICK_SECONDS", 30),
-		OpsTickSec:      envInt("AETHER_OPS_TICK_SECONDS", 30),
+		Listen:            env("AETHER_LISTEN", ":8080"),
+		DatabaseURL:       env("AETHER_DATABASE_URL", "postgres://postgres:postgres@localhost:5432/aetherion?sslmode=disable"),
+		DBMaxConns:        int32(envInt("AETHER_DB_MAX_CONNS", 20)),
+		CellID:            env("AETHER_CELL_ID", "cell-local-1"),
+		CellRegion:        env("AETHER_CELL_REGION", "local"),
+		BlobDir:           env("AETHER_BLOB_DIR", ".data/blobs"),
+		WebDir:            env("AETHER_WEB_DIR", "web/dist"),
+		LogLevel:          env("AETHER_LOG_LEVEL", "info"),
+		LogFormat:         env("AETHER_LOG_FORMAT", "json"),
+		SessionTTL:        envDuration("AETHER_SESSION_TTL", 12*time.Hour),
+		BootstrapEmail:    os.Getenv("AETHER_BOOTSTRAP_ADMIN_EMAIL"),
+		BootstrapPass:     os.Getenv("AETHER_BOOTSTRAP_ADMIN_PASSWORD"),
+		BootstrapOrg:      env("AETHER_BOOTSTRAP_ORG", "acme"),
+		WorkerToken:       os.Getenv("AETHER_WORKER_TOKEN"),
+		RateLimitPerMin:   envInt("AETHER_RATE_LIMIT_PER_MIN", 600),
+		MaxInFlight:       envInt("AETHER_MAX_IN_FLIGHT", 512),
+		AIEnabled:         env("AETHER_AI_ENABLED", "false") == "true",
+		DemoSeed:          env("AETHER_DEMO_SEED", "false") == "true",
+		TTLReconcileSec:   envInt("AETHER_TTL_RECONCILE_SECONDS", 30),
+		BackupTickSec:     envInt("AETHER_BACKUP_TICK_SECONDS", 30),
+		OpsTickSec:        envInt("AETHER_OPS_TICK_SECONDS", 30),
+		ComplianceTickSec: envInt("AETHER_COMPLIANCE_TICK_SECONDS", 3600),
 	}
 	if o := os.Getenv("AETHER_ALLOWED_ORIGINS"); o != "" {
 		c.AllowedOrigins = strings.Split(o, ",")

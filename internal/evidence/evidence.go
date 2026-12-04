@@ -182,3 +182,21 @@ func (s *Service) List(ctx context.Context, tx pgx.Tx, limit int) ([]Record, err
 		return x, err
 	})
 }
+
+// Delete removes a blob. Content addressing means callers must first make sure no other
+// evidence row in the tenant references the same hash.
+func (f FSStore) Delete(_ context.Context, tenantID, sha string) error {
+	p, err := f.path(tenantID, sha)
+	if err != nil {
+		return err
+	}
+	if err := os.Remove(p); err != nil && !os.IsNotExist(err) {
+		return err
+	}
+	return nil
+}
+
+// Deleter is implemented by blob stores that support retention deletes.
+type Deleter interface {
+	Delete(ctx context.Context, tenantID, sha string) error
+}

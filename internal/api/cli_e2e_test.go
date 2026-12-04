@@ -128,6 +128,12 @@ func TestCLI(t *testing.T) {
 	expect(run(0, "incidents", "--open"), "Checkout slow", "triggered")
 	expect(run(0, "oncall"), "SCHEDULE")
 	expect(run(0, "ops", "health"), "SERVICE")
+	expect(run(0, "audit", "anchor", "TICKET-1"), "anchored seq")
+	exp := filepath.Join(t.TempDir(), "audit.jsonl")
+	expect(run(0, "audit", "export", exp), "entries", "signed by")
+	expect(run(0, "audit", "verify-export", exp), "valid:")
+	expect(run(0, "compliance", "posture"), "AUD-1", "score")
+	expect(run(0, "compliance", "frameworks", "soc2"), "CC8.1", "not certification")
 	// Identity and administration.
 	expect(run(0, "settings", "set", "--max-token-ttl", "30"), "settings saved")
 	expect(run(0, "settings"), "max token TTL (days):       30")
