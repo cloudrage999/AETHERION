@@ -2978,9 +2978,13 @@ domains:
         title: "Unified service health"
         mode: native
         phase: 7
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/ops/slo.go"
+          - "internal/api/ops_e2e_test.go#TestOperationsIncidents"
+        notes: "Health per service from open incidents, firing alerts and SLO state; services with no telemetry are 'unknown', never healthy."
       - id: CAP-OBS-002
         title: "Correlated metrics, logs and traces"
         mode: connected
@@ -2992,86 +2996,136 @@ domains:
         title: "Service dependency map"
         mode: native
         phase: 2
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/ops/ops.go"
+          - "internal/api/ops_e2e_test.go#TestOperationsIncidents"
+        notes: "Declared service dependencies (cycle-checked) plus edges derived from inventory depends_on paths with path confidence."
       - id: CAP-OBS-004
         title: "SLI/SLO and error budgets"
         mode: native
         phase: 7
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/ops/slo.go"
+          - "internal/api/ops_e2e_test.go#TestOperationsIncidents"
+        notes: "Rolling-window SLOs from good/total samples; error budget and multiwindow burn-rate alerts (14.4x fast, 6x slow) through routing rules."
       - id: CAP-OBS-005
         title: "SLA tracking"
         mode: native
         phase: 7
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/ops/slo.go"
+          - "internal/api/ops_e2e_test.go#TestOperationsIncidents"
+        notes: "Monthly SLA attainment from outage incidents (start to mitigation, overlaps merged), partial current month, met/breached vs target."
       - id: CAP-OBS-006
         title: "Alert routing and deduplication"
         mode: native
         phase: 7
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/ops/alerts.go"
+          - "internal/ops/ops_test.go"
+          - "internal/api/ops_e2e_test.go#TestOperationsIncidents"
+        notes: "Native and Alertmanager ingestion, fingerprint dedup, priority-ordered rules (route, group into incident, suppress); platform events raise and auto-resolve alerts."
       - id: CAP-OBS-007
         title: "Incident management with timeline and ownership"
         mode: native
         phase: 7
-        status: planned
+        status: prototype
         security: medium
         airgap: full
+        evidence:
+          - "internal/ops/incidents.go"
+          - "internal/api/ops_e2e_test.go#TestOperationsIncidents"
+        notes: "Incidents with severity, impact, commander, lifecycle and an immutable timeline; TTA/TTR measured."
       - id: CAP-OBS-008
         title: "On-call integration"
         mode: connected
         phase: 7
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/ops/oncall.go"
+          - "internal/ops/ops_test.go"
+          - "internal/api/ops_e2e_test.go#TestOperationsIncidents"
+        notes: "Native rotations with overrides and escalation policies that page (in-product notifications) until acknowledged; no external pager integration yet."
       - id: CAP-OBS-009
         title: "Deployment-to-incident (change) correlation"
         mode: native
         phase: 7
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/ops/incidents.go"
+          - "internal/api/ops_e2e_test.go#TestOperationsIncidents"
+        notes: "Changes to the incident service's entity or its dependencies in the lookback window, ranked by path confidence, recency and outcome."
       - id: CAP-OBS-010
         title: "Postmortems and action tracking"
         mode: native
         phase: 7
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/ops/postmortem.go"
+          - "internal/api/ops_e2e_test.go#TestOperationsIncidents"
+        notes: "Seeded postmortems, draft/review/publish with a reviewer other than the author, tracked actions with overdue view; sev1/2 close requires one."
       - id: CAP-OBS-011
         title: "Alert-to-task automation"
         mode: native
         phase: 7
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/ops/alerts.go"
+          - "internal/api/ops_e2e_test.go#TestOperationsIncidents"
+        notes: "Rules create one follow-up task per alert, owned by the service owner."
       - id: CAP-OBS-012
         title: "Runbooks"
         mode: native
         phase: 7
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/ops/runbooks.go"
+          - "internal/api/ops_e2e_test.go#TestOperationsIncidents"
+        notes: "Content-versioned runbooks, auto-started by rules, step completion (skips need a reason) recorded on the incident timeline."
       - id: CAP-OBS-013
         title: "Evidence-based root-cause investigation with uncertainty"
         mode: native
         phase: 7
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/ops/incidents.go"
+          - "internal/api/ops_e2e_test.go#TestOperationsIncidents"
+        notes: "Deterministic hypotheses (changes, upstream incidents/alerts) with confidence, evidence, counter-evidence and explicit unknowns; never names a root cause. No AI."
       - id: CAP-OBS-014
         title: "Operational evidence"
         mode: native
         phase: 7
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/ops/incidents.go"
+          - "internal/api/ops_e2e_test.go#TestOperationsIncidents"
+        notes: "Closing stores a hashed incident_record evidence bundle (incident, timeline, alerts, actions, runbooks, postmortem, correlation)."
       - id: CAP-OBS-015
         title: "Provider failure isolation (observability outage does not affect control plane)"
         mode: native
