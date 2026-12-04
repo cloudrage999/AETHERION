@@ -1,0 +1,230 @@
+import {
+  Activity, BookOpenCheck, Boxes, ChevronDown, FileCheck2, GitPullRequestArrow, LayoutDashboard, LogOut,
+  Network, Plug, Puzzle, ScrollText, Search, Settings, Workflow,
+} from "lucide-react";
+import { useEffect, useState } from "react";
+import { NavLink, Navigate, Outlet, useNavigate } from "react-router";
+import { useQuery } from "@tanstack/react-query";
+import { api } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
+import { LiveProvider, useLive } from "@/lib/live";
+import { useOrg } from "@/lib/org";
+import type { Meta, Summary } from "@/lib/types";
+import { CommandPalette } from "./CommandPalette";
+import { Logo } from "./Logo";
+import { cx } from "./ui";
+
+const nav = [
+  { section: "Operate", items: [
+    { to: "", label: "Command Center", icon: LayoutDashboard, end: true },
+    { to: "changes", label: "Changes", icon: GitPullRequestArrow, badge: "approvals" as const },
+    { to: "workflows", label: "Workflows", icon: Workflow },
+  ] },
+  { section: "Understand", items: [
+    { to: "graph", label: "Resource Graph", icon: Network },
+    { to: "inventory", label: "Inventory", icon: Boxes },
+    { to: "connections", label: "Connections", icon: Plug },
+  ] },
+  { section: "Trust", items: [
+    { to: "evidence", label: "Evidence", icon: FileCheck2 },
+    { to: "audit", label: "Audit Log", icon: ScrollText },
+  ] },
+  { section: "Platform", items: [
+    { to: "providers", label: "Providers", icon: Puzzle },
+    { to: "catalog", label: "Capability Catalog", icon: BookOpenCheck },
+    { to: "settings", label: "Settings", icon: Settings },
+  ] },
+];
+
+export function Layout() {
+  const { slug, org, base } = useOrg();
+  const { me } = useAuth();
+  if (me && !org) {
+    const first = me.orgs[0];
+    return first ? <Navigate to={`/orgs/${first.slug}`} replace /> : <div className="p-10 text-ink-300">You are not a member of any organization.</div>;
+  }
+  return (
+    <LiveProvider org={slug}>
+      <Shell base={base} />
+    </LiveProvider>
+  );
+}
+
+function Shell({ base }: { base: string }) {
+  const { slug, org } = useOrg();
+  const { me, logout } = useAuth();
+  const navigate = useNavigate();
+  const [palette, setPalette] = useState(false);
+  const meta = useQuery({ queryKey: ["meta"], queryFn: () => api.get<Meta>("/meta"), staleTime: 300_000 });
+  const summary = useQuery({ queryKey: [slug, "summary"], queryFn: () => api.get<Summary>(`/orgs/${slug}/summary`), refetchInterval: 30_000 });
+  const approvals = summary.data?.totals.changes_awaiting_approval ?? 0;
+
+  useEffect(() => {
+    const h = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setPalette((v) => !v);
+      }
+    };
+    window.addEventListener("keydown", h);
+    return () => window.removeEventListener("keydown", h);
+  }, []);
+
+  return (
+    <div className="aurora flex min-h-dvh">
+      <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r border-white/[0.05] bg-ink-950/60 backdrop-blur-xl lg:flex">
+        <div className="flex h-14 items-center gap-2.5 px-4">
+          <Logo className="size-7" />
+          <div className="leading-tight">
+            <div className="text-[13px] font-semibold tracking-[0.18em] text-white">AETHERION</div>
+            <div className="text-[10px] uppercase tracking-wider text-ink-500">{meta.data?.stage ?? "control plane"}</div>
+          </div>
+        </div>
+        <OrgSwitcher />
+        <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-4">
+          {nav.map((s) => (
+            <div key={s.section}>
+              <div className="mb-1.5 px-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-500">{s.section}</div>
+              <ul className="space-y-0.5">
+                {s.items.map((it) => (
+                  <li key={it.to}>
+                    <NavLink
+                      to={it.to ? `${base}/${it.to}` : base}
+                      end={"end" in it ? it.end : false}
+                      className={({ isActive }) =>
+                        cx(
+                          "group relative flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-[13px] transition",
+                          isActive ? "bg-white/[0.07] text-white" : "text-ink-300 hover:bg-white/[0.04] hover:text-ink-100",
+                        )
+                      }
+                    >
+                      {({ isActive }) => (
+                        <>
+                          {isActive && <span className="absolute inset-y-1.5 left-0 w-0.5 rounded-full bg-gradient-to-b from-aether-300 to-nebula-400" />}
+                          <it.icon className={cx("size-4", isActive ? "text-aether-300" : "text-ink-400 group-hover:text-ink-200")} />
+                          <span className="flex-1">{it.label}</span>
+                          {"badge" in it && approvals > 0 && (
+                            <span className="rounded-full bg-amber-400/15 px-1.5 text-[10px] font-semibold tabular-nums text-amber-300 ring-1 ring-amber-400/30">{approvals}</span>
+                          )}
+                        </>
+                      )}
+                    </NavLink>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </nav>
+        <div className="border-t border-white/[0.05] p-3">
+          <div className="flex items-center gap-2.5 rounded-lg px-2 py-1.5">
+            <div className="grid size-7 place-items-center rounded-full bg-gradient-to-br from-aether-400 to-nebula-500 text-[11px] font-bold text-ink-950">
+              {(me?.user.display_name || me?.user.email || "?").slice(0, 1).toUpperCase()}
+            </div>
+            <div className="min-w-0 flex-1 leading-tight">
+              <div className="truncate text-[12px] font-medium text-ink-100">{me?.user.display_name || me?.user.email}</div>
+              <div className="truncate text-[11px] text-ink-500">{org?.role}</div>
+            </div>
+            <button
+              title="Sign out"
+              className="rounded-md p-1.5 text-ink-400 hover:bg-white/10 hover:text-white"
+              onClick={async () => {
+                await logout();
+                navigate("/login");
+              }}
+            >
+              <LogOut className="size-4" />
+            </button>
+          </div>
+          <div className="mt-2 px-2 font-mono text-[10px] text-ink-600">
+            v{meta.data?.version} · {meta.data?.cell_id}
+          </div>
+        </div>
+      </aside>
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-white/[0.05] bg-ink-950/60 px-4 backdrop-blur-xl lg:px-8">
+          <div className="flex items-center gap-2 lg:hidden">
+            <Logo className="size-6" />
+            <span className="text-xs font-semibold tracking-[0.18em]">AETHERION</span>
+          </div>
+          <button
+            onClick={() => setPalette(true)}
+            className="ml-auto flex h-8 w-full max-w-sm items-center gap-2 rounded-lg border border-white/[0.07] bg-white/[0.03] px-3 text-left text-[12.5px] text-ink-400 transition hover:border-white/15 lg:ml-0"
+          >
+            <Search className="size-3.5" />
+            <span className="flex-1">Search entities, jump to…</span>
+            <kbd className="kbd">⌘K</kbd>
+          </button>
+          <div className="ml-auto flex items-center gap-3">
+            {meta.data && !meta.data.ai_enabled && (
+              <span className="hidden text-[11px] text-ink-500 md:inline" title="AI is optional and disabled; every feature works without it">AI off</span>
+            )}
+            <LiveIndicator />
+          </div>
+        </header>
+        <main className="grid-bg flex-1 px-4 py-6 lg:px-8">
+          <div className="mx-auto max-w-[1440px]">
+            <Outlet />
+          </div>
+        </main>
+      </div>
+      <CommandPalette open={palette} onClose={() => setPalette(false)} />
+    </div>
+  );
+}
+
+function LiveIndicator() {
+  const { state, events } = useLive();
+  const color = state === "live" ? "bg-emerald-400" : state === "connecting" ? "bg-amber-400" : "bg-rose-400";
+  return (
+    <div className="flex items-center gap-2 rounded-full border border-white/[0.07] bg-white/[0.03] px-2.5 py-1 text-[11px] text-ink-300" title={`${events.length} events this session`}>
+      <span className="relative flex size-2">
+        {state === "live" && <span className={cx("absolute inline-flex size-full animate-ping rounded-full opacity-60", color)} />}
+        <span className={cx("relative inline-flex size-2 rounded-full", color)} />
+      </span>
+      <Activity className="size-3 text-ink-400" />
+      {state === "live" ? "Live" : state === "connecting" ? "Connecting" : "Offline"}
+    </div>
+  );
+}
+
+function OrgSwitcher() {
+  const { me } = useAuth();
+  const { org } = useOrg();
+  const navigate = useNavigate();
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="relative px-3">
+      <button
+        onClick={() => setOpen((v) => !v)}
+        className="flex w-full items-center gap-2 rounded-lg border border-white/[0.07] bg-white/[0.03] px-2.5 py-2 text-left hover:border-white/15"
+      >
+        <div className="grid size-6 place-items-center rounded-md bg-gradient-to-br from-nebula-400/30 to-aether-400/30 text-[11px] font-bold text-white">
+          {org?.name.slice(0, 1)}
+        </div>
+        <div className="min-w-0 flex-1 leading-tight">
+          <div className="truncate text-[12.5px] font-medium text-ink-100">{org?.name}</div>
+          <div className="truncate font-mono text-[10px] text-ink-500">{org?.slug} · {org?.cell_id}</div>
+        </div>
+        <ChevronDown className="size-3.5 text-ink-400" />
+      </button>
+      {open && (
+        <div className="panel absolute inset-x-3 top-full z-40 mt-1 bg-ink-850 p-1">
+          {me?.orgs.map((o) => (
+            <button
+              key={o.id}
+              onClick={() => {
+                setOpen(false);
+                navigate(`/orgs/${o.slug}`);
+              }}
+              className={cx("flex w-full items-center justify-between rounded-md px-2 py-1.5 text-left text-[12.5px] hover:bg-white/[0.06]", o.id === org?.id && "text-aether-300")}
+            >
+              {o.name}
+              <span className="text-[10px] text-ink-500">{o.role}</span>
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
