@@ -74,6 +74,9 @@ func main() {
 	if cfg.OpsTickSec > 0 {
 		go srv.Ops.RunTicker(ctx, time.Duration(cfg.OpsTickSec)*time.Second)
 	}
+	if cfg.ComplianceTickSec > 0 {
+		go srv.Compliance.RunScheduler(ctx, time.Duration(cfg.ComplianceTickSec)*time.Second)
+	}
 
 	hs := &http.Server{Addr: cfg.Listen, Handler: srv.Handler(), ReadHeaderTimeout: 10 * time.Second,
 		ReadTimeout: 60 * time.Second, IdleTimeout: 120 * time.Second, MaxHeaderBytes: 64 << 10}

@@ -590,16 +590,27 @@ domains:
         title: "Audit export and external anchoring"
         mode: native
         phase: 8
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/compliance/compliance.go"
+          - "pkg/auditexport/auditexport.go"
+          - "pkg/auditexport/auditexport_test.go"
+          - "internal/api/compliance_e2e_test.go#TestCompliance"
+        notes: "Signed JSON-lines export verifiable offline (aeth audit verify-export); ed25519-signed anchors of the verified chain head for publication outside AETHERION; anchor re-verification. Automatic publication to an external log is not built in."
       - id: CAP-SEC-011
         title: "Configurable audit and evidence retention"
         mode: native
         phase: 8
-        status: planned
+        status: prototype
         security: medium
         airgap: full
+        evidence:
+          - "internal/compliance/compliance.go"
+          - "internal/audit/audit.go"
+          - "internal/api/compliance_e2e_test.go#TestCompliance"
+        notes: "Configurable audit/evidence retention; audit pruned only behind an anchor and replaced by a checkpoint so the chain keeps verifying; referenced evidence kept; legal hold blocks deletion."
       - id: CAP-SEC-012
         title: "Access reviews"
         mode: native
@@ -668,9 +679,13 @@ domains:
         title: "Security posture monitoring"
         mode: native
         phase: 8
-        status: planned
+        status: prototype
         security: medium
         airgap: full
+        evidence:
+          - "internal/compliance/controls.go"
+          - "internal/api/compliance_e2e_test.go#TestCompliance"
+        notes: "20 deterministic control checks evaluated live and daily; newly failing controls raise alerts, regressions are reported, recoveries resolve alerts."
       - id: CAP-SEC-021
         title: "Vulnerability management"
         mode: native
@@ -712,17 +727,24 @@ domains:
         title: "Compliance evidence collection"
         mode: native
         phase: 8
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/compliance/controls.go"
+          - "internal/api/compliance_e2e_test.go#TestCompliance"
+        notes: "Assessments store control results with a hashed evidence bundle including framework coverage."
       - id: CAP-SEC-027
         title: "Framework mappings: ISO 27001, SOC 2, NIST CSF, NIST 800-53, CIS, SLSA, OWASP SAMM"
         mode: native
         phase: 8
-        status: planned
+        status: prototype
         security: medium
         airgap: full
-        notes: "Evidence mapping only; never claims certification"
+        evidence:
+          - "internal/compliance/controls.go"
+          - "internal/api/compliance_e2e_test.go#TestCompliance"
+        notes: "Controls mapped to ISO 27001:2022 Annex A, SOC 2 TSC, NIST CSF 2.0, NIST 800-53 r5, CIS v8, SLSA 1.0 (blueprint signing only) and OWASP SAMM 2.0; coverage is supporting evidence, not certification."
       - id: CAP-SEC-028
         title: "High-risk action classification with mandatory plan, blast radius and approval"
         mode: native
