@@ -504,6 +504,7 @@ func (s *Server) createConnection(w http.ResponseWriter, r *http.Request) {
 		Config         map[string]any `json:"config"`
 		SecretRef      string         `json:"secret_ref"`
 		ManagementMode string         `json:"management_mode"`
+		Tier           string         `json:"tier"`
 		ProjectID      string         `json:"project_id"`
 		Discover       bool           `json:"discover"`
 	}
@@ -539,11 +540,17 @@ func (s *Server) createConnection(w http.ResponseWriter, r *http.Request) {
 		httpx.Fail(w, r, httpx.Errorf(400, "invalid", "invalid management_mode"))
 		return
 	}
+	switch in.Tier {
+	case "", "unspecified", "production", "non_production":
+	default:
+		httpx.Fail(w, r, httpx.Errorf(400, "invalid", "tier must be unspecified, production or non_production"))
+		return
+	}
 	if strings.TrimSpace(in.Name) == "" || len(in.Name) > 80 {
 		httpx.Fail(w, r, httpx.Errorf(400, "invalid", "name required (max 80)"))
 		return
 	}
-	c := &discovery.Connection{Name: in.Name, Provider: in.Provider, Config: in.Config, SecretRef: in.SecretRef, ManagementMode: in.ManagementMode}
+	c := &discovery.Connection{Name: in.Name, Provider: in.Provider, Config: in.Config, SecretRef: in.SecretRef, ManagementMode: in.ManagementMode, Tier: in.Tier}
 	if in.ProjectID != "" {
 		if !ids.Valid(in.ProjectID) {
 			httpx.Fail(w, r, httpx.Errorf(400, "invalid", "invalid project_id"))
@@ -556,7 +563,7 @@ func (s *Server) createConnection(w http.ResponseWriter, r *http.Request) {
 		if err := s.Discovery.Create(r.Context(), tx, t.Org.ID, t.Org.CellID, c, t.actor()); err != nil {
 			return err
 		}
-		if err := s.auditTx(r, tx, t, "connection.create", "connection:"+c.ID, map[string]any{"provider": c.Provider, "name": c.Name, "config": c.Config, "has_secret": c.SecretRef != ""}); err != nil {
+		if err := s.auditTx(r, tx, t, "connection.create", "connection:"+c.ID, map[string]any{"provider": c.Provider, "name": c.Name, "config": c.Config, "tier": c.Tier, "has_secret": c.SecretRef != ""}); err != nil {
 			return err
 		}
 		if in.Discover {

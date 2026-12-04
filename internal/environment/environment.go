@@ -83,6 +83,8 @@ type Environment struct {
 	Owner            string            `json:"owner"`
 	ExpiresAt        *time.Time        `json:"expires_at,omitempty"`
 	TeardownReason   *string           `json:"teardown_reason,omitempty"`
+	PromotedFrom     *string           `json:"promoted_from,omitempty"`
+	ReadyAt          *time.Time        `json:"ready_at,omitempty"`
 	Error            *string           `json:"error,omitempty"`
 	EvidenceID       *string           `json:"evidence_id,omitempty"`
 	CreatedBy        string            `json:"created_by"`
@@ -133,6 +135,7 @@ type Request struct {
 	TTLHours         int               `json:"ttl_hours,omitempty"`
 	ProjectID        string            `json:"project_id,omitempty"`
 	Owner            string            `json:"owner,omitempty"`
+	promotedFrom     string
 }
 
 var nameRe = regexp.MustCompile(`^[a-z][a-z0-9-]{1,62}$`)
@@ -214,6 +217,11 @@ func (s *Service) Create(ctx context.Context, tx pgx.Tx, tenantID, cellID, userI
 		if c.Provider != b.Provider {
 			return nil, invalid("binding %q needs a %s connection; %s is %s", b.Name, b.Provider, c.Name, c.Provider)
 		}
+		// Production-data isolation (CAP-ENV-013 guard): only production and DR environments may
+		// bind connections that reach production systems or data.
+		if c.Tier == "production" && r.Type != "production" && r.Type != "dr" {
+			return nil, invalid("binding %q: connection %s is production-tier; %s environments may not use production systems or data", b.Name, c.Name, r.Type)
+		}
 		conns[b.Name] = c
 	}
 	for k := range r.Bindings {
@@ -283,8 +291,12 @@ func (s *Service) Create(ctx context.Context, tx pgx.Tx, tenantID, cellID, userI
 	for k, c := range conns {
 		bindings[k] = c.ID
 	}
-	if _, err := tx.Exec(ctx, `INSERT INTO environments(id,tenant_id,cell_id,project_id,name,type,blueprint_id,inputs,bindings,status,owner,expires_at,created_by)
-		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,'provisioning',$10,$11,$12)`, id, tenantID, cellID, project, r.Name, r.Type, bp.ID, inputs, bindings, owner, expires, userID); err != nil {
+	var promotedFrom *string
+	if r.promotedFrom != "" {
+		promotedFrom = &r.promotedFrom
+	}
+	if _, err := tx.Exec(ctx, `INSERT INTO environments(id,tenant_id,cell_id,project_id,name,type,blueprint_id,inputs,bindings,status,owner,expires_at,created_by,promoted_from)
+		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,'provisioning',$10,$11,$12,$13)`, id, tenantID, cellID, project, r.Name, r.Type, bp.ID, inputs, bindings, owner, expires, userID, promotedFrom); err != nil {
 		if db.IsUniqueViolation(err) {
 			return nil, conflict("an environment named %s already exists", r.Name)
 		}
@@ -742,6 +754,11 @@ func (s *Service) settle(ctx context.Context, tx pgx.Tx, tenantID, cellID, envID
 	if err := s.setStatus(ctx, tx, tenantID, cellID, envID, to, nil, &ev.ID); err != nil {
 		return err
 	}
+	if to == StatusReady {
+		if _, err := tx.Exec(ctx, `UPDATE environments SET ready_at=now() WHERE id=$1`, envID); err != nil {
+			return err
+		}
+	}
 	outcome := "success"
 	if to == StatusFailed || to == StatusTeardownFailed {
 		outcome = "failure"
@@ -752,7 +769,7 @@ func (s *Service) settle(ctx context.Context, tx pgx.Tx, tenantID, cellID, envID
 }
 
 const envCols = `e.id,e.project_id,e.name,e.type,e.blueprint_id,b.name,b.version,b.digest,e.inputs,e.bindings,e.status,e.owner,e.expires_at,
-	e.teardown_reason,e.error,e.evidence_id,e.created_by,e.created_at,e.updated_at,
+	e.teardown_reason,e.promoted_from,e.ready_at,e.error,e.evidence_id,e.created_by,e.created_at,e.updated_at,
 	(SELECT count(*) FROM environment_resources r WHERE r.environment_id=e.id),
 	(SELECT count(*) FROM environment_resources r WHERE r.environment_id=e.id AND r.status='applied'),
 	(SELECT count(*) FROM environment_resources r WHERE r.environment_id=e.id AND r.status IN ('applied','failed','skipped','torn_down','teardown_failed','retained'))`
@@ -760,7 +777,7 @@ const envCols = `e.id,e.project_id,e.name,e.type,e.blueprint_id,b.name,b.version
 func scanEnv(r pgx.Row) (*Environment, error) {
 	e := &Environment{}
 	err := r.Scan(&e.ID, &e.ProjectID, &e.Name, &e.Type, &e.BlueprintID, &e.BlueprintName, &e.BlueprintVersion, &e.BlueprintDigest, &e.Inputs, &e.Bindings,
-		&e.Status, &e.Owner, &e.ExpiresAt, &e.TeardownReason, &e.Error, &e.EvidenceID, &e.CreatedBy, &e.CreatedAt, &e.UpdatedAt,
+		&e.Status, &e.Owner, &e.ExpiresAt, &e.TeardownReason, &e.PromotedFrom, &e.ReadyAt, &e.Error, &e.EvidenceID, &e.CreatedBy, &e.CreatedAt, &e.UpdatedAt,
 		&e.Progress.Total, &e.Progress.Applied, &e.Progress.Done)
 	return e, err
 }

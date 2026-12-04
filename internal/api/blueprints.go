@@ -349,3 +349,102 @@ func (s *Server) extendEnvironment(w http.ResponseWriter, r *http.Request) {
 	}
 	httpx.JSON(w, 200, e)
 }
+
+func (s *Server) promoteEnvironment(w http.ResponseWriter, r *http.Request) {
+	t := s.org(w, r, authz.EnvironmentWrite)
+	if t == nil {
+		return
+	}
+	if d := authz.Check(authz.Subject{Role: t.Role, Scopes: t.scopes()}, authz.ChangeCreate); !d.Allowed {
+		httpx.Fail(w, r, httpx.Errorf(403, "forbidden", "%s", d.Reason))
+		return
+	}
+	id, ok := s.entityID(w, r)
+	if !ok {
+		return
+	}
+	var in environment.PromoteRequest
+	if err := httpx.Decode(r, &in); err != nil {
+		httpx.Fail(w, r, err)
+		return
+	}
+	var e *environment.Environment
+	if err := s.tx(r, t, func(tx pgx.Tx) error {
+		var err error
+		e, err = s.Environments.Promote(r.Context(), tx, t.Org.ID, t.Org.CellID, t.P.UserID, t.actor(), id, in, logx.RequestID(r.Context()))
+		return err
+	}); err != nil {
+		httpx.Fail(w, r, mapErr(err))
+		return
+	}
+	httpx.JSON(w, 201, e)
+}
+
+func (s *Server) listPromotionRules(w http.ResponseWriter, r *http.Request) {
+	t := s.org(w, r, authz.EnvironmentRead)
+	if t == nil {
+		return
+	}
+	var out []environment.Rule
+	if err := s.tx(r, t, func(tx pgx.Tx) error { var err error; out, err = s.Environments.Rules(r.Context(), tx); return err }); err != nil {
+		httpx.Fail(w, r, mapErr(err))
+		return
+	}
+	if out == nil {
+		out = []environment.Rule{}
+	}
+	httpx.JSON(w, 200, map[string]any{"items": out})
+}
+
+func (s *Server) createPromotionRule(w http.ResponseWriter, r *http.Request) {
+	t := s.org(w, r, authz.OrgAdmin)
+	if t == nil {
+		return
+	}
+	var in environment.Rule
+	if err := httpx.Decode(r, &in); err != nil {
+		httpx.Fail(w, r, err)
+		return
+	}
+	var out *environment.Rule
+	if err := s.tx(r, t, func(tx pgx.Tx) error {
+		var err error
+		out, err = s.Environments.CreateRule(r.Context(), tx, t.Org.ID, t.Org.CellID, t.P.UserID, t.actor(), in, logx.RequestID(r.Context()))
+		return err
+	}); err != nil {
+		httpx.Fail(w, r, mapErr(err))
+		return
+	}
+	httpx.JSON(w, 201, out)
+}
+
+func (s *Server) deletePromotionRule(w http.ResponseWriter, r *http.Request) {
+	t := s.org(w, r, authz.OrgAdmin)
+	if t == nil {
+		return
+	}
+	id, ok := s.entityID(w, r)
+	if !ok {
+		return
+	}
+	if err := s.tx(r, t, func(tx pgx.Tx) error {
+		return s.Environments.DeleteRule(r.Context(), tx, t.Org.ID, t.Org.CellID, id, t.actor(), logx.RequestID(r.Context()))
+	}); err != nil {
+		httpx.Fail(w, r, mapErr(err))
+		return
+	}
+	w.WriteHeader(204)
+}
+
+func (s *Server) listOrphans(w http.ResponseWriter, r *http.Request) {
+	t := s.org(w, r, authz.EnvironmentRead)
+	if t == nil {
+		return
+	}
+	var out []environment.Orphan
+	if err := s.tx(r, t, func(tx pgx.Tx) error { var err error; out, err = s.Environments.Orphans(r.Context(), tx); return err }); err != nil {
+		httpx.Fail(w, r, mapErr(err))
+		return
+	}
+	httpx.JSON(w, 200, map[string]any{"items": out})
+}
