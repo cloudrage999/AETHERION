@@ -230,6 +230,7 @@ Usage:
   aeth costs [report --by DIM | import --source S FILE | waste | recs [refresh|accept|dismiss]]
   aeth budgets [create NAME --amount N --currency EUR [--scope project:x] [--parent ID] [--enforce] | archive ID]
   aeth rates [set PROVIDER OPERATION MONTHLY CURRENCY]
+  aeth backups [list|show|run|verify|restore|policies|policy|report|coverage]   database backups and restore tests
   aeth settings [set --providers a,b --max-token-ttl N --default-env-ttl H --require-project]
   aeth members [role ID ROLE | remove ID | signout ID | offboard ID TO REASON...]
   aeth sa [create NAME [ROLE] | token ID NAME SCOPES [DAYS] | disable ID]   service accounts
@@ -415,6 +416,8 @@ func main() {
 		cmdBudgets(rest)
 	case "rates":
 		cmdRates(rest)
+	case "backups":
+		cmdBackups(rest)
 	case "settings":
 		cmdSettings(rest)
 	case "members":

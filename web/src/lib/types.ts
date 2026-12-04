@@ -253,3 +253,33 @@ export interface CostFinding { kind: string; subject: string; label: string; mon
 export interface CostRecommendation { id: string; kind: string; subject: string; title: string; evidence: Record<string, unknown>; impact_monthly: number; currency: string; risk: "low" | "medium" | "high"; change_cost: "low" | "medium" | "high"; rollback: string; action: Record<string, string>; status: string; decision_note?: string | null; created_at: string }
 export interface CostImport { id: string; source: string; kind: string; format: string; accepted: number; updated: number; rejected: number; imported_by: string; created_at: string }
 export interface CostRate { id: string; provider: string; operation: string; monthly: number; currency: string; source: string; updated_at: string }
+
+export interface BackupPolicy {
+  id: string; name: string; connection_id: string; connection: string; schemas: string[]; interval_hours: number; retention_days: number; keep_last: number;
+  verify: boolean; rpo_minutes?: number; rto_minutes?: number; enabled: boolean; created_by: string; created_at: string; last_run_at?: string; next_run_at: string;
+}
+export interface BackupTable { schema: string; name: string; rows: number; sha256: string; columns: string[] }
+export interface BackupManifest {
+  format_version: number; engine: string; server_version: string; database: string; consistency: string; consistency_note: string; snapshot_at: string;
+  schemas: string[]; tables: BackupTable[]; objects: Record<string, number>; dependencies: { extensions: string[]; external_schemas: string[]; min_server_version: string }; limitations: string[];
+}
+export interface TableCheck { schema: string; table: string; restored_as: string; expected_rows: number; actual_rows: number; match: boolean; problem?: string }
+export interface RestoreRun {
+  id: string; backup_id: string; connection_id: string; purpose: "test" | "restore"; schema_map: Record<string, string>; status: string;
+  comparison?: { ok: boolean; matched: number; mismatched: number; tables: TableCheck[] }; duration_ms?: number; reason: string; requested_by: string;
+  error?: string; started_at: string; finished_at?: string; evidence_id?: string;
+}
+export interface Backup {
+  id: string; policy_id?: string; policy?: string; connection_id: string; connection: string; schemas: string[]; trigger: string; retention_days: number; verify: boolean;
+  status: string; consistency?: string; manifest?: BackupManifest; size_bytes?: number; sha256?: string; encryption: string; key_id: string; error?: string;
+  requested_by: string; started_at: string; completed_at?: string; verified_at?: string; expires_at?: string; evidence_id?: string; restores?: RestoreRun[];
+}
+export interface BackupPolicyReport {
+  policy_id: string; name: string; connection: string; enabled: boolean; rpo_target_minutes?: number; rto_target_minutes?: number;
+  last_good_backup_at?: string; last_verified_backup_at?: string; current_rpo_exposure_minutes?: number; rpo_met?: boolean; last_restore_test_ms?: number; rto_met?: boolean;
+  backups_30d: number; failed_30d: number; verified_30d: number; verification_failed_30d: number; status: string; notes: string[];
+}
+export interface BackupCoverage {
+  connection_id: string; connection: string; provider: string; enabled_policies: number; last_verified_at?: string; status: string;
+  backup_support?: { support: string; method: string; consistency: string; scope: string; encryption: string; limitations: string[]; docs: string };
+}

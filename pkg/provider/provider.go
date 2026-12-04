@@ -67,6 +67,7 @@ type Capabilities struct {
 	SecretHint      string          `json:"secret_hint"`
 	Limitations     []string        `json:"limitations"`
 	CatalogIDs      []string        `json:"catalog_ids"`
+	Backup          *BackupSupport  `json:"backup,omitempty"`
 }
 
 // Operation finds an operation declaration.

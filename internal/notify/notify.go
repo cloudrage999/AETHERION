@@ -108,6 +108,28 @@ func (s *Service) handle(ctx context.Context, e events.Event) error {
 			amount, _ := p["amount"].(float64)
 			return add(admins, "budget_threshold", fmt.Sprintf("Budget %s reached %.0f%%", str("name"), th),
 				fmt.Sprintf("%.2f of %.2f %s spent this period.", spent, amount, str("currency")), "costs")
+		case "backup.failed", "backup.verified":
+			if e.Type == "backup.verified" {
+				if ok, _ := p["ok"].(bool); ok {
+					return nil
+				}
+			}
+			var policy string
+			var owner *string
+			_ = tx.QueryRow(ctx, `SELECT COALESCE(p.name,'manual backup'), p.owner_id::text FROM backups b LEFT JOIN backup_policies p ON p.id=b.policy_id
+				WHERE b.id=$1`, str("backup_id")).Scan(&policy, &owner)
+			admins, err := withPermission(ctx, tx, authz.OrgAdmin)
+			if err != nil {
+				return err
+			}
+			if owner != nil && !slices.Contains(admins, *owner) {
+				admins = append(admins, *owner)
+			}
+			title, kind := "Backup failed: "+policy, "backup_failed"
+			if e.Type == "backup.verified" {
+				title, kind = "Restore test failed: "+policy, "backup_verification_failed"
+			}
+			return add(admins, kind, title, str("error"), "backups/"+str("backup_id"))
 		case "blueprint.test_finished":
 			var by string
 			if err := tx.QueryRow(ctx, `SELECT created_by::text FROM blueprint_tests WHERE id=$1 AND created_by IS NOT NULL`, str("test_id")).Scan(&by); err != nil {

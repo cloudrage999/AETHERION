@@ -33,6 +33,7 @@ type Config struct {
 	AIEnabled       bool
 	DemoSeed        bool
 	TTLReconcileSec int
+	BackupTickSec   int
 	MaxInFlight     int // load shedding bound on concurrent requests
 }
 
@@ -58,6 +59,7 @@ func Load() (*Config, error) {
 		AIEnabled:       env("AETHER_AI_ENABLED", "false") == "true",
 		DemoSeed:        env("AETHER_DEMO_SEED", "false") == "true",
 		TTLReconcileSec: envInt("AETHER_TTL_RECONCILE_SECONDS", 30),
+		BackupTickSec:   envInt("AETHER_BACKUP_TICK_SECONDS", 30),
 	}
 	if o := os.Getenv("AETHER_ALLOWED_ORIGINS"); o != "" {
 		c.AllowedOrigins = strings.Split(o, ",")

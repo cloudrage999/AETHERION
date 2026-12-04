@@ -39,6 +39,7 @@ tags:
   - { name: projects, description: Projects and products with membership }
   - { name: security, description: Access reviews and offboarding }
   - { name: costs, description: Cost imports, attribution, budgets, estimates, waste and recommendations }
+  - { name: backups, description: Database-aware backups, encrypted artifacts, restore tests, restores, RPO/RTO and coverage }
 
 paths:
   /meta:
@@ -1539,6 +1540,116 @@ paths:
       summary: "Set cost center, chargeback code and declared monthly cost"
       x-permission: resource:write
       requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/backup-policies:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [backups]
+      summary: "Backup policies"
+      x-permission: backup:read
+      responses:
+        "200": { description: OK }
+    post:
+      tags: [backups]
+      summary: "Create a backup policy (schedule, retention, keep_last, restore-test verification, RPO/RTO targets); the first backup is due immediately"
+      x-permission: backup:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "201": { description: The policy }
+  /orgs/{org}/backup-policies/{id}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      tags: [backups]
+      summary: "A backup policy with its recent backups"
+      x-permission: backup:read
+      responses:
+        "200": { description: OK }
+    patch:
+      tags: [backups]
+      summary: "Change schedule, retention, verification, objectives or enablement"
+      x-permission: backup:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: The policy }
+  /orgs/{org}/backup-policies/{id}/run:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      tags: [backups]
+      summary: "Start a backup of the policy now (returns the running one if any)"
+      x-permission: backup:write
+      responses:
+        "202": { description: The backup }
+  /orgs/{org}/backups:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [backups]
+      summary: "Backups, newest first (filter by policy_id, connection_id, status)"
+      x-permission: backup:read
+      responses:
+        "200": { description: OK }
+    post:
+      tags: [backups]
+      summary: "Start a manual backup of a policy or of connection schemas"
+      x-permission: backup:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "202": { description: The backup }
+  /orgs/{org}/backups/{id}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      tags: [backups]
+      summary: "A backup with its versioned manifest, checksums, consistency label and restore runs"
+      x-permission: backup:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/backups/{id}/verify:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      tags: [backups]
+      summary: "Run an isolated restore test into scratch schemas; the backup becomes verified only if every table matches its manifest"
+      x-permission: backup:write
+      responses:
+        "202": { description: The restore run }
+  /orgs/{org}/backups/{id}/restore:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      tags: [backups]
+      summary: "Restore into new schemas (never into existing ones); requires a reason and a verified backup unless allow_unverified"
+      x-permission: backup:restore
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "202": { description: The restore run }
+  /orgs/{org}/restores:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [backups]
+      summary: "Restore tests and restores"
+      x-permission: backup:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/restores/{id}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      tags: [backups]
+      summary: "A restore run with its manifest comparison"
+      x-permission: backup:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/backup-report:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [backups]
+      summary: "RPO exposure and measured RTO per policy against targets"
+      x-permission: backup:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/backup-coverage:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [backups]
+      summary: "Backup support, documented limitations and protection status per connection"
+      x-permission: backup:read
       responses:
         "200": { description: OK }
 components:
