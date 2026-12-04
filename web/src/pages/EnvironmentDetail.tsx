@@ -1,12 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, ArrowUpRight, Container, FileCheck2, Hourglass, Package, Trash2 } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, Container, FileCheck2, History, Hourglass, Package, RotateCcw, Sparkles, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
 import { dateTime, humanize } from "@/lib/format";
 import { useOrg } from "@/lib/org";
-import type { Connection, Environment, Page, PromotionRule } from "@/lib/types";
+import type { Blueprint, Connection, Environment, EnvironmentRevision, Page, PlanAction, PromotionRule, UpgradePlan, UpgradeResponse } from "@/lib/types";
 import { Modal } from "@/components/Modal";
 import { ResourceDag } from "@/components/ResourceDag";
 import { Badge, Button, Card, ErrorBox, Hash, JsonView, KV, Mono, SimulatedBadge, Spinner, StatusBadge } from "@/components/ui";
@@ -19,17 +19,19 @@ export default function EnvironmentDetail() {
   const [confirm, setConfirm] = useState(false);
   const [extend, setExtend] = useState(false);
   const [promote, setPromote] = useState(false);
+  const [upgrade, setUpgrade] = useState<null | "upgrade" | "rollback">(null);
   const q = useQuery({
     queryKey: [slug, "environment", id],
     queryFn: () => api.get<Environment>(`/orgs/${slug}/environments/${id}`),
     refetchInterval: (query) => {
       const s = query.state.data?.status;
-      return s === "provisioning" || s === "tearing_down" ? 2_000 : 20_000;
+      return s === "provisioning" || s === "upgrading" || s === "tearing_down" ? 2_000 : 20_000;
     },
   });
   const refresh = () => {
     void qc.invalidateQueries({ queryKey: [slug, "environment", id] });
     void qc.invalidateQueries({ queryKey: [slug, "environments"] });
+    void qc.invalidateQueries({ queryKey: [slug, "environment", id, "revisions"] });
   };
   const teardown = useMutation({
     mutationFn: (reason: string) => api.post<Environment>(`/orgs/${slug}/environments/${id}/teardown`, { reason }),
@@ -39,7 +41,9 @@ export default function EnvironmentDetail() {
   if (q.error) return <ErrorBox error={q.error} />;
   const e = q.data;
   const ttl = ttlLeft(e.expires_at);
-  const res = e.resources ?? [];
+  const all = e.resources ?? [];
+  const res = all.filter((r) => !r.retire);
+  const retiring = all.filter((r) => r.retire);
   const canTeardown = can("environment:write") && ["ready", "failed", "teardown_failed"].includes(e.status);
   const simulated = res.some((r) => r.simulated);
 
@@ -60,12 +64,15 @@ export default function EnvironmentDetail() {
               <Link to={`${base}/blueprints/${e.blueprint_id}`} className="inline-flex items-center gap-1 hover:text-aether-300"><Package className="size-3.5" />{e.blueprint_name}@{e.blueprint_version}</Link>
               <span>owner {e.owner}</span>
               {e.promoted_from && <Link to={`${base}/environments/${e.promoted_from}`} className="inline-flex items-center gap-1 hover:text-aether-300"><ArrowUpRight className="size-3.5" />promoted</Link>}
+              <span className="inline-flex items-center gap-1"><History className="size-3.5" />revision {e.revision}</span>
               <ProgressBar env={e} />
             </div>
           </div>
           <div className="flex flex-wrap gap-2">
             {e.evidence_id && <Link to={`${base}/evidence/${e.evidence_id}`}><Button icon={<FileCheck2 className="size-4" />}>Evidence</Button></Link>}
             {can("environment:write") && ["ready", "provisioning", "failed"].includes(e.status) && <Button icon={<Hourglass className="size-4" />} onClick={() => setExtend(true)}>Set TTL</Button>}
+            {can("environment:write") && ["ready", "failed"].includes(e.status) && <Button icon={<Sparkles className="size-4" />} onClick={() => setUpgrade("upgrade")}>Upgrade</Button>}
+            {can("environment:write") && ["ready", "failed"].includes(e.status) && e.revision > 1 && <Button icon={<RotateCcw className="size-4" />} onClick={() => setUpgrade("rollback")}>Roll back</Button>}
             {can("environment:write") && e.status === "ready" && <Button icon={<ArrowUpRight className="size-4" />} onClick={() => setPromote(true)}>Promote</Button>}
             {canTeardown && <Button variant="danger" icon={<Trash2 className="size-4" />} onClick={() => setConfirm(true)}>{e.status === "teardown_failed" ? "Retry teardown" : "Tear down"}</Button>}
           </div>
@@ -92,9 +99,9 @@ export default function EnvironmentDetail() {
           <table className="table-base">
             <thead><tr><th>Resource</th><th>Connection</th><th>Operation</th><th>Status</th><th>Apply change</th><th>Teardown change</th></tr></thead>
             <tbody>
-              {res.map((r) => (
-                <tr key={r.resource_id}>
-                  <td><div className="font-medium text-ink-100">{r.title || r.resource_id}</div><Mono className="text-[11px] text-ink-500">{r.resource_id}</Mono></td>
+              {[...res, ...retiring].map((r) => (
+                <tr key={r.resource_id} className={r.retire ? "opacity-70" : undefined}>
+                  <td><div className="flex items-center gap-2 font-medium text-ink-100">{r.title || r.resource_id}{r.retire && <Badge tone="warning">being removed</Badge>}</div><Mono className="text-[11px] text-ink-500">{r.resource_id}</Mono></td>
                   <td><div className="flex items-center gap-2 text-ink-300">{r.connection_name}{r.simulated && <SimulatedBadge />}</div></td>
                   <td><Mono className="text-[11px]">{r.operation}</Mono><div className="text-[11px] text-ink-500">{r.teardown_operation ? `↩ ${r.teardown_operation}` : "no teardown (retained)"}</div></td>
                   <td><StatusBadge status={r.status} /></td>
@@ -107,11 +114,13 @@ export default function EnvironmentDetail() {
         </div>
       </Card>
 
+      <RevisionsCard envId={e.id} />
+
       <Modal open={confirm} onClose={() => setConfirm(false)} title={`Tear down ${e.name}?`}
         subtitle="Resources are removed in reverse dependency order. Each removal is a change that policy may route for approval, and is independently verified."
         footer={<><Button variant="ghost" onClick={() => setConfirm(false)}>Cancel</Button><Button variant="danger" loading={teardown.isPending} onClick={() => teardown.mutate("requested from console")}>Tear down</Button></>}>
         <ul className="space-y-1 text-[13px] text-ink-300">
-          {res.filter((r) => r.status === "applied" || r.status === "teardown_failed").reverse().map((r) => (
+          {all.filter((r) => r.status === "applied" || r.status === "teardown_failed").reverse().map((r) => (
             <li key={r.resource_id} className="flex items-center gap-2"><Trash2 className="size-3.5 text-rose-300" />{r.title || r.resource_id}<Mono className="text-[11px] text-ink-500">{r.teardown_operation ?? "retained (no teardown)"}</Mono></li>
           ))}
         </ul>
@@ -119,6 +128,7 @@ export default function EnvironmentDetail() {
       </Modal>
       {extend && <ExtendModal env={e} onClose={() => { setExtend(false); refresh(); }} />}
       {promote && <PromoteModal env={e} onClose={() => setPromote(false)} />}
+      {upgrade && <UpgradeModal env={e} kind={upgrade} onClose={() => { setUpgrade(null); refresh(); }} />}
     </div>
   );
 }
@@ -194,5 +204,136 @@ function PromoteModal({ env, onClose }: { env: Environment; onClose: () => void 
         </div>
       )}
     </Modal>
+  );
+}
+
+const actionTone: Record<PlanAction, "success" | "info" | "warning" | "danger" | "neutral"> = {
+  unchanged: "neutral", add: "success", update: "info", replace: "warning", remove: "danger", retain: "warning", adopt: "neutral",
+};
+
+function PlanView({ plan }: { plan: UpgradePlan }) {
+  const order: PlanAction[] = ["add", "update", "replace", "remove", "retain", "adopt", "unchanged"];
+  const steps = [...plan.steps].sort((a, b) => order.indexOf(a.action) - order.indexOf(b.action));
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center gap-2 text-[13px] text-ink-300">
+        <Badge tone="info">{plan.kind}</Badge>
+        <Mono>{plan.from_version}</Mono><span className="text-ink-500">→</span><Mono>{plan.to_version}</Mono>
+        <span className="text-ink-500">· revision {plan.revision} · {plan.changes} change{plan.changes === 1 ? "" : "s"}</span>
+      </div>
+      <div className="overflow-x-auto rounded-lg border border-white/[0.06]">
+        <table className="table-base">
+          <thead><tr><th>Resource</th><th>Action</th><th>What happens</th></tr></thead>
+          <tbody>
+            {steps.map((st) => {
+              const fp = (st.from?.params ?? {}) as Record<string, unknown>;
+              const tp = (st.to?.params ?? {}) as Record<string, unknown>;
+              const diff = Object.keys({ ...fp, ...tp }).filter((k) => JSON.stringify(fp[k]) !== JSON.stringify(tp[k]));
+              return (
+                <tr key={st.resource}>
+                  <td><Mono>{st.resource}</Mono></td>
+                  <td><Badge tone={actionTone[st.action]}>{st.action}</Badge></td>
+                  <td className="text-[12.5px] text-ink-300">
+                    {st.detail && <div>{st.detail}</div>}
+                    {(st.action === "update" || st.action === "replace") && diff.map((k) => (
+                      <div key={k} className="font-mono text-[11px]"><span className="text-ink-500">{k}:</span> <span className="text-rose-300 line-through">{String(fp[k] ?? "∅")}</span> <span className="text-emerald-300">{String(tp[k] ?? "∅")}</span></div>
+                    ))}
+                    {st.action === "add" && <div className="font-mono text-[11px] text-emerald-300">{String(st.to?.operation ?? "")}</div>}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      <p className="text-[12px] text-ink-500">New and changed resources are applied first. Replaced and removed resources are torn down afterwards, dependents first. Every step is a change request that policy may route for approval.</p>
+    </div>
+  );
+}
+
+function UpgradeModal({ env, kind, onClose }: { env: Environment; kind: "upgrade" | "rollback"; onClose: () => void }) {
+  const { slug } = useOrg();
+  const bps = useQuery({ queryKey: [slug, "blueprints"], queryFn: () => api.get<Page<Blueprint>>(`/orgs/${slug}/blueprints`), enabled: kind === "upgrade" });
+  const versions = (bps.data?.items ?? []).filter((b) => b.name === env.blueprint_name && (b.status === "published" || b.id === env.blueprint_id));
+  const [version, setVersion] = useState(env.blueprint_version);
+  const [inputs, setInputs] = useState<Record<string, string>>(() => Object.fromEntries(Object.entries(env.inputs).map(([k, v]) => [k, String(v)])));
+  const [reason, setReason] = useState("");
+  const body = () => kind === "rollback" ? { reason } : {
+    version, reason,
+    inputs: Object.fromEntries(Object.entries(inputs).filter(([k, v]) => String(env.inputs[k]) !== v).map(([k, v]) => [k, v])),
+  };
+  const path = `/orgs/${slug}/environments/${env.id}/${kind}`;
+  const preview = useQuery({
+    queryKey: [slug, "upgrade-plan", env.id, kind, JSON.stringify(body())],
+    queryFn: () => api.post<UpgradeResponse>(path, { ...body(), dry_run: true }),
+    retry: false,
+  });
+  const m = useMutation({
+    mutationFn: () => api.post<UpgradeResponse>(path, body()),
+    onSuccess: (r) => { toast.success(kind === "rollback" ? "Rollback started" : "Upgrade started", { description: `Revision ${r.plan.revision}: ${r.plan.changes} change(s).` }); onClose(); },
+  });
+  const plan = preview.data?.plan;
+  return (
+    <Modal open onClose={onClose} wide title={kind === "rollback" ? `Roll back ${env.name}` : `Upgrade ${env.name}`}
+      subtitle={kind === "rollback" ? "Returns to the last successful revision before this one: its blueprint version, inputs and bindings." : `Move to another signed version of ${env.blueprint_name}, or change inputs. Review the plan before starting.`}
+      footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button>
+        <Button variant="primary" icon={kind === "rollback" ? <RotateCcw className="size-4" /> : <Sparkles className="size-4" />} disabled={!plan || plan.changes === 0 && kind === "upgrade" && version === env.blueprint_version} loading={m.isPending} onClick={() => m.mutate()}>
+          {kind === "rollback" ? "Start rollback" : "Start upgrade"}</Button></>}>
+      <div className="space-y-4">
+        {kind === "upgrade" && (
+          <div className="grid gap-4 sm:grid-cols-3">
+            <label><span className="label">Version</span>
+              <select className="input" value={version} onChange={(ev) => setVersion(ev.target.value)}>
+                {versions.length ? versions.map((b) => <option key={b.id} value={b.version}>{b.version}{b.id === env.blueprint_id ? " (current)" : ""}</option>) : <option>{env.blueprint_version}</option>}
+              </select>
+            </label>
+            {Object.keys(inputs).map((k) => (
+              <label key={k}><span className="label">{k}</span><input className="input" value={inputs[k]} onChange={(ev) => setInputs({ ...inputs, [k]: ev.target.value })} /></label>
+            ))}
+          </div>
+        )}
+        <label><span className="label">Reason (recorded in the revision and audit log)</span><input className="input" value={reason} onChange={(ev) => setReason(ev.target.value)} placeholder="optional" /></label>
+        {preview.isPending ? <Spinner /> : preview.error ? <ErrorBox error={preview.error} /> : plan && <PlanView plan={plan} />}
+        {m.error && <ErrorBox error={m.error} />}
+      </div>
+    </Modal>
+  );
+}
+
+function RevisionsCard({ envId }: { envId: string }) {
+  const { slug } = useOrg();
+  const q = useQuery({
+    queryKey: [slug, "environment", envId, "revisions"],
+    queryFn: () => api.get<Page<EnvironmentRevision>>(`/orgs/${slug}/environments/${envId}/revisions`),
+    refetchInterval: 10_000,
+  });
+  const [open, setOpen] = useState<number | null>(null);
+  const items = q.data?.items ?? [];
+  return (
+    <Card title="Revisions" subtitle="Every install, upgrade and rollback, with the plan that produced it.">
+      {q.isPending ? <Spinner /> : (
+        <ol className="relative space-y-3 border-l border-white/10 pl-5">
+          {items.map((r) => (
+            <li key={r.revision} className="relative">
+              <span className="absolute -left-[26px] top-1.5 size-2.5 rounded-full border border-ink-900 bg-aether-400" />
+              <button type="button" className="flex w-full flex-wrap items-center gap-2 text-left" onClick={() => setOpen(open === r.revision ? null : r.revision)}>
+                <span className="font-mono text-[12px] text-ink-400">#{r.revision}</span>
+                <Badge tone={r.kind === "rollback" ? "warning" : r.kind === "upgrade" ? "info" : "neutral"}>{r.kind}</Badge>
+                <Mono>{r.blueprint_version}</Mono>
+                <StatusBadge status={r.status} />
+                <span className="text-[12px] text-ink-500">{dateTime(r.created_at)}</span>
+                {r.reason && <span className="text-[12px] text-ink-300">· {r.reason}</span>}
+                {r.plan.length > 0 && <span className="ml-auto text-[11px] text-ink-500">{r.plan.filter((p) => p.action !== "unchanged").length} change(s)</span>}
+              </button>
+              {open === r.revision && r.plan.length > 0 && (
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {r.plan.map((p) => <span key={p.resource} className="inline-flex items-center gap-1 rounded-md border border-white/[0.06] px-2 py-0.5 text-[11px]"><Mono>{p.resource}</Mono><Badge tone={actionTone[p.action]}>{p.action}</Badge></span>)}
+                </div>
+              )}
+            </li>
+          ))}
+        </ol>
+      )}
+    </Card>
   );
 }

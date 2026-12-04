@@ -55,9 +55,9 @@ const statusTone: Record<string, Tone> = {
   failed: "danger", verification_failed: "danger", policy_denied: "danger", deny: "danger", rejected: "danger", error: "danger", denied: "danger", dead: "danger",
   cancelled: "neutral",
   ready: "success", applied: "success", torn_down: "neutral", published: "success", draft: "warning", retired: "neutral",
-  provisioning: "info", applying: "info", tearing_down: "info", teardown_failed: "danger", skipped: "neutral", retained: "warning",
+  provisioning: "info", upgrading: "info", in_progress: "info", superseded: "neutral", applying: "info", tearing_down: "info", teardown_failed: "danger", skipped: "neutral", retained: "warning",
 };
-const liveStatuses = new Set(["planning", "executing", "executed", "verifying", "running", "leased", "discovering", "provisioning", "applying", "tearing_down"]);
+const liveStatuses = new Set(["planning", "executing", "executed", "verifying", "running", "leased", "discovering", "provisioning", "upgrading", "in_progress", "applying", "tearing_down"]);
 export function StatusBadge({ status }: { status?: string | null }) {
   const s = status ?? "unknown";
   return (
