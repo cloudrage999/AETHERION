@@ -21,6 +21,7 @@ const DisasterRecoveryPage = lazy(() => import("./pages/DisasterRecovery"));
 const SupplyChainPage = lazy(() => import("./pages/SupplyChain"));
 const DeliveryPage = lazy(() => import("./pages/Delivery"));
 const QualityPage = lazy(() => import("./pages/Quality"));
+const RemoteOpsPage = lazy(() => import("./pages/RemoteOps"));
 const Connections = lazy(() => import("./pages/Connections"));
 const Workflows = lazy(() => import("./pages/Workflows"));
 const Evidence = lazy(() => import("./pages/Evidence"));
@@ -75,6 +76,7 @@ export const router = createBrowserRouter([
           { path: "supply-chain", element: s(<SupplyChainPage />) },
           { path: "delivery", element: s(<DeliveryPage />) },
           { path: "quality", element: s(<QualityPage />) },
+          { path: "remote", element: s(<RemoteOpsPage />) },
           { path: "connections", element: s(<Connections />) },
           { path: "workflows", element: s(<Workflows />) },
           { path: "workflows/:id", element: s(<Workflows />) },

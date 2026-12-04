@@ -1,5 +1,5 @@
 import {
-  Activity, ArrowRightLeft, Scale, Siren, BookOpenCheck, Boxes, ChevronDown, Container, DatabaseBackup, LifeBuoy, PackageSearch, Rocket, ScanSearch, FileCheck2, GitPullRequestArrow, LayoutDashboard, LogOut,
+  Activity, ArrowRightLeft, Scale, Siren, BookOpenCheck, Boxes, ChevronDown, Container, DatabaseBackup, LifeBuoy, PackageSearch, Rocket, ScanSearch, TerminalSquare, FileCheck2, GitPullRequestArrow, LayoutDashboard, LogOut,
   Network, Package, Plug, Puzzle, ScrollText, Search, Server, Settings, ShieldCheck, Wallet, Workflow,
 } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -22,6 +22,7 @@ const nav = [
     { to: "environments", label: "Environments", icon: Container },
     { to: "delivery", label: "Delivery", icon: Rocket },
     { to: "quality", label: "Code quality", icon: ScanSearch },
+    { to: "remote", label: "Remote access", icon: TerminalSquare },
     { to: "workflows", label: "Workflows", icon: Workflow },
   ] },
   { section: "Build", items: [

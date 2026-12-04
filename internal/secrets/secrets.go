@@ -3,7 +3,7 @@
 //
 //	local:<name>  encrypted (AES-256-GCM) in the platform database, bound to the tenant
 //	env:<VAR>     environment variable on the control-plane host
-//	vault:<path>  OpenBao / Vault (planned, CAP-SEC-014)
+//	vault:<mount>/<path>#<field>  OpenBao / Vault KV v2 (CAP-SEC-014)
 package secrets
 
 import (
@@ -25,8 +25,9 @@ import (
 
 // Service manages the local secret store.
 type Service struct {
-	DB  *db.DB
-	Key []byte // 32 bytes
+	DB    *db.DB
+	Key   []byte   // 32 bytes
+	Vault *OpenBao // nil when no OpenBao is configured
 }
 
 var nameRe = regexp.MustCompile(`^[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}$`)
@@ -77,7 +78,8 @@ func ValidRef(ref string) bool {
 	case "env":
 		return regexp.MustCompile(`^AETHER_SECRET_[A-Z0-9_]+$`).MatchString(rest)
 	case "vault":
-		return true
+		_, _, _, err := ParseVaultRef(rest)
+		return err == nil
 	}
 	return false
 }
@@ -100,7 +102,7 @@ func (s *Service) Resolve(ctx context.Context, tenantID, ref string) (string, er
 		}
 		return v, nil
 	case "vault":
-		return "", errors.New("vault references are planned (CAP-SEC-014) and not yet supported")
+		return s.Vault.Read(ctx, rest)
 	}
 	var nonce, ct []byte
 	err := s.DB.InTenant(ctx, tenantID, func(tx pgx.Tx) error {
