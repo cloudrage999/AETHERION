@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["migration_id", "kind", "approved_by"],
+  "properties": {
+    "migration_id": { "type": "string" },
+    "kind": { "type": "string", "enum": ["cutover", "decommission"] },
+    "approved_by": { "type": "string" },
+    "evidence_id": { "type": "string" }
+  },
+  "title": "migration.approved",
+  "description": "Payload of the migration.approved event (schema version 1): a cutover or decommission was approved."
+}

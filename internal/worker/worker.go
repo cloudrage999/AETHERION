@@ -225,6 +225,12 @@ func connectionKey(job *jobs.Job) string {
 }
 
 func (w *Worker) connection(ctx context.Context, job *jobs.Job, ref jobs.ConnectionRef) (provider.Provider, provider.Connection, error) {
+	return w.connectionAs(ctx, job, ref, "")
+}
+
+// connectionAs resolves a connection of the job; role "target" asks the broker for the
+// job's second (target) connection.
+func (w *Worker) connectionAs(ctx context.Context, job *jobs.Job, ref jobs.ConnectionRef, role string) (provider.Provider, provider.Connection, error) {
 	p, ok := w.Registry.Get(ref.Provider)
 	if !ok {
 		return nil, provider.Connection{}, provider.Permanent("provider not installed on this worker: "+ref.Provider, nil)
@@ -234,7 +240,7 @@ func (w *Worker) connection(ctx context.Context, job *jobs.Job, ref jobs.Connect
 		var cred struct {
 			Secret string `json:"secret"`
 		}
-		if err := w.call(ctx, "/worker/v1/jobs/"+job.ID+"/credentials", map[string]any{}, &cred); err != nil {
+		if err := w.call(ctx, "/worker/v1/jobs/"+job.ID+"/credentials", map[string]any{"role": role}, &cred); err != nil {
 			var ae *apiError
 			if errors.As(err, &ae) && ae.Status == 424 {
 				return nil, conn, provider.Permanent("credential unavailable", err)
@@ -279,6 +285,8 @@ func (w *Worker) execute(ctx context.Context, job *jobs.Job) (any, error) {
 		return w.runBackup(ctx, job)
 	case jobs.KindRestoreRun:
 		return w.runRestore(ctx, job)
+	case jobs.KindMigAssess, jobs.KindMigRanges, jobs.KindMigChunk, jobs.KindMigValidate, jobs.KindMigClear:
+		return w.runMigration(ctx, job)
 	}
 	return nil, provider.Permanent("unknown job kind "+job.Kind, nil)
 }

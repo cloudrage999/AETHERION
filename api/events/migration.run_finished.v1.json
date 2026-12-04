@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["migration_id", "run_id", "kind", "status"],
+  "properties": {
+    "migration_id": { "type": "string" },
+    "run_id": { "type": "string" },
+    "wave_id": { "type": "string" },
+    "kind": { "type": "string", "enum": ["dry_run", "copy", "redrive", "final_check", "rollback"] },
+    "status": { "type": "string", "enum": ["succeeded", "failed"] },
+    "accepted": { "type": "boolean" },
+    "rows": { "type": "integer" },
+    "rejected": { "type": "integer" }
+  },
+  "title": "migration.run_finished",
+  "description": "Payload of the migration.run_finished event (schema version 1)."
+}
