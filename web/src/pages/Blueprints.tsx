@@ -1,12 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Archive, BadgeCheck, FilePlus2, Fingerprint, KeyRound, Package, Pencil, Rocket, ShieldAlert, ShieldCheck, Stamp } from "lucide-react";
+import { Archive, BadgeCheck, FilePlus2, Fingerprint, FlaskConical, KeyRound, Package, Pencil, Rocket, ShieldAlert, ShieldCheck, Stamp } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate, useParams, useSearchParams } from "react-router";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { toast } from "sonner";
 import { api, request } from "@/lib/api";
 import { dateTime } from "@/lib/format";
 import { useOrg } from "@/lib/org";
-import type { Blueprint, BlueprintSpec, BlueprintValidation, BlueprintVerification, Page, SigningKey } from "@/lib/types";
+import type { Blueprint, BlueprintSpec, BlueprintTest, BlueprintValidation, BlueprintVerification, Connection, Page, SigningKey } from "@/lib/types";
 import { Modal } from "@/components/Modal";
 import { ResourceDag, type DagNode } from "@/components/ResourceDag";
 import { Badge, Button, Card, cx, Empty, ErrorBox, Hash, JsonView, KV, Mono, PageHeader, Spinner, StatusBadge, Tabs } from "@/components/ui";
@@ -105,7 +105,8 @@ function SigningKeys() {
 function BlueprintDetail({ id }: { id: string }) {
   const { slug, can } = useOrg();
   const qc = useQueryClient();
-  const [tab, setTab] = useState<"graph" | "inputs" | "spec">("graph");
+  const [tab, setTab] = useState<"graph" | "inputs" | "tests" | "spec">("graph");
+  const [testing, setTesting] = useState(false);
   const [install, setInstall] = useState(false);
   const [edit, setEdit] = useState(false);
   const q = useQuery({ queryKey: [slug, "blueprints", id], queryFn: () => api.get<Blueprint>(`/orgs/${slug}/blueprints/${id}`) });
@@ -140,6 +141,7 @@ function BlueprintDetail({ id }: { id: string }) {
           </div>
           <div className="flex flex-wrap gap-2">
             {b.status === "draft" && can("blueprint:write") && <Button icon={<Pencil className="size-4" />} onClick={() => setEdit(true)}>Edit draft</Button>}
+            {b.status !== "retired" && can("blueprint:write") && can("environment:write") && <Button icon={<FlaskConical className="size-4" />} onClick={() => setTesting(true)}>Test</Button>}
             {b.status === "draft" && can("blueprint:publish") && <Button variant="success" icon={<Stamp className="size-4" />} loading={publish.isPending} onClick={() => publish.mutate()}>Sign &amp; publish</Button>}
             {b.status === "published" && can("blueprint:publish") && <Button variant="ghost" icon={<Archive className="size-4" />} loading={retire.isPending} onClick={() => retire.mutate()}>Retire</Button>}
             {b.status === "published" && can("environment:write") && <Button variant="primary" icon={<Rocket className="size-4" />} onClick={() => setInstall(true)}>Install</Button>}
@@ -163,6 +165,7 @@ function BlueprintDetail({ id }: { id: string }) {
           <Tabs value={tab} onChange={setTab} tabs={[
             { id: "graph", label: "Resource graph", count: b.resources },
             { id: "inputs", label: "Inputs & bindings", count: (spec?.inputs?.length ?? 0) + (spec?.bindings.length ?? 0) },
+            { id: "tests", label: "Tests" },
             { id: "spec", label: "Canonical spec" },
           ]} />
         </div>
@@ -199,10 +202,78 @@ function BlueprintDetail({ id }: { id: string }) {
           </div>
         )}
         {tab === "spec" && <JsonView value={spec} />}
+        {tab === "tests" && <TestRuns id={b.id} />}
       </div>
       {install && <InstallModal blueprint={b} open onClose={() => setInstall(false)} />}
+      {testing && spec && <TestModal b={b} spec={spec} onClose={(started) => { setTesting(false); if (started) setTab("tests"); }} />}
       {edit && spec && <BlueprintEditor open onClose={() => setEdit(false)} draft={b} onSaved={() => refresh()} />}
     </div>
+  );
+}
+
+function TestRuns({ id }: { id: string }) {
+  const { slug, base } = useOrg();
+  const q = useQuery({
+    queryKey: [slug, "blueprints", id, "tests"],
+    queryFn: () => api.get<Page<BlueprintTest>>(`/orgs/${slug}/blueprints/${id}/tests`),
+    refetchInterval: (query) => (query.state.data?.items.some((t) => t.status === "running") ? 2_000 : 30_000),
+  });
+  if (q.isPending) return <Spinner />;
+  const items = q.data?.items ?? [];
+  return (
+    <Card subtitle="Each run installs this version into a one-hour non-production environment through the change pipeline, then tears it down. It passes only if both succeed." bodyClass="p-0">
+      {!items.length ? <p className="p-4 text-[13px] text-ink-400">Not tested yet.</p> : (
+        <table className="table-base">
+          <thead><tr><th>Started</th><th>Result</th><th>Install</th><th>Verified teardown</th><th>Environment</th><th>Detail</th></tr></thead>
+          <tbody>{items.map((t) => (
+            <tr key={t.id}>
+              <td className="text-ink-300">{dateTime(t.created_at)}</td>
+              <td><StatusBadge status={t.status === "passed" ? "succeeded" : t.status === "running" ? "running" : "failed"} /><span className="ml-2 text-[11px] text-ink-500">{t.status === "running" ? t.stage.replace("_", " ") : t.status}</span></td>
+              <td>{t.applied == null ? "—" : t.applied ? <Badge tone="success">ok</Badge> : <Badge tone="danger">failed</Badge>}</td>
+              <td>{t.torn_down == null ? "—" : t.torn_down ? <Badge tone="success">ok</Badge> : <Badge tone="danger">incomplete</Badge>}</td>
+              <td>{t.environment_id ? <Link className="font-mono text-[12px] hover:text-aether-300" to={`${base}/environments/${t.environment_id}`}>{t.environment_name}</Link> : "—"}</td>
+              <td className="max-w-md truncate text-[12px] text-ink-400" title={t.error}>{t.error ?? ""}</td>
+            </tr>
+          ))}</tbody>
+        </table>
+      )}
+    </Card>
+  );
+}
+
+function TestModal({ b, spec, onClose }: { b: Blueprint; spec: BlueprintSpec; onClose: (started: boolean) => void }) {
+  const { slug } = useOrg();
+  const qc = useQueryClient();
+  const conns = useQuery({ queryKey: [slug, "connections"], queryFn: () => api.get<Page<Connection>>(`/orgs/${slug}/connections`) });
+  const [bindings, setBindings] = useState<Record<string, string>>({});
+  const [inputs, setInputs] = useState<Record<string, string>>({});
+  const nonProd = (c: Connection) => c.tier !== "production";
+  const pick = (slot: string, provider: string) => bindings[slot] ?? conns.data?.items.find((c) => c.provider === provider && nonProd(c))?.id ?? "";
+  const m = useMutation({
+    mutationFn: () => api.post<BlueprintTest>(`/orgs/${slug}/blueprints/${b.id}/tests`, {
+      bindings: Object.fromEntries(spec.bindings.map((bd) => [bd.name, pick(bd.name, bd.provider)])),
+      inputs: Object.fromEntries(Object.entries(inputs).filter(([, v]) => v !== "")),
+    }),
+    onSuccess: (t) => { toast.success("Test started", { description: `Installing into ${t.environment_name ?? "an ephemeral environment"}.` }); void qc.invalidateQueries({ queryKey: [slug, "blueprints", b.id, "tests"] }); onClose(true); },
+  });
+  return (
+    <Modal open onClose={() => onClose(false)} title={`Test ${b.name}@${b.version}`}
+      subtitle={b.status === "draft" ? "Unsigned drafts can be installed only by the test harness, into a short-lived environment that is torn down afterwards." : "Installs this signed version into a short-lived environment and tears it down."}
+      footer={<><Button variant="ghost" onClick={() => onClose(false)}>Cancel</Button><Button variant="primary" icon={<FlaskConical className="size-4" />} loading={m.isPending} onClick={() => m.mutate()}>Run test</Button></>}>
+      <div className="space-y-4">
+        {spec.bindings.map((bd) => (
+          <label key={bd.name} className="block"><span className="label">{bd.name} ({bd.provider})</span>
+            <select className="input" value={pick(bd.name, bd.provider)} onChange={(e) => setBindings({ ...bindings, [bd.name]: e.target.value })}>
+              {(conns.data?.items ?? []).filter((c) => c.provider === bd.provider && nonProd(c)).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </select>
+          </label>
+        ))}
+        {(spec.inputs ?? []).filter((i) => i.required && i.default === undefined).map((i) => (
+          <label key={i.name} className="block"><span className="label">{i.name}</span><input className="input" value={inputs[i.name] ?? ""} onChange={(e) => setInputs({ ...inputs, [i.name]: e.target.value })} placeholder={i.description} /></label>
+        ))}
+        {m.error && <ErrorBox error={m.error} />}
+      </div>
+    </Modal>
   );
 }
 

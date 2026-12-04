@@ -59,6 +59,7 @@ export default function EnvironmentDetail() {
               <Badge tone={e.type === "production" ? "danger" : "info"}>{e.type}</Badge>
               <StatusBadge status={e.status} />
               {simulated && <SimulatedBadge />}
+              {e.purpose === "blueprint_test" && <Badge tone="violet">blueprint test</Badge>}
             </div>
             <div className="mt-1.5 flex flex-wrap items-center gap-3 text-[12.5px] text-ink-400">
               <Link to={`${base}/blueprints/${e.blueprint_id}`} className="inline-flex items-center gap-1 hover:text-aether-300"><Package className="size-3.5" />{e.blueprint_name}@{e.blueprint_version}</Link>
@@ -71,7 +72,7 @@ export default function EnvironmentDetail() {
           <div className="flex flex-wrap gap-2">
             {e.evidence_id && <Link to={`${base}/evidence/${e.evidence_id}`}><Button icon={<FileCheck2 className="size-4" />}>Evidence</Button></Link>}
             {can("environment:write") && ["ready", "provisioning", "failed"].includes(e.status) && <Button icon={<Hourglass className="size-4" />} onClick={() => setExtend(true)}>Set TTL</Button>}
-            {can("environment:write") && ["ready", "failed"].includes(e.status) && <Button icon={<Sparkles className="size-4" />} onClick={() => setUpgrade("upgrade")}>Upgrade</Button>}
+            {can("environment:write") && e.purpose !== "blueprint_test" && ["ready", "failed"].includes(e.status) && <Button icon={<Sparkles className="size-4" />} onClick={() => setUpgrade("upgrade")}>Upgrade</Button>}
             {can("environment:write") && ["ready", "failed"].includes(e.status) && e.revision > 1 && <Button icon={<RotateCcw className="size-4" />} onClick={() => setUpgrade("rollback")}>Roll back</Button>}
             {can("environment:write") && e.status === "ready" && <Button icon={<ArrowUpRight className="size-4" />} onClick={() => setPromote(true)}>Promote</Button>}
             {canTeardown && <Button variant="danger" icon={<Trash2 className="size-4" />} onClick={() => setConfirm(true)}>{e.status === "teardown_failed" ? "Retry teardown" : "Tear down"}</Button>}
