@@ -174,7 +174,7 @@ func TestPostgresMigration(t *testing.T) {
 	cp := e.do("POST", mp+"/waves/"+w1id+"/runs", tok, map[string]any{"kind": "copy", "confirm_source_quiesced": true}, 202)["run"].(map[string]any)
 	rid := cp["id"].(string)
 	e.do("POST", mp+"/waves/"+w2id+"/runs", tok, map[string]any{"kind": "copy", "confirm_source_quiesced": true}, 409) // one active run at a time
-	for i := 0; i < 2; i++ { // ranges, then one chunk
+	for i := 0; i < 2; i++ {                                                                                           // ranges, then one chunk
 		if _, err := e.w.Once(e.ctx); err != nil {
 			t.Fatal(err)
 		}
@@ -326,7 +326,9 @@ func TestPostgresMigration(t *testing.T) {
 		"source_schema": "app", "target_schema": "crm"}, 201)["migration"].(map[string]any)
 	mp2 := o + "/migrations/" + m2["id"].(string)
 	e.do("POST", mp2+"/assess", tok, nil, 202)
-	e.drive(func() bool { return e.do("GET", mp2, tok, nil, 200)["migration"].(map[string]any)["status"] == "assessed" })
+	e.drive(func() bool {
+		return e.do("GET", mp2, tok, nil, 200)["migration"].(map[string]any)["status"] == "assessed"
+	})
 	e.do("PUT", mp2+"/mapping", tok, map[string]any{"tables": []any{tags}}, 200)
 	e.do("POST", mp2+"/mappings/1/approve", rtok, nil, 200)
 	tw := e.do("POST", mp2+"/waves", tok, map[string]any{"name": "all", "tables": []string{"tags"}}, 201)["wave"].(map[string]any)
