@@ -11,16 +11,24 @@ domains:
         title: "Single control-plane binary (aetherd) with enforced module boundaries"
         mode: native
         phase: 1
-        status: planned
+        status: prototype
         security: medium
         airgap: full
+        evidence:
+          - "tools/archlint/main.go"
+          - "internal/api/e2e_test.go#TestVerticalSlice"
+        notes: "aetherd modular monolith; boundaries enforced by tools/archlint in CI."
       - id: CAP-KRN-002
         title: "Separate execution plane worker (aeth-worker) with job pools"
         mode: native
         phase: 1
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/api/e2e_test.go#TestVerticalSlice"
+          - "tools/archlint/main.go"
+        notes: "Worker pools discovery,changes; claims over the worker API; archlint proves it links no control-plane DB code."
       - id: CAP-KRN-003
         title: "Edge agent with outbound-only connection for hybrid and restricted networks"
         mode: native
@@ -32,9 +40,13 @@ domains:
         title: "Durable workflow engine on PostgreSQL (leases, retries with jitter, cancellation)"
         mode: native
         phase: 1
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/workflow/workflow_test.go#TestCrashResumeNoDuplicateSideEffects"
+          - "internal/workflow/workflow_test.go#TestTransientRetryBackoffAndBudget"
+        notes: "Leases with SKIP LOCKED, reclaim, jittered backoff, attempt budgets. Run-level cancellation is via change cancel only."
       - id: CAP-KRN-005
         title: "Temporal adapter for large installations behind the workflow interface"
         mode: managed
@@ -47,16 +59,22 @@ domains:
         title: "Transactional outbox and inbox deduplication"
         mode: native
         phase: 1
-        status: planned
+        status: prototype
         security: medium
         airgap: full
+        evidence:
+          - "internal/api/e2e_test.go#TestVerticalSlice"
+        notes: "Transactional outbox with dispatcher and inbox dedup table; delivery exercised end to end."
       - id: CAP-KRN-007
         title: "Event envelope with correlation, causation, schema version, tenant and cell"
         mode: native
         phase: 1
-        status: planned
+        status: prototype
         security: medium
         airgap: full
+        evidence:
+          - "internal/api/e2e_test.go#TestVerticalSlice"
+        notes: "Envelope carries id, type, schema_version, tenant, cell, correlation and causation."
       - id: CAP-KRN-008
         title: "Event schema registry with compatibility checks in CI"
         mode: native
@@ -112,37 +130,54 @@ domains:
         title: "Idempotency keys on API mutations and jobs"
         mode: native
         phase: 1
-        status: planned
+        status: prototype
         security: medium
         airgap: full
+        evidence:
+          - "internal/workflow/workflow_test.go#TestEnqueueIsIdempotent"
+          - "internal/api/e2e_test.go#TestVerticalSlice"
+        notes: "Idempotency-Key on change creation; idempotent job enqueue."
       - id: CAP-KRN-016
         title: "Bounded retries with transient/permanent/business error classification"
         mode: native
         phase: 1
-        status: planned
+        status: prototype
         security: medium
         airgap: full
+        evidence:
+          - "internal/workflow/workflow_test.go#TestTransientRetryBackoffAndBudget"
+          - "internal/workflow/workflow_test.go#TestBackoffBounded"
+        notes: "Transient, permanent and business classes with bounded full-jitter backoff."
       - id: CAP-KRN-017
         title: "Versioned REST API with OpenAPI 3.1 contract"
         mode: native
         phase: 1
-        status: planned
+        status: prototype
         security: medium
         airgap: full
+        evidence:
+          - "internal/api/openapi_test.go#TestOpenAPICoversRoutes"
+        notes: "api/openapi.yaml; CI fails if routes and spec drift."
       - id: CAP-KRN-018
         title: "Consistent error model, pagination, filtering and optimistic concurrency"
         mode: native
         phase: 1
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/api/e2e_test.go#TestVerticalSlice"
+        notes: "Single error envelope with request IDs, offset pagination and filters. Optimistic concurrency (ETag/If-Match) not yet implemented."
       - id: CAP-KRN-019
         title: "Rate limiting per client and per token"
         mode: native
         phase: 1
-        status: planned
+        status: prototype
         security: medium
         airgap: full
+        evidence:
+          - "internal/platform/httpx/ratelimit_test.go#TestRateLimiterMiddleware"
+        notes: "Fixed-window limiter per token or client IP, Retry-After on 429. In-memory per instance."
       - id: CAP-KRN-020
         title: "aeth CLI (login, context, discovery, plan, approve, run, logs, evidence, diagnostics)"
         mode: native
@@ -150,6 +185,7 @@ domains:
         status: planned
         security: medium
         airgap: full
+        notes: "Implemented in cmd/aeth (login, context, connections, discover, entities, impact, changes, approve, audit verify, offline evidence verify). Awaiting automated tests before status change."
       - id: CAP-KRN-021
         title: "Go SDK for automation and extension authors"
         mode: native
@@ -175,17 +211,23 @@ domains:
         title: "Self-observability: structured logs with correlation IDs"
         mode: native
         phase: 1
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/platform/logx/logx_test.go#TestRedactsSensitiveAttributes"
+        notes: "slog JSON logs with request IDs and secret redaction."
       - id: CAP-KRN-025
         title: "Self-observability: Prometheus metrics endpoint"
         mode: native
         phase: 1
-        status: planned
+        status: prototype
         security: low
         airgap: full
         providers: ["Prometheus"]
+        evidence:
+          - "internal/api/e2e_test.go#TestVerticalSlice"
+        notes: "/metrics with aether_* series (HTTP, authz, workflow, events)."
       - id: CAP-KRN-026
         title: "Self-observability: OpenTelemetry traces"
         mode: native
@@ -198,16 +240,22 @@ domains:
         title: "Health and readiness endpoints"
         mode: native
         phase: 1
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/api/e2e_test.go#TestVerticalSlice"
+        notes: "/healthz (liveness) and /readyz (database)."
       - id: CAP-KRN-028
         title: "Database migrations with forward-only versioning and rollback plan"
         mode: native
         phase: 1
-        status: planned
+        status: prototype
         security: medium
         airgap: full
+        evidence:
+          - "internal/api/e2e_test.go#TestVerticalSlice"
+        notes: "Embedded forward-only SQL migrations under an advisory lock."
       - id: CAP-KRN-029
         title: "Platform database backup and restore procedure (tested)"
         mode: native
@@ -219,24 +267,33 @@ domains:
         title: "Configuration validation at startup"
         mode: native
         phase: 1
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/platform/config/config_test.go#TestValidateFailsFast"
+        notes: "Startup refuses invalid configuration and refuses to run if RLS cannot apply."
       - id: CAP-KRN-031
         title: "Blob store interface (filesystem and S3-compatible) with content addressing"
         mode: native
         phase: 1
-        status: planned
+        status: prototype
         security: medium
         airgap: connected-only
         providers: ["MinIO", "S3"]
+        evidence:
+          - "internal/evidence/evidence_test.go#TestFSStoreContentAddressingAndIntegrity"
+        notes: "Content-addressed filesystem store. S3-compatible backend planned."
       - id: CAP-KRN-032
         title: "Architecture lint enforcing module dependency rules"
         mode: native
         phase: 1
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "tools/archlint/main.go"
+        notes: "7 boundary rules over go list output; runs in make lint and CI."
   - code: TEN
     name: "Identity, Tenancy & Access"
     source: "v6 §19; v7 §4.9"
@@ -245,44 +302,63 @@ domains:
         title: "Organizations and tenants with explicit cell placement"
         mode: native
         phase: 1
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/api/e2e_test.go#TestTenantIsolation"
+        notes: "Organisations with cell_id on every row."
       - id: CAP-TEN-002
         title: "Teams and memberships"
         mode: native
         phase: 1
-        status: planned
+        status: prototype
         security: medium
         airgap: full
+        evidence:
+          - "internal/api/e2e_test.go#TestVerticalSlice"
+        notes: "Organisation memberships with roles. Teams are not yet implemented."
       - id: CAP-TEN-003
         title: "Local bootstrap administrator and break-glass recovery"
         mode: native
         phase: 1
-        status: planned
+        status: prototype
         security: critical
         airgap: full
+        evidence:
+          - "internal/api/e2e_test.go#TestVerticalSlice"
+        notes: "Bootstrap administrator from configuration on an empty database. Break-glass recovery not yet implemented."
       - id: CAP-TEN-004
         title: "Local accounts with Argon2id password hashing"
         mode: native
         phase: 1
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/identity/password_test.go#TestPasswordHashRoundTrip"
+        notes: "Argon2id with per-password salt; minimum length enforced."
       - id: CAP-TEN-005
         title: "Opaque revocable sessions"
         mode: native
         phase: 1
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/api/e2e_test.go#TestVerticalSlice"
+        notes: "Opaque aes_ tokens stored hashed; revoked on logout."
       - id: CAP-TEN-006
         title: "Scoped, expiring API tokens"
         mode: native
         phase: 1
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/api/e2e_test.go#TestTenantIsolation"
+          - "internal/authz/authz_test.go#TestTokenScopesRestrictRole"
+        notes: "aet_ tokens bound to one org, scoped, expiring, revocable."
       - id: CAP-TEN-007
         title: "Service accounts and workload identities"
         mode: native
@@ -333,16 +409,22 @@ domains:
         title: "PostgreSQL row-level security by tenant"
         mode: native
         phase: 1
-        status: planned
+        status: prototype
         security: critical
         airgap: full
+        evidence:
+          - "internal/api/e2e_test.go#TestTenantIsolation"
+        notes: "Forced RLS on every tenant table; superuser connections drop to aether_app."
       - id: CAP-TEN-014
         title: "Tenant-scoped data access layer"
         mode: native
         phase: 1
-        status: planned
+        status: prototype
         security: critical
         airgap: full
+        evidence:
+          - "internal/api/e2e_test.go#TestTenantIsolation"
+        notes: "All tenant access goes through db.InTenant."
       - id: CAP-TEN-015
         title: "Tenant isolation across events, cache, object storage and workers"
         mode: native
@@ -372,16 +454,23 @@ domains:
         title: "Deny-by-default role-based access control"
         mode: native
         phase: 1
-        status: planned
+        status: prototype
         security: critical
         airgap: full
+        evidence:
+          - "internal/authz/authz_test.go#TestDenyByDefault"
+          - "internal/api/e2e_test.go#TestVerticalSlice"
+        notes: "Seven roles; unknown permissions deny."
       - id: CAP-SEC-002
         title: "Attribute-based policy evaluation (environment, risk, data class, time)"
         mode: native
         phase: 1
-        status: planned
+        status: prototype
         security: critical
         airgap: full
+        evidence:
+          - "internal/authz/authz_test.go#TestPolicyMatrix"
+        notes: "Built-in policy evaluates environment, risk, destructiveness, plan exactness, impact and simulation. Data class and time windows not yet."
       - id: CAP-SEC-003
         title: "Policy-as-code with embedded OPA/Rego engine"
         mode: native
@@ -394,9 +483,12 @@ domains:
         title: "Policy simulation and decision explanation"
         mode: native
         phase: 1
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/api/e2e_test.go#TestVerticalSlice"
+        notes: "POST /policy/simulate returns decision with per-rule reasons."
       - id: CAP-SEC-005
         title: "Relationship-based authorization (OpenFGA or equivalent) when justified"
         mode: connected
@@ -409,30 +501,43 @@ domains:
         title: "Separation of duties (requester cannot approve)"
         mode: native
         phase: 1
-        status: planned
+        status: prototype
         security: critical
         airgap: full
+        evidence:
+          - "internal/authz/authz_test.go#TestSeparationOfDuties"
+          - "internal/api/e2e_test.go#TestVerticalSlice"
+        notes: "Requester cannot approve their own change."
       - id: CAP-SEC-007
         title: "Approval workflows with role requirements by risk"
         mode: native
         phase: 1
-        status: planned
+        status: prototype
         security: critical
         airgap: full
+        evidence:
+          - "internal/api/e2e_test.go#TestVerticalSlice"
+        notes: "Policy states minimum approvals and required roles."
       - id: CAP-SEC-008
         title: "Tamper-evident hash-chained audit log"
         mode: native
         phase: 1
-        status: planned
+        status: prototype
         security: critical
         airgap: full
+        evidence:
+          - "internal/api/e2e_test.go#TestVerticalSlice"
+        notes: "Per-org SHA-256 chain; append-only trigger blocks UPDATE/DELETE."
       - id: CAP-SEC-009
         title: "Audit chain verification tool"
         mode: native
         phase: 1
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/api/e2e_test.go#TestVerticalSlice"
+        notes: "GET /audit/verify, console button and aeth audit verify; tampering detected in tests."
       - id: CAP-SEC-010
         title: "Audit export and external anchoring"
         mode: native
@@ -458,9 +563,12 @@ domains:
         title: "Secrets broker with secret references (no plaintext storage)"
         mode: native
         phase: 2
-        status: planned
+        status: prototype
         security: critical
         airgap: full
+        evidence:
+          - "internal/api/e2e_test.go#TestVerticalSlice"
+        notes: "Secret references (local:, env:); local store AES-256-GCM; per-job brokering to workers. Vault references planned."
       - id: CAP-SEC-014
         title: "OpenBao integration"
         mode: managed
@@ -567,9 +675,12 @@ domains:
         title: "High-risk action classification with mandatory plan, blast radius and approval"
         mode: native
         phase: 3
-        status: planned
+        status: prototype
         security: critical
         airgap: full
+        evidence:
+          - "internal/api/e2e_test.go#TestVerticalSlice"
+        notes: "Destructive and production changes require plan, blast radius and approval; unknown destructive targets are denied."
       - id: CAP-SEC-029
         title: "Data classification and retention policies"
         mode: native
@@ -613,16 +724,22 @@ domains:
         title: "Relationships with confidence and discovery method"
         mode: native
         phase: 2
-        status: planned
+        status: prototype
         security: medium
         airgap: full
+        evidence:
+          - "internal/api/e2e_test.go#TestVerticalSlice"
+        notes: "Every relationship records method (observed_config, observed_runtime, declared, inferred) and confidence."
       - id: CAP-RES-005
         title: "Entity history with temporal validity (as-of queries)"
         mode: native
         phase: 2
-        status: planned
+        status: prototype
         security: medium
         airgap: full
+        evidence:
+          - "internal/api/e2e_test.go#TestVerticalSlice"
+        notes: "Bitemporal entity history and as-of graph snapshots."
       - id: CAP-RES-006
         title: "Provenance and source freshness per observation"
         mode: native
@@ -688,30 +805,42 @@ domains:
         title: "Provider contract (Describe, ValidateConfig, Health, Discover, Plan, Apply, Verify, Cancel)"
         mode: native
         phase: 2
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/api/e2e_test.go#TestVerticalSlice"
+        notes: "Describe, ValidateConfig, Health, Discover, Plan, Apply, Verify. Cancel not yet in the contract."
       - id: CAP-PRV-002
         title: "Capability declarations per operation with limitations and tested versions"
         mode: native
         phase: 2
-        status: planned
+        status: prototype
         security: medium
         airgap: full
+        evidence:
+          - "internal/api/e2e_test.go#TestVerticalSlice"
+        notes: "Each operation declares support level, risk, destructiveness, idempotency, plan exactness, rollback; providers list limitations and tested versions."
       - id: CAP-PRV-003
         title: "Provider registry and connection management"
         mode: native
         phase: 2
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/api/e2e_test.go#TestVerticalSlice"
+        notes: "Registry with PostgreSQL and simulated providers; connection CRUD."
       - id: CAP-PRV-004
         title: "Credential references for connections (never returned to clients)"
         mode: native
         phase: 2
-        status: planned
+        status: prototype
         security: critical
         airgap: full
+        evidence:
+          - "internal/api/e2e_test.go#TestVerticalSlice"
+        notes: "secret_ref is never returned to clients; config rejects credential-like keys."
       - id: CAP-PRV-005
         title: "Out-of-process plugins over versioned gRPC"
         mode: native
@@ -737,9 +866,12 @@ domains:
         title: "Labeled simulated provider for demos and CI"
         mode: native
         phase: 2
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/api/e2e_test.go#TestVerticalSlice"
+        notes: "Simulated provider labelled everywhere; drift scenario proves verification failure."
       - id: CAP-PRV-009
         title: "Error normalization, rate-limit and retry semantics per provider"
         mode: native
@@ -1604,6 +1736,7 @@ domains:
         status: planned
         security: low
         airgap: full
+        notes: "Implemented in the web console Command Center. Awaiting UI tests before status change."
       - id: CAP-CMD-002
         title: "Role-aware contextual navigation"
         mode: native
@@ -1636,6 +1769,7 @@ domains:
         status: planned
         security: low
         airgap: full
+        notes: "Web console covers dashboard, inventory, discovery, graph, changes, evidence, audit, providers, catalog and settings. Migration, governance and cost views not started."
       - id: CAP-UXW-002
         title: "Startup workspace (idea intake, requirements, architecture wizard, blueprints, budget, CI/CD, deployment, readiness)"
         mode: native
@@ -1683,6 +1817,7 @@ domains:
         status: planned
         security: medium
         airgap: full
+        notes: "Projects API and console page exist; product modelling and ownership rules not yet."
       - id: CAP-PRJ-002
         title: "Services with unified context (repo, pipelines, artifacts, deployments, environments, SLOs, incidents, costs)"
         mode: native
@@ -3633,9 +3768,12 @@ domains:
         title: "Mode: traditional (no model) — all core workflows usable with AI disabled"
         mode: native
         phase: 1
-        status: planned
+        status: prototype
         security: critical
         airgap: full
+        evidence:
+          - "internal/api/e2e_test.go#TestVerticalSlice"
+        notes: "No AI dependency; AETHER_AI_ENABLED defaults to false and every test runs without a model."
       - id: CAP-AIF-002
         title: "Mode: assisted (recommendations with human review)"
         mode: native
@@ -3861,6 +3999,7 @@ domains:
         status: planned
         security: high
         airgap: full
+        notes: "Member and role administration via API and console settings."
       - id: CAP-ADM-003
         title: "Connection and provider administration"
         mode: native
@@ -3897,9 +4036,12 @@ domains:
         title: "Living System Model: temporal resource graph with canonical IDs"
         mode: native
         phase: 2
-        status: planned
+        status: prototype
         security: medium
         airgap: full
+        evidence:
+          - "internal/api/e2e_test.go#TestVerticalSlice"
+        notes: "Temporal resource graph in PostgreSQL with canonical UUIDv7 IDs."
       - id: CAP-NEX-002
         title: "Living System Model: graph freshness and coverage indicators"
         mode: native
@@ -3911,16 +4053,22 @@ domains:
         title: "Change Intelligence: dependency and impact analysis"
         mode: native
         phase: 3
-        status: planned
+        status: prototype
         security: medium
         airgap: full
+        evidence:
+          - "internal/api/e2e_test.go#TestVerticalSlice"
+        notes: "Reverse depends_on / contains traversal with recursive CTEs."
       - id: CAP-NEX-004
         title: "Change Intelligence: blast-radius estimation with confidence weighting"
         mode: native
         phase: 3
-        status: planned
+        status: prototype
         security: medium
         airgap: full
+        evidence:
+          - "internal/api/e2e_test.go#TestVerticalSlice"
+        notes: "Path confidence is the product of edge confidences; low-confidence paths flagged."
       - id: CAP-NEX-005
         title: "Change Intelligence: compatibility analysis"
         mode: native
@@ -3960,16 +4108,22 @@ domains:
         title: "Change Intelligence: transparent, versioned risk scoring rules"
         mode: native
         phase: 3
-        status: planned
+        status: prototype
         security: medium
         airgap: full
+        evidence:
+          - "internal/api/e2e_test.go#TestVerticalSlice"
+        notes: "aether.risk.v1 rules with factor-level explanations."
       - id: CAP-NEX-011
         title: "Change Rehearsal: plan and dry run before execution"
         mode: native
         phase: 3
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/api/e2e_test.go#TestVerticalSlice"
+        notes: "Every change is planned in the execution plane before any apply."
       - id: CAP-NEX-012
         title: "Change Rehearsal: ephemeral environment rehearsal where blueprints support it"
         mode: native
@@ -3995,9 +4149,12 @@ domains:
         title: "Output levels on every analysis (deterministic, graph-derived, estimate, prediction, unknown)"
         mode: native
         phase: 2
-        status: planned
+        status: prototype
         security: medium
         airgap: full
+        evidence:
+          - "internal/api/e2e_test.go#TestVerticalSlice"
+        notes: "Impact and risk carry output level, evidence, assumptions, freshness and unknowns."
       - id: CAP-NEX-016
         title: "Intent-to-Execution Compiler (structured)"
         mode: native
@@ -4016,9 +4173,12 @@ domains:
         title: "Verified Operations: plan, approval, execution, evidence, outcome"
         mode: native
         phase: 3
-        status: planned
+        status: prototype
         security: critical
         airgap: full
+        evidence:
+          - "internal/api/e2e_test.go#TestVerticalSlice"
+        notes: "Plan, policy, approval, execution, independent verification, evidence and outcome."
       - id: CAP-NEX-019
         title: "Engineering Memory: source-backed, time-aware decisions and lessons"
         mode: native
@@ -4030,9 +4190,12 @@ domains:
         title: "TIME MACHINE: historical state and dependency reconstruction (as-of queries)"
         mode: native
         phase: 2
-        status: planned
+        status: prototype
         security: medium
         airgap: full
+        evidence:
+          - "internal/api/e2e_test.go#TestVerticalSlice"
+        notes: "GET /graph?as_of= and entity history; console time machine."
       - id: CAP-NEX-021
         title: "TIME MACHINE: change timelines and before/after comparison"
         mode: native
@@ -4168,51 +4331,74 @@ domains:
         title: "Change requests (intent) with structured parameters"
         mode: native
         phase: 3
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/api/e2e_test.go#TestVerticalSlice"
+        notes: "Typed parameters validated against provider schemas."
       - id: CAP-CHG-002
         title: "Plans with exact/approximate labeling and impact report"
         mode: native
         phase: 3
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/api/e2e_test.go#TestVerticalSlice"
+        notes: "Plans state exact/approximate and include impact."
       - id: CAP-CHG-003
         title: "Policy decision with reasons recorded on every change"
         mode: native
         phase: 3
-        status: planned
+        status: prototype
         security: critical
         airgap: full
+        evidence:
+          - "internal/api/e2e_test.go#TestVerticalSlice"
+        notes: "Policy decision and reasons stored on every change."
       - id: CAP-CHG-004
         title: "Approvals with required roles and separation of duties"
         mode: native
         phase: 3
-        status: planned
+        status: prototype
         security: critical
         airgap: full
+        evidence:
+          - "internal/api/e2e_test.go#TestVerticalSlice"
+        notes: "Required roles and separation of duties."
       - id: CAP-CHG-005
         title: "Operation state machine (executed never becomes succeeded without verification)"
         mode: native
         phase: 3
-        status: planned
+        status: prototype
         security: critical
         airgap: full
+        evidence:
+          - "internal/api/e2e_test.go#TestVerticalSlice"
+        notes: "executed never becomes succeeded without verification."
       - id: CAP-CHG-006
         title: "Verifier framework with verified / failed / inconclusive outcomes"
         mode: native
         phase: 3
-        status: planned
+        status: prototype
         security: critical
         airgap: full
+        evidence:
+          - "internal/api/e2e_test.go#TestVerticalSlice"
+        notes: "verified / failed / inconclusive outcomes from an independent re-observation."
       - id: CAP-CHG-007
         title: "Content-addressed evidence bundles with independent hash verification"
         mode: native
         phase: 3
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/evidence/evidence_test.go#TestBundleItemsVerifyIndependently"
+          - "internal/api/e2e_test.go#TestVerticalSlice"
+          - "web/src/lib/integrity.test.ts"
+        notes: "Item hashes verifiable server-side, in the browser and offline with aeth evidence verify."
       - id: CAP-CHG-008
         title: "Engineering change ledger (immutable record of proposed, approved, executed, verified changes)"
         mode: native
@@ -4239,6 +4425,7 @@ domains:
         status: planned
         security: low
         airgap: full
+        notes: "Dockerfile and deploy/compose exist but have not been run in CI yet."
       - id: CAP-DPL-002
         title: "Small self-hosted profile"
         mode: native
@@ -4331,30 +4518,43 @@ domains:
         title: "Authorization test matrix (deny on every endpoint)"
         mode: native
         phase: 1
-        status: planned
+        status: prototype
         security: critical
         airgap: full
+        evidence:
+          - "internal/authz/authz_test.go#TestDenyByDefault"
+          - "internal/api/e2e_test.go#TestVerticalSlice"
+        notes: "Viewer denied on every mutation in e2e; denial audited."
       - id: CAP-REL-005
         title: "Tenant isolation property tests"
         mode: native
         phase: 1
-        status: planned
+        status: prototype
         security: critical
         airgap: full
+        evidence:
+          - "internal/api/e2e_test.go#TestTenantIsolation"
+        notes: "Example-based isolation tests across API, RLS and tokens. Property-based generation not yet."
       - id: CAP-REL-006
         title: "Workflow crash-resume fault tests"
         mode: native
         phase: 1
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/workflow/workflow_test.go#TestCrashResumeNoDuplicateSideEffects"
+        notes: "Lease expiry and reclaim without duplicate side effects."
       - id: CAP-REL-007
         title: "Provider conformance tests against real systems"
         mode: native
         phase: 2
-        status: planned
+        status: prototype
         security: medium
         airgap: full
+        evidence:
+          - "internal/api/e2e_test.go#TestVerticalSlice"
+        notes: "PostgreSQL provider exercised against a real PostgreSQL in CI."
       - id: CAP-REL-008
         title: "Honest release test disclosure (real vs simulated vs syntactic)"
         mode: native
@@ -4369,6 +4569,7 @@ domains:
         status: planned
         security: high
         airgap: full
+        notes: "CI builds, lints and tests (Go with race detector, web) and builds images. SBOM, vulnerability scan and signing not yet."
   - code: XPR
     name: "Expert Recommendations"
     source: "v6 §33"

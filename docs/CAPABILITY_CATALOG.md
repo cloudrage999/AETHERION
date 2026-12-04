@@ -8,17 +8,18 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| ⚪ planned | 594 |
+| 🟡 prototype | 61 |
+| ⚪ planned | 533 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
 ## Domains
 
-- [KRN — Platform Kernel](#krn-platform-kernel) (32, 0 started)
-- [TEN — Identity, Tenancy & Access](#ten-identity-tenancy--access) (17, 0 started)
-- [SEC — Security & Governance](#sec-security--governance) (30, 0 started)
-- [RES — Unified Resource Model & Inventory](#res-unified-resource-model--inventory) (13, 0 started)
-- [PRV — Provider Framework](#prv-provider-framework) (10, 0 started)
+- [KRN — Platform Kernel](#krn-platform-kernel) (32, 17 started)
+- [TEN — Identity, Tenancy & Access](#ten-identity-tenancy--access) (17, 8 started)
+- [SEC — Security & Governance](#sec-security--governance) (30, 9 started)
+- [RES — Unified Resource Model & Inventory](#res-unified-resource-model--inventory) (13, 2 started)
+- [PRV — Provider Framework](#prv-provider-framework) (10, 5 started)
 - [INT — Integration Catalog](#int-integration-catalog) (104, 0 started)
 - [CMD — Command Center](#cmd-command-center) (4, 0 started)
 - [UXW — Unified User Experience](#uxw-unified-user-experience) (6, 0 started)
@@ -40,13 +41,13 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [FIN — FinOps & Capacity Intelligence](#fin-finops--capacity-intelligence) (14, 0 started)
 - [PMC — Project Management, Collaboration & ITSM](#pmc-project-management-collaboration--itsm) (11, 0 started)
 - [AIC — AI & Compute Factory](#aic-ai--compute-factory) (16, 0 started)
-- [AIF — AI Engineering Fabric & Autopilot](#aif-ai-engineering-fabric--autopilot) (13, 0 started)
+- [AIF — AI Engineering Fabric & Autopilot](#aif-ai-engineering-fabric--autopilot) (13, 1 started)
 - [EXT — Extensions & Marketplace](#ext-extensions--marketplace) (17, 0 started)
 - [ADM — Administration](#adm-administration) (6, 0 started)
-- [NEX — AETHERION NEXUS — Engineering Intelligence](#nex-aetherion-nexus--engineering-intelligence) (38, 0 started)
-- [CHG — Change Pipeline](#chg-change-pipeline) (9, 0 started)
+- [NEX — AETHERION NEXUS — Engineering Intelligence](#nex-aetherion-nexus--engineering-intelligence) (38, 8 started)
+- [CHG — Change Pipeline](#chg-change-pipeline) (9, 7 started)
 - [DPL — Deployment Profiles](#dpl-deployment-profiles) (10, 0 started)
-- [REL — Reliability, Performance & Quality Engineering](#rel-reliability-performance--quality-engineering) (9, 0 started)
+- [REL — Reliability, Performance & Quality Engineering](#rel-reliability-performance--quality-engineering) (9, 4 started)
 - [XPR — Expert Recommendations](#xpr-expert-recommendations) (8, 0 started)
 
 ## KRN Platform Kernel
@@ -55,13 +56,13 @@ _Source: v6 §24-25,§30; Blueprint ch.5-8_
 
 | ID | Capability | Mode | Phase | Status | Security | Providers |
 |---|---|---|---|---|---|---|
-| `CAP-KRN-001` | Single control-plane binary (aetherd) with enforced module boundaries | native | 1 | ⚪ planned | medium |  |
-| `CAP-KRN-002` | Separate execution plane worker (aeth-worker) with job pools | native | 1 | ⚪ planned | high |  |
+| `CAP-KRN-001` | Single control-plane binary (aetherd) with enforced module boundaries<br/><sub>aetherd modular monolith; boundaries enforced by tools/archlint in CI.</sub> | native | 1 | 🟡 prototype | medium |  |
+| `CAP-KRN-002` | Separate execution plane worker (aeth-worker) with job pools<br/><sub>Worker pools discovery,changes; claims over the worker API; archlint proves it links no control-plane DB code.</sub> | native | 1 | 🟡 prototype | high |  |
 | `CAP-KRN-003` | Edge agent with outbound-only connection for hybrid and restricted networks | native | 2 | ⚪ planned | high |  |
-| `CAP-KRN-004` | Durable workflow engine on PostgreSQL (leases, retries with jitter, cancellation) | native | 1 | ⚪ planned | high |  |
+| `CAP-KRN-004` | Durable workflow engine on PostgreSQL (leases, retries with jitter, cancellation)<br/><sub>Leases with SKIP LOCKED, reclaim, jittered backoff, attempt budgets. Run-level cancellation is via change cancel only.</sub> | native | 1 | 🟡 prototype | high |  |
 | `CAP-KRN-005` | Temporal adapter for large installations behind the workflow interface | managed | 14 | ⚪ planned | low | Temporal |
-| `CAP-KRN-006` | Transactional outbox and inbox deduplication | native | 1 | ⚪ planned | medium |  |
-| `CAP-KRN-007` | Event envelope with correlation, causation, schema version, tenant and cell | native | 1 | ⚪ planned | medium |  |
+| `CAP-KRN-006` | Transactional outbox and inbox deduplication<br/><sub>Transactional outbox with dispatcher and inbox dedup table; delivery exercised end to end.</sub> | native | 1 | 🟡 prototype | medium |  |
+| `CAP-KRN-007` | Event envelope with correlation, causation, schema version, tenant and cell<br/><sub>Envelope carries id, type, schema_version, tenant, cell, correlation and causation.</sub> | native | 1 | 🟡 prototype | medium |  |
 | `CAP-KRN-008` | Event schema registry with compatibility checks in CI | native | 1 | ⚪ planned | low |  |
 | `CAP-KRN-009` | Dead-letter queue and controlled replay | native | 2 | ⚪ planned | high |  |
 | `CAP-KRN-010` | NATS JetStream event adapter for multi-node fan-out | managed | 14 | ⚪ planned | low | NATS |
@@ -69,24 +70,24 @@ _Source: v6 §24-25,§30; Blueprint ch.5-8_
 | `CAP-KRN-012` | Saga and compensation support in workflows | native | 3 | ⚪ planned | high |  |
 | `CAP-KRN-013` | Workflow versioning (instances finish on their start version) | native | 3 | ⚪ planned | low |  |
 | `CAP-KRN-014` | Backpressure, admission control and per-tenant fair scheduling | native | 3 | ⚪ planned | medium |  |
-| `CAP-KRN-015` | Idempotency keys on API mutations and jobs | native | 1 | ⚪ planned | medium |  |
-| `CAP-KRN-016` | Bounded retries with transient/permanent/business error classification | native | 1 | ⚪ planned | medium |  |
-| `CAP-KRN-017` | Versioned REST API with OpenAPI 3.1 contract | native | 1 | ⚪ planned | medium |  |
-| `CAP-KRN-018` | Consistent error model, pagination, filtering and optimistic concurrency | native | 1 | ⚪ planned | low |  |
-| `CAP-KRN-019` | Rate limiting per client and per token | native | 1 | ⚪ planned | medium |  |
-| `CAP-KRN-020` | aeth CLI (login, context, discovery, plan, approve, run, logs, evidence, diagnostics) | native | 1 | ⚪ planned | medium |  |
+| `CAP-KRN-015` | Idempotency keys on API mutations and jobs<br/><sub>Idempotency-Key on change creation; idempotent job enqueue.</sub> | native | 1 | 🟡 prototype | medium |  |
+| `CAP-KRN-016` | Bounded retries with transient/permanent/business error classification<br/><sub>Transient, permanent and business classes with bounded full-jitter backoff.</sub> | native | 1 | 🟡 prototype | medium |  |
+| `CAP-KRN-017` | Versioned REST API with OpenAPI 3.1 contract<br/><sub>api/openapi.yaml; CI fails if routes and spec drift.</sub> | native | 1 | 🟡 prototype | medium |  |
+| `CAP-KRN-018` | Consistent error model, pagination, filtering and optimistic concurrency<br/><sub>Single error envelope with request IDs, offset pagination and filters. Optimistic concurrency (ETag/If-Match) not yet implemented.</sub> | native | 1 | 🟡 prototype | low |  |
+| `CAP-KRN-019` | Rate limiting per client and per token<br/><sub>Fixed-window limiter per token or client IP, Retry-After on 429. In-memory per instance.</sub> | native | 1 | 🟡 prototype | medium |  |
+| `CAP-KRN-020` | aeth CLI (login, context, discovery, plan, approve, run, logs, evidence, diagnostics)<br/><sub>Implemented in cmd/aeth (login, context, connections, discover, entities, impact, changes, approve, audit verify, offline evidence verify). Awaiting automated tests before status change.</sub> | native | 1 | ⚪ planned | medium |  |
 | `CAP-KRN-021` | Go SDK for automation and extension authors | native | 5 | ⚪ planned | low |  |
 | `CAP-KRN-022` | Python SDK | native | 5 | ⚪ planned | low |  |
 | `CAP-KRN-023` | TypeScript SDK generated from OpenAPI | native | 5 | ⚪ planned | low |  |
-| `CAP-KRN-024` | Self-observability: structured logs with correlation IDs | native | 1 | ⚪ planned | low |  |
-| `CAP-KRN-025` | Self-observability: Prometheus metrics endpoint | native | 1 | ⚪ planned | low | Prometheus |
+| `CAP-KRN-024` | Self-observability: structured logs with correlation IDs<br/><sub>slog JSON logs with request IDs and secret redaction.</sub> | native | 1 | 🟡 prototype | low |  |
+| `CAP-KRN-025` | Self-observability: Prometheus metrics endpoint<br/><sub>/metrics with aether_* series (HTTP, authz, workflow, events).</sub> | native | 1 | 🟡 prototype | low | Prometheus |
 | `CAP-KRN-026` | Self-observability: OpenTelemetry traces | native | 2 | ⚪ planned | low | OpenTelemetry |
-| `CAP-KRN-027` | Health and readiness endpoints | native | 1 | ⚪ planned | low |  |
-| `CAP-KRN-028` | Database migrations with forward-only versioning and rollback plan | native | 1 | ⚪ planned | medium |  |
+| `CAP-KRN-027` | Health and readiness endpoints<br/><sub>/healthz (liveness) and /readyz (database).</sub> | native | 1 | 🟡 prototype | low |  |
+| `CAP-KRN-028` | Database migrations with forward-only versioning and rollback plan<br/><sub>Embedded forward-only SQL migrations under an advisory lock.</sub> | native | 1 | 🟡 prototype | medium |  |
 | `CAP-KRN-029` | Platform database backup and restore procedure (tested) | native | 1 | ⚪ planned | high |  |
-| `CAP-KRN-030` | Configuration validation at startup | native | 1 | ⚪ planned | low |  |
-| `CAP-KRN-031` | Blob store interface (filesystem and S3-compatible) with content addressing | native | 1 | ⚪ planned | medium | MinIO, S3 |
-| `CAP-KRN-032` | Architecture lint enforcing module dependency rules | native | 1 | ⚪ planned | low |  |
+| `CAP-KRN-030` | Configuration validation at startup<br/><sub>Startup refuses invalid configuration and refuses to run if RLS cannot apply.</sub> | native | 1 | 🟡 prototype | low |  |
+| `CAP-KRN-031` | Blob store interface (filesystem and S3-compatible) with content addressing<br/><sub>Content-addressed filesystem store. S3-compatible backend planned.</sub> | native | 1 | 🟡 prototype | medium | MinIO, S3 |
+| `CAP-KRN-032` | Architecture lint enforcing module dependency rules<br/><sub>7 boundary rules over go list output; runs in make lint and CI.</sub> | native | 1 | 🟡 prototype | low |  |
 
 ## TEN Identity, Tenancy & Access
 
@@ -94,20 +95,20 @@ _Source: v6 §19; v7 §4.9_
 
 | ID | Capability | Mode | Phase | Status | Security | Providers |
 |---|---|---|---|---|---|---|
-| `CAP-TEN-001` | Organizations and tenants with explicit cell placement | native | 1 | ⚪ planned | high |  |
-| `CAP-TEN-002` | Teams and memberships | native | 1 | ⚪ planned | medium |  |
-| `CAP-TEN-003` | Local bootstrap administrator and break-glass recovery | native | 1 | ⚪ planned | critical |  |
-| `CAP-TEN-004` | Local accounts with Argon2id password hashing | native | 1 | ⚪ planned | high |  |
-| `CAP-TEN-005` | Opaque revocable sessions | native | 1 | ⚪ planned | high |  |
-| `CAP-TEN-006` | Scoped, expiring API tokens | native | 1 | ⚪ planned | high |  |
+| `CAP-TEN-001` | Organizations and tenants with explicit cell placement<br/><sub>Organisations with cell_id on every row.</sub> | native | 1 | 🟡 prototype | high |  |
+| `CAP-TEN-002` | Teams and memberships<br/><sub>Organisation memberships with roles. Teams are not yet implemented.</sub> | native | 1 | 🟡 prototype | medium |  |
+| `CAP-TEN-003` | Local bootstrap administrator and break-glass recovery<br/><sub>Bootstrap administrator from configuration on an empty database. Break-glass recovery not yet implemented.</sub> | native | 1 | 🟡 prototype | critical |  |
+| `CAP-TEN-004` | Local accounts with Argon2id password hashing<br/><sub>Argon2id with per-password salt; minimum length enforced.</sub> | native | 1 | 🟡 prototype | high |  |
+| `CAP-TEN-005` | Opaque revocable sessions<br/><sub>Opaque aes_ tokens stored hashed; revoked on logout.</sub> | native | 1 | 🟡 prototype | high |  |
+| `CAP-TEN-006` | Scoped, expiring API tokens<br/><sub>aet_ tokens bound to one org, scoped, expiring, revocable.</sub> | native | 1 | 🟡 prototype | high |  |
 | `CAP-TEN-007` | Service accounts and workload identities | native | 2 | ⚪ planned | high |  |
 | `CAP-TEN-008` | OIDC single sign-on | connected | 2 | ⚪ planned | high | Keycloak, OIDC |
 | `CAP-TEN-009` | SAML federation | connected | 8 | ⚪ planned | high | SAML, Keycloak |
 | `CAP-TEN-010` | LDAP integration | connected | 8 | ⚪ planned | high | LDAP |
 | `CAP-TEN-011` | SCIM provisioning and deprovisioning | connected | 8 | ⚪ planned | high | SCIM |
 | `CAP-TEN-012` | Session revocation and forced logout | native | 1 | ⚪ planned | high |  |
-| `CAP-TEN-013` | PostgreSQL row-level security by tenant | native | 1 | ⚪ planned | critical |  |
-| `CAP-TEN-014` | Tenant-scoped data access layer | native | 1 | ⚪ planned | critical |  |
+| `CAP-TEN-013` | PostgreSQL row-level security by tenant<br/><sub>Forced RLS on every tenant table; superuser connections drop to aether_app.</sub> | native | 1 | 🟡 prototype | critical |  |
+| `CAP-TEN-014` | Tenant-scoped data access layer<br/><sub>All tenant access goes through db.InTenant.</sub> | native | 1 | 🟡 prototype | critical |  |
 | `CAP-TEN-015` | Tenant isolation across events, cache, object storage and workers | native | 2 | ⚪ planned | critical |  |
 | `CAP-TEN-016` | Tenant placement registry and future tenant migration between cells | native | 14 | ⚪ planned | high |  |
 | `CAP-TEN-017` | Delegated authorization and short-lived credentials | native | 7 | ⚪ planned | high |  |
@@ -118,19 +119,19 @@ _Source: v6 §19,§28; v7 §4.9,§11_
 
 | ID | Capability | Mode | Phase | Status | Security | Providers |
 |---|---|---|---|---|---|---|
-| `CAP-SEC-001` | Deny-by-default role-based access control | native | 1 | ⚪ planned | critical |  |
-| `CAP-SEC-002` | Attribute-based policy evaluation (environment, risk, data class, time) | native | 1 | ⚪ planned | critical |  |
+| `CAP-SEC-001` | Deny-by-default role-based access control<br/><sub>Seven roles; unknown permissions deny.</sub> | native | 1 | 🟡 prototype | critical |  |
+| `CAP-SEC-002` | Attribute-based policy evaluation (environment, risk, data class, time)<br/><sub>Built-in policy evaluates environment, risk, destructiveness, plan exactness, impact and simulation. Data class and time windows not yet.</sub> | native | 1 | 🟡 prototype | critical |  |
 | `CAP-SEC-003` | Policy-as-code with embedded OPA/Rego engine | native | 3 | ⚪ planned | critical | OPA |
-| `CAP-SEC-004` | Policy simulation and decision explanation | native | 1 | ⚪ planned | high |  |
+| `CAP-SEC-004` | Policy simulation and decision explanation<br/><sub>POST /policy/simulate returns decision with per-rule reasons.</sub> | native | 1 | 🟡 prototype | high |  |
 | `CAP-SEC-005` | Relationship-based authorization (OpenFGA or equivalent) when justified | connected | 14 | ⚪ planned | high | OpenFGA |
-| `CAP-SEC-006` | Separation of duties (requester cannot approve) | native | 1 | ⚪ planned | critical |  |
-| `CAP-SEC-007` | Approval workflows with role requirements by risk | native | 1 | ⚪ planned | critical |  |
-| `CAP-SEC-008` | Tamper-evident hash-chained audit log | native | 1 | ⚪ planned | critical |  |
-| `CAP-SEC-009` | Audit chain verification tool | native | 1 | ⚪ planned | high |  |
+| `CAP-SEC-006` | Separation of duties (requester cannot approve)<br/><sub>Requester cannot approve their own change.</sub> | native | 1 | 🟡 prototype | critical |  |
+| `CAP-SEC-007` | Approval workflows with role requirements by risk<br/><sub>Policy states minimum approvals and required roles.</sub> | native | 1 | 🟡 prototype | critical |  |
+| `CAP-SEC-008` | Tamper-evident hash-chained audit log<br/><sub>Per-org SHA-256 chain; append-only trigger blocks UPDATE/DELETE.</sub> | native | 1 | 🟡 prototype | critical |  |
+| `CAP-SEC-009` | Audit chain verification tool<br/><sub>GET /audit/verify, console button and aeth audit verify; tampering detected in tests.</sub> | native | 1 | 🟡 prototype | high |  |
 | `CAP-SEC-010` | Audit export and external anchoring | native | 8 | ⚪ planned | high |  |
 | `CAP-SEC-011` | Configurable audit and evidence retention | native | 8 | ⚪ planned | medium |  |
 | `CAP-SEC-012` | Access reviews | native | 8 | ⚪ planned | high |  |
-| `CAP-SEC-013` | Secrets broker with secret references (no plaintext storage) | native | 2 | ⚪ planned | critical |  |
+| `CAP-SEC-013` | Secrets broker with secret references (no plaintext storage)<br/><sub>Secret references (local:, env:); local store AES-256-GCM; per-job brokering to workers. Vault references planned.</sub> | native | 2 | 🟡 prototype | critical |  |
 | `CAP-SEC-014` | OpenBao integration | managed | 7 | ⚪ planned | critical | OpenBao |
 | `CAP-SEC-015` | External secret managers via plugins | connected | 7 | ⚪ planned | critical |  |
 | `CAP-SEC-016` | Customer-managed keys (BYOK) | native | 14 | ⚪ planned | critical |  |
@@ -145,7 +146,7 @@ _Source: v6 §19,§28; v7 §4.9,§11_
 | `CAP-SEC-025` | License policy enforcement | native | 5 | ⚪ planned | medium |  |
 | `CAP-SEC-026` | Compliance evidence collection | native | 8 | ⚪ planned | high |  |
 | `CAP-SEC-027` | Framework mappings: ISO 27001, SOC 2, NIST CSF, NIST 800-53, CIS, SLSA, OWASP SAMM<br/><sub>Evidence mapping only; never claims certification</sub> | native | 8 | ⚪ planned | medium |  |
-| `CAP-SEC-028` | High-risk action classification with mandatory plan, blast radius and approval | native | 3 | ⚪ planned | critical |  |
+| `CAP-SEC-028` | High-risk action classification with mandatory plan, blast radius and approval<br/><sub>Destructive and production changes require plan, blast radius and approval; unknown destructive targets are denied.</sub> | native | 3 | 🟡 prototype | critical |  |
 | `CAP-SEC-029` | Data classification and retention policies | native | 4 | ⚪ planned | high |  |
 | `CAP-SEC-030` | Deprovisioning workflows | native | 8 | ⚪ planned | high |  |
 
@@ -158,8 +159,8 @@ _Source: v6 §23; v7 §8,§9.8_
 | `CAP-RES-001` | Canonical resource entities with AETHERION IDs independent of provider IDs | native | 2 | ⚪ planned | high |  |
 | `CAP-RES-002` | Owner separate from management mode (managed, observed, external, imported, retired) | native | 2 | ⚪ planned | high |  |
 | `CAP-RES-003` | Desired state and observed state per resource | native | 2 | ⚪ planned | medium |  |
-| `CAP-RES-004` | Relationships with confidence and discovery method | native | 2 | ⚪ planned | medium |  |
-| `CAP-RES-005` | Entity history with temporal validity (as-of queries) | native | 2 | ⚪ planned | medium |  |
+| `CAP-RES-004` | Relationships with confidence and discovery method<br/><sub>Every relationship records method (observed_config, observed_runtime, declared, inferred) and confidence.</sub> | native | 2 | 🟡 prototype | medium |  |
+| `CAP-RES-005` | Entity history with temporal validity (as-of queries)<br/><sub>Bitemporal entity history and as-of graph snapshots.</sub> | native | 2 | 🟡 prototype | medium |  |
 | `CAP-RES-006` | Provenance and source freshness per observation | native | 2 | ⚪ planned | medium |  |
 | `CAP-RES-007` | Entity type registry with JSON schemas | native | 2 | ⚪ planned | low |  |
 | `CAP-RES-008` | Resource classification and security context | native | 4 | ⚪ planned | high |  |
@@ -175,14 +176,14 @@ _Source: v6 §28; v7 §10; Blueprint ch.9_
 
 | ID | Capability | Mode | Phase | Status | Security | Providers |
 |---|---|---|---|---|---|---|
-| `CAP-PRV-001` | Provider contract (Describe, ValidateConfig, Health, Discover, Plan, Apply, Verify, Cancel) | native | 2 | ⚪ planned | high |  |
-| `CAP-PRV-002` | Capability declarations per operation with limitations and tested versions | native | 2 | ⚪ planned | medium |  |
-| `CAP-PRV-003` | Provider registry and connection management | native | 2 | ⚪ planned | high |  |
-| `CAP-PRV-004` | Credential references for connections (never returned to clients) | native | 2 | ⚪ planned | critical |  |
+| `CAP-PRV-001` | Provider contract (Describe, ValidateConfig, Health, Discover, Plan, Apply, Verify, Cancel)<br/><sub>Describe, ValidateConfig, Health, Discover, Plan, Apply, Verify. Cancel not yet in the contract.</sub> | native | 2 | 🟡 prototype | high |  |
+| `CAP-PRV-002` | Capability declarations per operation with limitations and tested versions<br/><sub>Each operation declares support level, risk, destructiveness, idempotency, plan exactness, rollback; providers list limitations and tested versions.</sub> | native | 2 | 🟡 prototype | medium |  |
+| `CAP-PRV-003` | Provider registry and connection management<br/><sub>Registry with PostgreSQL and simulated providers; connection CRUD.</sub> | native | 2 | 🟡 prototype | high |  |
+| `CAP-PRV-004` | Credential references for connections (never returned to clients)<br/><sub>secret_ref is never returned to clients; config rejects credential-like keys.</sub> | native | 2 | 🟡 prototype | critical |  |
 | `CAP-PRV-005` | Out-of-process plugins over versioned gRPC | native | 3 | ⚪ planned | high |  |
 | `CAP-PRV-006` | Provider conformance kit | native | 2 | ⚪ planned | medium |  |
 | `CAP-PRV-007` | Capability matrix generated from conformance results | native | 3 | ⚪ planned | low |  |
-| `CAP-PRV-008` | Labeled simulated provider for demos and CI | native | 2 | ⚪ planned | low |  |
+| `CAP-PRV-008` | Labeled simulated provider for demos and CI<br/><sub>Simulated provider labelled everywhere; drift scenario proves verification failure.</sub> | native | 2 | 🟡 prototype | low |  |
 | `CAP-PRV-009` | Error normalization, rate-limit and retry semantics per provider | native | 3 | ⚪ planned | low |  |
 | `CAP-PRV-010` | Provider upgrade and deprecation policy | native | 5 | ⚪ planned | low |  |
 
@@ -303,7 +304,7 @@ _Source: v6 §4; v7 §13_
 
 | ID | Capability | Mode | Phase | Status | Security | Providers |
 |---|---|---|---|---|---|---|
-| `CAP-CMD-001` | Unified command center dashboard with platform, inventory and change health | native | 1 | ⚪ planned | low |  |
+| `CAP-CMD-001` | Unified command center dashboard with platform, inventory and change health<br/><sub>Implemented in the web console Command Center. Awaiting UI tests before status change.</sub> | native | 1 | ⚪ planned | low |  |
 | `CAP-CMD-002` | Role-aware contextual navigation | native | 3 | ⚪ planned | low |  |
 | `CAP-CMD-003` | Activity feed and notifications | native | 3 | ⚪ planned | low |  |
 | `CAP-CMD-004` | Global search across resources, changes and documentation | native | 5 | ⚪ planned | low |  |
@@ -314,7 +315,7 @@ _Source: v7 §7_
 
 | ID | Capability | Mode | Phase | Status | Security | Providers |
 |---|---|---|---|---|---|---|
-| `CAP-UXW-001` | Enterprise workspace (dashboard, inventory, discovery, graph, migration, governance, cost, change intelligence) | native | 3 | ⚪ planned | low |  |
+| `CAP-UXW-001` | Enterprise workspace (dashboard, inventory, discovery, graph, migration, governance, cost, change intelligence)<br/><sub>Web console covers dashboard, inventory, discovery, graph, changes, evidence, audit, providers, catalog and settings. Migration, governance and cost views not started.</sub> | native | 3 | ⚪ planned | low |  |
 | `CAP-UXW-002` | Startup workspace (idea intake, requirements, architecture wizard, blueprints, budget, CI/CD, deployment, readiness) | native | 12 | ⚪ planned | low |  |
 | `CAP-UXW-003` | Investor & resource-provider workspace (catalog, capacity, allocations, commitments, utilization, ownership records) | native | 11 | ⚪ planned | low |  |
 | `CAP-UXW-004` | Localization and right-to-left (Persian) support | native | 15 | ⚪ planned | low |  |
@@ -327,7 +328,7 @@ _Source: v6 §4; v7 §4.1_
 
 | ID | Capability | Mode | Phase | Status | Security | Providers |
 |---|---|---|---|---|---|---|
-| `CAP-PRJ-001` | Projects and products with ownership | native | 2 | ⚪ planned | medium |  |
+| `CAP-PRJ-001` | Projects and products with ownership<br/><sub>Projects API and console page exist; product modelling and ownership rules not yet.</sub> | native | 2 | ⚪ planned | medium |  |
 | `CAP-PRJ-002` | Services with unified context (repo, pipelines, artifacts, deployments, environments, SLOs, incidents, costs) | native | 5 | ⚪ planned | low |  |
 | `CAP-PRJ-003` | Service catalog with owners and on-call | native | 5 | ⚪ planned | low |  |
 | `CAP-PRJ-004` | Project membership and roles | native | 2 | ⚪ planned | low |  |
@@ -721,7 +722,7 @@ _Source: v6 §20; v7 §5.8_
 
 | ID | Capability | Mode | Phase | Status | Security | Providers |
 |---|---|---|---|---|---|---|
-| `CAP-AIF-001` | Mode: traditional (no model) — all core workflows usable with AI disabled | native | 1 | ⚪ planned | critical |  |
+| `CAP-AIF-001` | Mode: traditional (no model) — all core workflows usable with AI disabled<br/><sub>No AI dependency; AETHER_AI_ENABLED defaults to false and every test runs without a model.</sub> | native | 1 | 🟡 prototype | critical |  |
 | `CAP-AIF-002` | Mode: assisted (recommendations with human review) | native | 12 | ⚪ planned | high |  |
 | `CAP-AIF-003` | Mode: scoped autonomous / human-supervised execution | native | 12 | ⚪ planned | critical |  |
 | `CAP-AIF-004` | Mode: policy-bounded autonomous | native | 12 | ⚪ planned | critical |  |
@@ -766,7 +767,7 @@ _Source: v6 §4_
 | ID | Capability | Mode | Phase | Status | Security | Providers |
 |---|---|---|---|---|---|---|
 | `CAP-ADM-001` | Organization settings | native | 1 | ⚪ planned | medium |  |
-| `CAP-ADM-002` | User and role administration | native | 1 | ⚪ planned | high |  |
+| `CAP-ADM-002` | User and role administration<br/><sub>Member and role administration via API and console settings.</sub> | native | 1 | ⚪ planned | high |  |
 | `CAP-ADM-003` | Connection and provider administration | native | 2 | ⚪ planned | high |  |
 | `CAP-ADM-004` | Platform diagnostics bundle | native | 3 | ⚪ planned | medium |  |
 | `CAP-ADM-005` | License and subscription management (non-billing) | native | 14 | ⚪ planned | low |  |
@@ -778,26 +779,26 @@ _Source: v6 §22; v7 §5_
 
 | ID | Capability | Mode | Phase | Status | Security | Providers |
 |---|---|---|---|---|---|---|
-| `CAP-NEX-001` | Living System Model: temporal resource graph with canonical IDs | native | 2 | ⚪ planned | medium |  |
+| `CAP-NEX-001` | Living System Model: temporal resource graph with canonical IDs<br/><sub>Temporal resource graph in PostgreSQL with canonical UUIDv7 IDs.</sub> | native | 2 | 🟡 prototype | medium |  |
 | `CAP-NEX-002` | Living System Model: graph freshness and coverage indicators | native | 2 | ⚪ planned | low |  |
-| `CAP-NEX-003` | Change Intelligence: dependency and impact analysis | native | 3 | ⚪ planned | medium |  |
-| `CAP-NEX-004` | Change Intelligence: blast-radius estimation with confidence weighting | native | 3 | ⚪ planned | medium |  |
+| `CAP-NEX-003` | Change Intelligence: dependency and impact analysis<br/><sub>Reverse depends_on / contains traversal with recursive CTEs.</sub> | native | 3 | 🟡 prototype | medium |  |
+| `CAP-NEX-004` | Change Intelligence: blast-radius estimation with confidence weighting<br/><sub>Path confidence is the product of edge confidences; low-confidence paths flagged.</sub> | native | 3 | 🟡 prototype | medium |  |
 | `CAP-NEX-005` | Change Intelligence: compatibility analysis | native | 9 | ⚪ planned | medium |  |
 | `CAP-NEX-006` | Change Intelligence: security impact | native | 9 | ⚪ planned | high |  |
 | `CAP-NEX-007` | Change Intelligence: cost and capacity impact | native | 9 | ⚪ planned | low |  |
 | `CAP-NEX-008` | Change Intelligence: downtime estimation with ranges | native | 9 | ⚪ planned | medium |  |
 | `CAP-NEX-009` | Change Intelligence: recovery feasibility | native | 9 | ⚪ planned | high |  |
-| `CAP-NEX-010` | Change Intelligence: transparent, versioned risk scoring rules | native | 3 | ⚪ planned | medium |  |
-| `CAP-NEX-011` | Change Rehearsal: plan and dry run before execution | native | 3 | ⚪ planned | high |  |
+| `CAP-NEX-010` | Change Intelligence: transparent, versioned risk scoring rules<br/><sub>aether.risk.v1 rules with factor-level explanations.</sub> | native | 3 | 🟡 prototype | medium |  |
+| `CAP-NEX-011` | Change Rehearsal: plan and dry run before execution<br/><sub>Every change is planned in the execution plane before any apply.</sub> | native | 3 | 🟡 prototype | high |  |
 | `CAP-NEX-012` | Change Rehearsal: ephemeral environment rehearsal where blueprints support it | native | 9 | ⚪ planned | high |  |
 | `CAP-NEX-013` | Change Rehearsal: rehearsed vs actual outcome comparison | native | 9 | ⚪ planned | medium |  |
 | `CAP-NEX-014` | What-if simulation (host failure, DB migration, 5x traffic, Kubernetes removal, provider replacement) | native | 9 | ⚪ planned | medium |  |
-| `CAP-NEX-015` | Output levels on every analysis (deterministic, graph-derived, estimate, prediction, unknown) | native | 2 | ⚪ planned | medium |  |
+| `CAP-NEX-015` | Output levels on every analysis (deterministic, graph-derived, estimate, prediction, unknown)<br/><sub>Impact and risk carry output level, evidence, assumptions, freshness and unknowns.</sub> | native | 2 | 🟡 prototype | medium |  |
 | `CAP-NEX-016` | Intent-to-Execution Compiler (structured) | native | 9 | ⚪ planned | high |  |
 | `CAP-NEX-017` | Continuous Reconciliation: desired vs observed with remediation proposals | native | 4 | ⚪ planned | high |  |
-| `CAP-NEX-018` | Verified Operations: plan, approval, execution, evidence, outcome | native | 3 | ⚪ planned | critical |  |
+| `CAP-NEX-018` | Verified Operations: plan, approval, execution, evidence, outcome<br/><sub>Plan, policy, approval, execution, independent verification, evidence and outcome.</sub> | native | 3 | 🟡 prototype | critical |  |
 | `CAP-NEX-019` | Engineering Memory: source-backed, time-aware decisions and lessons | native | 9 | ⚪ planned | low |  |
-| `CAP-NEX-020` | TIME MACHINE: historical state and dependency reconstruction (as-of queries) | native | 2 | ⚪ planned | medium |  |
+| `CAP-NEX-020` | TIME MACHINE: historical state and dependency reconstruction (as-of queries)<br/><sub>GET /graph?as_of= and entity history; console time machine.</sub> | native | 2 | 🟡 prototype | medium |  |
 | `CAP-NEX-021` | TIME MACHINE: change timelines and before/after comparison | native | 9 | ⚪ planned | low |  |
 | `CAP-NEX-022` | TIME MACHINE: historical incident reconstruction and counterfactuals where evidence supports | native | 9 | ⚪ planned | low |  |
 | `CAP-NEX-023` | ORACLE: capacity exhaustion forecasts | native | 9 | ⚪ planned | low |  |
@@ -823,13 +824,13 @@ _Source: Blueprint ch.8; v6 §22.6_
 
 | ID | Capability | Mode | Phase | Status | Security | Providers |
 |---|---|---|---|---|---|---|
-| `CAP-CHG-001` | Change requests (intent) with structured parameters | native | 3 | ⚪ planned | high |  |
-| `CAP-CHG-002` | Plans with exact/approximate labeling and impact report | native | 3 | ⚪ planned | high |  |
-| `CAP-CHG-003` | Policy decision with reasons recorded on every change | native | 3 | ⚪ planned | critical |  |
-| `CAP-CHG-004` | Approvals with required roles and separation of duties | native | 3 | ⚪ planned | critical |  |
-| `CAP-CHG-005` | Operation state machine (executed never becomes succeeded without verification) | native | 3 | ⚪ planned | critical |  |
-| `CAP-CHG-006` | Verifier framework with verified / failed / inconclusive outcomes | native | 3 | ⚪ planned | critical |  |
-| `CAP-CHG-007` | Content-addressed evidence bundles with independent hash verification | native | 3 | ⚪ planned | high |  |
+| `CAP-CHG-001` | Change requests (intent) with structured parameters<br/><sub>Typed parameters validated against provider schemas.</sub> | native | 3 | 🟡 prototype | high |  |
+| `CAP-CHG-002` | Plans with exact/approximate labeling and impact report<br/><sub>Plans state exact/approximate and include impact.</sub> | native | 3 | 🟡 prototype | high |  |
+| `CAP-CHG-003` | Policy decision with reasons recorded on every change<br/><sub>Policy decision and reasons stored on every change.</sub> | native | 3 | 🟡 prototype | critical |  |
+| `CAP-CHG-004` | Approvals with required roles and separation of duties<br/><sub>Required roles and separation of duties.</sub> | native | 3 | 🟡 prototype | critical |  |
+| `CAP-CHG-005` | Operation state machine (executed never becomes succeeded without verification)<br/><sub>executed never becomes succeeded without verification.</sub> | native | 3 | 🟡 prototype | critical |  |
+| `CAP-CHG-006` | Verifier framework with verified / failed / inconclusive outcomes<br/><sub>verified / failed / inconclusive outcomes from an independent re-observation.</sub> | native | 3 | 🟡 prototype | critical |  |
+| `CAP-CHG-007` | Content-addressed evidence bundles with independent hash verification<br/><sub>Item hashes verifiable server-side, in the browser and offline with aeth evidence verify.</sub> | native | 3 | 🟡 prototype | high |  |
 | `CAP-CHG-008` | Engineering change ledger (immutable record of proposed, approved, executed, verified changes)<br/><sub>EXPERT RECOMMENDATION</sub> | native | 3 | ⚪ planned | high |  |
 | `CAP-CHG-009` | Cancellation semantics (cancel after non-compensable step yields partially_applied) | native | 3 | ⚪ planned | high |  |
 
@@ -839,7 +840,7 @@ _Source: v6 §27; v7 §12_
 
 | ID | Capability | Mode | Phase | Status | Security | Providers |
 |---|---|---|---|---|---|---|
-| `CAP-DPL-001` | Local evaluation profile (single node / Compose, explicitly non-HA) | native | 0 | ⚪ planned | low |  |
+| `CAP-DPL-001` | Local evaluation profile (single node / Compose, explicitly non-HA)<br/><sub>Dockerfile and deploy/compose exist but have not been run in CI yet.</sub> | native | 0 | ⚪ planned | low |  |
 | `CAP-DPL-002` | Small self-hosted profile | native | 3 | ⚪ planned | low |  |
 | `CAP-DPL-003` | Resilient multi-node profile | native | 14 | ⚪ planned | high |  |
 | `CAP-DPL-004` | Enterprise private cloud profile (Kubernetes, VMs) | native | 14 | ⚪ planned | high |  |
@@ -859,12 +860,12 @@ _Source: v6 §29; Blueprint ch.17_
 | `CAP-REL-001` | Circuit breakers, bulkheads, load shedding, timeouts and retry budgets | native | 3 | ⚪ planned | medium |  |
 | `CAP-REL-002` | SPOF register with failure modes, detection, degraded behavior and recovery | native | 6 | ⚪ planned | medium |  |
 | `CAP-REL-003` | Reproducible benchmark reports (hardware, versions, workload, p50/p95/p99, errors, resources) | native | 10 | ⚪ planned | low |  |
-| `CAP-REL-004` | Authorization test matrix (deny on every endpoint) | native | 1 | ⚪ planned | critical |  |
-| `CAP-REL-005` | Tenant isolation property tests | native | 1 | ⚪ planned | critical |  |
-| `CAP-REL-006` | Workflow crash-resume fault tests | native | 1 | ⚪ planned | high |  |
-| `CAP-REL-007` | Provider conformance tests against real systems | native | 2 | ⚪ planned | medium |  |
+| `CAP-REL-004` | Authorization test matrix (deny on every endpoint)<br/><sub>Viewer denied on every mutation in e2e; denial audited.</sub> | native | 1 | 🟡 prototype | critical |  |
+| `CAP-REL-005` | Tenant isolation property tests<br/><sub>Example-based isolation tests across API, RLS and tokens. Property-based generation not yet.</sub> | native | 1 | 🟡 prototype | critical |  |
+| `CAP-REL-006` | Workflow crash-resume fault tests<br/><sub>Lease expiry and reclaim without duplicate side effects.</sub> | native | 1 | 🟡 prototype | high |  |
+| `CAP-REL-007` | Provider conformance tests against real systems<br/><sub>PostgreSQL provider exercised against a real PostgreSQL in CI.</sub> | native | 2 | 🟡 prototype | medium |  |
 | `CAP-REL-008` | Honest release test disclosure (real vs simulated vs syntactic) | native | 3 | ⚪ planned | low |  |
-| `CAP-REL-009` | CI: build, lint, tests, SBOM, vulnerability scan, release signing | native | 0 | ⚪ planned | high |  |
+| `CAP-REL-009` | CI: build, lint, tests, SBOM, vulnerability scan, release signing<br/><sub>CI builds, lints and tests (Go with race detector, web) and builds images. SBOM, vulnerability scan and signing not yet.</sub> | native | 0 | ⚪ planned | high |  |
 
 ## XPR Expert Recommendations
 
