@@ -15,33 +15,33 @@ import (
 
 // Capability is one entry of the master capability catalog.
 type Capability struct {
-	ID         string   `yaml:"id"`
-	Title      string   `yaml:"title"`
-	Mode       string   `yaml:"mode"`
-	Phase      int      `yaml:"phase"`
-	Status     string   `yaml:"status"`
-	Security   string   `yaml:"security"`
-	Airgap     string   `yaml:"airgap"`
-	Providers  []string `yaml:"providers,omitempty"`
-	DependsOn  []string `yaml:"depends_on,omitempty"`
-	Acceptance []string `yaml:"acceptance,omitempty"`
-	Evidence   []string `yaml:"evidence,omitempty"`
-	Notes      string   `yaml:"notes,omitempty"`
-	Reason     string   `yaml:"reason,omitempty"`
+	ID         string   `yaml:"id" json:"id"`
+	Title      string   `yaml:"title" json:"title"`
+	Mode       string   `yaml:"mode" json:"mode"`
+	Phase      int      `yaml:"phase" json:"phase"`
+	Status     string   `yaml:"status" json:"status"`
+	Security   string   `yaml:"security" json:"security"`
+	Airgap     string   `yaml:"airgap" json:"airgap"`
+	Providers  []string `yaml:"providers,omitempty" json:"providers,omitempty"`
+	DependsOn  []string `yaml:"depends_on,omitempty" json:"depends_on,omitempty"`
+	Acceptance []string `yaml:"acceptance,omitempty" json:"acceptance,omitempty"`
+	Evidence   []string `yaml:"evidence,omitempty" json:"evidence,omitempty"`
+	Notes      string   `yaml:"notes,omitempty" json:"notes,omitempty"`
+	Reason     string   `yaml:"reason,omitempty" json:"reason,omitempty"`
 }
 
 // Domain groups capabilities.
 type Domain struct {
-	Code         string       `yaml:"code"`
-	Name         string       `yaml:"name"`
-	Source       string       `yaml:"source"`
-	Capabilities []Capability `yaml:"capabilities"`
+	Code         string       `yaml:"code" json:"code"`
+	Name         string       `yaml:"name" json:"name"`
+	Source       string       `yaml:"source" json:"source"`
+	Capabilities []Capability `yaml:"capabilities" json:"capabilities"`
 }
 
 // Catalog is the whole file.
 type Catalog struct {
-	SchemaVersion int      `yaml:"schema_version"`
-	Domains       []Domain `yaml:"domains"`
+	SchemaVersion int      `yaml:"schema_version" json:"schema_version"`
+	Domains       []Domain `yaml:"domains" json:"domains"`
 }
 
 var (
@@ -182,10 +182,10 @@ func (c *Catalog) Removed(base *Catalog) []string {
 
 // Stats summarises counts by status.
 type Stats struct {
-	Total    int
-	ByStatus map[string]int
-	ByPhase  map[int]int
-	ByMode   map[string]int
+	Total    int            `json:"total"`
+	ByStatus map[string]int `json:"by_status"`
+	ByPhase  map[int]int    `json:"by_phase"`
+	ByMode   map[string]int `json:"by_mode"`
 }
 
 // Stats computes summary counts.
