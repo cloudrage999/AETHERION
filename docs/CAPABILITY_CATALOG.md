@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 179 |
-| ⚪ planned | 415 |
+| 🟡 prototype | 203 |
+| ⚪ planned | 391 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -20,18 +20,18 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [SEC — Security & Governance](#sec-security--governance) (30, 22 started)
 - [RES — Unified Resource Model & Inventory](#res-unified-resource-model--inventory) (13, 11 started)
 - [PRV — Provider Framework](#prv-provider-framework) (10, 6 started)
-- [INT — Integration Catalog](#int-integration-catalog) (104, 1 started)
+- [INT — Integration Catalog](#int-integration-catalog) (104, 8 started)
 - [CMD — Command Center](#cmd-command-center) (4, 1 started)
 - [UXW — Unified User Experience](#uxw-unified-user-experience) (6, 0 started)
-- [PRJ — Products & Projects](#prj-products--projects) (4, 2 started)
+- [PRJ — Products & Projects](#prj-products--projects) (4, 4 started)
 - [RPF — Resource & Product Factory](#rpf-resource--product-factory) (13, 8 started)
-- [S2P — Startup-to-Production Factory](#s2p-startup-to-production-factory) (17, 0 started)
+- [S2P — Startup-to-Production Factory](#s2p-startup-to-production-factory) (17, 2 started)
 - [BRK — Cloud Resource Brokerage & Marketplace](#brk-cloud-resource-brokerage--marketplace) (12, 0 started)
 - [INF — Infrastructure & Cloud Orchestration](#inf-infrastructure--cloud-orchestration) (18, 1 started)
 - [ENV — Blueprint Engine & Environment Factory](#env-blueprint-engine--environment-factory) (15, 11 started)
-- [DEV — Developer Experience & Workspaces](#dev-developer-experience--workspaces) (20, 0 started)
+- [DEV — Developer Experience & Workspaces](#dev-developer-experience--workspaces) (20, 1 started)
 - [CQS — Code Intelligence, Quality & DevSecOps](#cqs-code-intelligence-quality--devsecops) (18, 0 started)
-- [DEL — DevOps, CI/CD, Artifacts & Release](#del-devops-cicd-artifacts--release) (16, 0 started)
+- [DEL — DevOps, CI/CD, Artifacts & Release](#del-devops-cicd-artifacts--release) (16, 12 started)
 - [OBS — Operate & Observe](#obs-operate--observe) (15, 13 started)
 - [ROC — Remote Operations Center](#roc-remote-operations-center) (6, 0 started)
 - [DAT — Data Services, Messaging, API & Data Studio](#dat-data-services-messaging-api--data-studio) (17, 3 started)
@@ -216,8 +216,8 @@ _Source: v6 §28; v7 §10_
 | `CAP-INT-021` | Helm | managed | 3 | ⚪ planned | high | Helm |
 | `CAP-INT-022` | Argo CD | connected | 5 | ⚪ planned | high | Argo CD |
 | `CAP-INT-023` | Flux CD | connected | 5 | ⚪ planned | high | Flux CD |
-| `CAP-INT-024` | GitHub | connected | 2 | ⚪ planned | medium | GitHub |
-| `CAP-INT-025` | GitLab | connected | 2 | ⚪ planned | medium | GitLab |
+| `CAP-INT-024` | GitHub<br/><sub>GitHub Actions workflow_run webhooks with HMAC-SHA256 signature verification record pipeline runs; generated workflows report tests and artifacts. Repository discovery and checks API are not built.</sub> | connected | 2 | 🟡 prototype | medium | GitHub |
+| `CAP-INT-025` | GitLab<br/><sub>GitLab pipeline webhooks (X-Gitlab-Token) record runs with per-job stages; generated .gitlab-ci.yml reports tests and artifacts. Repository discovery is not built.</sub> | connected | 2 | 🟡 prototype | medium | GitLab |
 | `CAP-INT-026` | Forgejo | connected | 2 | ⚪ planned | medium | Forgejo |
 | `CAP-INT-027` | Jenkins | connected | 5 | ⚪ planned | medium | Jenkins |
 | `CAP-INT-028` | Tekton | connected | 5 | ⚪ planned | medium | Tekton |
@@ -269,11 +269,11 @@ _Source: v6 §28; v7 §10_
 | `CAP-INT-074` | OSV-Scanner | connected | 5 | ⚪ planned | low | OSV-Scanner |
 | `CAP-INT-075` | Valgrind | connected | 5 | ⚪ planned | low | Valgrind |
 | `CAP-INT-076` | perf | connected | 5 | ⚪ planned | low | perf |
-| `CAP-INT-077` | GoogleTest | connected | 5 | ⚪ planned | low | GoogleTest |
-| `CAP-INT-078` | Catch2 | connected | 5 | ⚪ planned | low | Catch2 |
-| `CAP-INT-079` | pytest | connected | 5 | ⚪ planned | low | pytest |
-| `CAP-INT-080` | JUnit | connected | 5 | ⚪ planned | low | JUnit |
-| `CAP-INT-081` | Playwright | connected | 5 | ⚪ planned | low | Playwright |
+| `CAP-INT-077` | GoogleTest<br/><sub>GoogleTest --gtest_output=xml reports ingested (status/result attributes, disabled tests counted as skipped).</sub> | connected | 5 | 🟡 prototype | low | GoogleTest |
+| `CAP-INT-078` | Catch2<br/><sub>Catch2 JUnit reporter output ingested and detected.</sub> | connected | 5 | 🟡 prototype | low | Catch2 |
+| `CAP-INT-079` | pytest<br/><sub>pytest --junitxml reports ingested, including setup errors and skips.</sub> | connected | 5 | 🟡 prototype | low | pytest |
+| `CAP-INT-080` | JUnit<br/><sub>JUnit XML from Maven Surefire / Gradle ingested (single testsuite root).</sub> | connected | 5 | 🟡 prototype | low | JUnit |
+| `CAP-INT-081` | Playwright<br/><sub>Playwright junit reporter output ingested and detected.</sub> | connected | 5 | 🟡 prototype | low | Playwright |
 | `CAP-INT-082` | Doxygen | connected | 5 | ⚪ planned | low | Doxygen |
 | `CAP-INT-083` | Sphinx | connected | 5 | ⚪ planned | low | Sphinx |
 | `CAP-INT-084` | MkDocs | connected | 5 | ⚪ planned | low | MkDocs |
@@ -329,8 +329,8 @@ _Source: v6 §4; v7 §4.1_
 | ID | Capability | Mode | Phase | Status | Security | Providers |
 |---|---|---|---|---|---|---|
 | `CAP-PRJ-001` | Projects and products with ownership<br/><sub>Projects and products with owner, kind, access mode and archiving; archived projects accept no new changes or environments.</sub> | native | 2 | 🟡 prototype | medium |  |
-| `CAP-PRJ-002` | Services with unified context (repo, pipelines, artifacts, deployments, environments, SLOs, incidents, costs) | native | 5 | ⚪ planned | low |  |
-| `CAP-PRJ-003` | Service catalog with owners and on-call | native | 5 | ⚪ planned | low |  |
+| `CAP-PRJ-002` | Services with unified context (repo, pipelines, artifacts, deployments, environments, SLOs, incidents, costs)<br/><sub>Service context in one call: owner, first responders, health, pipelines, releases, what runs in each stage, open incidents and 30-day cost by service.</sub> | native | 5 | 🟡 prototype | low |  |
+| `CAP-PRJ-003` | Service catalog with owners and on-call<br/><sub>Service catalog (ops services with owner, team, tier, dependencies) with who is paged first right now via the escalation policy.</sub> | native | 5 | 🟡 prototype | low |  |
 | `CAP-PRJ-004` | Project membership and roles<br/><sub>Project roles lead/contributor/viewer; members-only projects require lead or contributor to create changes or environments; only leads or org admins administer.</sub> | native | 2 | 🟡 prototype | low |  |
 
 ## RPF Resource & Product Factory
@@ -368,9 +368,9 @@ _Source: v7 §4.2; v6 §2.3_
 | `CAP-S2P-007` | Development workspace provisioning | native | 5 | ⚪ planned | low |  |
 | `CAP-S2P-008` | Database and API setup | native | 4 | ⚪ planned | low |  |
 | `CAP-S2P-009` | Infrastructure provisioning | native | 4 | ⚪ planned | low |  |
-| `CAP-S2P-010` | CI/CD generation | native | 5 | ⚪ planned | low |  |
+| `CAP-S2P-010` | CI/CD generation<br/><sub>CI/CD configuration generated from templates for GitHub Actions and GitLab CI; only trusted branches get the reporting token.</sub> | native | 5 | 🟡 prototype | low |  |
 | `CAP-S2P-011` | Automated testing setup | native | 5 | ⚪ planned | low |  |
-| `CAP-S2P-012` | Security scanning setup | native | 5 | ⚪ planned | low |  |
+| `CAP-S2P-012` | Security scanning setup<br/><sub>Generated pipelines can include secret scanning (Gitleaks), SBOM generation (Syft) uploaded to AETHERION, and vulnerability scanning (Grype) failing on critical findings.</sub> | native | 5 | 🟡 prototype | low |  |
 | `CAP-S2P-013` | Staging deployment | native | 5 | ⚪ planned | low |  |
 | `CAP-S2P-014` | Production readiness assessment | native | 5 | ⚪ planned | low |  |
 | `CAP-S2P-015` | Production deployment | native | 5 | ⚪ planned | high |  |
@@ -465,7 +465,7 @@ _Source: v6 §8; v7 §4.5_
 | `CAP-DEV-014` | Task-to-code traceability | native | 5 | ⚪ planned | low |  |
 | `CAP-DEV-015` | API catalog and schema explorer | native | 5 | ⚪ planned | low |  |
 | `CAP-DEV-016` | Dependency intelligence | native | 5 | ⚪ planned | low |  |
-| `CAP-DEV-017` | Build and test history | native | 5 | ⚪ planned | low |  |
+| `CAP-DEV-017` | Build and test history<br/><sub>Pipeline history: success rate, mean duration, per-run test trend, and tests failing in more than one run.</sub> | native | 5 | 🟡 prototype | low |  |
 | `CAP-DEV-018` | Architecture visualization | native | 5 | ⚪ planned | low |  |
 | `CAP-DEV-019` | Developer dashboards | native | 5 | ⚪ planned | low |  |
 | `CAP-DEV-020` | Git hooks integration | extension | 5 | ⚪ planned | low |  |
@@ -501,21 +501,21 @@ _Source: v6 §10; v7 §4.6_
 
 | ID | Capability | Mode | Phase | Status | Security | Providers |
 |---|---|---|---|---|---|---|
-| `CAP-DEL-001` | Pipeline visualization and run history | connected | 5 | ⚪ planned | low |  |
-| `CAP-DEL-002` | CI/CD orchestration and pipeline templates | connected | 5 | ⚪ planned | low |  |
+| `CAP-DEL-001` | Pipeline visualization and run history<br/><sub>Pipelines with run history from the API or signed webhooks; stages, durations, success rate; late events never regress a finished run. Console visualization is a run list, not a DAG.</sub> | connected | 5 | 🟡 prototype | low |  |
+| `CAP-DEL-002` | CI/CD orchestration and pipeline templates<br/><sub>Pipeline templates generate GitHub Actions or GitLab CI configuration (build, test, report, sign) for Go, Node, Python, Java or generic builds. AETHERION does not orchestrate CI runs itself.</sub> | connected | 5 | 🟡 prototype | low |  |
 | `CAP-DEL-003` | Build agents | connected | 5 | ⚪ planned | low |  |
-| `CAP-DEL-004` | Test reports and approvals | connected | 5 | ⚪ planned | low |  |
+| `CAP-DEL-004` | Test reports and approvals<br/><sub>JUnit XML reports stored as evidence and counted from test cases; failing tests on the build run block deployment; releases need approval by someone other than their creator.</sub> | connected | 5 | 🟡 prototype | low |  |
 | `CAP-DEL-005` | Artifact repositories and container registries | connected | 5 | ⚪ planned | low |  |
-| `CAP-DEL-006` | Artifact lineage (commit → pipeline → tests → artifact → release → deployment → runtime) | native | 5 | ⚪ planned | medium |  |
-| `CAP-DEL-007` | Release management | native | 5 | ⚪ planned | low |  |
-| `CAP-DEL-008` | Environment promotion | native | 5 | ⚪ planned | high |  |
-| `CAP-DEL-009` | Deployment strategies: blue-green | native | 5 | ⚪ planned | high |  |
-| `CAP-DEL-010` | Deployment strategies: canary and progressive delivery | native | 5 | ⚪ planned | high |  |
-| `CAP-DEL-011` | Rollback orchestration and compensation | native | 5 | ⚪ planned | high |  |
+| `CAP-DEL-006` | Artifact lineage (commit → pipeline → tests → artifact → release → deployment → runtime)<br/><sub>Lineage by commit or artifact: runs, tests, artifacts, releases, deployments, and inventory entities whose observed state names the digest; missing links are reported as gaps.</sub> | native | 5 | 🟡 prototype | medium |  |
+| `CAP-DEL-007` | Release management<br/><sub>Versioned releases per service from artifacts or a build run, separated approval, and per-stage deployment state.</sub> | native | 5 | 🟡 prototype | low |  |
+| `CAP-DEL-008` | Environment promotion<br/><sub>Per-service promotion paths; a release must succeed in the previous stage before the next; blocked attempts are recorded with every failing gate.</sub> | native | 5 | 🟡 prototype | high |  |
+| `CAP-DEL-009` | Deployment strategies: blue-green<br/><sub>Blue-green as a three-step deployment (deploy green, switch traffic, retire blue) whose steps the CD system reports; a failed step fails the deployment and rolls back.</sub> | native | 5 | 🟡 prototype | high |  |
+| `CAP-DEL-010` | Deployment strategies: canary and progressive delivery<br/><sub>Canary with configurable traffic steps; before each traffic increase the service's health (open incidents, firing alerts, SLO burn) is checked and a degraded service fails the canary and rolls back. Traffic shifting itself is done by the CD system.</sub> | native | 5 | 🟡 prototype | high |  |
+| `CAP-DEL-011` | Rollback orchestration and compensation<br/><sub>Automatic rollback to the previous release in the stage when a step fails; manual rollback with a reason; rolled-back deployments are marked and evidenced.</sub> | native | 5 | 🟡 prototype | high |  |
 | `CAP-DEL-012` | Deployment verification from outside the cluster | native | 3 | ⚪ planned | high |  |
-| `CAP-DEL-013` | Database migration gates | native | 5 | ⚪ planned | high |  |
-| `CAP-DEL-014` | Reproducible build guidance and pinned dependencies | native | 5 | ⚪ planned | low |  |
-| `CAP-DEL-015` | Software supply-chain security gates (SBOM, signature, provenance) | native | 5 | ⚪ planned | high |  |
+| `CAP-DEL-013` | Database migration gates<br/><sub>Releases that declare a schema migration require a restore-verified backup of the configured policy within a maximum age; irreversible migrations must succeed in an earlier stage before the last.</sub> | native | 5 | 🟡 prototype | high |  |
+| `CAP-DEL-014` | Reproducible build guidance and pinned dependencies<br/><sub>Reproducibility checks per artifact: exact dependency versions in the SBOM, verified SLSA provenance with digest-pinned resolved dependencies, recorded build commit; guidance for each failed check.</sub> | native | 5 | 🟡 prototype | low |  |
+| `CAP-DEL-015` | Software supply-chain security gates (SBOM, signature, provenance)<br/><sub>Every artifact of a release must pass the supply-chain admission decision (signature, SBOM, provenance, vulnerabilities, licenses) before deployment.</sub> | native | 5 | 🟡 prototype | high |  |
 | `CAP-DEL-016` | Treat repository code and build scripts as untrusted | native | 3 | ⚪ planned | critical |  |
 
 ## OBS Operate & Observe

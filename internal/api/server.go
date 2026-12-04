@@ -25,6 +25,7 @@ import (
 	"github.com/aetherion/aetherion/internal/catalog"
 	"github.com/aetherion/aetherion/internal/change"
 	"github.com/aetherion/aetherion/internal/compliance"
+	"github.com/aetherion/aetherion/internal/delivery"
 	"github.com/aetherion/aetherion/internal/discovery"
 	"github.com/aetherion/aetherion/internal/dr"
 	"github.com/aetherion/aetherion/internal/environment"
@@ -77,6 +78,7 @@ type Server struct {
 	Compliance   *compliance.Service
 	DR           *dr.Service
 	SupplyChain  *supplychain.Service
+	Delivery     *delivery.Service
 	StartedAt    time.Time
 }
 
@@ -292,6 +294,32 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET "+o+"/supply-chain/policy", s.authn(s.getSupplyChainPolicy))
 	mux.HandleFunc("PUT "+o+"/supply-chain/policy", s.authn(s.putSupplyChainPolicy))
 	mux.HandleFunc("GET "+o+"/supply-chain/where-used", s.authn(s.whereUsed))
+	mux.HandleFunc("GET "+o+"/pipelines", s.authn(s.listPipelines))
+	mux.HandleFunc("POST "+o+"/pipelines", s.authn(s.createPipeline))
+	mux.HandleFunc("GET "+o+"/pipelines/{id}", s.authn(s.getPipeline))
+	mux.HandleFunc("GET "+o+"/pipelines/{id}/history", s.authn(s.pipelineHistory))
+	mux.HandleFunc("GET "+o+"/pipelines/{id}/runs", s.authn(s.listPipelineRuns))
+	mux.HandleFunc("POST "+o+"/pipelines/{id}/runs", s.authn(s.recordPipelineRun))
+	mux.HandleFunc("GET "+o+"/pipeline-runs/{id}", s.authn(s.getPipelineRun))
+	mux.HandleFunc("POST "+o+"/pipeline-runs/{id}/artifacts", s.authn(s.linkRunArtifact))
+	mux.HandleFunc("POST "+o+"/pipeline-runs/{id}/test-reports", s.authn(s.addTestReport))
+	mux.HandleFunc("POST "+o+"/pipeline-templates", s.authn(s.pipelineTemplate))
+	mux.HandleFunc("GET "+o+"/releases", s.authn(s.listReleases))
+	mux.HandleFunc("POST "+o+"/releases", s.authn(s.createRelease))
+	mux.HandleFunc("GET "+o+"/releases/{id}", s.authn(s.getRelease))
+	mux.HandleFunc("POST "+o+"/releases/{id}/approve", s.authn(s.approveRelease))
+	mux.HandleFunc("GET "+o+"/ops/services/{id}/promotion-path", s.authn(s.getPromotionPath))
+	mux.HandleFunc("PUT "+o+"/ops/services/{id}/promotion-path", s.authn(s.putPromotionPath))
+	mux.HandleFunc("GET "+o+"/ops/services/{id}/context", s.authn(s.serviceContext))
+	mux.HandleFunc("GET "+o+"/deployments", s.authn(s.listDeployments))
+	mux.HandleFunc("POST "+o+"/deployments", s.authn(s.createDeployment))
+	mux.HandleFunc("GET "+o+"/deployments/gates", s.authn(s.previewGates))
+	mux.HandleFunc("GET "+o+"/deployments/{id}", s.authn(s.getDeployment))
+	mux.HandleFunc("POST "+o+"/deployments/{id}/advance", s.authn(s.advanceDeployment))
+	mux.HandleFunc("POST "+o+"/deployments/{id}/rollback", s.authn(s.rollbackDeployment))
+	mux.HandleFunc("GET "+o+"/lineage", s.authn(s.lineage))
+	mux.HandleFunc("GET "+o+"/artifacts/{id}/reproducibility", s.authn(s.artifactReproducibility))
+	mux.HandleFunc("POST /api/v1/hooks/pipelines/{id}/{provider}", s.pipelineWebhook)
 	mux.HandleFunc("GET "+o+"/ops/services", s.authn(s.listOpsServices))
 	mux.HandleFunc("POST "+o+"/ops/services", s.authn(s.createOpsService))
 	mux.HandleFunc("GET "+o+"/ops/services/{id}", s.authn(s.getOpsService))
@@ -502,7 +530,10 @@ func mapErr(err error) error {
 	var cerr2 *compliance.Error
 	var drerr *dr.Error
 	var scerr *supplychain.Error
+	var dlerr *delivery.Error
 	switch {
+	case errors.As(err, &dlerr):
+		return httpx.Errorf(dlerr.Code, errCode(dlerr.Code), "%s", dlerr.Msg)
 	case errors.As(err, &scerr):
 		return httpx.Errorf(scerr.Code, errCode(scerr.Code), "%s", scerr.Msg)
 	case errors.As(err, &drerr):

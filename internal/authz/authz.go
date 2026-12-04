@@ -54,6 +54,10 @@ const (
 	SupplyChainRead   = "supplychain:read"
 	SupplyChainWrite  = "supplychain:write"
 	SupplyChainManage = "supplychain:manage"
+	DeliveryRead      = "delivery:read"
+	DeliveryWrite     = "delivery:write"
+	DeliveryApprove   = "delivery:approve"
+	DeliveryDeploy    = "delivery:deploy"
 )
 
 // AllPermissions lists every permission.
@@ -61,17 +65,17 @@ var AllPermissions = []string{OrgRead, OrgAdmin, MembersManage, ProjectRead, Pro
 	ConnectionRead, ConnectionWrite, DiscoveryRun, InventoryRead, InventoryWrite, ChangeRead, ChangeCreate,
 	ChangeApprove, ChangeCancel, WorkflowRead, WorkflowOperate, AuditRead, EvidenceRead, PolicySimulate,
 	BlueprintRead, BlueprintWrite, BlueprintPublish, EnvironmentRead, EnvironmentWrite,
-	ResourceRead, ResourceWrite, ResourceRequest, ResourceApprove, CostRead, CostWrite, BackupRead, BackupWrite, BackupRestore, MigrationRead, MigrationWrite, MigrationApprove, OpsRead, OpsRespond, OpsConfigure, ComplianceRead, ComplianceManage, SupplyChainRead, SupplyChainWrite, SupplyChainManage}
+	ResourceRead, ResourceWrite, ResourceRequest, ResourceApprove, CostRead, CostWrite, BackupRead, BackupWrite, BackupRestore, MigrationRead, MigrationWrite, MigrationApprove, OpsRead, OpsRespond, OpsConfigure, ComplianceRead, ComplianceManage, SupplyChainRead, SupplyChainWrite, SupplyChainManage, DeliveryRead, DeliveryWrite, DeliveryApprove, DeliveryDeploy}
 
-var readOnly = []string{OrgRead, ProjectRead, ConnectionRead, InventoryRead, ChangeRead, WorkflowRead, PolicySimulate, BlueprintRead, EnvironmentRead, ResourceRead, CostRead, BackupRead, MigrationRead, OpsRead, SupplyChainRead}
+var readOnly = []string{OrgRead, ProjectRead, ConnectionRead, InventoryRead, ChangeRead, WorkflowRead, PolicySimulate, BlueprintRead, EnvironmentRead, ResourceRead, CostRead, BackupRead, MigrationRead, OpsRead, SupplyChainRead, DeliveryRead}
 
 // Roles maps organization roles to permissions.
 var Roles = map[string][]string{
 	"owner":     AllPermissions,
 	"admin":     AllPermissions,
-	"operator":  append(slices.Clone(readOnly), WorkflowOperate, TokenManage, ConnectionWrite, DiscoveryRun, InventoryWrite, ChangeCreate, ChangeCancel, EvidenceRead, ProjectWrite, BlueprintWrite, EnvironmentWrite, ResourceWrite, ResourceRequest, CostWrite, BackupWrite, MigrationWrite, OpsRespond, OpsConfigure, ComplianceRead, SupplyChainWrite),
-	"developer": append(slices.Clone(readOnly), TokenManage, DiscoveryRun, ChangeCreate, ChangeCancel, EvidenceRead, BlueprintWrite, EnvironmentWrite, ResourceRequest, OpsRespond, SupplyChainWrite),
-	"approver":  append(slices.Clone(readOnly), TokenManage, ChangeApprove, EvidenceRead, ResourceApprove, MigrationApprove, OpsRespond, ComplianceRead),
+	"operator":  append(slices.Clone(readOnly), WorkflowOperate, TokenManage, ConnectionWrite, DiscoveryRun, InventoryWrite, ChangeCreate, ChangeCancel, EvidenceRead, ProjectWrite, BlueprintWrite, EnvironmentWrite, ResourceWrite, ResourceRequest, CostWrite, BackupWrite, MigrationWrite, OpsRespond, OpsConfigure, ComplianceRead, SupplyChainWrite, DeliveryWrite, DeliveryDeploy),
+	"developer": append(slices.Clone(readOnly), TokenManage, DiscoveryRun, ChangeCreate, ChangeCancel, EvidenceRead, BlueprintWrite, EnvironmentWrite, ResourceRequest, OpsRespond, SupplyChainWrite, DeliveryWrite),
+	"approver":  append(slices.Clone(readOnly), TokenManage, ChangeApprove, EvidenceRead, ResourceApprove, MigrationApprove, OpsRespond, ComplianceRead, DeliveryApprove),
 	"viewer":    append(slices.Clone(readOnly), TokenManage),
 	"auditor":   append(slices.Clone(readOnly), TokenManage, AuditRead, EvidenceRead),
 }

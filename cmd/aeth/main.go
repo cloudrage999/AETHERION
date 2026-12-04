@@ -241,6 +241,8 @@ Usage:
   aeth dr [plans|create|show|drill|result]                               disaster recovery plans and drills
   aeth artifact [list|register|sbom|vulns|licenses|sign|attest|verify]   software supply chain
   aeth advisories [import|list]                                          OSV vulnerability advisories
+  aeth pipelines [list|create|runs|history|report-tests|link-artifact|template]   CI runs and tests
+  aeth releases [list|create|approve] · aeth deploy · aeth deployments [advance|rollback] · aeth lineage
   aeth settings [set --providers a,b --max-token-ttl N --default-env-ttl H --require-project]
   aeth members [role ID ROLE | remove ID | signout ID | offboard ID TO REASON...]
   aeth sa [create NAME [ROLE] | token ID NAME SCOPES [DAYS] | disable ID]   service accounts
@@ -487,6 +489,16 @@ func main() {
 		cmdArtifact(rest)
 	case "advisories":
 		cmdAdvisories(rest)
+	case "pipelines":
+		cmdPipelines(rest)
+	case "releases":
+		cmdReleases(rest)
+	case "deploy":
+		cmdDeploy(rest)
+	case "deployments":
+		cmdDeployments(rest)
+	case "lineage":
+		cmdLineage(rest)
 	case "audit":
 		if cmdAuditExtra(rest) {
 			return
