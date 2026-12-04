@@ -26,6 +26,7 @@ import (
 	"github.com/aetherion/aetherion/internal/change"
 	"github.com/aetherion/aetherion/internal/compliance"
 	"github.com/aetherion/aetherion/internal/discovery"
+	"github.com/aetherion/aetherion/internal/dr"
 	"github.com/aetherion/aetherion/internal/environment"
 	"github.com/aetherion/aetherion/internal/events"
 	"github.com/aetherion/aetherion/internal/evidence"
@@ -73,6 +74,7 @@ type Server struct {
 	Migrations   *migration.Service
 	Ops          *ops.Service
 	Compliance   *compliance.Service
+	DR           *dr.Service
 	StartedAt    time.Time
 }
 
@@ -264,6 +266,11 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET "+o+"/compliance/assessments", s.authn(s.listAssessments))
 	mux.HandleFunc("POST "+o+"/compliance/assessments", s.authn(s.createAssessment))
 	mux.HandleFunc("GET "+o+"/compliance/assessments/{id}", s.authn(s.getAssessment))
+	mux.HandleFunc("GET "+o+"/dr/plans", s.authn(s.listDRPlans))
+	mux.HandleFunc("POST "+o+"/dr/plans", s.authn(s.createDRPlan))
+	mux.HandleFunc("GET "+o+"/dr/plans/{id}", s.authn(s.getDRPlan))
+	mux.HandleFunc("POST "+o+"/dr/plans/{id}/drills", s.authn(s.startDRDrill))
+	mux.HandleFunc("GET "+o+"/dr/drills/{id}", s.authn(s.getDRDrill))
 	mux.HandleFunc("GET "+o+"/ops/services", s.authn(s.listOpsServices))
 	mux.HandleFunc("POST "+o+"/ops/services", s.authn(s.createOpsService))
 	mux.HandleFunc("GET "+o+"/ops/services/{id}", s.authn(s.getOpsService))
@@ -472,7 +479,10 @@ func mapErr(err error) error {
 	var merr *migration.Error
 	var oerr *ops.Error
 	var cerr2 *compliance.Error
+	var drerr *dr.Error
 	switch {
+	case errors.As(err, &drerr):
+		return httpx.Errorf(drerr.Code, errCode(drerr.Code), "%s", drerr.Msg)
 	case errors.As(err, &cerr2):
 		return httpx.Errorf(cerr2.Code, errCode(cerr2.Code), "%s", cerr2.Msg)
 	case errors.As(err, &oerr):

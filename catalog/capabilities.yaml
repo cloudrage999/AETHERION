@@ -3837,9 +3837,13 @@ domains:
         title: "DR plans and drills"
         mode: native
         phase: 8
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/dr/dr.go"
+          - "internal/api/dr_e2e_test.go#TestDRDrill"
+        notes: "DR plans group backup policies with RPO/RTO targets and a drill interval; drills restore the newest restorable backup of each policy into isolated scratch schemas, measure achieved RPO (backup age) and RTO (restore duration), fail honestly when a policy has no backup or a target is missed, alert on failure and on overdue drills. Real cross-region failover is not built in."
       - id: CAP-BDR-014
         title: "Failover and failback workflows"
         mode: native
@@ -3851,9 +3855,13 @@ domains:
         title: "Recovery runbooks and evidence"
         mode: native
         phase: 8
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/dr/dr.go"
+          - "internal/api/dr_e2e_test.go#TestDRDrill"
+        notes: "Plans link a versioned recovery runbook; each drill snapshots the runbook version it exercised and stores a hashed dr_drill evidence bundle (plan, per-policy results, outcome, runbook)."
       - id: CAP-BDR-016
         title: "Coverage and limitation documentation per datastore"
         mode: native
