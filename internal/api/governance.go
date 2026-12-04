@@ -139,4 +139,3 @@ func (s *Server) applyRetention(w http.ResponseWriter, r *http.Request) {
 		return map[string]any{"pruned": pruned}, err
 	})
 }
-
