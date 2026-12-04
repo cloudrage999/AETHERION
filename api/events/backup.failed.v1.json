@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["backup_id", "connection_id", "error"],
+  "properties": {
+    "backup_id": { "type": "string" },
+    "policy_id": { "type": "string" },
+    "connection_id": { "type": "string" },
+    "error": { "type": "string" }
+  },
+  "title": "backup.failed",
+  "description": "Payload of the backup.failed event (schema version 1)."
+}

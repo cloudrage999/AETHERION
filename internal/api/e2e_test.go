@@ -75,7 +75,7 @@ func setup(t *testing.T) *env {
 	}
 	ts := httptest.NewServer(srv.Handler())
 	t.Cleanup(func() { ts.Close(); d.Close() })
-	w := worker.New(worker.Config{ControlPlane: ts.URL, Token: workerTok, ID: "test-worker", Pools: []string{"discovery", "changes"}, Concurrency: 1}, providers.Default(), log)
+	w := worker.New(worker.Config{ControlPlane: ts.URL, Token: workerTok, ID: "test-worker", Pools: []string{"discovery", "changes", "backups"}, Concurrency: 1}, providers.Default(), log)
 	return &env{t: t, srv: srv, ts: ts, w: w, ctx: ctx}
 }
 

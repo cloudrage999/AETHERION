@@ -68,6 +68,10 @@ func main() {
 		go srv.Environments.RunReconciler(ctx, time.Duration(cfg.TTLReconcileSec)*time.Second)
 	}
 
+	if cfg.BackupTickSec > 0 {
+		go srv.Backups.RunScheduler(ctx, time.Duration(cfg.BackupTickSec)*time.Second)
+	}
+
 	hs := &http.Server{Addr: cfg.Listen, Handler: srv.Handler(), ReadHeaderTimeout: 10 * time.Second,
 		ReadTimeout: 60 * time.Second, IdleTimeout: 120 * time.Second, MaxHeaderBytes: 64 << 10}
 	go func() {

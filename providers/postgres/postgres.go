@@ -10,6 +10,7 @@ import (
 	"net"
 	"net/url"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -83,6 +84,10 @@ func (p *Provider) Describe() provider.Capabilities {
 				Limitations: []string{"source and target on the same server and database", "constraints, indexes and defaults are not copied",
 					"columns whose names look like personal data cannot use keep without the explicit keep! override"}},
 		},
+		Backup: &provider.BackupSupport{Support: provider.Supported, Method: "logical (schema DDL + canonical COPY data)",
+			Consistency: provider.ConsistencyApplication, Scope: "one or more schemas of the connection's database",
+			Encryption: "AES-256-GCM per tenant, applied by the control plane", Limitations: slices.Clone(BackupLimitations),
+			Docs: "docs/datastores/postgresql.md"},
 		Limitations: []string{
 			"Discovery reads system catalogs only; it does not sample table data.",
 			"Row counts are planner estimates (pg_class.reltuples), labeled as estimates.",

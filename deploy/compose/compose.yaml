@@ -47,7 +47,7 @@ services:
     environment:
       AETHER_CONTROL_PLANE_URL: http://aetherd:8080
       AETHER_WORKER_TOKEN: ${AETHER_WORKER_TOKEN}
-      AETHER_WORKER_POOLS: discovery,changes
+      AETHER_WORKER_POOLS: discovery,changes,backups
       AETHER_WORKER_CONCURRENCY: "4"
     restart: unless-stopped
     deploy:

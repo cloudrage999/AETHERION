@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["restore_id", "backup_id", "status"],
+  "properties": {
+    "restore_id": { "type": "string" },
+    "backup_id": { "type": "string" },
+    "connection_id": { "type": "string" },
+    "status": { "type": "string", "enum": ["succeeded", "mismatch", "failed"] },
+    "schemas": { "type": "object", "additionalProperties": { "type": "string" } },
+    "duration_ms": { "type": "integer" },
+    "error": { "type": "string" },
+    "evidence_id": { "type": "string" }
+  },
+  "title": "restore.finished",
+  "description": "Payload of the restore.finished event (schema version 1)."
+}
