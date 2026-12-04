@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 203 |
-| ⚪ planned | 391 |
+| 🟡 prototype | 228 |
+| ⚪ planned | 366 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -20,7 +20,7 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [SEC — Security & Governance](#sec-security--governance) (30, 22 started)
 - [RES — Unified Resource Model & Inventory](#res-unified-resource-model--inventory) (13, 11 started)
 - [PRV — Provider Framework](#prv-provider-framework) (10, 6 started)
-- [INT — Integration Catalog](#int-integration-catalog) (104, 8 started)
+- [INT — Integration Catalog](#int-integration-catalog) (104, 19 started)
 - [CMD — Command Center](#cmd-command-center) (4, 1 started)
 - [UXW — Unified User Experience](#uxw-unified-user-experience) (6, 0 started)
 - [PRJ — Products & Projects](#prj-products--projects) (4, 4 started)
@@ -30,7 +30,7 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [INF — Infrastructure & Cloud Orchestration](#inf-infrastructure--cloud-orchestration) (18, 1 started)
 - [ENV — Blueprint Engine & Environment Factory](#env-blueprint-engine--environment-factory) (15, 11 started)
 - [DEV — Developer Experience & Workspaces](#dev-developer-experience--workspaces) (20, 1 started)
-- [CQS — Code Intelligence, Quality & DevSecOps](#cqs-code-intelligence-quality--devsecops) (18, 0 started)
+- [CQS — Code Intelligence, Quality & DevSecOps](#cqs-code-intelligence-quality--devsecops) (18, 14 started)
 - [DEL — DevOps, CI/CD, Artifacts & Release](#del-devops-cicd-artifacts--release) (16, 12 started)
 - [OBS — Operate & Observe](#obs-operate--observe) (15, 13 started)
 - [ROC — Remote Operations Center](#roc-remote-operations-center) (6, 0 started)
@@ -257,17 +257,17 @@ _Source: v6 §28; v7 §10_
 | `CAP-INT-062` | SMB | connected | 6 | ⚪ planned | medium | SMB |
 | `CAP-INT-063` | SFTP | connected | 6 | ⚪ planned | medium | SFTP |
 | `CAP-INT-064` | WebDAV | connected | 6 | ⚪ planned | medium | WebDAV |
-| `CAP-INT-065` | SonarQube<br/><sub>Verify edition and license</sub> | connected | 5 | ⚪ planned | low | SonarQube |
-| `CAP-INT-066` | Cppcheck | connected | 5 | ⚪ planned | low | Cppcheck |
-| `CAP-INT-067` | Clang-Tidy | connected | 5 | ⚪ planned | low | Clang-Tidy |
-| `CAP-INT-068` | Clang Static Analyzer | connected | 5 | ⚪ planned | low | Clang Static Analyzer |
-| `CAP-INT-069` | Semgrep | connected | 5 | ⚪ planned | low | Semgrep |
-| `CAP-INT-070` | Gitleaks | connected | 5 | ⚪ planned | medium | Gitleaks |
-| `CAP-INT-071` | Trivy | connected | 5 | ⚪ planned | medium | Trivy |
-| `CAP-INT-072` | Grype | connected | 5 | ⚪ planned | medium | Grype |
-| `CAP-INT-073` | Syft | connected | 5 | ⚪ planned | low | Syft |
-| `CAP-INT-074` | OSV-Scanner | connected | 5 | ⚪ planned | low | OSV-Scanner |
-| `CAP-INT-075` | Valgrind | connected | 5 | ⚪ planned | low | Valgrind |
+| `CAP-INT-065` | SonarQube<br/><sub>SonarQube/SonarCloud api/issues/search JSON import.</sub> | connected | 5 | 🟡 prototype | low | SonarQube |
+| `CAP-INT-066` | Cppcheck<br/><sub>Cppcheck SARIF import.</sub> | connected | 5 | 🟡 prototype | low | Cppcheck |
+| `CAP-INT-067` | Clang-Tidy<br/><sub>clang-tidy diagnostics import from text output.</sub> | connected | 5 | 🟡 prototype | low | Clang-Tidy |
+| `CAP-INT-068` | Clang Static Analyzer<br/><sub>Clang Static Analyzer SARIF import (file:// URIs normalized).</sub> | connected | 5 | 🟡 prototype | low | Clang Static Analyzer |
+| `CAP-INT-069` | Semgrep<br/><sub>Semgrep SARIF import.</sub> | connected | 5 | 🟡 prototype | low | Semgrep |
+| `CAP-INT-070` | Gitleaks<br/><sub>Gitleaks SARIF import as secrets.</sub> | connected | 5 | 🟡 prototype | medium | Gitleaks |
+| `CAP-INT-071` | Trivy<br/><sub>Trivy SARIF import.</sub> | connected | 5 | 🟡 prototype | medium | Trivy |
+| `CAP-INT-072` | Grype<br/><sub>Grype SARIF import.</sub> | connected | 5 | 🟡 prototype | medium | Grype |
+| `CAP-INT-073` | Syft<br/><sub>Syft CycloneDX and SPDX JSON SBOMs imported for artifacts (file components skipped, deb/golang/etc. ecosystems mapped for vulnerability matching).</sub> | connected | 5 | 🟡 prototype | low | Syft |
+| `CAP-INT-074` | OSV-Scanner<br/><sub>OSV-Scanner SARIF import.</sub> | connected | 5 | 🟡 prototype | low | OSV-Scanner |
+| `CAP-INT-075` | Valgrind<br/><sub>Valgrind memcheck XML import.</sub> | connected | 5 | 🟡 prototype | low | Valgrind |
 | `CAP-INT-076` | perf | connected | 5 | ⚪ planned | low | perf |
 | `CAP-INT-077` | GoogleTest<br/><sub>GoogleTest --gtest_output=xml reports ingested (status/result attributes, disabled tests counted as skipped).</sub> | connected | 5 | 🟡 prototype | low | GoogleTest |
 | `CAP-INT-078` | Catch2<br/><sub>Catch2 JUnit reporter output ingested and detected.</sub> | connected | 5 | 🟡 prototype | low | Catch2 |
@@ -476,24 +476,24 @@ _Source: v6 §9_
 
 | ID | Capability | Mode | Phase | Status | Security | Providers |
 |---|---|---|---|---|---|---|
-| `CAP-CQS-001` | Normalized findings framework (SARIF) preserving tool metadata | native | 5 | ⚪ planned | medium |  |
-| `CAP-CQS-002` | Suppression with rationale and audit | native | 5 | ⚪ planned | medium |  |
-| `CAP-CQS-003` | Quality gates in policy | native | 5 | ⚪ planned | high |  |
-| `CAP-CQS-004` | C/C++ analysis: Cppcheck, Clang-Tidy, Clang Static Analyzer, clang-format | connected | 5 | ⚪ planned | low |  |
-| `CAP-CQS-005` | C/C++ runtime analysis: AddressSanitizer, ThreadSanitizer, Valgrind, perf | connected | 5 | ⚪ planned | low |  |
-| `CAP-CQS-006` | Static analysis: SonarQube, Semgrep, language-native linters and type checkers | connected | 5 | ⚪ planned | low |  |
-| `CAP-CQS-007` | Formatting: Prettier, Black, Ruff, gofmt, rustfmt, clang-format | connected | 5 | ⚪ planned | low |  |
-| `CAP-CQS-008` | Secret scanning (Gitleaks) | connected | 5 | ⚪ planned | high |  |
-| `CAP-CQS-009` | SAST | connected | 5 | ⚪ planned | high |  |
-| `CAP-CQS-010` | SCA and dependency scanning | connected | 5 | ⚪ planned | high |  |
-| `CAP-CQS-011` | Container scanning (Trivy, Grype) | connected | 5 | ⚪ planned | high |  |
-| `CAP-CQS-012` | IaC scanning | connected | 5 | ⚪ planned | high |  |
-| `CAP-CQS-013` | Testing integrations: GoogleTest, Catch2, pytest, JUnit, Playwright | connected | 5 | ⚪ planned | low |  |
+| `CAP-CQS-001` | Normalized findings framework (SARIF) preserving tool metadata<br/><sub>SARIF 2.1 and native reports normalized into one finding model (rule, level, severity, file/line, category, tool, version, properties). Line-independent fingerprints; new-vs-baseline per tool and repository; each upload stored as signed evidence.</sub> | native | 5 | 🟡 prototype | medium |  |
+| `CAP-CQS-002` | Suppression with rationale and audit<br/><sub>Suppressions by fingerprint or rule under a path prefix need quality:manage, a 10+ character reason and an expiry (default 90 days, at most a year). Secrets only by fingerprint for at most 30 days. Created and revoked suppressions are audited; tool-native suppressions are kept as tool_suppressed.</sub> | native | 5 | 🟡 prototype | medium |  |
+| `CAP-CQS-003` | Quality gates in policy<br/><sub>Organization quality gate (blocking severity and categories, secrets, max new findings, minimum coverage, required scan categories) evaluated per commit and enforced as the delivery 'quality' deployment gate. Gate is a typed config, not Rego.</sub> | native | 5 | 🟡 prototype | high |  |
+| `CAP-CQS-004` | C/C++ analysis: Cppcheck, Clang-Tidy, Clang Static Analyzer, clang-format<br/><sub>Cppcheck and Clang Static Analyzer via SARIF, clang-tidy text output (bugprone/cert/clang-analyzer rated high), clang-format via format-list.</sub> | connected | 5 | 🟡 prototype | low |  |
+| `CAP-CQS-005` | C/C++ runtime analysis: AddressSanitizer, ThreadSanitizer, Valgrind, perf<br/><sub>AddressSanitizer, LeakSanitizer, ThreadSanitizer and UBSan reports parsed from test output; Valgrind memcheck XML. A clean run replaces an earlier failing run. perf is not parsed yet.</sub> | connected | 5 | 🟡 prototype | low |  |
+| `CAP-CQS-006` | Static analysis: SonarQube, Semgrep, language-native linters and type checkers<br/><sub>SonarQube issues JSON (closed issues skipped), Semgrep and any SARIF-emitting linter or type checker (ESLint, Ruff, golangci-lint, Clippy via SARIF).</sub> | connected | 5 | 🟡 prototype | low |  |
+| `CAP-CQS-007` | Formatting: Prettier, Black, Ruff, gofmt, rustfmt, clang-format<br/><sub>Formatter check output (gofmt -l, prettier --list-different, black/ruff --check, rustfmt --check, clang-format --dry-run) becomes one 'format' finding per file.</sub> | connected | 5 | 🟡 prototype | low |  |
+| `CAP-CQS-008` | Secret scanning (Gitleaks)<br/><sub>Gitleaks SARIF ingested as category 'secrets'; secret values are not stored; gate can block on any unsuppressed secret; suppression limited to 30 days per fingerprint.</sub> | connected | 5 | 🟡 prototype | high |  |
+| `CAP-CQS-009` | SAST<br/><sub>SAST findings from Semgrep, CodeQL, Cppcheck, Clang Static Analyzer and other SARIF tools, with security-severity scoring.</sub> | connected | 5 | 🟡 prototype | high |  |
+| `CAP-CQS-010` | SCA and dependency scanning<br/><sub>OSV-Scanner SARIF as category 'sca'. Dependency vulnerabilities for artifacts are also matched from SBOMs in the supply chain module.</sub> | connected | 5 | 🟡 prototype | high |  |
+| `CAP-CQS-011` | Container scanning (Trivy, Grype)<br/><sub>Trivy and Grype SARIF as category 'container', CVSS security-severity mapped to critical/high/medium/low.</sub> | connected | 5 | 🟡 prototype | high |  |
+| `CAP-CQS-012` | IaC scanning<br/><sub>Checkov, tfsec and KICS SARIF detected as category 'iac'.</sub> | connected | 5 | 🟡 prototype | high |  |
+| `CAP-CQS-013` | Testing integrations: GoogleTest, Catch2, pytest, JUnit, Playwright<br/><sub>JUnit XML from GoogleTest, Catch2, pytest, Playwright and JUnit with tool detection, flaky/recurring failure tracking, and a tests deployment gate.</sub> | connected | 5 | 🟡 prototype | low |  |
 | `CAP-CQS-014` | Contract testing | connected | 5 | ⚪ planned | low |  |
 | `CAP-CQS-015` | Fuzzing | connected | 10 | ⚪ planned | low |  |
 | `CAP-CQS-016` | Performance and load testing | connected | 10 | ⚪ planned | low |  |
 | `CAP-CQS-017` | Documentation generation: Doxygen, Sphinx, MkDocs, Graphviz, C4 tooling | connected | 5 | ⚪ planned | low |  |
-| `CAP-CQS-018` | Metrics: coverage, complexity, duplication, coupling/cohesion, dependency freshness, architecture boundaries, technical debt<br/><sub>No single metric proves quality</sub> | native | 5 | ⚪ planned | low |  |
+| `CAP-CQS-018` | Metrics: coverage, complexity, duplication, coupling/cohesion, dependency freshness, architecture boundaries, technical debt<br/><sub>Line coverage from Cobertura, LCOV and Go profiles with trend and delta per repository, and a minimum-coverage gate. Complexity, duplication, coupling and debt metrics are not computed; architecture boundaries are enforced for AETHERION itself by tools/archlint.</sub> | native | 5 | 🟡 prototype | low |  |
 
 ## DEL DevOps, CI/CD, Artifacts & Release
 

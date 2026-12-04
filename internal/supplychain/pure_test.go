@@ -112,3 +112,54 @@ func TestCVSS3(t *testing.T) {
 		t.Fatal("severity")
 	}
 }
+
+// TestParseSyftSBOM uses the shape `syft <image> -o cyclonedx-json` and `-o spdx-json` emit:
+// tool metadata, bom-refs, CPEs, properties, file components and an operating-system
+// component, none of which may break parsing.
+func TestParseSyftSBOM(t *testing.T) {
+	cdx := `{"$schema":"http://cyclonedx.org/schema/bom-1.6.schema.json","bomFormat":"CycloneDX","specVersion":"1.6",
+	 "serialNumber":"urn:uuid:5d2b","version":1,
+	 "metadata":{"timestamp":"2026-11-30T10:00:00Z","tools":{"components":[{"type":"application","author":"anchore","name":"syft","version":"1.18.1"}]},
+	  "component":{"bom-ref":"af63","type":"container","name":"registry.example/shop-api","version":"sha256:abc"}},
+	 "components":[
+	  {"bom-ref":"pkg:deb/debian/libssl3@3.0.15-1~deb12u1?arch=amd64&distro=debian-12&package-id=1a","type":"library","publisher":"Debian OpenSSL Team","name":"libssl3","version":"3.0.15-1~deb12u1",
+	   "licenses":[{"license":{"name":"Apache-2.0"}}],"cpe":"cpe:2.3:a:libssl3:libssl3:3.0.15-1~deb12u1:*:*:*:*:*:*:*","purl":"pkg:deb/debian/libssl3@3.0.15-1~deb12u1?arch=amd64&distro=debian-12",
+	   "properties":[{"name":"syft:package:foundBy","value":"dpkg-db-cataloger"},{"name":"syft:package:type","value":"deb"}]},
+	  {"bom-ref":"pkg:golang/github.com/jackc/pgx/v5@v5.7.1?package-id=2b","type":"library","name":"github.com/jackc/pgx/v5","version":"v5.7.1",
+	   "purl":"pkg:golang/github.com/jackc/pgx/v5@v5.7.1","properties":[{"name":"syft:package:language","value":"go"}]},
+	  {"bom-ref":"os:debian@12","type":"operating-system","name":"debian","version":"12","description":"Debian GNU/Linux 12 (bookworm)","swid":{"tagId":"debian","name":"debian","version":"12"}},
+	  {"bom-ref":"f1","type":"file","name":"/usr/lib/x86_64-linux-gnu/libssl.so.3","hashes":[{"alg":"SHA-256","content":"00"}]}],
+	 "dependencies":[{"ref":"af63","dependsOn":["os:debian@12"]}]}`
+	s, err := ParseSBOM([]byte(cdx))
+	if err != nil || s.Format != "cyclonedx" || s.SpecVersion != "1.6" {
+		t.Fatalf("%+v %v", s, err)
+	}
+	eco := map[string]string{}
+	for _, c := range s.Components {
+		eco[c.Package] = c.Ecosystem
+	}
+	if len(s.Components) != 3 || eco["libssl3"] != "Debian" || eco["github.com/jackc/pgx/v5"] != "Go" {
+		t.Fatalf("syft components: %+v", s.Components)
+	}
+	spdx := `{"spdxVersion":"SPDX-2.3","dataLicense":"CC0-1.0","SPDXID":"SPDXRef-DOCUMENT","name":"registry.example/shop-api",
+	 "creationInfo":{"creators":["Organization: Anchore, Inc","Tool: syft-1.18.1"],"created":"2026-11-30T10:00:00Z"},
+	 "packages":[{"name":"libssl3","SPDXID":"SPDXRef-Package-deb-libssl3-1a","versionInfo":"3.0.15-1~deb12u1","supplier":"Person: Debian OpenSSL Team","downloadLocation":"NOASSERTION","filesAnalyzed":false,
+	   "licenseConcluded":"NOASSERTION","licenseDeclared":"Apache-2.0","copyrightText":"NOASSERTION",
+	   "externalRefs":[{"referenceCategory":"SECURITY","referenceType":"cpe23Type","referenceLocator":"cpe:2.3:a:libssl3:libssl3:3.0.15:*:*:*:*:*:*:*"},
+	     {"referenceCategory":"PACKAGE-MANAGER","referenceType":"purl","referenceLocator":"pkg:deb/debian/libssl3@3.0.15-1~deb12u1?arch=amd64&distro=debian-12"}]},
+	  {"name":"registry.example/shop-api","SPDXID":"SPDXRef-DocumentRoot-Image","versionInfo":"sha256:abc","downloadLocation":"NOASSERTION","primaryPackagePurpose":"CONTAINER"}],
+	 "relationships":[{"spdxElementId":"SPDXRef-DOCUMENT","relatedSpdxElement":"SPDXRef-DocumentRoot-Image","relationshipType":"DESCRIBES"}]}`
+	s, err = ParseSBOM([]byte(spdx))
+	if err != nil || s.Format != "spdx" {
+		t.Fatalf("%+v %v", s, err)
+	}
+	found := false
+	for _, c := range s.Components {
+		if c.Package == "libssl3" && c.Ecosystem == "Debian" && len(c.Licenses) == 1 && c.Licenses[0] == "Apache-2.0" {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatalf("syft spdx components: %+v", s.Components)
+	}
+}

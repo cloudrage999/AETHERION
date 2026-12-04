@@ -130,6 +130,9 @@ func TestQuality(t *testing.T) {
 	e.do("POST", o+"/quality/suppressions", atok, map[string]any{"repo": repo, "fingerprint": secretFP, "reason": "rotated already, test key", "expires_at": far}, 400)
 	e.do("POST", o+"/quality/suppressions", atok, map[string]any{"repo": repo, "fingerprint": secretFP, "reason": "rotated already, revoked in IAM", "expires_at": soon}, 201)
 	evalSup := m(e.do("POST", o+"/quality/suppressions", atok, map[string]any{"repo": repo, "rule_id": "eval", "path_prefix": "app/", "reason": "templated eval runs in a sandbox"}, 201)["suppression"])
+	if evalSup["expires_at"] == nil {
+		t.Fatal("a suppression without an expiry must default to one")
+	}
 	if n := len(list(e.do("GET", o+"/quality/suppressions?repo="+repo, tok, nil, 200)["items"])); n != 2 {
 		t.Fatalf("suppressions: %d", n)
 	}
