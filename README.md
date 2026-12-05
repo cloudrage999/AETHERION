@@ -211,7 +211,7 @@ export AETH_URL=http://localhost:8080
 
 AETHERION is **pre-alpha**. The [vision](docs/PRODUCT_VISION.md) is very large: it runs from idea to production
 and continuous evolution. This repository implements a deep, tested vertical slice of it, and tracks everything
-else in the [capability catalog](docs/CAPABILITY_CATALOG.md). **179 of 594** capabilities are at `prototype`, and
+else in the [capability catalog](docs/CAPABILITY_CATALOG.md). **245 of 594** capabilities are at `prototype`, and
 each one cites the tests that prove it. The rest are `planned`, and none are hidden.
 
 ### Implemented and tested
@@ -222,6 +222,7 @@ each one cites the tests that prove it. The rest are `planned`, and none are hid
 | Execution plane | `aeth-worker` claims jobs over a worker API, gets per-job credentials, and links **no** control-plane DB code | e2e, archlint |
 | Workflows | Durable runs and jobs on PostgreSQL: `SKIP LOCKED` leases, crash-resume, error classes, jittered backoff, idempotent enqueue | `workflow_test.go` |
 | Identity and tenancy | Argon2id passwords, revocable sessions, scoped API tokens; organisations with forced PostgreSQL row-level security | unit, `TestTenantIsolation` |
+| Single sign-on and provisioning | OpenID Connect sign-in (PKCE, RS256/ES256 tokens checked against the provider's keys) with group-to-role mapping; SCIM 2.0 users and groups; deactivating someone revokes their access at once | `TestIdentityFederation` against a Keycloak-shaped provider |
 | Authorization | Deny-by-default RBAC (7 roles), token scopes, built-in change policy with per-rule reasons, policy simulation | `authz_test.go`, e2e |
 | Audit and evidence | Per-org SHA-256 hash chain (tampering detected); content-addressed bundles verified server-side, in the browser and offline | unit, e2e, web test |
 | Events | Transactional outbox, dispatcher, inbox dedup, live SSE to the console | e2e |
@@ -238,6 +239,9 @@ each one cites the tests that prove it. The rest are `planned`, and none are hid
 | Incidents and reliability | Service map, on-call rotations and escalation, deduplicated alerts with routing, incidents with correlation hypotheses, versioned runbooks, SLOs with burn-rate alerts, postmortems with tracked actions | `TestOperationsIncidents` |
 | Compliance | Signed audit export verifiable offline, ed25519 audit anchors, retention behind checkpoints with legal hold, 20 live control checks, evidence-backed assessments, mappings to ISO 27001, SOC 2, NIST CSF, NIST 800-53, CIS, SLSA and SAMM (supporting evidence, not certification) | `TestCompliance`, `pkg/auditexport` tests |
 | Software supply chain | Artifacts by digest, CycloneDX/SPDX SBOM ingest and diff, OSV advisory matching with CVSS v3 scoring and time-boxed exceptions, org-key signatures (cosign payload), in-toto/DSSE attestations with SLSA provenance verifiable offline, SPDX license policy, one admission decision | `TestSupplyChain`, `pkg/attest` tests |
+| Delivery | CI pipelines and runs from GitHub/GitLab webhooks, JUnit reports from pytest, GoogleTest, Catch2 and Playwright, releases approved by a second person, deployments gated on tests, supply chain, quality and database backups, canary and blue-green rollouts with automatic rollback, commit-to-deployment lineage | `TestDelivery` |
+| Code quality | Reports from Semgrep, SonarQube, Clang-Tidy, Cppcheck, Clang Static Analyzer, Gitleaks, Trivy, Grype, OSV-Scanner, Checkov, sanitizers, Valgrind and formatters in one findings list; new-vs-baseline per tool; expiring suppressions; coverage trends; a quality gate that blocks deployments | `TestQuality` |
+| Remote access | SSH, RDP and VNC targets; time-boxed access approved by a second person for production; SSH certificates for your own key, or Guacamole sessions whose credentials the browser never sees; revocation, expiry, recording and evidence; OpenBao secret references | `TestRemoteOps` with a real SSH server |
 | API and operations | Versioned REST API with [OpenAPI 3.1](api/openapi.yaml) and a drift test; idempotency keys, rate limiting, redacted structured logs, Prometheus metrics, health checks | e2e, unit |
 
 ### Built, awaiting automated tests

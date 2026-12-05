@@ -37,12 +37,19 @@ real PostgreSQL. Still open in Phase 4: masked transfer out of production-tier s
 the exit criterion), budgets, and product provisioning and delivery workflows. See the README
 "Status" section for exactly what is implemented, partial or planned.
 
-Later phases are underway as tested slices (179 of 594 capabilities at `prototype`):
+Later phases are underway as tested slices (245 of 594 capabilities at `prototype`):
 
 - **Phase 5:** the software supply chain. This covers SBOM ingest and tracking, OSV
   vulnerability matching, org-key signing, in-toto/DSSE attestations with SLSA provenance,
   license policy, and an admission decision that blocks unsigned or critical-vulnerability
-  artifacts.
+  artifacts. Delivery covers pipelines, test reports, releases, gated canary and blue-green
+  deployments with rollback, and lineage. Code quality covers scan ingestion from more than
+  ten tools, suppressions, coverage and a quality gate on deployments.
+- **Phase 7:** remote operations. This covers just-in-time SSH, RDP and VNC access with
+  approval, SSH certificates, Guacamole-brokered sessions, revocation and session evidence,
+  plus OpenBao secret references.
+- **Phase 2/8:** identity federation. This covers OIDC single sign-on with group-to-role
+  mapping and SCIM 2.0 provisioning.
 - **Phase 6:** the data migration center.
 - **Phase 7:** incidents, on-call, alerts, SLOs and postmortems.
 - **Phase 8:**
