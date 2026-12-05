@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 266 |
-| ⚪ planned | 328 |
+| 🟡 prototype | 274 |
+| ⚪ planned | 320 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -29,12 +29,12 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [BRK — Cloud Resource Brokerage & Marketplace](#brk-cloud-resource-brokerage--marketplace) (12, 0 started)
 - [INF — Infrastructure & Cloud Orchestration](#inf-infrastructure--cloud-orchestration) (18, 1 started)
 - [ENV — Blueprint Engine & Environment Factory](#env-blueprint-engine--environment-factory) (15, 11 started)
-- [DEV — Developer Experience & Workspaces](#dev-developer-experience--workspaces) (20, 1 started)
+- [DEV — Developer Experience & Workspaces](#dev-developer-experience--workspaces) (20, 7 started)
 - [CQS — Code Intelligence, Quality & DevSecOps](#cqs-code-intelligence-quality--devsecops) (18, 14 started)
 - [DEL — DevOps, CI/CD, Artifacts & Release](#del-devops-cicd-artifacts--release) (16, 12 started)
 - [OBS — Operate & Observe](#obs-operate--observe) (15, 13 started)
 - [ROC — Remote Operations Center](#roc-remote-operations-center) (6, 6 started)
-- [DAT — Data Services, Messaging, API & Data Studio](#dat-data-services-messaging-api--data-studio) (17, 3 started)
+- [DAT — Data Services, Messaging, API & Data Studio](#dat-data-services-messaging-api--data-studio) (17, 4 started)
 - [MIG — Migration & Consolidation Center](#mig-migration--consolidation-center) (34, 17 started)
 - [TRF — Universal Transfer & Knowledge Center](#trf-universal-transfer--knowledge-center) (6, 0 started)
 - [BDR — Backup & Disaster Recovery](#bdr-backup--disaster-recovery) (16, 11 started)
@@ -48,7 +48,7 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [CHG — Change Pipeline](#chg-change-pipeline) (9, 9 started)
 - [DPL — Deployment Profiles](#dpl-deployment-profiles) (10, 0 started)
 - [REL — Reliability, Performance & Quality Engineering](#rel-reliability-performance--quality-engineering) (9, 7 started)
-- [XPR — Expert Recommendations](#xpr-expert-recommendations) (8, 3 started)
+- [XPR — Expert Recommendations](#xpr-expert-recommendations) (8, 4 started)
 
 ## KRN Platform Kernel
 
@@ -449,7 +449,7 @@ _Source: v6 §8; v7 §4.5_
 
 | ID | Capability | Mode | Phase | Status | Security | Providers |
 |---|---|---|---|---|---|---|
-| `CAP-DEV-001` | Project and repository explorer | connected | 5 | ⚪ planned | low |  |
+| `CAP-DEV-001` | Project and repository explorer<br/><sub>Repositories derived from pipelines, scans, coverage and commits, each with its pipelines, services, last run, commit activity, open high findings at the latest scanned commit and coverage.</sub> | connected | 5 | 🟡 prototype | low |  |
 | `CAP-DEV-002` | Remote development workspaces | native | 5 | ⚪ planned | high |  |
 | `CAP-DEV-003` | Dev Containers support | connected | 5 | ⚪ planned | low |  |
 | `CAP-DEV-004` | Persistent developer home directories | native | 5 | ⚪ planned | medium |  |
@@ -462,12 +462,12 @@ _Source: v6 §8; v7 §4.5_
 | `CAP-DEV-011` | Build hosts, SDKs and compilers | native | 5 | ⚪ planned | medium |  |
 | `CAP-DEV-012` | Ephemeral preview environments | native | 4 | ⚪ planned | low |  |
 | `CAP-DEV-013` | Developer self-service workflows | native | 5 | ⚪ planned | low |  |
-| `CAP-DEV-014` | Task-to-code traceability | native | 5 | ⚪ planned | low |  |
-| `CAP-DEV-015` | API catalog and schema explorer | native | 5 | ⚪ planned | low |  |
-| `CAP-DEV-016` | Dependency intelligence | native | 5 | ⚪ planned | low |  |
+| `CAP-DEV-014` | Task-to-code traceability<br/><sub>Commits reported by CI carry issue keys (PROJ-123, #123) parsed from messages; an issue is traced to commits, pipeline runs (also by branch name), releases built from them and deployments, with the stages reached.</sub> | native | 5 | 🟡 prototype | low |  |
+| `CAP-DEV-015` | API catalog and schema explorer<br/><sub>Catalog of APIs owned by services with versioned OpenAPI 3.0/3.1 documents (JSON or YAML); operations, parameters, responses and schemas can be explored per version; each import records changes against the previous version.</sub> | native | 5 | 🟡 prototype | low |  |
+| `CAP-DEV-016` | Dependency intelligence<br/><sub>Packages shipped in the latest release of every service, from the newest SBOM of each release artifact: which services ship which versions, version drift and copyleft licenses.</sub> | native | 5 | 🟡 prototype | low |  |
 | `CAP-DEV-017` | Build and test history<br/><sub>Pipeline history: success rate, mean duration, per-run test trend, and tests failing in more than one run.</sub> | native | 5 | 🟡 prototype | low |  |
-| `CAP-DEV-018` | Architecture visualization | native | 5 | ⚪ planned | low |  |
-| `CAP-DEV-019` | Developer dashboards | native | 5 | ⚪ planned | low |  |
+| `CAP-DEV-018` | Architecture visualization<br/><sub>Layered architecture view: services ordered by call depth with dependencies, the inventory entities they run on and the APIs they expose.</sub> | native | 5 | 🟡 prototype | low |  |
+| `CAP-DEV-019` | Developer dashboards<br/><sub>Personal dashboard: services the caller owns with open incidents, their open changes, changes awaiting others' approval, failing pipelines and recent deployments of their services, and their environments.</sub> | native | 5 | 🟡 prototype | low |  |
 | `CAP-DEV-020` | Git hooks integration | extension | 5 | ⚪ planned | low |  |
 
 ## CQS Code Intelligence, Quality & DevSecOps
@@ -569,7 +569,7 @@ _Source: v6 §13_
 | `CAP-DAT-008` | Import/export and masking | connected | 6 | ⚪ planned | high |  |
 | `CAP-DAT-009` | Topic/queue exploration and payload inspection | connected | 15 | ⚪ planned | high |  |
 | `CAP-DAT-010` | Consumer lag, DLQ management and controlled replay | connected | 15 | ⚪ planned | high |  |
-| `CAP-DAT-011` | API catalog, OpenAPI import, API testing and contract testing | connected | 5 | ⚪ planned | low |  |
+| `CAP-DAT-011` | API catalog, OpenAPI import, API testing and contract testing<br/><sub>OpenAPI import with breaking-change detection (removed operations or success responses, new required parameters or bodies, parameter type changes) that CI can gate on; contract testing of recorded request/response interactions against the contract. AETHERION never calls the API itself.</sub> | connected | 5 | 🟡 prototype | low |  |
 | `CAP-DAT-012` | Data lineage across sources, pipelines, tables, objects and consumers | connected | 9 | ⚪ planned | low |  |
 | `CAP-DAT-013` | Data analysis: CSV, XLSX, JSON, JSONL, XML, Parquet, Arrow, databases, telemetry, APIs, object storage | connected | 15 | ⚪ planned | low |  |
 | `CAP-DAT-014` | DuckDB / ClickHouse analytics where justified | connected | 15 | ⚪ planned | low |  |
@@ -879,5 +879,5 @@ _Source: v6 §33_
 | `CAP-XPR-004` | Architecture evolution paths with coexistence and rollback<br/><sub>EXPERT RECOMMENDATION</sub> | native | 15 | ⚪ planned | low |  |
 | `CAP-XPR-005` | Capability maturity scoring and connector conformance scorecards<br/><sub>EXPERT RECOMMENDATION</sub> | native | 3 | ⚪ planned | low |  |
 | `CAP-XPR-006` | Integration health and freshness score<br/><sub>Every connection, metric source and pipeline is scored on freshness against its expected interval (60%) and error-free operation (40%), capped at fair until it produces data.</sub> | native | 2 | 🟡 prototype | low |  |
-| `CAP-XPR-007` | Tenant portability and export formats to reduce lock-in<br/><sub>EXPERT RECOMMENDATION</sub> | native | 14 | ⚪ planned | low |  |
+| `CAP-XPR-007` | Tenant portability and export formats to reduce lock-in<br/><sub>Organization export as documented JSON (aetherion-export/v1), table by table with a SHA-256 per table; secret values, sessions, token hashes, CA and signing keys are excluded; tenant and cell identifiers are stripped. Import is not provided yet.</sub> | native | 14 | 🟡 prototype | low |  |
 | `CAP-XPR-008` | Customer-controlled evidence vault for regulated deployments<br/><sub>EXPERT RECOMMENDATION</sub> | native | 8 | ⚪ planned | low |  |
