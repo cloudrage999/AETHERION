@@ -2038,9 +2038,14 @@ domains:
         title: "Role-aware contextual navigation"
         mode: native
         phase: 3
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "web/src/components/navFilter.test.ts"
+          - "web/src/components/navFilter.ts"
+          - "web/src/components/Layout.tsx"
+        notes: "The console navigation shows a page only when the caller's role (and token scopes) grant the permission it needs, and hides sections that end up empty; the API still enforces every permission."
       - id: CAP-CMD-003
         title: "Activity feed and notifications"
         mode: native
