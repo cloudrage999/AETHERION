@@ -18,6 +18,7 @@ import (
 	"github.com/prometheus/client_golang/prometheus/promhttp"
 
 	"github.com/aetherion/aetherion/internal/access"
+	"github.com/aetherion/aetherion/internal/ai"
 	"github.com/aetherion/aetherion/internal/audit"
 	"github.com/aetherion/aetherion/internal/authz"
 	"github.com/aetherion/aetherion/internal/backup"
@@ -97,6 +98,7 @@ type Server struct {
 	Data         *dataexp.Service
 	PM           *pm.Service
 	Extensions   *extensions.Service
+	AI           *ai.Service
 	StartedAt    time.Time
 }
 
@@ -492,6 +494,39 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST "+o+"/extensions/installs/{id}/invoke", s.authn(s.invokeExtension))
 	mux.HandleFunc("GET "+o+"/extensions/installs/{id}/invocations", s.authn(s.listExtInvocations))
 	mux.HandleFunc("GET "+o+"/extensions/invocations/{id}", s.authn(s.getExtInvocation))
+	mux.HandleFunc("POST "+o+"/ai/chat", s.authn(s.aiChat))
+	mux.HandleFunc("POST "+o+"/ai/scan", s.authn(s.aiScan))
+	mux.HandleFunc("GET "+o+"/ai/requests", s.authn(s.listAIRequests))
+	mux.HandleFunc("GET "+o+"/ai/requests/{id}", s.authn(s.getAIRequest))
+	mux.HandleFunc("GET "+o+"/ai/usage", s.authn(s.aiUsage))
+	mux.HandleFunc("GET "+o+"/ai/endpoints", s.authn(s.listAIEndpoints))
+	mux.HandleFunc("POST "+o+"/ai/endpoints", s.authn(s.createAIEndpoint))
+	mux.HandleFunc("POST "+o+"/ai/endpoints/{id}/enable", s.authn(s.setAIEndpoint(true)))
+	mux.HandleFunc("POST "+o+"/ai/endpoints/{id}/disable", s.authn(s.setAIEndpoint(false)))
+	mux.HandleFunc("POST "+o+"/ai/endpoints/{id}/check", s.authn(s.checkAIEndpoint))
+	mux.HandleFunc("GET "+o+"/ai/models", s.authn(s.listAIModels))
+	mux.HandleFunc("POST "+o+"/ai/models", s.authn(s.createAIModel))
+	mux.HandleFunc("POST "+o+"/ai/models/{id}/deprecate", s.authn(s.deprecateAIModel))
+	mux.HandleFunc("GET "+o+"/ai/aliases", s.authn(s.listAIAliases))
+	mux.HandleFunc("GET "+o+"/ai/aliases/{alias}", s.authn(s.getAIAlias))
+	mux.HandleFunc("PUT "+o+"/ai/aliases/{alias}", s.authn(s.putAIAlias))
+	mux.HandleFunc("POST "+o+"/ai/aliases/{alias}/rollback", s.authn(s.rollbackAIAlias))
+	mux.HandleFunc("GET "+o+"/ai/policy", s.authn(s.getAIPolicy))
+	mux.HandleFunc("PUT "+o+"/ai/policy", s.authn(s.putAIPolicy))
+	mux.HandleFunc("PUT "+o+"/ai/kill-switch", s.authn(s.aiKillSwitch))
+	mux.HandleFunc("GET "+o+"/ai/agents", s.authn(s.listAIAgents))
+	mux.HandleFunc("POST "+o+"/ai/agents", s.authn(s.createAIAgent))
+	mux.HandleFunc("GET "+o+"/ai/agents/{id}", s.authn(s.getAIAgent))
+	mux.HandleFunc("POST "+o+"/ai/agents/{id}/revoke", s.authn(s.revokeAIAgent))
+	mux.HandleFunc("POST "+o+"/ai/agents/{id}/tokens", s.authn(s.issueAIAgentToken))
+	mux.HandleFunc("GET "+o+"/ai/tools", s.authn(s.listAITools))
+	mux.HandleFunc("POST "+o+"/ai/tools", s.authn(s.createAITool))
+	mux.HandleFunc("GET "+o+"/ai/tool-calls", s.authn(s.listAIToolCalls))
+	mux.HandleFunc("POST "+o+"/ai/tool-calls", s.authn(s.requestAIToolCall))
+	mux.HandleFunc("GET "+o+"/ai/tool-calls/{id}", s.authn(s.getAIToolCall))
+	mux.HandleFunc("POST "+o+"/ai/tool-calls/{id}/approve", s.authn(s.decideAIToolCall(true)))
+	mux.HandleFunc("POST "+o+"/ai/tool-calls/{id}/reject", s.authn(s.decideAIToolCall(false)))
+	mux.HandleFunc("POST "+o+"/ai/tool-calls/{id}/result", s.authn(s.reportAIToolResult))
 	mux.HandleFunc("GET "+o+"/data/profiles", s.authn(s.listDataProfiles))
 	mux.HandleFunc("POST "+o+"/data/profiles", s.authn(s.createDataProfile))
 	mux.HandleFunc("GET "+o+"/data/profiles/{id}", s.authn(s.getDataProfile))
@@ -750,7 +785,10 @@ func mapErr(err error) error {
 	var dxerr *dataexp.Error
 	var pmerr *pm.Error
 	var exterr *extensions.Error
+	var aierr *ai.Error
 	switch {
+	case errors.As(err, &aierr):
+		return httpx.Errorf(aierr.Code, aiErrCode(aierr.Code), "%s", aierr.Msg)
 	case errors.As(err, &exterr):
 		return httpx.Errorf(exterr.Code, errCode(exterr.Code), "%s", exterr.Msg)
 	case errors.As(err, &pmerr):

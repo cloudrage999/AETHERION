@@ -1909,50 +1909,74 @@ domains:
         title: "OpenAI"
         mode: connected
         phase: 12
-        status: planned
+        status: prototype
         security: high
         airgap: connected-only
         providers: ["OpenAI"]
+        evidence:
+          - "internal/ai/providers.go"
+          - "internal/api/ai_e2e_test.go#TestAIGateway"
+        notes: "OpenAI chat completions adapter with bearer auth and usage parsing; verified against a local server speaking the wire format, not the live service."
       - id: CAP-INT-091
         title: "Anthropic"
         mode: connected
         phase: 12
-        status: planned
+        status: prototype
         security: high
         airgap: connected-only
         providers: ["Anthropic"]
+        evidence:
+          - "internal/ai/providers.go"
+          - "internal/api/ai_e2e_test.go#TestAIGateway"
+        notes: "Anthropic Messages adapter (x-api-key, anthropic-version 2023-06-01, top-level system, usage); verified against a local server speaking the wire format, not the live service."
       - id: CAP-INT-092
         title: "Google AI"
         mode: connected
         phase: 12
-        status: planned
+        status: prototype
         security: high
         airgap: connected-only
         providers: ["Google"]
+        evidence:
+          - "internal/ai/providers.go"
+          - "internal/api/ai_e2e_test.go#TestAIGateway"
+        notes: "Gemini generateContent adapter (x-goog-api-key, systemInstruction, generationConfig, usageMetadata); verified against a local server speaking the wire format, not the live service."
       - id: CAP-INT-093
         title: "vLLM"
         mode: managed
         phase: 12
-        status: planned
+        status: prototype
         security: high
         airgap: full
         providers: ["vLLM"]
+        evidence:
+          - "internal/ai/providers.go"
+          - "internal/api/ai_e2e_test.go#TestAIGateway"
+        notes: "vLLM through its OpenAI-compatible API as a customer-hosted endpoint; verified against a local server speaking the wire format."
       - id: CAP-INT-094
         title: "Ollama"
         mode: managed
         phase: 12
-        status: planned
+        status: prototype
         security: high
         airgap: full
         providers: ["Ollama"]
+        evidence:
+          - "internal/ai/providers.go"
+          - "internal/api/ai_e2e_test.go#TestAIGateway"
+        notes: "Ollama native /api/chat adapter (stream false, num_predict, eval counts) as a customer-hosted endpoint; verified against a local server speaking the wire format."
       - id: CAP-INT-095
         title: "OpenAI-compatible enterprise endpoints"
         mode: connected
         phase: 12
-        status: planned
+        status: prototype
         security: high
         airgap: connected-only
         providers: ["OpenAI-compatible"]
+        evidence:
+          - "internal/ai/providers.go"
+          - "internal/api/ai_e2e_test.go#TestAIGateway"
+        notes: "Any OpenAI-compatible enterprise endpoint via provider openai_compatible, optional key, private addresses only when explicitly allowed (checked again at connect time)."
       - id: CAP-INT-096
         title: "Chaos Mesh / Litmus"
         mode: connected
@@ -4585,16 +4609,26 @@ domains:
         title: "LLM gateway (routing, fallback, quotas, cost, rate limits, redaction, residency, health, tracing)"
         mode: native
         phase: 12
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/ai/gateway.go"
+          - "internal/ai/providers.go"
+          - "internal/ai/guard.go"
+          - "internal/api/ai_e2e_test.go#TestAIGateway"
+        notes: "Gateway with ordered fallback, circuit breaker (3 failures, 30 s), per-principal rate limits and daily token/cost quotas, redaction (built-in and custom patterns, redact or block), residency by region, classification ceilings per endpoint, health checks and a stored trace of every attempt; content is never stored."
       - id: CAP-AIC-006
         title: "Model registry and versioning"
         mode: native
         phase: 12
-        status: planned
+        status: prototype
         security: medium
         airgap: full
+        evidence:
+          - "internal/ai/gateway.go"
+          - "internal/api/ai_e2e_test.go#TestAIGateway"
+        notes: "Immutable model versions with prices and context sizes; aliases route to ordered versions with full change history, rollback, and deprecation guarded against in-use versions."
       - id: CAP-AIC-007
         title: "Model evaluation"
         mode: native
@@ -4648,16 +4682,24 @@ domains:
         title: "Model cost management"
         mode: native
         phase: 12
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/ai/gateway.go"
+          - "internal/api/ai_e2e_test.go#TestAIGateway"
+        notes: "Cost per request from token usage and per-version prices; usage reports by model, version, principal, endpoint, agent or day; daily token and cost budgets for people and agents."
       - id: CAP-AIC-015
         title: "Model access policies"
         mode: native
         phase: 12
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/ai/gateway.go"
+          - "internal/api/ai_e2e_test.go#TestAIGateway"
+        notes: "Per-alias role restrictions and agent opt-in, endpoint data-classification ceilings and allowed regions, all enforced before any upstream call and recorded on refusal."
       - id: CAP-AIC-016
         title: "Deployment kinds: external hosted APIs, customer-hosted, AETHERION-managed, dedicated GPU, hybrid inference"
         mode: native
@@ -4683,51 +4725,80 @@ domains:
         title: "Mode: assisted (recommendations with human review)"
         mode: native
         phase: 12
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/ai/agents.go"
+          - "internal/api/ai_e2e_test.go#TestAIGateway"
+        notes: "Assisted mode: an agent's non-read tool calls become pending recommendations that a person approves or rejects."
       - id: CAP-AIF-003
         title: "Mode: scoped autonomous / human-supervised execution"
         mode: native
         phase: 12
-        status: planned
+        status: prototype
         security: critical
         airgap: full
+        evidence:
+          - "internal/ai/agents.go"
+          - "internal/api/ai_e2e_test.go#TestAIGateway"
+        notes: "Supervised mode: write calls within the agent's role, scopes, tools and egress run; destructive calls and calls with tainted context need approval."
       - id: CAP-AIF-004
         title: "Mode: policy-bounded autonomous"
         mode: native
         phase: 12
-        status: planned
+        status: prototype
         security: critical
         airgap: full
+        evidence:
+          - "internal/ai/agents.go"
+          - "internal/api/ai_e2e_test.go#TestAIGateway"
+        notes: "Autonomous mode bounded by risk ceiling, permissions, egress, schema, call rate and budgets; tainted context still forces approval."
       - id: CAP-AIF-005
         title: "Agent identities (owner, purpose, version, scope, tool permissions, budgets, limits, egress, retention, expiry)"
         mode: native
         phase: 12
-        status: planned
+        status: prototype
         security: critical
         airgap: full
+        evidence:
+          - "internal/ai/agents.go"
+          - "internal/api/ai_e2e_test.go#TestAIGateway"
+        notes: "Agents are service accounts with owner, purpose, version, mode, role never above the creator's, scopes, tools, risk ceiling, token/cost/call budgets, egress allowlist, retention and a hard expiry; short-lived tokens capped at 24 h and the expiry."
       - id: CAP-AIF-006
         title: "Agent revocation and kill switch"
         mode: native
         phase: 12
-        status: planned
+        status: prototype
         security: critical
         airgap: full
+        evidence:
+          - "internal/ai/agents.go"
+          - "internal/ai/gateway.go"
+          - "internal/api/ai_e2e_test.go#TestAIGateway"
+        notes: "Per-agent revocation (account disabled, tokens revoked, pending calls rejected atomically) and an organization kill switch that halts agent model and tool calls without affecting people."
       - id: CAP-AIF-007
         title: "Agent tool registry (MCP, OpenAPI, SDK, CLI, events, webhooks)"
         mode: native
         phase: 12
-        status: planned
+        status: prototype
         security: critical
         airgap: full
+        evidence:
+          - "internal/ai/agents.go"
+          - "internal/api/ai_e2e_test.go#TestAIGateway"
+        notes: "Tool registry for MCP, OpenAPI, SDK, CLI, event and webhook tools with risk, required platform permission, target URL and an enforced input-schema subset."
       - id: CAP-AIF-008
         title: "Per-call tool authorization, policy evaluation and audit"
         mode: native
         phase: 12
-        status: planned
+        status: prototype
         security: critical
         airgap: full
+        evidence:
+          - "internal/ai/agents.go"
+          - "internal/api/ai_e2e_test.go#TestAIGateway"
+        notes: "Every tool call is evaluated (kill switch, status, grant, permission, risk, egress, schema, rate, mode, taint), recorded with argument hash and reasons, audited, approved by people only, and its result reported back."
       - id: CAP-AIF-009
         title: "Sandboxed agent execution with egress limits and secret broker"
         mode: native
@@ -4739,9 +4810,14 @@ domains:
         title: "Prompt-injection defenses (untrusted logs, issues, repos, web, tool output)"
         mode: native
         phase: 12
-        status: planned
+        status: prototype
         security: critical
         airgap: full
+        evidence:
+          - "internal/ai/guard.go"
+          - "internal/ai/guard_test.go#TestScanAndFence"
+          - "internal/api/ai_e2e_test.go#TestAIGateway"
+        notes: "Untrusted content is cleaned of hidden characters, scanned (override, role change, exfiltration, template tokens, tool directives, destructive commands, markdown exfiltration, encoded payloads), fenced with random ids under a guard instruction, and taints later tool calls that rely on it."
       - id: CAP-AIF-011
         title: "Natural-language intent front end producing structured intents"
         mode: native
