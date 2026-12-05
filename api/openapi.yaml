@@ -53,6 +53,7 @@ tags:
   - { name: forecasts, description: Metric series, capacity exhaustion, rightsizing, cost forecasts, deployment risk and forecast backtesting }
   - { name: memory, description: Engineering memory - decisions, lessons, knowledge graph, time machine, incident reconstruction, global search, evolution findings, known unknowns and integration health }
   - { name: devportal, description: Developer portal - API catalog and contracts, task-to-code tracing, repositories, dependencies, dashboards, architecture and tenant export }
+  - { name: data, description: "Data explorer: profiles, schema and health, guarded queries, approvals, masking, import and export" }
 
 paths:
   /meta:
@@ -3499,6 +3500,188 @@ paths:
       tags: [devportal]
       summary: "Export the organization's configuration and records as JSON (secret material excluded)"
       x-permission: org:admin
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/data/profiles:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [data]
+      summary: "Data explorer connection profiles"
+      x-permission: data:read
+      responses:
+        "200": { description: OK }
+    post:
+      tags: [data]
+      summary: "Create a profile over a connection (limits, write policy)"
+      x-permission: data:manage
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "201": { description: OK }
+  /orgs/{org}/data/profiles/{id}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      tags: [data]
+      summary: "Get a profile"
+      x-permission: data:read
+      responses:
+        "200": { description: OK }
+    patch:
+      tags: [data]
+      summary: "Update a profile's limits and write policy"
+      x-permission: data:manage
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/data/profiles/{id}/schema:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      tags: [data]
+      summary: "Queue a schema snapshot (worker introspection + auto classification)"
+      x-permission: data:read
+      responses:
+        "202": { description: OK }
+    get:
+      tags: [data]
+      summary: "Latest schema snapshot with classifications"
+      x-permission: data:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/data/profiles/{id}/health:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      tags: [data]
+      summary: "Queue a replication and health snapshot"
+      x-permission: data:read
+      responses:
+        "202": { description: OK }
+    get:
+      tags: [data]
+      summary: "Latest replication and health snapshot"
+      x-permission: data:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/data/snapshots/{id}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      tags: [data]
+      summary: "Get a schema or health snapshot"
+      x-permission: data:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/data/profiles/{id}/classifications:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      tags: [data]
+      summary: "Column data classifications"
+      x-permission: data:read
+      responses:
+        "200": { description: OK }
+    put:
+      tags: [data]
+      summary: "Set a manual column classification (class none clears)"
+      x-permission: data:manage
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/data/profiles/{id}/queries:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      tags: [data]
+      summary: "Submit a statement: reads and explains run read-only; writes wait for a second person's approval"
+      x-permission: data:query
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "202": { description: OK }
+  /orgs/{org}/data/profiles/{id}/imports:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      tags: [data]
+      summary: "Import CSV rows as one INSERT that goes through write approval"
+      x-permission: data:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "202": { description: OK }
+  /orgs/{org}/data/profiles/{id}/saved:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      tags: [data]
+      summary: "Saved statements"
+      x-permission: data:read
+      responses:
+        "200": { description: OK }
+    post:
+      tags: [data]
+      summary: "Save a named statement"
+      x-permission: data:query
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "201": { description: OK }
+  /orgs/{org}/data/profiles/{id}/saved/{saved}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }, { name: saved, in: path, required: true, schema: { type: string } }]
+    delete:
+      tags: [data]
+      summary: "Delete a saved statement"
+      x-permission: data:query
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/data/classify:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    post:
+      tags: [data]
+      summary: "Classify a statement without running it (kind, destructive, warnings)"
+      x-permission: data:read
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/data/queries:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [data]
+      summary: "Query history (profile_id, status, kind, q, mine)"
+      x-permission: data:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/data/queries/{id}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      tags: [data]
+      summary: "Get a query with its result (unmasked results withheld without data:unmask)"
+      x-permission: data:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/data/queries/{id}/approve:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      tags: [data]
+      summary: "Approve a pending write (not the requester)"
+      x-permission: data:approve
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/data/queries/{id}/reject:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      tags: [data]
+      summary: "Reject a pending write"
+      x-permission: data:approve
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/data/queries/{id}/cancel:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      tags: [data]
+      summary: "Cancel a pending write (requester or approver)"
+      x-permission: data:query
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/data/queries/{id}/export:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      tags: [data]
+      summary: "Export a result as CSV (masked values stay masked)"
+      x-permission: data:query
       responses:
         "200": { description: OK }
 components:

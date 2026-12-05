@@ -3580,37 +3580,56 @@ domains:
         title: "Secure database connection profiles and credential brokering"
         mode: native
         phase: 6
-        status: planned
+        status: prototype
         security: critical
         airgap: full
+        evidence:
+          - "internal/api/dataexp_e2e_test.go#TestDataExplorer"
+          - "internal/dataexp/dataexp.go"
+        notes: "Data explorer profiles wrap a connection with row cap, timeout, database and write policy; the worker gets the credential from the broker per job. Tested against real PostgreSQL."
       - id: CAP-DAT-002
         title: "Schema and resource explorer"
         mode: connected
         phase: 2
-        status: planned
+        status: prototype
         security: medium
         airgap: full
+        evidence:
+          - "internal/api/dataexp_e2e_test.go#TestDataExplorer"
+          - "providers/postgres/data.go"
+        notes: "Worker schema snapshots: schemas, tables/views, columns, primary keys, indexes and foreign keys (PostgreSQL; up to 2000 tables)."
       - id: CAP-DAT-003
         title: "Permission-aware query editor"
         mode: connected
         phase: 15
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/api/dataexp_e2e_test.go#TestDataExplorer"
+          - "internal/dataexp/sqlguard_test.go#TestClassify"
+        notes: "Statements are classified in the control plane; reads run in read-only transactions in the worker; writes need data:write, allow_write, a reason and a different approver."
       - id: CAP-DAT-004
         title: "Query history and explain plans"
         mode: connected
         phase: 15
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/api/dataexp_e2e_test.go#TestDataExplorer"
+        notes: "Query history with search, saved statements, EXPLAIN (JSON) plans; ANALYZE only for reads."
       - id: CAP-DAT-005
         title: "Replication and health views"
         mode: connected
         phase: 6
-        status: planned
+        status: prototype
         security: medium
         airgap: full
+        evidence:
+          - "internal/api/dataexp_e2e_test.go#TestDataExplorer"
+          - "providers/postgres/data.go"
+        notes: "Replication and health snapshots: standbys, slots, receiver lag, connections, sizes, long-running sessions (no query text), findings. Replication itself is not exercised in tests (single-node target)."
       - id: CAP-DAT-006
         title: "Database backup/restore workflows"
         mode: connected
@@ -3639,9 +3658,13 @@ domains:
         title: "Import/export and masking"
         mode: connected
         phase: 6
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/api/dataexp_e2e_test.go#TestDataExplorer"
+          - "internal/dataexp/sqlguard_test.go#TestCSVSafe"
+        notes: "Masking applied in the worker by classification (computed columns over classified tables masked too); CSV export with formula guards; CSV import as one approved INSERT (150 KiB per request)."
       - id: CAP-DAT-009
         title: "Topic/queue exploration and payload inspection"
         mode: connected
@@ -3704,16 +3727,24 @@ domains:
         title: "Data classification"
         mode: connected
         phase: 8
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/api/dataexp_e2e_test.go#TestDataExplorer"
+          - "internal/dataexp/sqlguard_test.go#TestAutoClass"
+        notes: "Automatic column classification by name patterns on schema snapshots; manual classifications override; class none clears."
       - id: CAP-DAT-017
         title: "Destructive query and replay operations require explicit warning and authorization"
         mode: native
         phase: 6
-        status: planned
+        status: prototype
         security: critical
         airgap: full
+        evidence:
+          - "internal/api/dataexp_e2e_test.go#TestDataExplorer"
+          - "internal/dataexp/sqlguard_test.go#TestClassify"
+        notes: "Destructive statements (DROP, TRUNCATE, DELETE/UPDATE without WHERE, ALTER DROP, MERGE DELETE) need explicit confirmation (HTTP 428) and a second person's approval; writes never retry."
   - code: MIG
     name: "Migration & Consolidation Center"
     source: "v6 §16; v7 §4.7"

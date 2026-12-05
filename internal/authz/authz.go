@@ -70,6 +70,12 @@ const (
 	MemoryManage      = "memory:manage"
 	DevPortalRead     = "devportal:read"
 	DevPortalWrite    = "devportal:write"
+	DataRead          = "data:read"
+	DataQuery         = "data:query"
+	DataWrite         = "data:write"
+	DataApprove       = "data:approve"
+	DataUnmask        = "data:unmask"
+	DataManage        = "data:manage"
 )
 
 // AllPermissions lists every permission.
@@ -77,17 +83,17 @@ var AllPermissions = []string{OrgRead, OrgAdmin, MembersManage, ProjectRead, Pro
 	ConnectionRead, ConnectionWrite, DiscoveryRun, InventoryRead, InventoryWrite, ChangeRead, ChangeCreate,
 	ChangeApprove, ChangeCancel, WorkflowRead, WorkflowOperate, AuditRead, EvidenceRead, PolicySimulate,
 	BlueprintRead, BlueprintWrite, BlueprintPublish, EnvironmentRead, EnvironmentWrite,
-	ResourceRead, ResourceWrite, ResourceRequest, ResourceApprove, CostRead, CostWrite, BackupRead, BackupWrite, BackupRestore, MigrationRead, MigrationWrite, MigrationApprove, OpsRead, OpsRespond, OpsConfigure, ComplianceRead, ComplianceManage, SupplyChainRead, SupplyChainWrite, SupplyChainManage, DeliveryRead, DeliveryWrite, DeliveryApprove, DeliveryDeploy, QualityRead, QualityWrite, QualityManage, RemoteRead, RemoteRequest, RemoteApprove, RemoteManage, MemoryRead, MemoryWrite, MemoryManage, DevPortalRead, DevPortalWrite}
+	ResourceRead, ResourceWrite, ResourceRequest, ResourceApprove, CostRead, CostWrite, BackupRead, BackupWrite, BackupRestore, MigrationRead, MigrationWrite, MigrationApprove, OpsRead, OpsRespond, OpsConfigure, ComplianceRead, ComplianceManage, SupplyChainRead, SupplyChainWrite, SupplyChainManage, DeliveryRead, DeliveryWrite, DeliveryApprove, DeliveryDeploy, QualityRead, QualityWrite, QualityManage, RemoteRead, RemoteRequest, RemoteApprove, RemoteManage, MemoryRead, MemoryWrite, MemoryManage, DevPortalRead, DevPortalWrite, DataRead, DataQuery, DataWrite, DataApprove, DataUnmask, DataManage}
 
-var readOnly = []string{OrgRead, ProjectRead, ConnectionRead, InventoryRead, ChangeRead, WorkflowRead, PolicySimulate, BlueprintRead, EnvironmentRead, ResourceRead, CostRead, BackupRead, MigrationRead, OpsRead, SupplyChainRead, DeliveryRead, QualityRead, RemoteRead, MemoryRead, DevPortalRead}
+var readOnly = []string{OrgRead, ProjectRead, ConnectionRead, InventoryRead, ChangeRead, WorkflowRead, PolicySimulate, BlueprintRead, EnvironmentRead, ResourceRead, CostRead, BackupRead, MigrationRead, OpsRead, SupplyChainRead, DeliveryRead, QualityRead, RemoteRead, MemoryRead, DevPortalRead, DataRead}
 
 // Roles maps organization roles to permissions.
 var Roles = map[string][]string{
 	"owner":     AllPermissions,
 	"admin":     AllPermissions,
-	"operator":  append(slices.Clone(readOnly), WorkflowOperate, TokenManage, ConnectionWrite, DiscoveryRun, InventoryWrite, ChangeCreate, ChangeCancel, EvidenceRead, ProjectWrite, BlueprintWrite, EnvironmentWrite, ResourceWrite, ResourceRequest, CostWrite, BackupWrite, MigrationWrite, OpsRespond, OpsConfigure, ComplianceRead, SupplyChainWrite, DeliveryWrite, DeliveryDeploy, QualityWrite, RemoteRequest, RemoteManage, MemoryWrite, MemoryManage, DevPortalWrite),
-	"developer": append(slices.Clone(readOnly), TokenManage, DiscoveryRun, ChangeCreate, ChangeCancel, EvidenceRead, BlueprintWrite, EnvironmentWrite, ResourceRequest, OpsRespond, SupplyChainWrite, DeliveryWrite, QualityWrite, RemoteRequest, MemoryWrite, DevPortalWrite),
-	"approver":  append(slices.Clone(readOnly), TokenManage, ChangeApprove, EvidenceRead, ResourceApprove, MigrationApprove, OpsRespond, ComplianceRead, DeliveryApprove, QualityManage, RemoteApprove, MemoryWrite),
+	"operator":  append(slices.Clone(readOnly), WorkflowOperate, TokenManage, ConnectionWrite, DiscoveryRun, InventoryWrite, ChangeCreate, ChangeCancel, EvidenceRead, ProjectWrite, BlueprintWrite, EnvironmentWrite, ResourceWrite, ResourceRequest, CostWrite, BackupWrite, MigrationWrite, OpsRespond, OpsConfigure, ComplianceRead, SupplyChainWrite, DeliveryWrite, DeliveryDeploy, QualityWrite, RemoteRequest, RemoteManage, MemoryWrite, MemoryManage, DevPortalWrite, DataQuery, DataWrite, DataManage),
+	"developer": append(slices.Clone(readOnly), TokenManage, DiscoveryRun, ChangeCreate, ChangeCancel, EvidenceRead, BlueprintWrite, EnvironmentWrite, ResourceRequest, OpsRespond, SupplyChainWrite, DeliveryWrite, QualityWrite, RemoteRequest, MemoryWrite, DevPortalWrite, DataQuery, DataWrite),
+	"approver":  append(slices.Clone(readOnly), TokenManage, ChangeApprove, EvidenceRead, ResourceApprove, MigrationApprove, OpsRespond, ComplianceRead, DeliveryApprove, QualityManage, RemoteApprove, MemoryWrite, DataQuery, DataApprove),
 	"viewer":    append(slices.Clone(readOnly), TokenManage),
 	"auditor":   append(slices.Clone(readOnly), TokenManage, AuditRead, EvidenceRead),
 }
