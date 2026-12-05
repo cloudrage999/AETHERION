@@ -78,3 +78,20 @@ func TestRemovedDetectsDeletion(t *testing.T) {
 		t.Fatalf("got %v", gone)
 	}
 }
+
+func TestMaturity(t *testing.T) {
+	c := &Catalog{Domains: []Domain{
+		{Code: "AAA", Name: "A", Capabilities: []Capability{{Status: "ga", Evidence: []string{"x"}}, {Status: "prototype"}, {Status: "planned"}, {Status: "not_applicable"}}},
+		{Code: "BBB", Name: "B", Capabilities: []Capability{{Status: "planned"}}},
+	}}
+	ds, all := c.Maturity()
+	if ds[0].Counted != 3 || ds[0].Score != 44 || ds[0].EvidencePct != 50 || ds[0].Level != "developing" {
+		t.Fatalf("domain A: %+v", ds[0])
+	}
+	if ds[1].Score != 0 || ds[1].Level != "planned" {
+		t.Fatalf("domain B: %+v", ds[1])
+	}
+	if all.Counted != 4 || all.Score != 33 || all.ByStatus["not_applicable"] != 1 {
+		t.Fatalf("all: %+v", all)
+	}
+}

@@ -199,3 +199,80 @@ func (c *Catalog) Stats() Stats {
 	}
 	return s
 }
+
+// DomainMaturity scores how far a domain has come. Each capability counts planned 0,
+// prototype 1, beta 2, ga 3; deprecated and not-applicable ones are left out. Score is the
+// share of the maximum (all ga), 0-100. EvidencePct is the share of prototype-or-better
+// capabilities that name test evidence.
+type DomainMaturity struct {
+	Code        string         `json:"code"`
+	Name        string         `json:"name"`
+	Counted     int            `json:"counted"`
+	ByStatus    map[string]int `json:"by_status"`
+	Score       int            `json:"score"`
+	EvidencePct int            `json:"evidence_pct"`
+	Level       string         `json:"level"` // planned | emerging | developing | established
+}
+
+var weight = map[string]int{"planned": 0, "prototype": 1, "beta": 2, "ga": 3}
+
+// Maturity scores every domain and the catalog as a whole.
+func (c *Catalog) Maturity() ([]DomainMaturity, DomainMaturity) {
+	out := []DomainMaturity{}
+	total := DomainMaturity{Code: "ALL", Name: "Whole catalog", ByStatus: map[string]int{}}
+	var tw, tev, tbuilt int
+	for _, d := range c.Domains {
+		m := DomainMaturity{Code: d.Code, Name: d.Name, ByStatus: map[string]int{}}
+		var w, ev, built int
+		for _, cp := range d.Capabilities {
+			m.ByStatus[cp.Status]++
+			total.ByStatus[cp.Status]++
+			wt, ok := weight[cp.Status]
+			if !ok {
+				continue
+			}
+			m.Counted++
+			w += wt
+			if wt > 0 {
+				built++
+				if len(cp.Evidence) > 0 {
+					ev++
+				}
+			}
+		}
+		m.Score, m.EvidencePct, m.Level = score(w, m.Counted), pct(ev, built), level(w, m.Counted)
+		out = append(out, m)
+		total.Counted += m.Counted
+		tw, tev, tbuilt = tw+w, tev+ev, tbuilt+built
+	}
+	total.Score, total.EvidencePct, total.Level = score(tw, total.Counted), pct(tev, tbuilt), level(tw, total.Counted)
+	return out, total
+}
+
+func score(w, n int) int {
+	if n == 0 {
+		return 0
+	}
+	return (w*100 + (3*n)/2) / (3 * n)
+}
+
+func pct(a, b int) int {
+	if b == 0 {
+		return 0
+	}
+	return a * 100 / b
+}
+
+func level(w, n int) string {
+	if n == 0 || w == 0 {
+		return "planned"
+	}
+	avg := float64(w) / float64(n)
+	switch {
+	case avg >= 2:
+		return "established"
+	case avg >= 1:
+		return "developing"
+	}
+	return "emerging"
+}

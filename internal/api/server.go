@@ -119,6 +119,8 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("DELETE /api/v1/me/sessions/{id}", s.authn(s.revokeMySession))
 	mux.HandleFunc("POST /api/v1/me/sessions/revoke-others", s.authn(s.revokeOtherSessions))
 	mux.HandleFunc("GET /api/v1/catalog", s.authn(s.catalog))
+	mux.HandleFunc("GET /api/v1/catalog/maturity", s.authn(s.catalogMaturity))
+	mux.HandleFunc("GET /api/v1/providers/scorecards", s.authn(s.providerScorecards))
 	mux.HandleFunc("GET /api/v1/event-types", s.authn(s.listEventTypes))
 	mux.HandleFunc("GET /api/v1/providers", s.authn(s.listProviders))
 	mux.HandleFunc("GET /api/v1/orgs", s.authn(s.listOrgs))

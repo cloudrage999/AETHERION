@@ -109,6 +109,18 @@ paths:
       summary: Capability catalog with statistics
       responses:
         "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Catalog" } } } }
+  /catalog/maturity:
+    get:
+      tags: [platform]
+      summary: Maturity score per capability domain (planned 0, prototype 1, beta 2, ga 3) with evidence coverage
+      responses:
+        "200": { description: OK }
+  /providers/scorecards:
+    get:
+      tags: [platform]
+      summary: Conformance scorecard of every provider's capability declaration
+      responses:
+        "200": { description: OK }
   /event-types:
     get:
       tags: [platform]

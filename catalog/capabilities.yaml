@@ -5525,10 +5525,14 @@ domains:
         title: "Capability maturity scoring and connector conformance scorecards"
         mode: native
         phase: 3
-        status: planned
+        status: prototype
         security: low
         airgap: full
-        notes: "EXPERT RECOMMENDATION"
+        evidence:
+          - "internal/api/devportal_e2e_test.go#TestDeveloperPortal"
+          - "internal/catalog/catalog_test.go#TestMaturity"
+          - "internal/providers/scorecard_test.go#TestScoreDefaultProviders"
+        notes: "Maturity score per catalog domain (planned 0, prototype 1, beta 2, ga 3; share of all-ga) with evidence coverage; connector scorecards check each provider declaration for contract version, tested versions, discovery, rollback and risk declarations, documented limits, catalog mapping, backup and configuration."
       - id: CAP-XPR-006
         title: "Integration health and freshness score"
         mode: native
