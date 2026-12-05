@@ -117,6 +117,12 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-INT-080` | JUnit | 🟡 prototype |  | `internal/delivery/junit.go`<br/>`internal/delivery/junit_test.go` |
 | `CAP-INT-081` | Playwright | 🟡 prototype |  | `internal/delivery/junit.go`<br/>`internal/delivery/junit_test.go` |
 | `CAP-INT-084` | MkDocs | 🟡 prototype |  | `internal/api/pm_e2e_test.go#TestProjectManagement` |
+| `CAP-INT-090` | OpenAI | 🟡 prototype |  | `internal/ai/providers.go`<br/>`internal/api/ai_e2e_test.go#TestAIGateway` |
+| `CAP-INT-091` | Anthropic | 🟡 prototype |  | `internal/ai/providers.go`<br/>`internal/api/ai_e2e_test.go#TestAIGateway` |
+| `CAP-INT-092` | Google AI | 🟡 prototype |  | `internal/ai/providers.go`<br/>`internal/api/ai_e2e_test.go#TestAIGateway` |
+| `CAP-INT-093` | vLLM | 🟡 prototype |  | `internal/ai/providers.go`<br/>`internal/api/ai_e2e_test.go#TestAIGateway` |
+| `CAP-INT-094` | Ollama | 🟡 prototype |  | `internal/ai/providers.go`<br/>`internal/api/ai_e2e_test.go#TestAIGateway` |
+| `CAP-INT-095` | OpenAI-compatible enterprise endpoints | 🟡 prototype |  | `internal/ai/providers.go`<br/>`internal/api/ai_e2e_test.go#TestAIGateway` |
 | `CAP-INT-103` | Jira / ServiceNow and ticketing systems | 🟡 prototype |  | `internal/api/pm_e2e_test.go#TestProjectManagement` |
 | `CAP-INT-104` | Chat platforms (Slack, Microsoft Teams, Mattermost) | 🟡 prototype |  | `internal/api/pm_e2e_test.go#TestProjectManagement` |
 | `CAP-CMD-002` | Role-aware contextual navigation | 🟡 prototype |  | `web/src/components/navFilter.test.ts`<br/>`web/src/components/navFilter.ts`<br/>`web/src/components/Layout.tsx` |
@@ -262,7 +268,19 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-PMC-009` | Documentation platform integration | 🟡 prototype |  | `internal/api/pm_e2e_test.go#TestProjectManagement` |
 | `CAP-PMC-010` | Change management system integration | 🟡 prototype |  | `internal/api/pm_e2e_test.go#TestProjectManagement`<br/>`internal/pm/sync.go` |
 | `CAP-PMC-011` | Incident and on-call tool integration | 🟡 prototype |  | `internal/api/pm_e2e_test.go#TestProjectManagement` |
+| `CAP-AIC-005` | LLM gateway (routing, fallback, quotas, cost, rate limits, redaction, residency, health, tracing) | 🟡 prototype |  | `internal/ai/gateway.go`<br/>`internal/ai/providers.go`<br/>`internal/ai/guard.go`<br/>`internal/api/ai_e2e_test.go#TestAIGateway` |
+| `CAP-AIC-006` | Model registry and versioning | 🟡 prototype |  | `internal/ai/gateway.go`<br/>`internal/api/ai_e2e_test.go#TestAIGateway` |
+| `CAP-AIC-014` | Model cost management | 🟡 prototype |  | `internal/ai/gateway.go`<br/>`internal/api/ai_e2e_test.go#TestAIGateway` |
+| `CAP-AIC-015` | Model access policies | 🟡 prototype |  | `internal/ai/gateway.go`<br/>`internal/api/ai_e2e_test.go#TestAIGateway` |
 | `CAP-AIF-001` | Mode: traditional (no model) — all core workflows usable with AI disabled | 🟡 prototype |  | `internal/api/e2e_test.go#TestVerticalSlice` |
+| `CAP-AIF-002` | Mode: assisted (recommendations with human review) | 🟡 prototype |  | `internal/ai/agents.go`<br/>`internal/api/ai_e2e_test.go#TestAIGateway` |
+| `CAP-AIF-003` | Mode: scoped autonomous / human-supervised execution | 🟡 prototype |  | `internal/ai/agents.go`<br/>`internal/api/ai_e2e_test.go#TestAIGateway` |
+| `CAP-AIF-004` | Mode: policy-bounded autonomous | 🟡 prototype |  | `internal/ai/agents.go`<br/>`internal/api/ai_e2e_test.go#TestAIGateway` |
+| `CAP-AIF-005` | Agent identities (owner, purpose, version, scope, tool permissions, budgets, limits, egress, retention, expiry) | 🟡 prototype |  | `internal/ai/agents.go`<br/>`internal/api/ai_e2e_test.go#TestAIGateway` |
+| `CAP-AIF-006` | Agent revocation and kill switch | 🟡 prototype |  | `internal/ai/agents.go`<br/>`internal/ai/gateway.go`<br/>`internal/api/ai_e2e_test.go#TestAIGateway` |
+| `CAP-AIF-007` | Agent tool registry (MCP, OpenAPI, SDK, CLI, events, webhooks) | 🟡 prototype |  | `internal/ai/agents.go`<br/>`internal/api/ai_e2e_test.go#TestAIGateway` |
+| `CAP-AIF-008` | Per-call tool authorization, policy evaluation and audit | 🟡 prototype |  | `internal/ai/agents.go`<br/>`internal/api/ai_e2e_test.go#TestAIGateway` |
+| `CAP-AIF-010` | Prompt-injection defenses (untrusted logs, issues, repos, web, tool output) | 🟡 prototype |  | `internal/ai/guard.go`<br/>`internal/ai/guard_test.go#TestScanAndFence`<br/>`internal/api/ai_e2e_test.go#TestAIGateway` |
 | `CAP-EXT-001` | Extension manifest specification | 🟡 prototype |  | `internal/extensions/manifest.go`<br/>`docs/extensions/manifest.md`<br/>`internal/api/extensions_e2e_test.go#TestExtensions` |
 | `CAP-EXT-002` | Extension SDK | 🟡 prototype |  | `pkg/extsdk/extsdk.go`<br/>`pkg/extsdk/sign.go`<br/>`examples/extensions/labeler/main.go`<br/>`pkg/extsdk/extsdk_test.go#TestServe` |
 | `CAP-EXT-003` | Extension registry | 🟡 prototype |  | `internal/extensions/registry.go`<br/>`internal/platform/db/migrations/0028_extensions.sql`<br/>`internal/api/extensions_e2e_test.go#TestExtensions` |
@@ -337,7 +355,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 - **Phase 9** (12): CAP-DAT-012, CAP-NEX-005, CAP-NEX-006, CAP-NEX-007, CAP-NEX-008, CAP-NEX-009, CAP-NEX-012, CAP-NEX-013, CAP-NEX-014, CAP-NEX-016, CAP-NEX-033, CAP-XPR-001
 - **Phase 10** (10): CAP-INT-096, CAP-INT-097, CAP-CQS-015, CAP-CQS-016, CAP-NEX-028, CAP-NEX-029, CAP-NEX-030, CAP-NEX-031, CAP-NEX-032, CAP-REL-003
 - **Phase 11** (19): CAP-INT-101, CAP-UXW-003, CAP-S2P-017, CAP-BRK-002, CAP-BRK-003, CAP-BRK-004, CAP-BRK-005, CAP-BRK-006, CAP-BRK-007, CAP-BRK-008, CAP-BRK-009, CAP-BRK-010, CAP-BRK-011, CAP-FIN-005, CAP-FIN-010, CAP-FIN-011, CAP-FIN-012, CAP-FIN-014, CAP-NEX-035
-- **Phase 12** (40): CAP-INT-090, CAP-INT-091, CAP-INT-092, CAP-INT-093, CAP-INT-094, CAP-INT-095, CAP-INT-102, CAP-UXW-002, CAP-S2P-001, CAP-S2P-002, CAP-S2P-003, CAP-S2P-004, CAP-AIC-001, CAP-AIC-002, CAP-AIC-003, CAP-AIC-004, CAP-AIC-005, CAP-AIC-006, CAP-AIC-007, CAP-AIC-008, CAP-AIC-009, CAP-AIC-010, CAP-AIC-011, CAP-AIC-012, CAP-AIC-013, CAP-AIC-014, CAP-AIC-015, CAP-AIC-016, CAP-AIF-002, CAP-AIF-003, CAP-AIF-004, CAP-AIF-005, CAP-AIF-006, CAP-AIF-007, CAP-AIF-008, CAP-AIF-009, CAP-AIF-010, CAP-AIF-011, CAP-AIF-012, CAP-AIF-013
+- **Phase 12** (22): CAP-INT-102, CAP-UXW-002, CAP-S2P-001, CAP-S2P-002, CAP-S2P-003, CAP-S2P-004, CAP-AIC-001, CAP-AIC-002, CAP-AIC-003, CAP-AIC-004, CAP-AIC-007, CAP-AIC-008, CAP-AIC-009, CAP-AIC-010, CAP-AIC-011, CAP-AIC-012, CAP-AIC-013, CAP-AIC-016, CAP-AIF-009, CAP-AIF-011, CAP-AIF-012, CAP-AIF-013
 - **Phase 13** (3): CAP-EXT-006, CAP-EXT-009, CAP-EXT-014
 - **Phase 14** (17): CAP-KRN-005, CAP-KRN-010, CAP-KRN-011, CAP-TEN-016, CAP-SEC-005, CAP-SEC-016, CAP-INT-006, CAP-INF-005, CAP-ADM-005, CAP-ADM-006, CAP-DPL-003, CAP-DPL-004, CAP-DPL-005, CAP-DPL-006, CAP-DPL-007, CAP-DPL-008, CAP-DPL-010
 - **Phase 15** (32): CAP-RES-013, CAP-INT-008, CAP-INT-009, CAP-INT-012, CAP-INT-013, CAP-INT-018, CAP-INT-058, CAP-INT-089, CAP-UXW-004, CAP-UXW-005, CAP-UXW-006, CAP-BRK-012, CAP-INF-002, CAP-INF-004, CAP-DAT-009, CAP-DAT-010, CAP-DAT-013, CAP-DAT-014, CAP-MIG-023, CAP-MIG-024, CAP-MIG-028, CAP-MIG-029, CAP-MIG-030, CAP-MIG-031, CAP-MIG-033, CAP-MIG-034, CAP-TRF-001, CAP-TRF-002, CAP-TRF-003, CAP-TRF-004, CAP-NEX-038, CAP-XPR-004
