@@ -50,6 +50,7 @@ tags:
   - { name: delivery, description: CI pipelines and runs, test reports, releases, gated progressive deployments with rollback, and lineage }
   - { name: quality, description: Code quality and security scan ingestion, findings, suppressions, coverage and quality gates }
   - { name: remote, description: Remote operations - targets, just-in-time access, brokered SSH/RDP/VNC sessions, revocation and recording }
+  - { name: forecasts, description: Metric series, capacity exhaustion, rightsizing, cost forecasts, deployment risk and forecast backtesting }
 
 paths:
   /meta:
@@ -3065,6 +3066,139 @@ paths:
       tags: [identity]
       summary: "Revoke a SCIM provisioning token"
       x-permission: org:admin
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/metrics/sources:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [forecasts]
+      summary: "List metric sources (Prometheus / VictoriaMetrics query API)"
+      x-permission: ops:read
+      responses:
+        "200": { description: OK }
+    post:
+      tags: [forecasts]
+      summary: "Register a metric source (credentials as a secret reference)"
+      x-permission: ops:configure
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "201": { description: OK }
+  /orgs/{org}/metrics/sources/{id}/pull:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      tags: [forecasts]
+      summary: "Pull a PromQL range query into a series"
+      x-permission: ops:configure
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/metrics/series:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [forecasts]
+      summary: "List metric series"
+      x-permission: ops:read
+      responses:
+        "200": { description: OK }
+    post:
+      tags: [forecasts]
+      summary: "Create a metric series"
+      x-permission: ops:configure
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "201": { description: OK }
+  /orgs/{org}/metrics/series/{id}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      tags: [forecasts]
+      summary: "Get a series with its latest forecast"
+      x-permission: ops:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/metrics/series/{id}/samples:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      tags: [forecasts]
+      summary: "Read samples of a series"
+      x-permission: ops:read
+      responses:
+        "200": { description: OK }
+    post:
+      tags: [forecasts]
+      summary: "Push samples into a series (at most 50000 per call)"
+      x-permission: ops:configure
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/metrics/series/{id}/regression:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      tags: [forecasts]
+      summary: "Compare two windows of a series for a statistically significant regression"
+      x-permission: ops:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/capacity:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [forecasts]
+      summary: "List tracked capacity items with exhaustion forecasts"
+      x-permission: ops:read
+      responses:
+        "200": { description: OK }
+    post:
+      tags: [forecasts]
+      summary: "Track a limited resource against a usage series"
+      x-permission: ops:configure
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "201": { description: OK }
+  /orgs/{org}/capacity/rightsizing:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [forecasts]
+      summary: "Rightsizing report from p95 usage"
+      x-permission: cost:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/capacity/{id}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      tags: [forecasts]
+      summary: "Get a capacity item with forecast range and exhaustion window"
+      x-permission: ops:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/forecasts/cost:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [forecasts]
+      summary: "Monthly cost forecast with a 90% range"
+      x-permission: cost:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/forecasts/deployment-risk:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [forecasts]
+      summary: "Deployment failure risk with Wilson intervals and evidence"
+      x-permission: delivery:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/forecasts/calibration:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [forecasts]
+      summary: "Backtest calibration of recorded forecasts"
+      x-permission: ops:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/forecasts/evaluate:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    post:
+      tags: [forecasts]
+      summary: "Score forecasts whose target time has passed"
+      x-permission: ops:configure
       responses:
         "200": { description: OK }
 components:

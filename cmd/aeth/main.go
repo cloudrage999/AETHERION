@@ -502,6 +502,12 @@ func main() {
 		cmdDeployments(rest)
 	case "lineage":
 		cmdLineage(rest)
+	case "metrics":
+		cmdMetrics(rest)
+	case "capacity":
+		cmdCapacity(rest)
+	case "forecast":
+		cmdForecast(rest)
 	case "quality":
 		cmdQuality(rest)
 	case "remote":
