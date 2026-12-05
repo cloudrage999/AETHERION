@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 284 |
-| ⚪ planned | 310 |
+| 🟡 prototype | 300 |
+| ⚪ planned | 294 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -20,7 +20,7 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [SEC — Security & Governance](#sec-security--governance) (30, 23 started)
 - [RES — Unified Resource Model & Inventory](#res-unified-resource-model--inventory) (13, 12 started)
 - [PRV — Provider Framework](#prv-provider-framework) (10, 6 started)
-- [INT — Integration Catalog](#int-integration-catalog) (104, 29 started)
+- [INT — Integration Catalog](#int-integration-catalog) (104, 32 started)
 - [CMD — Command Center](#cmd-command-center) (4, 3 started)
 - [UXW — Unified User Experience](#uxw-unified-user-experience) (6, 0 started)
 - [PRJ — Products & Projects](#prj-products--projects) (4, 4 started)
@@ -36,10 +36,10 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [ROC — Remote Operations Center](#roc-remote-operations-center) (6, 6 started)
 - [DAT — Data Services, Messaging, API & Data Studio](#dat-data-services-messaging-api--data-studio) (17, 12 started)
 - [MIG — Migration & Consolidation Center](#mig-migration--consolidation-center) (34, 17 started)
-- [TRF — Universal Transfer & Knowledge Center](#trf-universal-transfer--knowledge-center) (6, 0 started)
+- [TRF — Universal Transfer & Knowledge Center](#trf-universal-transfer--knowledge-center) (6, 2 started)
 - [BDR — Backup & Disaster Recovery](#bdr-backup--disaster-recovery) (16, 11 started)
 - [FIN — FinOps & Capacity Intelligence](#fin-finops--capacity-intelligence) (14, 9 started)
-- [PMC — Project Management, Collaboration & ITSM](#pmc-project-management-collaboration--itsm) (11, 0 started)
+- [PMC — Project Management, Collaboration & ITSM](#pmc-project-management-collaboration--itsm) (11, 11 started)
 - [AIC — AI & Compute Factory](#aic-ai--compute-factory) (16, 0 started)
 - [AIF — AI Engineering Fabric & Autopilot](#aif-ai-engineering-fabric--autopilot) (13, 1 started)
 - [EXT — Extensions & Marketplace](#ext-extensions--marketplace) (17, 0 started)
@@ -276,7 +276,7 @@ _Source: v6 §28; v7 §10_
 | `CAP-INT-081` | Playwright<br/><sub>Playwright junit reporter output ingested and detected.</sub> | connected | 5 | 🟡 prototype | low | Playwright |
 | `CAP-INT-082` | Doxygen | connected | 5 | ⚪ planned | low | Doxygen |
 | `CAP-INT-083` | Sphinx | connected | 5 | ⚪ planned | low | Sphinx |
-| `CAP-INT-084` | MkDocs | connected | 5 | ⚪ planned | low | MkDocs |
+| `CAP-INT-084` | MkDocs<br/><sub>MkDocs project export (mkdocs.yml navigation by kind plus Markdown with front matter); building the site is left to MkDocs.</sub> | connected | 5 | 🟡 prototype | low | MkDocs |
 | `CAP-INT-085` | Graphviz | connected | 5 | ⚪ planned | low | Graphviz |
 | `CAP-INT-086` | code-server | managed | 5 | ⚪ planned | high | code-server |
 | `CAP-INT-087` | OpenVSCode Server | managed | 5 | ⚪ planned | high | OpenVSCode Server |
@@ -295,8 +295,8 @@ _Source: v6 §28; v7 §10_
 | `CAP-INT-100` | Velero | connected | 8 | ⚪ planned | high | Velero |
 | `CAP-INT-101` | OpenCost and cloud cost exports | connected | 11 | ⚪ planned | low | OpenCost |
 | `CAP-INT-102` | KServe / MLflow | connected | 12 | ⚪ planned | medium | KServe, MLflow |
-| `CAP-INT-103` | Jira / ServiceNow and ticketing systems | connected | 15 | ⚪ planned | medium | Jira, ServiceNow |
-| `CAP-INT-104` | Chat platforms (Slack, Microsoft Teams, Mattermost) | connected | 15 | ⚪ planned | medium | Slack, Teams, Mattermost |
+| `CAP-INT-103` | Jira / ServiceNow and ticketing systems<br/><sub>Jira (issue webhooks in, Automation webhook out) and ServiceNow (business-rule payloads in, Scripted REST out) connectors; tested with local receivers.</sub> | connected | 15 | 🟡 prototype | medium | Jira, ServiceNow |
+| `CAP-INT-104` | Chat platforms (Slack, Microsoft Teams, Mattermost)<br/><sub>Slack, Microsoft Teams (MessageCard) and Mattermost incoming webhooks; tested with a local receiver.</sub> | connected | 15 | 🟡 prototype | medium | Slack, Teams, Mattermost |
 
 ## CMD Command Center
 
@@ -628,8 +628,8 @@ _Source: v6 §14_
 | `CAP-TRF-002` | Transfer resume, retry, checksum and progress | native | 15 | ⚪ planned | medium |  |
 | `CAP-TRF-003` | Transfer audit, encryption, quotas and bandwidth controls | native | 15 | ⚪ planned | high |  |
 | `CAP-TRF-004` | Transfer endpoints: SFTP, S3, SMB, NFS, WebDAV, MinIO | connected | 15 | ⚪ planned | low |  |
-| `CAP-TRF-005` | Knowledge center: documentation, runbooks, ADRs, procedures with versioning | native | 15 | ⚪ planned | low |  |
-| `CAP-TRF-006` | Service-linked knowledge with access control and search | native | 15 | ⚪ planned | medium |  |
+| `CAP-TRF-005` | Knowledge center: documentation, runbooks, ADRs, procedures with versioning<br/><sub>Versioned documents with history, read-at-version, optimistic concurrency (base_version), review dates and overdue listing.</sub> | native | 15 | 🟡 prototype | low |  |
+| `CAP-TRF-006` | Service-linked knowledge with access control and search<br/><sub>Service-linked documents with per-document access control (roles, users) enforced in reads, lists and full-text search with snippets.</sub> | native | 15 | 🟡 prototype | medium |  |
 
 ## BDR Backup & Disaster Recovery
 
@@ -681,17 +681,17 @@ _Source: v6 §18; v7 §4.13_
 
 | ID | Capability | Mode | Phase | Status | Security | Providers |
 |---|---|---|---|---|---|---|
-| `CAP-PMC-001` | Tasks, issues, epics, milestones and sprints | native | 15 | ⚪ planned | low |  |
-| `CAP-PMC-002` | Boards, roadmaps and Gantt | native | 15 | ⚪ planned | low |  |
-| `CAP-PMC-003` | Approvals and attachments | native | 15 | ⚪ planned | medium |  |
-| `CAP-PMC-004` | Documentation, runbooks, ADRs, ownership and service catalog | native | 15 | ⚪ planned | low |  |
-| `CAP-PMC-005` | Traceability to repositories, commits, builds, artifacts, deployments, incidents, resources | native | 15 | ⚪ planned | low |  |
-| `CAP-PMC-006` | Notifications, comments, mentions and decision logs | native | 15 | ⚪ planned | low |  |
-| `CAP-PMC-007` | Ticketing system integration (two-way sync) | connected | 15 | ⚪ planned | low |  |
-| `CAP-PMC-008` | Chat platform integration | connected | 15 | ⚪ planned | low |  |
-| `CAP-PMC-009` | Documentation platform integration | connected | 15 | ⚪ planned | low |  |
-| `CAP-PMC-010` | Change management system integration | connected | 15 | ⚪ planned | medium |  |
-| `CAP-PMC-011` | Incident and on-call tool integration | connected | 15 | ⚪ planned | low |  |
+| `CAP-PMC-001` | Tasks, issues, epics, milestones and sprints<br/><sub>Work items (epic, story, task, bug, issue, change) with keys, milestones with progress and risk, sprints with start/close and carry-over, estimates and velocity.</sub> | native | 15 | 🟡 prototype | low |  |
+| `CAP-PMC-002` | Boards, roadmaps and Gantt<br/><sub>Board columns with ranking and moves, roadmap of epics (dates derived from children), Gantt with dependencies, critical path and overlap detection; dependency cycles refused.</sub> | native | 15 | 🟡 prototype | low |  |
+| `CAP-PMC-003` | Approvals and attachments<br/><sub>Approvals to a named member (no self-approval, only the approver decides); attachments with SHA-256, 10 MiB cap, active content stored as octet-stream and served sandboxed.</sub> | native | 15 | 🟡 prototype | medium |  |
+| `CAP-PMC-004` | Documentation, runbooks, ADRs, ownership and service catalog<br/><sub>Knowledge center for docs, runbooks, ADRs, procedures and postmortems linked to services and owners; the service catalog itself is the ops module.</sub> | native | 15 | 🟡 prototype | low |  |
+| `CAP-PMC-005` | Traceability to repositories, commits, builds, artifacts, deployments, incidents, resources<br/><sub>Explicit links to commits, PRs, runs, artifacts, releases, deployments, incidents, resources, changes; plus the commit-to-deployment trace of the item key.</sub> | native | 15 | 🟡 prototype | low |  |
+| `CAP-PMC-006` | Notifications, comments, mentions and decision logs<br/><sub>Comments with @email mentions and inbox notifications, assignment notifications, immutable decisions and an organization decision log, item activity history.</sub> | native | 15 | 🟡 prototype | low |  |
+| `CAP-PMC-007` | Ticketing system integration (two-way sync)<br/><sub>Two-way sync: signed outbound item updates (outbox, backoff, dead letters) and signed inbound Jira/ServiceNow/generic updates mapped to items without echo. Tested against local receivers, not vendor services.</sub> | connected | 15 | 🟡 prototype | low |  |
+| `CAP-PMC-008` | Chat platform integration<br/><sub>Slack, Mattermost and Teams incoming-webhook messages for items, changes and incidents. Tested against a local receiver.</sub> | connected | 15 | 🟡 prototype | low |  |
+| `CAP-PMC-009` | Documentation platform integration<br/><sub>Docs-as-code integration: MkDocs project export of readable published docs and Markdown import with front matter (round-trip safe).</sub> | connected | 15 | 🟡 prototype | low |  |
+| `CAP-PMC-010` | Change management system integration<br/><sub>Platform change status events are forwarded to ServiceNow/Jira/generic connectors subscribed to the change topic; inbound ServiceNow CHG records become change items.</sub> | connected | 15 | 🟡 prototype | medium |  |
+| `CAP-PMC-011` | Incident and on-call tool integration<br/><sub>Incident events to PagerDuty Events v2 (trigger/acknowledge/resolve with routing key from a secret reference) and Opsgenie; tested against local receivers.</sub> | connected | 15 | 🟡 prototype | low |  |
 
 ## AIC AI & Compute Factory
 
