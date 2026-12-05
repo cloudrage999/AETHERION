@@ -406,10 +406,17 @@ domains:
         title: "OIDC single sign-on"
         mode: connected
         phase: 2
-        status: planned
+        status: prototype
         security: high
         airgap: full
         providers: ["Keycloak", "OIDC"]
+        evidence:
+          - "internal/federation/federation.go"
+          - "internal/federation/jwt.go"
+          - "internal/api/federation.go"
+          - "internal/api/federation_e2e_test.go#TestIdentityFederation"
+          - "internal/federation/jwt_test.go#TestVerifyIDToken"
+        notes: "OIDC authorization code flow with PKCE, state and nonce; RS256/ES256 ID tokens verified against JWKS with rotation; group-to-role mapping, domain and email-verification checks, JIT provisioning, owner protection, one-time code instead of tokens in URLs; console sign-in page. Password sign-in is not blocked for SSO organizations."
       - id: CAP-TEN-009
         title: "SAML federation"
         mode: connected
@@ -430,10 +437,15 @@ domains:
         title: "SCIM provisioning and deprovisioning"
         mode: connected
         phase: 8
-        status: planned
+        status: prototype
         security: high
         airgap: full
         providers: ["SCIM"]
+        evidence:
+          - "internal/federation/scim.go"
+          - "internal/api/federation.go"
+          - "internal/api/federation_e2e_test.go#TestIdentityFederation"
+        notes: "SCIM 2.0 Users and Groups with filters, PATCH (Okta and Entra styles), PUT, DELETE; groups drive roles through the SSO mapping; deactivation removes membership and revokes sessions and tokens; per-organization revocable SCIM tokens."
       - id: CAP-TEN-012
         title: "Session revocation and forced logout"
         mode: native
@@ -1049,18 +1061,29 @@ domains:
         title: "Keycloak identity provider"
         mode: connected
         phase: 2
-        status: planned
+        status: prototype
         security: high
         airgap: full
         providers: ["Keycloak"]
+        evidence:
+          - "internal/federation/federation.go"
+          - "internal/federation/jwt.go"
+          - "internal/api/federation_e2e_test.go#TestIdentityFederation"
+        notes: "Keycloak realms as OIDC issuers, including group path claims (/a/b matches b); tested against a stand-in implementing Keycloak's endpoints, not a live Keycloak."
       - id: CAP-INT-002
         title: "Generic OIDC providers"
         mode: connected
         phase: 2
-        status: planned
+        status: prototype
         security: high
         airgap: full
         providers: ["OIDC"]
+        evidence:
+          - "internal/federation/federation.go"
+          - "internal/federation/jwt.go"
+          - "internal/api/federation_e2e_test.go#TestIdentityFederation"
+          - "internal/federation/jwt_test.go#TestVerifyIDToken"
+        notes: "Any OIDC provider with discovery, JWKS and the authorization code flow (client_secret_basic)."
       - id: CAP-INT-003
         title: "SAML identity providers"
         mode: connected
@@ -1081,10 +1104,14 @@ domains:
         title: "SCIM provisioning"
         mode: connected
         phase: 8
-        status: planned
+        status: prototype
         security: high
         airgap: full
         providers: ["SCIM"]
+        evidence:
+          - "internal/federation/scim.go"
+          - "internal/api/federation_e2e_test.go#TestIdentityFederation"
+        notes: "SCIM 2.0 service provider endpoints (ServiceProviderConfig, ResourceTypes, Users, Groups) for IdP-driven provisioning."
       - id: CAP-INT-006
         title: "OpenFGA authorization"
         mode: connected

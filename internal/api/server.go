@@ -31,6 +31,7 @@ import (
 	"github.com/aetherion/aetherion/internal/environment"
 	"github.com/aetherion/aetherion/internal/events"
 	"github.com/aetherion/aetherion/internal/evidence"
+	"github.com/aetherion/aetherion/internal/federation"
 	"github.com/aetherion/aetherion/internal/finops"
 	"github.com/aetherion/aetherion/internal/identity"
 	"github.com/aetherion/aetherion/internal/inventory"
@@ -83,6 +84,7 @@ type Server struct {
 	Delivery     *delivery.Service
 	Quality      *quality.Service
 	Remote       *remote.Service
+	Federation   *federation.Service
 	StartedAt    time.Time
 }
 
@@ -354,6 +356,15 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST "+o+"/remote/sessions/{id}/revoke", s.authn(s.revokeRemoteSession))
 	mux.HandleFunc("GET "+o+"/remote/ssh-ca", s.authn(s.sshCA))
 	mux.HandleFunc("GET "+o+"/remote/ssh-ca/revoked-keys", s.authn(s.sshRevokedKeys))
+	mux.HandleFunc("GET "+o+"/sso", s.authn(s.getSSO))
+	mux.HandleFunc("PUT "+o+"/sso", s.authn(s.putSSO))
+	mux.HandleFunc("GET "+o+"/scim-tokens", s.authn(s.listScimTokens))
+	mux.HandleFunc("POST "+o+"/scim-tokens", s.authn(s.createScimToken))
+	mux.HandleFunc("DELETE "+o+"/scim-tokens/{id}", s.authn(s.revokeScimToken))
+	mux.HandleFunc("GET /api/v1/auth/oidc/{org}/start", s.oidcStart)
+	mux.HandleFunc("GET /api/v1/auth/oidc/callback", s.oidcCallback)
+	mux.HandleFunc("POST /api/v1/auth/oidc/exchange", s.oidcExchange)
+	s.scimRoutes(mux)
 	mux.HandleFunc("GET "+o+"/ops/services", s.authn(s.listOpsServices))
 	mux.HandleFunc("POST "+o+"/ops/services", s.authn(s.createOpsService))
 	mux.HandleFunc("GET "+o+"/ops/services/{id}", s.authn(s.getOpsService))
@@ -567,7 +578,10 @@ func mapErr(err error) error {
 	var dlerr *delivery.Error
 	var qerr *quality.Error
 	var rmerr *remote.Error
+	var fderr *federation.Error
 	switch {
+	case errors.As(err, &fderr):
+		return httpx.Errorf(fderr.Code, errCode(fderr.Code), "%s", fderr.Msg)
 	case errors.As(err, &rmerr):
 		return httpx.Errorf(rmerr.Code, errCode(rmerr.Code), "%s", rmerr.Msg)
 	case errors.As(err, &qerr):

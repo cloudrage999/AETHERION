@@ -38,6 +38,7 @@ type Config struct {
 	ComplianceTickSec int
 	MaxInFlight       int // load shedding bound on concurrent requests
 	OpenBaoAddr       string
+	PublicURL         string
 	OpenBaoToken      string
 	OpenBaoNamespace  string
 }
@@ -62,6 +63,7 @@ func Load() (*Config, error) {
 		RateLimitPerMin:   envInt("AETHER_RATE_LIMIT_PER_MIN", 600),
 		MaxInFlight:       envInt("AETHER_MAX_IN_FLIGHT", 512),
 		OpenBaoAddr:       os.Getenv("AETHER_OPENBAO_ADDR"),
+		PublicURL:         os.Getenv("AETHER_PUBLIC_URL"),
 		OpenBaoToken:      os.Getenv("AETHER_OPENBAO_TOKEN"),
 		OpenBaoNamespace:  os.Getenv("AETHER_OPENBAO_NAMESPACE"),
 		AIEnabled:         env("AETHER_AI_ENABLED", "false") == "true",
