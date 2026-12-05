@@ -1,8 +1,8 @@
-import { ArrowRight, KeyRound, Lock, Mail, ShieldCheck } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { ArrowRight, Building2, KeyRound, Lock, Mail, ShieldCheck } from "lucide-react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Navigate, useNavigate } from "react-router";
 import { useQuery } from "@tanstack/react-query";
-import { api } from "@/lib/api";
+import { api, tokenStore } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import type { Meta } from "@/lib/types";
 import { Logo } from "@/components/Logo";
@@ -11,7 +11,8 @@ import { Button, ErrorBox } from "@/components/ui";
 export function LoginPage() {
   const { login, loginWithToken, authenticated } = useAuth();
   const navigate = useNavigate();
-  const [mode, setMode] = useState<"password" | "token">("password");
+  const [mode, setMode] = useState<"password" | "sso" | "token">("password");
+  const [org, setOrg] = useState(() => localStorage.getItem("aether.sso_org") ?? "");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [token, setToken] = useState("");
@@ -20,6 +21,24 @@ export function LoginPage() {
   const [err, setErr] = useState<unknown>(null);
   const meta = useQuery({ queryKey: ["meta"], queryFn: () => api.get<Meta>("/meta"), retry: false });
 
+  // Returning from the identity provider: exchange the one-time code for a session.
+  const exchanged = useRef(false);
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    const code = q.get("sso_code");
+    const ssoErr = q.get("sso_error");
+    if (ssoErr) { setMode("sso"); setErr(new Error(ssoErr)); window.history.replaceState(null, "", "/login"); }
+    if (!code || exchanged.current) return;
+    exchanged.current = true;
+    window.history.replaceState(null, "", "/login");
+    setBusy(true);
+    api.post<{ token: string }>("/auth/oidc/exchange", { code })
+      .then((r) => loginWithToken(r.token, localStorage.getItem("aether.sso_remember") === "1"))
+      .then(() => navigate("/"))
+      .catch((e) => { setMode("sso"); setErr(e); })
+      .finally(() => setBusy(false));
+  }, [loginWithToken, navigate]);
+
   if (authenticated) return <Navigate to="/" replace />;
 
   const submit = async (e: FormEvent) => {
@@ -27,6 +46,13 @@ export function LoginPage() {
     setBusy(true);
     setErr(null);
     try {
+      if (mode === "sso") {
+        localStorage.setItem("aether.sso_org", org.trim());
+        localStorage.setItem("aether.sso_remember", remember ? "1" : "0");
+        tokenStore.clear();
+        window.location.assign(`/api/v1/auth/oidc/${encodeURIComponent(org.trim())}/start?redirect=${encodeURIComponent("/login")}`);
+        return;
+      }
       if (mode === "password") await login(email, password, remember);
       else await loginWithToken(token.trim(), remember);
       navigate("/");
@@ -49,9 +75,9 @@ export function LoginPage() {
         </div>
         <form onSubmit={submit} className="panel space-y-4 bg-ink-900/80 p-6">
           <div className="flex gap-1 rounded-lg border border-white/[0.06] bg-ink-950/50 p-1 text-xs">
-            {(["password", "token"] as const).map((m) => (
+            {(["password", "sso", "token"] as const).map((m) => (
               <button type="button" key={m} onClick={() => setMode(m)} className={`flex-1 rounded-md py-1.5 font-medium transition ${mode === m ? "bg-white/[0.08] text-white" : "text-ink-400 hover:text-ink-200"}`}>
-                {m === "password" ? "Email & password" : "API token"}
+                {m === "password" ? "Email & password" : m === "sso" ? "Single sign-on" : "API token"}
               </button>
             ))}
           </div>
@@ -64,6 +90,10 @@ export function LoginPage() {
                 <input className="input pl-9" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••••••" />
               </Field>
             </>
+          ) : mode === "sso" ? (
+            <Field icon={<Building2 className="size-4" />} label="Organization">
+              <input className="input pl-9" required pattern="[a-z0-9][a-z0-9-]{1,62}" value={org} onChange={(e) => setOrg(e.target.value.toLowerCase())} placeholder="acme" autoFocus />
+            </Field>
           ) : (
             <Field icon={<KeyRound className="size-4" />} label="Token">
               <input className="input pl-9 font-mono text-xs" required value={token} onChange={(e) => setToken(e.target.value)} placeholder="aet_…" autoFocus />

@@ -39,6 +39,8 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-TEN-005` | Opaque revocable sessions | 🟡 prototype |  | `internal/api/e2e_test.go#TestVerticalSlice` |
 | `CAP-TEN-006` | Scoped, expiring API tokens | 🟡 prototype |  | `internal/api/e2e_test.go#TestTenantIsolation`<br/>`internal/authz/authz_test.go#TestTokenScopesRestrictRole` |
 | `CAP-TEN-007` | Service accounts and workload identities | 🟡 prototype |  | `internal/api/identity_e2e_test.go#TestIdentityAdmin`<br/>`internal/identity/accounts.go` |
+| `CAP-TEN-008` | OIDC single sign-on | 🟡 prototype |  | `internal/federation/federation.go`<br/>`internal/federation/jwt.go`<br/>`internal/api/federation.go`<br/>`internal/api/federation_e2e_test.go#TestIdentityFederation`<br/>`internal/federation/jwt_test.go#TestVerifyIDToken` |
+| `CAP-TEN-011` | SCIM provisioning and deprovisioning | 🟡 prototype |  | `internal/federation/scim.go`<br/>`internal/api/federation.go`<br/>`internal/api/federation_e2e_test.go#TestIdentityFederation` |
 | `CAP-TEN-012` | Session revocation and forced logout | 🟡 prototype |  | `internal/api/identity_e2e_test.go#TestIdentityAdmin`<br/>`internal/identity/accounts.go` |
 | `CAP-TEN-013` | PostgreSQL row-level security by tenant | 🟡 prototype |  | `internal/api/e2e_test.go#TestTenantIsolation` |
 | `CAP-TEN-014` | Tenant-scoped data access layer | 🟡 prototype |  | `internal/api/e2e_test.go#TestTenantIsolation` |
@@ -84,6 +86,9 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-PRV-004` | Credential references for connections (never returned to clients) | 🟡 prototype |  | `internal/api/e2e_test.go#TestVerticalSlice` |
 | `CAP-PRV-008` | Labeled simulated provider for demos and CI | 🟡 prototype |  | `internal/api/e2e_test.go#TestVerticalSlice` |
 | `CAP-PRV-009` | Error normalization, rate-limit and retry semantics per provider | 🟡 prototype |  | `pkg/provider/provider.go`<br/>`providers/postgres/classify_test.go#TestClassify`<br/>`internal/workflow/reliability_test.go#TestDeadLetterReplay` |
+| `CAP-INT-001` | Keycloak identity provider | 🟡 prototype |  | `internal/federation/federation.go`<br/>`internal/federation/jwt.go`<br/>`internal/api/federation_e2e_test.go#TestIdentityFederation` |
+| `CAP-INT-002` | Generic OIDC providers | 🟡 prototype |  | `internal/federation/federation.go`<br/>`internal/federation/jwt.go`<br/>`internal/api/federation_e2e_test.go#TestIdentityFederation`<br/>`internal/federation/jwt_test.go#TestVerifyIDToken` |
+| `CAP-INT-005` | SCIM provisioning | 🟡 prototype |  | `internal/federation/scim.go`<br/>`internal/api/federation_e2e_test.go#TestIdentityFederation` |
 | `CAP-INT-024` | GitHub | 🟡 prototype |  | `internal/delivery/webhooks.go`<br/>`internal/delivery/junit_test.go`<br/>`internal/api/delivery_e2e_test.go#TestDelivery` |
 | `CAP-INT-025` | GitLab | 🟡 prototype |  | `internal/delivery/webhooks.go`<br/>`internal/delivery/junit_test.go` |
 | `CAP-INT-042` | Apache Guacamole | 🟡 prototype |  | `internal/remote/guacamole.go`<br/>`internal/remote/remote_test.go#TestGuacPayloadRoundTrip`<br/>`internal/api/remote_e2e_test.go#TestRemoteOps` |
@@ -253,13 +258,13 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 
 - **Phase 0** (2): CAP-DPL-001, CAP-REL-009
 - **Phase 1** (1): CAP-CMD-001
-- **Phase 2** (13): CAP-KRN-003, CAP-KRN-026, CAP-TEN-008, CAP-PRV-006, CAP-INT-001, CAP-INT-002, CAP-INT-020, CAP-INT-026, CAP-INT-033, CAP-INF-006, CAP-INF-016, CAP-DAT-002, CAP-XPR-006
+- **Phase 2** (10): CAP-KRN-003, CAP-KRN-026, CAP-PRV-006, CAP-INT-020, CAP-INT-026, CAP-INT-033, CAP-INF-006, CAP-INF-016, CAP-DAT-002, CAP-XPR-006
 - **Phase 3** (17): CAP-SEC-003, CAP-SEC-017, CAP-SEC-018, CAP-PRV-005, CAP-PRV-007, CAP-INT-014, CAP-INT-015, CAP-INT-019, CAP-INT-021, CAP-CMD-002, CAP-UXW-001, CAP-INF-008, CAP-INF-018, CAP-DEL-012, CAP-DEL-016, CAP-DPL-002, CAP-XPR-005
 - **Phase 4** (27): CAP-INT-007, CAP-INT-010, CAP-INT-011, CAP-INT-016, CAP-INT-017, CAP-RPF-001, CAP-RPF-005, CAP-RPF-006, CAP-RPF-010, CAP-RPF-011, CAP-S2P-005, CAP-S2P-008, CAP-S2P-009, CAP-BRK-001, CAP-INF-001, CAP-INF-003, CAP-INF-009, CAP-INF-010, CAP-INF-011, CAP-INF-012, CAP-INF-014, CAP-INF-015, CAP-ENV-007, CAP-ENV-008, CAP-ENV-009, CAP-ENV-011, CAP-DEV-012
 - **Phase 5** (51): CAP-KRN-021, CAP-KRN-022, CAP-KRN-023, CAP-PRV-010, CAP-INT-022, CAP-INT-023, CAP-INT-027, CAP-INT-028, CAP-INT-029, CAP-INT-030, CAP-INT-031, CAP-INT-076, CAP-INT-082, CAP-INT-083, CAP-INT-084, CAP-INT-085, CAP-INT-086, CAP-INT-087, CAP-INT-088, CAP-CMD-004, CAP-S2P-006, CAP-S2P-007, CAP-S2P-011, CAP-S2P-013, CAP-S2P-014, CAP-S2P-015, CAP-INF-007, CAP-DEV-001, CAP-DEV-002, CAP-DEV-003, CAP-DEV-004, CAP-DEV-005, CAP-DEV-006, CAP-DEV-007, CAP-DEV-008, CAP-DEV-009, CAP-DEV-010, CAP-DEV-011, CAP-DEV-013, CAP-DEV-014, CAP-DEV-015, CAP-DEV-016, CAP-DEV-018, CAP-DEV-019, CAP-DEV-020, CAP-CQS-014, CAP-CQS-017, CAP-DEL-003, CAP-DEL-005, CAP-DAT-011, CAP-DPL-009
 - **Phase 6** (28): CAP-INT-049, CAP-INT-050, CAP-INT-051, CAP-INT-052, CAP-INT-053, CAP-INT-054, CAP-INT-055, CAP-INT-056, CAP-INT-057, CAP-INT-059, CAP-INT-060, CAP-INT-061, CAP-INT-062, CAP-INT-063, CAP-INT-064, CAP-DAT-001, CAP-DAT-005, CAP-DAT-008, CAP-DAT-017, CAP-MIG-011, CAP-MIG-018, CAP-MIG-020, CAP-MIG-021, CAP-MIG-022, CAP-MIG-025, CAP-MIG-026, CAP-MIG-027, CAP-REL-002
 - **Phase 7** (16): CAP-SEC-015, CAP-SEC-019, CAP-INT-032, CAP-INT-034, CAP-INT-035, CAP-INT-036, CAP-INT-037, CAP-INT-038, CAP-INT-039, CAP-INT-040, CAP-INT-041, CAP-INT-043, CAP-S2P-016, CAP-INF-013, CAP-OBS-002, CAP-OBS-015
-- **Phase 8** (18): CAP-TEN-009, CAP-TEN-010, CAP-TEN-011, CAP-INT-003, CAP-INT-004, CAP-INT-005, CAP-INT-098, CAP-INT-099, CAP-INT-100, CAP-DAT-016, CAP-MIG-032, CAP-BDR-002, CAP-BDR-003, CAP-BDR-004, CAP-BDR-007, CAP-BDR-014, CAP-NEX-034, CAP-XPR-008
+- **Phase 8** (16): CAP-TEN-009, CAP-TEN-010, CAP-INT-003, CAP-INT-004, CAP-INT-098, CAP-INT-099, CAP-INT-100, CAP-DAT-016, CAP-MIG-032, CAP-BDR-002, CAP-BDR-003, CAP-BDR-004, CAP-BDR-007, CAP-BDR-014, CAP-NEX-034, CAP-XPR-008
 - **Phase 9** (24): CAP-RES-012, CAP-DAT-012, CAP-NEX-005, CAP-NEX-006, CAP-NEX-007, CAP-NEX-008, CAP-NEX-009, CAP-NEX-012, CAP-NEX-013, CAP-NEX-014, CAP-NEX-016, CAP-NEX-019, CAP-NEX-021, CAP-NEX-022, CAP-NEX-023, CAP-NEX-024, CAP-NEX-025, CAP-NEX-026, CAP-NEX-027, CAP-NEX-033, CAP-NEX-036, CAP-XPR-001, CAP-XPR-002, CAP-XPR-003
 - **Phase 10** (10): CAP-INT-096, CAP-INT-097, CAP-CQS-015, CAP-CQS-016, CAP-NEX-028, CAP-NEX-029, CAP-NEX-030, CAP-NEX-031, CAP-NEX-032, CAP-REL-003
 - **Phase 11** (22): CAP-INT-101, CAP-UXW-003, CAP-S2P-017, CAP-BRK-002, CAP-BRK-003, CAP-BRK-004, CAP-BRK-005, CAP-BRK-006, CAP-BRK-007, CAP-BRK-008, CAP-BRK-009, CAP-BRK-010, CAP-BRK-011, CAP-FIN-005, CAP-FIN-006, CAP-FIN-007, CAP-FIN-009, CAP-FIN-010, CAP-FIN-011, CAP-FIN-012, CAP-FIN-014, CAP-NEX-035
