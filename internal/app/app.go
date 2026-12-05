@@ -23,6 +23,7 @@ import (
 	"github.com/aetherion/aetherion/internal/change"
 	"github.com/aetherion/aetherion/internal/compliance"
 	"github.com/aetherion/aetherion/internal/delivery"
+	"github.com/aetherion/aetherion/internal/devportal"
 	"github.com/aetherion/aetherion/internal/discovery"
 	"github.com/aetherion/aetherion/internal/dr"
 	"github.com/aetherion/aetherion/internal/environment"
@@ -84,7 +85,7 @@ func Build(cfg *config.Config, d *db.DB, log *slog.Logger) (*api.Server, error) 
 	comp := &compliance.Service{DB: d, Evidence: ev, Blueprints: bps, Ops: opsSvc, Log: log}
 	return &api.Server{Cfg: cfg, DB: d, Log: log, Identity: idn, Engine: eng, Registry: reg, Evidence: ev,
 		Secrets: sec, Discovery: disc, Changes: chg, Blueprints: bps, Environments: envs, Resources: res,
-		Dispatcher: disp, Catalog: cat, Access: &access.Service{Evidence: ev}, FinOps: fin, Backups: bk, Migrations: mig, Ops: opsSvc, Compliance: comp, DR: &dr.Service{DB: d, Evidence: ev, Backups: bk, Ops: opsSvc, Log: log}, SupplyChain: sc, Quality: qs, Federation: &federation.Service{DB: d, Identity: idn, Secrets: sec, SessionTTL: cfg.SessionTTL, Log: log}, Oracle: &oracle.Service{DB: d, Secrets: sec, Log: log}, Memory: &memory.Service{DB: d}, Remote: &remote.Service{DB: d, Evidence: ev, Secrets: sec, Log: log}, Delivery: &delivery.Service{DB: d, Evidence: ev, Secrets: sec, Ops: opsSvc, SupplyChain: sc, Backups: bk, FinOps: fin, Quality: qs, Log: log}, StartedAt: time.Now().UTC()}, nil
+		Dispatcher: disp, Catalog: cat, Access: &access.Service{Evidence: ev}, FinOps: fin, Backups: bk, Migrations: mig, Ops: opsSvc, Compliance: comp, DR: &dr.Service{DB: d, Evidence: ev, Backups: bk, Ops: opsSvc, Log: log}, SupplyChain: sc, Quality: qs, Federation: &federation.Service{DB: d, Identity: idn, Secrets: sec, SessionTTL: cfg.SessionTTL, Log: log}, Oracle: &oracle.Service{DB: d, Secrets: sec, Log: log}, Memory: &memory.Service{DB: d}, DevPortal: &devportal.Service{DB: d}, Remote: &remote.Service{DB: d, Evidence: ev, Secrets: sec, Log: log}, Delivery: &delivery.Service{DB: d, Evidence: ev, Secrets: sec, Ops: opsSvc, SupplyChain: sc, Backups: bk, FinOps: fin, Quality: qs, Log: log}, StartedAt: time.Now().UTC()}, nil
 }
 
 // Bootstrap registers the local cell and, when configured, the bootstrap admin and org.
