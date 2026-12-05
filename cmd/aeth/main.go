@@ -243,6 +243,8 @@ Usage:
   aeth advisories [import|list]                                          OSV vulnerability advisories
   aeth pipelines [list|create|runs|history|report-tests|link-artifact|template]   CI runs and tests
   aeth releases [list|create|approve] · aeth deploy · aeth deployments [advance|rollback] · aeth lineage
+  aeth work [list|add|set|block|comment|trace|board|roadmap|gantt|sprints]   work items and planning
+  aeth kb [list|show|export]                     knowledge center
   aeth data [profiles|schema|health|query|history|approve|export|import|classify|check]   data explorer
   aeth quality [upload|coverage|findings|suppress|suppressions|revoke|gate|check]   scans, findings, gates
   aeth sso [show|set FILE] · aeth scim [list|create|revoke]   single sign-on and provisioning
@@ -507,6 +509,10 @@ func main() {
 		cmdAPI(rest)
 	case "data":
 		cmdData(rest)
+	case "work":
+		cmdWork(rest)
+	case "kb":
+		cmdKB(rest)
 	case "commits":
 		cmdCommits(rest)
 	case "trace":

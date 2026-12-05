@@ -54,6 +54,7 @@ tags:
   - { name: memory, description: Engineering memory - decisions, lessons, knowledge graph, time machine, incident reconstruction, global search, evolution findings, known unknowns and integration health }
   - { name: devportal, description: Developer portal - API catalog and contracts, task-to-code tracing, repositories, dependencies, dashboards, architecture and tenant export }
   - { name: data, description: "Data explorer: profiles, schema and health, guarded queries, approvals, masking, import and export" }
+  - { name: work, description: "Work items, sprints, boards, approvals, knowledge center and ticketing, chat and on-call connectors" }
 
 paths:
   /meta:
@@ -2811,6 +2812,16 @@ paths:
         "202": { description: Run recorded }
         "204": { description: Event acknowledged and ignored }
         "401": { description: Invalid signature or token }
+  /hooks/work/{id}:
+    parameters: [{ $ref: "#/components/parameters/id" }]
+    post:
+      tags: [work]
+      summary: "Inbound issue update from Jira, ServiceNow or a generic sender, authenticated by the connector's inbound secret (X-Hub-Signature-256)"
+      security: []
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: Item created, updated or ignored }
+        "401": { description: Invalid signature }
   /orgs/{org}/quality/scans:
     parameters: [{ $ref: "#/components/parameters/org" }]
     post:
@@ -3682,6 +3693,368 @@ paths:
       tags: [data]
       summary: "Export a result as CSV (masked values stay masked)"
       x-permission: data:query
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/work/settings:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [work]
+      summary: "Work item settings (key prefix)"
+      x-permission: work:read
+      responses:
+        "200": { description: OK }
+    put:
+      tags: [work]
+      summary: "Set the work item key prefix"
+      x-permission: work:manage
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/work/items:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [work]
+      summary: "Work items (status, type, assignee_id, sprint_id, milestone_id, parent_id, label, q, mine)"
+      x-permission: work:read
+      responses:
+        "200": { description: OK }
+    post:
+      tags: [work]
+      summary: "Create a work item (epic, story, task, bug, issue, change)"
+      x-permission: work:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "201": { description: OK }
+  /orgs/{org}/work/items/{key}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { name: key, in: path, required: true, schema: { type: string } }]
+    get:
+      tags: [work]
+      summary: "Get a work item by key or id"
+      x-permission: work:read
+      responses:
+        "200": { description: OK }
+    patch:
+      tags: [work]
+      summary: "Update a work item (done is refused while blocked)"
+      x-permission: work:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/work/items/{key}/move:
+    parameters: [{ $ref: "#/components/parameters/org" }, { name: key, in: path, required: true, schema: { type: string } }]
+    post:
+      tags: [work]
+      summary: "Move an item on the board (status, after, before)"
+      x-permission: work:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/work/items/{key}/dependencies/{dep}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { name: key, in: path, required: true, schema: { type: string } }, { name: dep, in: path, required: true, schema: { type: string } }]
+    put:
+      tags: [work]
+      summary: "Add a dependency (cycles refused)"
+      x-permission: work:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+    delete:
+      tags: [work]
+      summary: "Remove a dependency"
+      x-permission: work:write
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/work/items/{key}/comments:
+    parameters: [{ $ref: "#/components/parameters/org" }, { name: key, in: path, required: true, schema: { type: string } }]
+    get:
+      tags: [work]
+      summary: "Comments and decisions on an item"
+      x-permission: work:read
+      responses:
+        "200": { description: OK }
+    post:
+      tags: [work]
+      summary: "Comment or record a decision; @email mentions notify members"
+      x-permission: work:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "201": { description: OK }
+  /orgs/{org}/work/comments/{id}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    patch:
+      tags: [work]
+      summary: "Edit your own comment (decisions are immutable)"
+      x-permission: work:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/work/items/{key}/activity:
+    parameters: [{ $ref: "#/components/parameters/org" }, { name: key, in: path, required: true, schema: { type: string } }]
+    get:
+      tags: [work]
+      summary: "Item history"
+      x-permission: work:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/work/items/{key}/approvals:
+    parameters: [{ $ref: "#/components/parameters/org" }, { name: key, in: path, required: true, schema: { type: string } }]
+    get:
+      tags: [work]
+      summary: "Approvals on an item"
+      x-permission: work:read
+      responses:
+        "200": { description: OK }
+    post:
+      tags: [work]
+      summary: "Request approval from another member"
+      x-permission: work:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "201": { description: OK }
+  /orgs/{org}/work/approvals:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [work]
+      summary: "Approvals waiting on you"
+      x-permission: work:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/work/approvals/{id}/decision:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      tags: [work]
+      summary: "Approve, reject (named approver) or withdraw (requester)"
+      x-permission: work:read
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/work/items/{key}/attachments:
+    parameters: [{ $ref: "#/components/parameters/org" }, { name: key, in: path, required: true, schema: { type: string } }]
+    get:
+      tags: [work]
+      summary: "Attachments of an item"
+      x-permission: work:read
+      responses:
+        "200": { description: OK }
+    post:
+      tags: [work]
+      summary: "Attach a file (raw body, ?name=; 10 MiB; active content stored as octet-stream)"
+      x-permission: work:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "201": { description: OK }
+  /orgs/{org}/work/attachments/{id}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      tags: [work]
+      summary: "Download an attachment"
+      x-permission: work:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/work/items/{key}/links:
+    parameters: [{ $ref: "#/components/parameters/org" }, { name: key, in: path, required: true, schema: { type: string } }]
+    post:
+      tags: [work]
+      summary: "Link an item to a commit, run, artifact, release, deployment, incident, resource..."
+      x-permission: work:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "201": { description: OK }
+  /orgs/{org}/work/items/{key}/trace:
+    parameters: [{ $ref: "#/components/parameters/org" }, { name: key, in: path, required: true, schema: { type: string } }]
+    get:
+      tags: [work]
+      summary: "Links plus the commit-to-deployment trace of the item key"
+      x-permission: work:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/work/board:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [work]
+      summary: "Board columns with counts and points"
+      x-permission: work:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/work/roadmap:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [work]
+      summary: "Epics with dates and progress"
+      x-permission: work:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/work/gantt:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [work]
+      summary: "Gantt tasks with dependencies and the critical path"
+      x-permission: work:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/work/velocity:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [work]
+      summary: "Completed points per closed sprint"
+      x-permission: work:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/work/decisions:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [work]
+      summary: "Organization decision log"
+      x-permission: work:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/work/milestones:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [work]
+      summary: "Milestones with progress and risk"
+      x-permission: work:read
+      responses:
+        "200": { description: OK }
+    post:
+      tags: [work]
+      summary: "Create a milestone"
+      x-permission: work:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "201": { description: OK }
+  /orgs/{org}/work/sprints:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [work]
+      summary: "Sprints with committed and completed points"
+      x-permission: work:read
+      responses:
+        "200": { description: OK }
+    post:
+      tags: [work]
+      summary: "Create a sprint"
+      x-permission: work:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "201": { description: OK }
+  /orgs/{org}/work/sprints/{id}/start:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      tags: [work]
+      summary: "Start a sprint (one active per project)"
+      x-permission: work:write
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/work/sprints/{id}/close:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      tags: [work]
+      summary: "Close a sprint; unfinished items carry over"
+      x-permission: work:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/work/connectors:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [work]
+      summary: "Ticketing, chat and on-call connectors with backlog"
+      x-permission: work:read
+      responses:
+        "200": { description: OK }
+    post:
+      tags: [work]
+      summary: "Create a connector (jira, servicenow, generic, slack, teams, mattermost, pagerduty, opsgenie)"
+      x-permission: work:manage
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "201": { description: OK }
+  /orgs/{org}/work/connectors/{id}/deliveries:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      tags: [work]
+      summary: "Connector delivery log"
+      x-permission: work:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/work/connectors/{id}/enable:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      tags: [work]
+      summary: "Resume a connector"
+      x-permission: work:manage
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/work/connectors/{id}/disable:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      tags: [work]
+      summary: "Pause a connector"
+      x-permission: work:manage
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/work/connectors/{id}/retry:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      tags: [work]
+      summary: "Requeue dead deliveries"
+      x-permission: work:manage
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/knowledge:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [work]
+      summary: "Knowledge center: list or search documents you can read"
+      x-permission: work:read
+      responses:
+        "200": { description: OK }
+    post:
+      tags: [work]
+      summary: "Create a document, runbook, ADR, procedure or postmortem"
+      x-permission: work:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "201": { description: OK }
+  /orgs/{org}/knowledge/{slug}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { name: slug, in: path, required: true, schema: { type: string } }]
+    get:
+      tags: [work]
+      summary: "Read a document (?version= for history)"
+      x-permission: work:read
+      responses:
+        "200": { description: OK }
+    patch:
+      tags: [work]
+      summary: "Write a new version (base_version guards concurrent edits)"
+      x-permission: work:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/knowledge/{slug}/versions:
+    parameters: [{ $ref: "#/components/parameters/org" }, { name: slug, in: path, required: true, schema: { type: string } }]
+    get:
+      tags: [work]
+      summary: "Document versions"
+      x-permission: work:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/knowledge-export/mkdocs:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [work]
+      summary: "Export published documents as an MkDocs project (zip)"
+      x-permission: work:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/knowledge-import:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    post:
+      tags: [work]
+      summary: "Import Markdown files (front matter optional) as documents"
+      x-permission: work:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
       responses:
         "200": { description: OK }
 components:

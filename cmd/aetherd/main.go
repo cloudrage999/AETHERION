@@ -20,6 +20,7 @@ import (
 	"github.com/aetherion/aetherion/internal/platform/config"
 	"github.com/aetherion/aetherion/internal/platform/db"
 	"github.com/aetherion/aetherion/internal/platform/logx"
+	"github.com/aetherion/aetherion/internal/pm"
 )
 
 func main() {
@@ -64,6 +65,8 @@ func main() {
 		os.Exit(1)
 	}
 	go srv.Dispatcher.Run(ctx, 500*time.Millisecond)
+	pm.AllowPrivateURLs = os.Getenv("AETHER_PM_ALLOW_PRIVATE_URLS") == "true"
+	go srv.PM.RunDelivery(ctx, 10*time.Second)
 	if cfg.TTLReconcileSec > 0 {
 		go srv.Environments.RunReconciler(ctx, time.Duration(cfg.TTLReconcileSec)*time.Second)
 	}
