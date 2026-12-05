@@ -28,6 +28,8 @@ type Capability struct {
 	Evidence   []string `yaml:"evidence,omitempty" json:"evidence,omitempty"`
 	Notes      string   `yaml:"notes,omitempty" json:"notes,omitempty"`
 	Reason     string   `yaml:"reason,omitempty" json:"reason,omitempty"`
+	// Verification is what the evidence tests exercise (see verify.go); validated against the computed level.
+	Verification string `yaml:"verification,omitempty" json:"verification,omitempty"`
 }
 
 // Domain groups capabilities.
