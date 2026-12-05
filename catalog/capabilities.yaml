@@ -1343,10 +1343,14 @@ domains:
         title: "Prometheus"
         mode: connected
         phase: 2
-        status: planned
+        status: prototype
         security: low
         airgap: full
         providers: ["Prometheus"]
+        evidence:
+          - "internal/api/oracle_e2e_test.go#TestCapacityOracle"
+          - "internal/oracle/oracle.go"
+        notes: "Pulls PromQL range queries over the Prometheus HTTP API (bearer token as a secret reference); incremental pulls; tested against a fake Prometheus endpoint."
       - id: CAP-INT-034
         title: "Grafana"
         mode: connected
@@ -1383,10 +1387,14 @@ domains:
         title: "VictoriaMetrics"
         mode: connected
         phase: 7
-        status: planned
+        status: prototype
         security: low
         airgap: full
         providers: ["VictoriaMetrics"]
+        evidence:
+          - "internal/api/oracle_e2e_test.go#TestCapacityOracle"
+          - "internal/oracle/oracle.go"
+        notes: "VictoriaMetrics serves the same Prometheus query_range API and uses the same source type; tested only against a fake Prometheus-compatible endpoint, not a real VictoriaMetrics."
       - id: CAP-INT-039
         title: "Alertmanager"
         mode: connected
@@ -4258,16 +4266,24 @@ domains:
         title: "Resource utilization"
         mode: native
         phase: 11
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/api/oracle_e2e_test.go#TestCapacityOracle"
+          - "internal/oracle/capacity.go"
+        notes: "Utilization of tracked capacity items (usage series against limit) with 30-day p95 utilization."
       - id: CAP-FIN-007
         title: "Rightsizing and overprovisioning detection"
         mode: native
         phase: 11
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/api/oracle_e2e_test.go#TestCapacityOracle"
+          - "internal/oracle/capacity.go"
+        notes: "Flags items whose p95 utilization is under 40% and suggests a limit of p95 x 1.3 / threshold."
       - id: CAP-FIN-008
         title: "Orphan and idle resource detection"
         mode: native
@@ -4283,9 +4299,13 @@ domains:
         title: "Capacity planning, trends and forecasts"
         mode: native
         phase: 11
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/api/oracle_e2e_test.go#TestCapacityOracle"
+          - "internal/oracle/capacity.go"
+        notes: "Capacity items with trend, forecast range and exhaustion window, plus monthly cost forecasts."
       - id: CAP-FIN-010
         title: "Cost-aware architecture planning"
         mode: native
@@ -5000,37 +5020,59 @@ domains:
         title: "ORACLE: capacity exhaustion forecasts"
         mode: native
         phase: 9
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/api/oracle_e2e_test.go#TestCapacityOracle"
+          - "internal/oracle/models_test.go"
+          - "internal/oracle/capacity.go"
+        notes: "Exhaustion time from the best of linear and Holt models (picked by holdout MAPE) with expected, earliest and latest dates from a 90% prediction range; status ok/warning/critical/exhausted/insufficient_data."
       - id: CAP-NEX-024
         title: "ORACLE: performance regression and reliability degradation detection"
         mode: native
         phase: 9
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/api/oracle_e2e_test.go#TestCapacityOracle"
+          - "internal/oracle/models_test.go"
+          - "internal/oracle/oracle.go"
+        notes: "Window comparison with Welch's t-test (|t|>3.3) on any series, such as latency or error rate; reports both windows, the change and the statistic."
       - id: CAP-NEX-025
         title: "ORACLE: deployment and migration risk with confidence, evidence, model version, limitations"
         mode: native
         phase: 9
-        status: planned
+        status: prototype
         security: medium
         airgap: full
+        evidence:
+          - "internal/api/oracle_e2e_test.go#TestCapacityOracle"
+          - "internal/oracle/capacity.go"
+        notes: "Deployment risk from recorded outcomes with Wilson 90% intervals, confidence, failed-deployment evidence ids, model version and stated limitations; compares with the rest of the organization only when intervals do not overlap. Migration risk is not modelled yet."
       - id: CAP-NEX-026
         title: "ORACLE: cost growth prediction"
         mode: native
         phase: 9
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/api/oracle_e2e_test.go#TestCapacityOracle"
+          - "internal/oracle/capacity.go"
+        notes: "Monthly cost forecast from daily actuals of the last 120 days, with a 90% range per month."
       - id: CAP-NEX-027
         title: "ORACLE: prediction backtesting and calibration tracking"
         mode: native
         phase: 9
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/api/oracle_e2e_test.go#TestCapacityOracle"
+          - "internal/oracle/capacity.go"
+        notes: "Every forecast is recorded with model and version; a scheduler scores it against actuals once due (inside range, absolute percentage error) and the calibration report gives coverage and MAPE per kind and model."
       - id: CAP-NEX-028
         title: "RESILIENCE LAB: failure scenario design and cascading failure analysis"
         mode: native
@@ -5397,10 +5439,13 @@ domains:
         title: "Change risk benchmarking from internal outcomes without false statistical confidence"
         mode: native
         phase: 9
-        status: planned
+        status: prototype
         security: low
         airgap: full
-        notes: "EXPERT RECOMMENDATION"
+        evidence:
+          - "internal/api/oracle_e2e_test.go#TestCapacityOracle"
+          - "internal/oracle/capacity.go"
+        notes: "Benchmarks a service against the rest of the organization from internal outcomes only; says 'no meaningful difference' when Wilson intervals overlap and 'unknown' below 10 deployments."
       - id: CAP-XPR-004
         title: "Architecture evolution paths with coexistence and rollback"
         mode: native

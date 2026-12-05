@@ -392,10 +392,10 @@ func (s *Service) DeploymentRisk(ctx context.Context, tx pgx.Tx, serviceID, stag
 		return nil, err
 	}
 	if err := tx.QueryRow(ctx, `SELECT count(*) FILTER (WHERE status IN ('failed','rolled_back') AND rollback_of IS NULL), count(*) FILTER (WHERE rollback_of IS NULL)
-		FROM dl_deployments WHERE ($1='' OR stage=$1) AND status IN ('succeeded','failed','rolled_back') AND created_at >= $2`, stage, since).Scan(&ok, &on); err != nil {
+		FROM dl_deployments WHERE service_id<>$3 AND ($1='' OR stage=$1) AND status IN ('succeeded','failed','rolled_back') AND created_at >= $2`, stage, since, serviceID).Scan(&ok, &on); err != nil {
 		return nil, err
 	}
-	r := &Risk{ServiceID: serviceID, Stage: stage, Service: rate("service", sk, sn), Organization: rate("organization", ok, on), ModelVersion: "wilson-1", Evidence: []string{},
+	r := &Risk{ServiceID: serviceID, Stage: stage, Service: rate("service", sk, sn), Organization: rate("rest_of_organization", ok, on), ModelVersion: "wilson-1", Evidence: []string{},
 		Limitations: []string{"uses only finished deployments recorded in AETHERION in the last 180 days", "does not yet weigh change size, test flakiness or time of day"}}
 	rows, err := tx.Query(ctx, `SELECT id::text FROM dl_deployments WHERE service_id=$1 AND ($2='' OR stage=$2) AND status IN ('failed','rolled_back') AND rollback_of IS NULL AND created_at >= $3 ORDER BY created_at DESC LIMIT 20`, serviceID, stage, since)
 	if err != nil {
@@ -415,7 +415,7 @@ func (s *Service) DeploymentRisk(ctx context.Context, tx pgx.Tx, serviceID, stag
 	case on >= 10:
 		use = r.Organization
 		r.Confidence = "low"
-		r.Limitations = append(r.Limitations, fmt.Sprintf("only %d deployments of this service; the organization-wide rate is used", sn))
+		r.Limitations = append(r.Limitations, fmt.Sprintf("only %d deployments of this service; the rate of the rest of the organization is used", sn))
 	default:
 		r.Level, r.Confidence, r.Comparison = "unknown", "none", "not enough deployments to estimate"
 		return r, nil
@@ -423,7 +423,7 @@ func (s *Service) DeploymentRisk(ctx context.Context, tx pgx.Tx, serviceID, stag
 	switch {
 	case use.Low >= 0.2:
 		r.Level = "high"
-	case use.High <= 0.1:
+	case use.High <= 0.15:
 		r.Level = "low"
 	default:
 		r.Level = "medium"
@@ -549,7 +549,7 @@ func (s *Service) CalibrationReport(ctx context.Context, tx pgx.Tx) ([]Calibrati
 func (s *Service) Tick(ctx context.Context) (int, error) {
 	var tenants []string
 	if err := s.DB.System(ctx, func(tx pgx.Tx) error {
-		rows, err := tx.Query(ctx, `SELECT DISTINCT tenant_id::text FROM or_forecasts WHERE evaluated_at IS NULL AND target_at <= now()`)
+		rows, err := tx.Query(ctx, `SELECT DISTINCT tenant_id::text FROM or_forecasts WHERE evaluated_at IS NULL AND target_at <= $1`, s.now())
 		if err != nil {
 			return err
 		}
