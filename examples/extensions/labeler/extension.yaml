@@ -1,0 +1,20 @@
+apiVersion: aetherion.io/extension/v1
+name: acme/labeler
+version: 1.0.0
+kind: function
+description: Labels payloads and platform events.
+license: Apache-2.0
+homepage: https://example.com/labeler
+events:
+  - incident.*
+webhook: true
+limits:
+  memory_mb: 64
+  timeout_seconds: 5
+  output_kb: 64
+config:
+  prefix:
+    type: string
+  token:
+    type: string
+    secret: true
