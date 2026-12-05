@@ -2,7 +2,11 @@
 // execution plane. Inputs carry secret references, never secret values.
 package jobs
 
-import "github.com/aetherion/aetherion/pkg/provider"
+import (
+	"encoding/json"
+
+	"github.com/aetherion/aetherion/pkg/provider"
+)
 
 // Job kinds and pools.
 const (
@@ -20,12 +24,14 @@ const (
 	KindDataSchema   = "data.schema"
 	KindDataQuery    = "data.query"
 	KindDataHealth   = "data.health"
+	KindExtInvoke    = "extension.invoke"
 
 	PoolDiscovery = "discovery"
 	PoolChanges   = "changes"
 	PoolBackups   = "backups"
 	PoolMigration = "migrations"
 	PoolData      = "data"
+	PoolExtension = "extensions"
 )
 
 // ConnectionRef identifies a connection for the worker.
@@ -116,4 +122,30 @@ type DataInput struct {
 	Schema     *provider.SchemaRequest `json:"schema,omitempty"`
 	Query      *provider.QueryRequest  `json:"query,omitempty"`
 	Database   string                  `json:"database,omitempty"`
+}
+
+// ExtensionInput is the input of extension.invoke. The module itself is fetched from the
+// worker API by the job (and checked against ModuleSHA256); secret configuration values are
+// brokered there too, so neither is stored in the job row.
+type ExtensionInput struct {
+	InvocationID   string          `json:"invocation_id"`
+	InstallID      string          `json:"install_id"`
+	Package        string          `json:"package"`
+	Version        string          `json:"version"`
+	ModuleSHA256   string          `json:"module_sha256"`
+	MemoryMB       int             `json:"memory_mb"`
+	TimeoutSeconds int             `json:"timeout_seconds"`
+	OutputKB       int             `json:"output_kb"`
+	Trigger        string          `json:"trigger"`
+	TriggerRef     string          `json:"trigger_ref,omitempty"`
+	Payload        json.RawMessage `json:"payload"`
+	Config         map[string]any  `json:"config"` // non-secret values only
+}
+
+// ExtensionResult is what the sandbox returns.
+type ExtensionResult struct {
+	Output     json.RawMessage `json:"output"`
+	Stderr     string          `json:"stderr,omitempty"`
+	DurationMS float64         `json:"duration_ms"`
+	ExitCode   uint32          `json:"exit_code"`
 }
