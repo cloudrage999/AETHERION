@@ -211,7 +211,7 @@ export AETH_URL=http://localhost:8080
 
 AETHERION is **pre-alpha**. The [vision](docs/PRODUCT_VISION.md) is very large: it runs from idea to production
 and continuous evolution. This repository implements a deep, tested vertical slice of it, and tracks everything
-else in the [capability catalog](docs/CAPABILITY_CATALOG.md). **266 of 594** capabilities are at `prototype`, and
+else in the [capability catalog](docs/CAPABILITY_CATALOG.md). **276 of 594** capabilities are at `prototype`, and
 each one cites the tests that prove it. The rest are `planned`, and none are hidden.
 
 ### Implemented and tested
@@ -244,6 +244,7 @@ each one cites the tests that prove it. The rest are `planned`, and none are hid
 | Remote access | SSH, RDP and VNC targets; time-boxed access approved by a second person for production; SSH certificates for your own key, or Guacamole sessions whose credentials the browser never sees; revocation, expiry, recording and evidence; OpenBao secret references | `TestRemoteOps` with a real SSH server |
 | Forecasts | Capacity exhaustion with earliest/expected/latest dates, rightsizing, cost growth, regression detection and deployment risk from Prometheus/VictoriaMetrics series, costs and recorded deployments; every forecast has a 90% range, a model version and limits, and is backtested | `TestCapacityOracle` with a fake Prometheus |
 | Engineering memory | Architecture decisions and lessons linked to services, incidents, entities and costs with before/after outcomes; knowledge graph; time machine with field-level diffs; incident reconstruction with candidate causes; permission-aware global search; SPOF register, evolution findings, known unknowns and integration health | `TestEngineeringMemory` |
+| Developer portal | Personal dashboard; API catalog of versioned OpenAPI contracts with breaking-change gating and contract checks of recorded interactions; issue-to-deployment tracing from commits; repositories; dependencies and version drift from SBOMs; layered architecture view; tenant export; capability maturity and connector scorecards; role-aware navigation | `TestDeveloperPortal` |
 | API and operations | Versioned REST API with [OpenAPI 3.1](api/openapi.yaml) and a drift test; idempotency keys, rate limiting, redacted structured logs, Prometheus metrics, health checks | e2e, unit |
 
 ### Built, awaiting automated tests
@@ -340,6 +341,21 @@ docs/           vision, ADRs, architecture, security, guides, generated catalog
 | Console | React 19, Vite 8, TypeScript 7, Tailwind CSS 4, TanStack Query, React Router, React Flow + dagre |
 | Security | Argon2id, AES-256-GCM secret store, Ed25519 blueprint signing, SHA-256 hash chains, CSP |
 | Delivery | Multi-stage distroless images (non-root), Docker Compose, GitHub Actions, Dependabot |
+
+## Guides
+
+- [Single sign-on (OIDC) and SCIM provisioning](docs/guides/identity-federation.md)
+- [Pipelines, releases and progressive deployment](docs/guides/delivery.md)
+- [Code quality and security scan ingestion, quality gates](docs/guides/code-quality.md)
+- [Just-in-time SSH, RDP and VNC access](docs/guides/remote-access.md)
+- [Capacity, cost and deployment-risk forecasts](docs/guides/forecasts.md)
+- [Decisions, time machine, incident reconstruction, SPOF and unknowns registers](docs/guides/engineering-memory.md)
+- [API catalog and contracts, issue tracing, dependencies, export](docs/guides/developer-portal.md)
+- [Incidents, on-call, SLOs and postmortems](docs/guides/incidents-and-reliability.md)
+- [Disaster recovery plans and drills](docs/guides/disaster-recovery.md)
+- [Data migrations](docs/guides/data-migrations.md)
+- [Compliance evidence](docs/guides/compliance.md)
+- [Supply chain: SBOMs, advisories, signatures](docs/guides/supply-chain.md)
 
 ## Development
 
