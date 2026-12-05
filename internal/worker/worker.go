@@ -289,6 +289,8 @@ func (w *Worker) execute(ctx context.Context, job *jobs.Job) (any, error) {
 		return w.runMigration(ctx, job)
 	case jobs.KindDataSchema, jobs.KindDataQuery, jobs.KindDataHealth:
 		return w.runData(ctx, job)
+	case jobs.KindExtInvoke:
+		return w.runExtension(ctx, job)
 	}
 	return nil, provider.Permanent("unknown job kind "+job.Kind, nil)
 }

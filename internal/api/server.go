@@ -33,6 +33,7 @@ import (
 	"github.com/aetherion/aetherion/internal/environment"
 	"github.com/aetherion/aetherion/internal/events"
 	"github.com/aetherion/aetherion/internal/evidence"
+	"github.com/aetherion/aetherion/internal/extensions"
 	"github.com/aetherion/aetherion/internal/federation"
 	"github.com/aetherion/aetherion/internal/finops"
 	"github.com/aetherion/aetherion/internal/identity"
@@ -95,6 +96,7 @@ type Server struct {
 	DevPortal    *devportal.Service
 	Data         *dataexp.Service
 	PM           *pm.Service
+	Extensions   *extensions.Service
 	StartedAt    time.Time
 }
 
@@ -339,6 +341,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET "+o+"/artifacts/{id}/reproducibility", s.authn(s.artifactReproducibility))
 	mux.HandleFunc("POST /api/v1/hooks/pipelines/{id}/{provider}", s.pipelineWebhook)
 	mux.HandleFunc("POST /api/v1/hooks/work/{id}", s.workInbound)
+	mux.HandleFunc("POST /api/v1/hooks/extensions/{id}", s.extensionWebhook)
 	mux.HandleFunc("POST "+o+"/quality/scans", s.authn(s.uploadQualityScan))
 	mux.HandleFunc("GET "+o+"/quality/scans", s.authn(s.listQualityScans))
 	mux.HandleFunc("GET "+o+"/quality/scans/{id}", s.authn(s.getQualityScan))
@@ -463,6 +466,32 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET "+o+"/knowledge/{slug}/versions", s.authn(s.docVersions))
 	mux.HandleFunc("GET "+o+"/knowledge-export/mkdocs", s.authn(s.exportMkDocs))
 	mux.HandleFunc("POST "+o+"/knowledge-import", s.authn(s.importDocs))
+	mux.HandleFunc("GET "+o+"/extensions/registry", s.authn(s.searchExtensions))
+	mux.HandleFunc("GET "+o+"/extensions/registry/{ns}/{name}", s.authn(s.getExtension))
+	mux.HandleFunc("GET "+o+"/extensions/registry/{ns}/{name}/versions/{version}", s.authn(s.getExtensionVersion))
+	mux.HandleFunc("GET "+o+"/extensions/registry/{ns}/{name}/versions/{version}/trust", s.authn(s.extensionTrust))
+	mux.HandleFunc("POST "+o+"/extensions/registry/{ns}/{name}/versions/{version}/yank", s.authn(s.yankExtension))
+	mux.HandleFunc("POST "+o+"/extensions/registry/{ns}/{name}/versions/{version}/revoke", s.authn(s.revokeExtension))
+	mux.HandleFunc("POST "+o+"/extensions/publish", s.authn(s.publishExtension))
+	mux.HandleFunc("GET "+o+"/extensions/namespaces", s.authn(s.listExtNamespaces))
+	mux.HandleFunc("POST "+o+"/extensions/namespaces", s.authn(s.claimExtNamespace))
+	mux.HandleFunc("GET "+o+"/extensions/namespaces/{name}", s.authn(s.getExtNamespace))
+	mux.HandleFunc("POST "+o+"/extensions/namespaces/{name}/keys", s.authn(s.addExtKey))
+	mux.HandleFunc("POST "+o+"/extensions/namespaces/{name}/verify", s.authn(s.verifyExtNamespace))
+	mux.HandleFunc("POST "+o+"/extensions/keys/{id}/revoke", s.authn(s.revokeExtensionKey))
+	mux.HandleFunc("GET "+o+"/extensions/installs", s.authn(s.listExtInstalls))
+	mux.HandleFunc("POST "+o+"/extensions/installs", s.authn(s.installExtension))
+	mux.HandleFunc("GET "+o+"/extensions/installs/{id}", s.authn(s.getExtInstall))
+	mux.HandleFunc("DELETE "+o+"/extensions/installs/{id}", s.authn(s.uninstallExtension))
+	mux.HandleFunc("POST "+o+"/extensions/installs/{id}/upgrade", s.authn(s.upgradeExtension))
+	mux.HandleFunc("POST "+o+"/extensions/installs/{id}/promote", s.authn(s.promoteExtension))
+	mux.HandleFunc("POST "+o+"/extensions/installs/{id}/rollback", s.authn(s.rollbackExtension))
+	mux.HandleFunc("POST "+o+"/extensions/installs/{id}/enable", s.authn(s.setExtStatus(true)))
+	mux.HandleFunc("POST "+o+"/extensions/installs/{id}/disable", s.authn(s.setExtStatus(false)))
+	mux.HandleFunc("PUT "+o+"/extensions/installs/{id}/config", s.authn(s.configureExtension))
+	mux.HandleFunc("POST "+o+"/extensions/installs/{id}/invoke", s.authn(s.invokeExtension))
+	mux.HandleFunc("GET "+o+"/extensions/installs/{id}/invocations", s.authn(s.listExtInvocations))
+	mux.HandleFunc("GET "+o+"/extensions/invocations/{id}", s.authn(s.getExtInvocation))
 	mux.HandleFunc("GET "+o+"/data/profiles", s.authn(s.listDataProfiles))
 	mux.HandleFunc("POST "+o+"/data/profiles", s.authn(s.createDataProfile))
 	mux.HandleFunc("GET "+o+"/data/profiles/{id}", s.authn(s.getDataProfile))
@@ -585,6 +614,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /worker/v1/jobs/{id}/fail", s.worker(s.workerFail))
 	mux.HandleFunc("POST /worker/v1/jobs/{id}/backup-artifact", s.worker(s.workerPutArtifact))
 	mux.HandleFunc("GET /worker/v1/jobs/{id}/backup-artifact", s.worker(s.workerGetArtifact))
+	mux.HandleFunc("POST /worker/v1/jobs/{id}/extension", s.worker(s.workerExtension))
 
 	mux.Handle("/", s.web())
 
@@ -719,7 +749,10 @@ func mapErr(err error) error {
 	var dperr *devportal.Error
 	var dxerr *dataexp.Error
 	var pmerr *pm.Error
+	var exterr *extensions.Error
 	switch {
+	case errors.As(err, &exterr):
+		return httpx.Errorf(exterr.Code, errCode(exterr.Code), "%s", exterr.Msg)
 	case errors.As(err, &pmerr):
 		return httpx.Errorf(pmerr.Code, errCode(pmerr.Code), "%s", pmerr.Msg)
 	case errors.As(err, &dxerr):
@@ -815,7 +848,7 @@ func mapErr(err error) error {
 }
 
 func errCode(c int) string {
-	if s, ok := map[int]string{400: "invalid", 403: "forbidden", 404: "not_found", 409: "conflict", 422: "not_remediable", 428: "confirmation_required"}[c]; ok {
+	if s, ok := map[int]string{400: "invalid", 403: "forbidden", 404: "not_found", 409: "conflict", 401: "unauthenticated", 413: "too_large", 424: "dependency_unavailable", 422: "not_remediable", 428: "confirmation_required"}[c]; ok {
 		return s
 	}
 	return "error"

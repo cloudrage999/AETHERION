@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 300 |
-| ⚪ planned | 294 |
+| 🟡 prototype | 314 |
+| ⚪ planned | 280 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -42,7 +42,7 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [PMC — Project Management, Collaboration & ITSM](#pmc-project-management-collaboration--itsm) (11, 11 started)
 - [AIC — AI & Compute Factory](#aic-ai--compute-factory) (16, 0 started)
 - [AIF — AI Engineering Fabric & Autopilot](#aif-ai-engineering-fabric--autopilot) (13, 1 started)
-- [EXT — Extensions & Marketplace](#ext-extensions--marketplace) (17, 0 started)
+- [EXT — Extensions & Marketplace](#ext-extensions--marketplace) (17, 14 started)
 - [ADM — Administration](#adm-administration) (6, 4 started)
 - [NEX — AETHERION NEXUS — Engineering Intelligence](#nex-aetherion-nexus--engineering-intelligence) (38, 20 started)
 - [CHG — Change Pipeline](#chg-change-pipeline) (9, 9 started)
@@ -742,23 +742,23 @@ _Source: v6 §21; v7 §6_
 
 | ID | Capability | Mode | Phase | Status | Security | Providers |
 |---|---|---|---|---|---|---|
-| `CAP-EXT-001` | Extension manifest specification | native | 13 | ⚪ planned | high |  |
-| `CAP-EXT-002` | Extension SDK | native | 13 | ⚪ planned | medium |  |
-| `CAP-EXT-003` | Extension registry | native | 13 | ⚪ planned | high |  |
-| `CAP-EXT-004` | Universal Extension Manager | native | 13 | ⚪ planned | high |  |
-| `CAP-EXT-005` | Dependency resolver with semver and lockfiles | native | 13 | ⚪ planned | high |  |
+| `CAP-EXT-001` | Extension manifest specification<br/><sub>aetherion.io/extension/v1 manifest with strict parsing: events (exact or prefix.*), webhook, semver dependencies, limits and typed config with secret fields.</sub> | native | 13 | 🟡 prototype | high |  |
+| `CAP-EXT-002` | Extension SDK<br/><sub>Go SDK for WASI extensions (request/response over stdin/stdout, event payload type, logging) plus Digest/Sign for publishers; example extension built to wasip1 in tests.</sub> | native | 13 | 🟡 prototype | medium |  |
+| `CAP-EXT-003` | Extension registry<br/><sub>Registry of namespaces, Ed25519 publisher keys and signed immutable versions (module, SBOM, digest); publishing verifies wasm header, SBOM, ownership, key status and signature.</sub> | native | 13 | 🟡 prototype | high |  |
+| `CAP-EXT-004` | Universal Extension Manager<br/><sub>One manager (API and aeth ext) for search, install, configure, upgrade, canary, promote, rollback, enable/disable, invoke and uninstall.</sub> | native | 13 | 🟡 prototype | high |  |
+| `CAP-EXT-005` | Dependency resolver with semver and lockfiles<br/><sub>Semver constraints (^ ~ ranges, x, \|\|) and a backtracking resolver that keeps installed versions pinned; the lockfile is stored on the root install and dependencies become their own installs.</sub> | native | 13 | 🟡 prototype | high |  |
 | `CAP-EXT-006` | Isolated build and packaging service | native | 13 | ⚪ planned | critical |  |
-| `CAP-EXT-007` | Extension runtime (out-of-process, constrained WASM) | native | 13 | ⚪ planned | critical |  |
-| `CAP-EXT-008` | Integration gateway | native | 13 | ⚪ planned | high |  |
+| `CAP-EXT-007` | Extension runtime (out-of-process, constrained WASM)<br/><sub>wazero WASI runtime in the worker (out of the control plane): digest check, per-extension memory page limit, deadline that closes the module, stdout/stderr caps, no FS/network/env, compiled-module cache; tests prove timeouts, memory caps and denied host access.</sub> | native | 13 | 🟡 prototype | critical |  |
+| `CAP-EXT-008` | Integration gateway<br/><sub>Integration gateway for extensions: platform events (exact or prefix) fan out to subscribed installs once per event, and HMAC-signed webhooks with delivery de-duplication invoke an install.</sub> | native | 13 | 🟡 prototype | high |  |
 | `CAP-EXT-009` | UI extension framework (declarative or sandboxed) | native | 13 | ⚪ planned | critical |  |
-| `CAP-EXT-010` | Trust and verification (signatures, digests, SBOM, provenance, license and vuln scan) | native | 13 | ⚪ planned | critical |  |
-| `CAP-EXT-011` | Extension lifecycle manager (staged rollout, health, update policy, rollback, quarantine, uninstall) | native | 13 | ⚪ planned | high |  |
-| `CAP-EXT-012` | Private enterprise registry | native | 13 | ⚪ planned | high |  |
-| `CAP-EXT-013` | Public marketplace (non-commercial index) | native | 15 | ⚪ planned | high |  |
+| `CAP-EXT-010` | Trust and verification (signatures, digests, SBOM, provenance, license and vuln scan)<br/><sub>Signatures and digests at publish, module hash re-checked by the worker, admission through the organization's supply-chain policy (SBOM requirement, license policy for the extension and its components, advisory severity) with the module registered as an artifact.</sub> | native | 13 | 🟡 prototype | critical |  |
+| `CAP-EXT-011` | Extension lifecycle manager (staged rollout, health, update policy, rollback, quarantine, uninstall)<br/><sub>Canary rollout by stable percentage, promote, rollback, automatic canary rollback after repeated failures, quarantine after consecutive failures, disable/enable, update policy field, uninstall with dependency protection.</sub> | native | 13 | 🟡 prototype | high |  |
+| `CAP-EXT-012` | Private enterprise registry<br/><sub>Private packages visible only to the owning organization (hidden from search and lookup elsewhere).</sub> | native | 13 | 🟡 prototype | high |  |
+| `CAP-EXT-013` | Public marketplace (non-commercial index)<br/><sub>Public, non-commercial index with full-text search, verified publishers first, install counts and latest versions.</sub> | native | 15 | 🟡 prototype | high |  |
 | `CAP-EXT-014` | Discovery sources: GitHub, GitLab, Forgejo, OCI, Helm, OpenTofu providers, MCP registries, local packages | native | 13 | ⚪ planned | high |  |
-| `CAP-EXT-015` | Anti-typosquatting and namespace protection | native | 13 | ⚪ planned | high |  |
-| `CAP-EXT-016` | Revocation propagation | native | 13 | ⚪ planned | critical |  |
-| `CAP-EXT-017` | Evidence-based extension trust scoring | native | 13 | ⚪ planned | medium |  |
+| `CAP-EXT-015` | Anti-typosquatting and namespace protection<br/><sub>Reserved namespaces, confusable-skeleton and edit-distance checks for namespaces and package names across namespaces.</sub> | native | 13 | 🟡 prototype | high |  |
+| `CAP-EXT-016` | Revocation propagation<br/><sub>Revoking a version or a publisher key revokes every install of it in every organization in one transaction, with audit in each; revoked installs refuse to run and cannot be re-enabled.</sub> | native | 13 | 🟡 prototype | critical |  |
+| `CAP-EXT-017` | Evidence-based extension trust scoring<br/><sub>0-100 trust score from signature, verified publisher, SBOM, license fit, advisories at admission and invocation health; missing evidence scores zero.</sub> | native | 13 | 🟡 prototype | medium |  |
 
 ## ADM Administration
 
