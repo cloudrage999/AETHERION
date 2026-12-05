@@ -51,6 +51,7 @@ tags:
   - { name: quality, description: Code quality and security scan ingestion, findings, suppressions, coverage and quality gates }
   - { name: remote, description: Remote operations - targets, just-in-time access, brokered SSH/RDP/VNC sessions, revocation and recording }
   - { name: forecasts, description: Metric series, capacity exhaustion, rightsizing, cost forecasts, deployment risk and forecast backtesting }
+  - { name: memory, description: Engineering memory - decisions, lessons, knowledge graph, time machine, incident reconstruction, global search, evolution findings, known unknowns and integration health }
 
 paths:
   /meta:
@@ -3199,6 +3200,182 @@ paths:
       tags: [forecasts]
       summary: "Score forecasts whose target time has passed"
       x-permission: ops:configure
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/decisions:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [memory]
+      summary: "List architecture decisions (filter by status, tag, subject_kind/subject_id)"
+      x-permission: memory:read
+      responses:
+        "200": { description: OK }
+    post:
+      tags: [memory]
+      summary: "Record a decision with alternatives, constraints and links"
+      x-permission: memory:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "201": { description: OK }
+  /orgs/{org}/decisions/{id}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      tags: [memory]
+      summary: "Decision with links and outcomes of linked services, projects and entities before and after it"
+      x-permission: memory:read
+      responses:
+        "200": { description: OK }
+    patch:
+      tags: [memory]
+      summary: "Update a decision (proposed decisions may be reworded; accepted ones only change status)"
+      x-permission: memory:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/decisions/{id}/supersede:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      tags: [memory]
+      summary: "Supersede an accepted decision with a new one, carrying its subject links"
+      x-permission: memory:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "201": { description: OK }
+  /orgs/{org}/lessons:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [memory]
+      summary: "List lessons (filter by tag or linked subject)"
+      x-permission: memory:read
+      responses:
+        "200": { description: OK }
+    post:
+      tags: [memory]
+      summary: "Record a lesson"
+      x-permission: memory:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "201": { description: OK }
+  /orgs/{org}/lessons/import-postmortems:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    post:
+      tags: [memory]
+      summary: "Turn lessons of published postmortems into linked lessons (idempotent)"
+      x-permission: memory:write
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/memory/links:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    post:
+      tags: [memory]
+      summary: "Link two recorded things with a typed relation"
+      x-permission: memory:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "201": { description: OK }
+  /orgs/{org}/memory/links/{id}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    delete:
+      tags: [memory]
+      summary: "Remove a link"
+      x-permission: memory:write
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/memory/graph:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [memory]
+      summary: "Knowledge-graph neighbourhood of a node from memory links, topology and operations"
+      x-permission: memory:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/timeline:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [memory]
+      summary: "Time machine: merged timeline of an entity or service (kind, id, from, to)"
+      x-permission: inventory:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/entities/{id}/compare:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      tags: [memory]
+      summary: "An entity at two times (at1, at2) with field-level differences and events between"
+      x-permission: inventory:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/incidents/{id}/reconstruction:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      tags: [memory]
+      summary: "Rebuild an incident from recorded facts with candidate causes and evidence-backed counterfactuals"
+      x-permission: ops:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/search:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [memory]
+      summary: "Global search across services, entities, environments, changes, incidents, decisions, lessons, runbooks and projects the caller may read"
+      x-permission: org:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/evolution/detect:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    post:
+      tags: [memory]
+      summary: "Run evolution detectors and refresh the known-unknowns register"
+      x-permission: memory:manage
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/evolution/findings:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [memory]
+      summary: "Evolution findings and SPOF register (filter by detector, status)"
+      x-permission: memory:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/evolution/findings/{id}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    patch:
+      tags: [memory]
+      summary: "Record failure mode, detection, degraded behaviour and recovery, or accept a finding (accept needs memory:manage)"
+      x-permission: memory:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/unknowns:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [memory]
+      summary: "Known-unknowns register"
+      x-permission: memory:read
+      responses:
+        "200": { description: OK }
+    post:
+      tags: [memory]
+      summary: "Record a known unknown by hand"
+      x-permission: memory:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "201": { description: OK }
+  /orgs/{org}/unknowns/{id}/status:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      tags: [memory]
+      summary: "Acknowledge, reopen or resolve an unknown"
+      x-permission: memory:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/integrations/health:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [memory]
+      summary: "Freshness and error score for every connection, metric source and pipeline"
+      x-permission: connection:read
       responses:
         "200": { description: OK }
 components:

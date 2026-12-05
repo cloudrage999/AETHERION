@@ -502,6 +502,36 @@ func main() {
 		cmdDeployments(rest)
 	case "lineage":
 		cmdLineage(rest)
+	case "search":
+		cmdSearch(rest)
+	case "decisions":
+		cmdDecisions(rest)
+	case "decision":
+		cmdDecision(rest)
+	case "lessons":
+		cmdLessons(rest)
+	case "lesson":
+		cmdLesson(rest)
+	case "link":
+		cmdLink(rest)
+	case "graph":
+		cmdGraph(rest)
+	case "timeline":
+		cmdTimeline(rest)
+	case "compare":
+		cmdCompare(rest)
+	case "reconstruct":
+		cmdReconstruct(rest)
+	case "evolution":
+		cmdEvolution(rest)
+	case "spof":
+		cmdSpof(rest)
+	case "unknowns":
+		cmdUnknowns(rest)
+	case "unknown":
+		cmdUnknown(rest)
+	case "integrations":
+		cmdIntegrations(rest)
 	case "metrics":
 		cmdMetrics(rest)
 	case "capacity":

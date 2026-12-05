@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 256 |
-| ⚪ planned | 338 |
+| 🟡 prototype | 266 |
+| ⚪ planned | 328 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -18,10 +18,10 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [KRN — Platform Kernel](#krn-platform-kernel) (32, 24 started)
 - [TEN — Identity, Tenancy & Access](#ten-identity-tenancy--access) (17, 14 started)
 - [SEC — Security & Governance](#sec-security--governance) (30, 23 started)
-- [RES — Unified Resource Model & Inventory](#res-unified-resource-model--inventory) (13, 11 started)
+- [RES — Unified Resource Model & Inventory](#res-unified-resource-model--inventory) (13, 12 started)
 - [PRV — Provider Framework](#prv-provider-framework) (10, 6 started)
 - [INT — Integration Catalog](#int-integration-catalog) (104, 29 started)
-- [CMD — Command Center](#cmd-command-center) (4, 1 started)
+- [CMD — Command Center](#cmd-command-center) (4, 2 started)
 - [UXW — Unified User Experience](#uxw-unified-user-experience) (6, 0 started)
 - [PRJ — Products & Projects](#prj-products--projects) (4, 4 started)
 - [RPF — Resource & Product Factory](#rpf-resource--product-factory) (13, 8 started)
@@ -44,11 +44,11 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [AIF — AI Engineering Fabric & Autopilot](#aif-ai-engineering-fabric--autopilot) (13, 1 started)
 - [EXT — Extensions & Marketplace](#ext-extensions--marketplace) (17, 0 started)
 - [ADM — Administration](#adm-administration) (6, 4 started)
-- [NEX — AETHERION NEXUS — Engineering Intelligence](#nex-aetherion-nexus--engineering-intelligence) (38, 15 started)
+- [NEX — AETHERION NEXUS — Engineering Intelligence](#nex-aetherion-nexus--engineering-intelligence) (38, 20 started)
 - [CHG — Change Pipeline](#chg-change-pipeline) (9, 9 started)
 - [DPL — Deployment Profiles](#dpl-deployment-profiles) (10, 0 started)
-- [REL — Reliability, Performance & Quality Engineering](#rel-reliability-performance--quality-engineering) (9, 6 started)
-- [XPR — Expert Recommendations](#xpr-expert-recommendations) (8, 1 started)
+- [REL — Reliability, Performance & Quality Engineering](#rel-reliability-performance--quality-engineering) (9, 7 started)
+- [XPR — Expert Recommendations](#xpr-expert-recommendations) (8, 3 started)
 
 ## KRN Platform Kernel
 
@@ -167,7 +167,7 @@ _Source: v6 §23; v7 §8,§9.8_
 | `CAP-RES-009` | Location, region and residency attributes<br/><sub>Region, zone and data residency per entity, validated and audited. Residency-aware placement policy is not implemented yet.</sub> | native | 4 | 🟡 prototype | medium |  |
 | `CAP-RES-010` | Cost attribution fields on resources<br/><sub>Resources carry cost center, chargeback code and a declared monthly cost with currency; exposed on the resource and used for idle impact.</sub> | native | 11 | 🟡 prototype | low |  |
 | `CAP-RES-011` | Drift detection between desired and observed state<br/><sub>GET /drift lists entities whose observed state contradicts desired state, field by field, recomputed on every read.</sub> | native | 4 | 🟡 prototype | medium |  |
-| `CAP-RES-012` | Known-unknowns register for incomplete discovery<br/><sub>EXPERT RECOMMENDATION</sub> | native | 9 | ⚪ planned | low |  |
+| `CAP-RES-012` | Known-unknowns register for incomplete discovery<br/><sub>Register of known unknowns: failed, stale or never-run discovery, failing metric sources, unowned entity types, low-confidence relationships and services not mapped to inventory, plus manual entries; automatic ones resolve when the gap closes.</sub> | native | 9 | 🟡 prototype | low |  |
 | `CAP-RES-013` | Full canonical entity coverage (Organization..Evidence, AI Model, GPU Resource, Dataset, Contract Reference) | native | 15 | ⚪ planned | medium |  |
 
 ## PRV Provider Framework
@@ -307,7 +307,7 @@ _Source: v6 §4; v7 §13_
 | `CAP-CMD-001` | Unified command center dashboard with platform, inventory and change health<br/><sub>Implemented in the web console Command Center. Awaiting UI tests before status change.</sub> | native | 1 | ⚪ planned | low |  |
 | `CAP-CMD-002` | Role-aware contextual navigation | native | 3 | ⚪ planned | low |  |
 | `CAP-CMD-003` | Activity feed and notifications<br/><sub>Event-driven personal inbox (approval requests, finished changes, environment and allocation outcomes, blueprint tests) with read state, plus an audit-backed activity feed without payloads; bell in the console header.</sub> | native | 3 | 🟡 prototype | low |  |
-| `CAP-CMD-004` | Global search across resources, changes and documentation | native | 5 | ⚪ planned | low |  |
+| `CAP-CMD-004` | Global search across resources, changes and documentation<br/><sub>One search across services, entities, environments, changes, incidents, decisions, lessons, runbooks and projects; every word must match; results are limited to kinds the caller's role and token scopes may read. Product documentation is not indexed.</sub> | native | 5 | 🟡 prototype | low |  |
 
 ## UXW Unified User Experience
 
@@ -797,10 +797,10 @@ _Source: v6 §22; v7 §5_
 | `CAP-NEX-016` | Intent-to-Execution Compiler (structured) | native | 9 | ⚪ planned | high |  |
 | `CAP-NEX-017` | Continuous Reconciliation: desired vs observed with remediation proposals<br/><sub>Each drift item carries a remediation proposal; POST /entities/{id}/remediate opens an ordinary change (origin drift_remediation, idempotent per observation) so policy, approval and verification apply. Automated for PostgreSQL schema/table lifecycle only; other drift is reported as manual.</sub> | native | 4 | 🟡 prototype | high |  |
 | `CAP-NEX-018` | Verified Operations: plan, approval, execution, evidence, outcome<br/><sub>Plan, policy, approval, execution, independent verification, evidence and outcome.</sub> | native | 3 | 🟡 prototype | critical |  |
-| `CAP-NEX-019` | Engineering Memory: source-backed, time-aware decisions and lessons | native | 9 | ⚪ planned | low |  |
+| `CAP-NEX-019` | Engineering Memory: source-backed, time-aware decisions and lessons<br/><sub>Decisions and lessons are recorded with author and time, linked to the services, entities, incidents and changes they concern; accepted decisions are immutable and change only by supersession; lessons are imported from published postmortems; review dates flag decisions due for review.</sub> | native | 9 | 🟡 prototype | low |  |
 | `CAP-NEX-020` | TIME MACHINE: historical state and dependency reconstruction (as-of queries)<br/><sub>GET /graph?as_of= and entity history; console time machine.</sub> | native | 2 | 🟡 prototype | medium |  |
-| `CAP-NEX-021` | TIME MACHINE: change timelines and before/after comparison | native | 9 | ⚪ planned | low |  |
-| `CAP-NEX-022` | TIME MACHINE: historical incident reconstruction and counterfactuals where evidence supports | native | 9 | ⚪ planned | low |  |
+| `CAP-NEX-021` | TIME MACHINE: change timelines and before/after comparison<br/><sub>Merged timelines of entity versions with field-level diffs, changes, relationship appearances and disappearances, deployments, incidents and decisions; an entity can be compared between any two recorded times.</sub> | native | 9 | 🟡 prototype | low |  |
+| `CAP-NEX-022` | TIME MACHINE: historical incident reconstruction and counterfactuals where evidence supports<br/><sub>Incident reconstruction from incident events, deployments and changes of the service, its dependencies and their entities; changes in the 2 hours before start are ranked as candidate causes; a counterfactual is stated only when a recorded rollback preceded mitigation, and is labelled as inference.</sub> | native | 9 | 🟡 prototype | low |  |
 | `CAP-NEX-023` | ORACLE: capacity exhaustion forecasts<br/><sub>Exhaustion time from the best of linear and Holt models (picked by holdout MAPE) with expected, earliest and latest dates from a 90% prediction range; status ok/warning/critical/exhausted/insufficient_data.</sub> | native | 9 | 🟡 prototype | low |  |
 | `CAP-NEX-024` | ORACLE: performance regression and reliability degradation detection<br/><sub>Window comparison with Welch's t-test (\|t\|>3.3) on any series, such as latency or error rate; reports both windows, the change and the statistic.</sub> | native | 9 | 🟡 prototype | low |  |
 | `CAP-NEX-025` | ORACLE: deployment and migration risk with confidence, evidence, model version, limitations<br/><sub>Deployment risk from recorded outcomes with Wilson 90% intervals, confidence, failed-deployment evidence ids, model version and stated limitations; compares with the rest of the organization only when intervals do not overlap. Migration risk is not modelled yet.</sub> | native | 9 | 🟡 prototype | medium |  |
@@ -814,8 +814,8 @@ _Source: v6 §22; v7 §5_
 | `CAP-NEX-033` | DIGITAL TWIN: synchronized engineering model with simulation entry points<br/><sub>Never marketed as an exact replica</sub> | native | 9 | ⚪ planned | medium |  |
 | `CAP-NEX-034` | COMPLIANCE INTELLIGENCE: continuous policy evaluation and evidence | native | 8 | ⚪ planned | high |  |
 | `CAP-NEX-035` | COST INTELLIGENCE: architecture choices linked to actual and projected costs | native | 11 | ⚪ planned | low |  |
-| `CAP-NEX-036` | ENGINEERING KNOWLEDGE GRAPH: decisions, rationale, incidents, lessons, constraints, outcomes | native | 9 | ⚪ planned | low |  |
-| `CAP-NEX-037` | EVOLUTION ENGINE: detectors for SPOFs, duplicate tools, overprovisioning, legacy, security weaknesses, cost, deployment complexity | native | 15 | ⚪ planned | medium |  |
+| `CAP-NEX-036` | ENGINEERING KNOWLEDGE GRAPH: decisions, rationale, incidents, lessons, constraints, outcomes<br/><sub>Typed links between decisions, lessons, incidents, services, entities, changes, deployments, projects, findings and unknowns, plus topology and operations facts, explored as a neighbourhood graph up to 3 hops.</sub> | native | 9 | 🟡 prototype | low |  |
+| `CAP-NEX-037` | EVOLUTION ENGINE: detectors for SPOFs, duplicate tools, overprovisioning, legacy, security weaknesses, cost, deployment complexity<br/><sub>Hourly detectors for single points of failure, unowned tier 1-2 services, overprovisioned capacity, versions past end of life (built-in, dated table for PostgreSQL, Kubernetes and MySQL) and duplicate CI, metric or scanning tools; findings resolve when no longer detected and can be accepted with a reason.</sub> | native | 15 | 🟡 prototype | medium |  |
 | `CAP-NEX-038` | EVOLUTION ENGINE: staged evolution paths with validation, pilots and decommissioning decisions | native | 15 | ⚪ planned | high |  |
 
 ## CHG Change Pipeline
@@ -858,7 +858,7 @@ _Source: v6 §29; Blueprint ch.17_
 | ID | Capability | Mode | Phase | Status | Security | Providers |
 |---|---|---|---|---|---|---|
 | `CAP-REL-001` | Circuit breakers, bulkheads, load shedding, timeouts and retry budgets<br/><sub>Per-connection circuit breaker in the worker (3 availability failures open it for 30s, one half-open probe), HTTP load shedding, per-job timeouts, bounded retries with jittered backoff, worker pools as bulkheads. Per-tenant retry budgets are not implemented.</sub> | native | 3 | 🟡 prototype | medium |  |
-| `CAP-REL-002` | SPOF register with failure modes, detection, degraded behavior and recovery | native | 6 | ⚪ planned | medium |  |
+| `CAP-REL-002` | SPOF register with failure modes, detection, degraded behavior and recovery<br/><sub>SPOFs are detected from the service dependency graph (two or more dependents, or any tier-1 dependent, with no recorded redundancy) and kept as a register with failure mode, detection, degraded behaviour and recovery.</sub> | native | 6 | 🟡 prototype | medium |  |
 | `CAP-REL-003` | Reproducible benchmark reports (hardware, versions, workload, p50/p95/p99, errors, resources) | native | 10 | ⚪ planned | low |  |
 | `CAP-REL-004` | Authorization test matrix (deny on every endpoint)<br/><sub>Viewer denied on every mutation in e2e; denial audited.</sub> | native | 1 | 🟡 prototype | critical |  |
 | `CAP-REL-005` | Tenant isolation property tests<br/><sub>Example-based isolation tests across API, RLS and tokens. Property-based generation not yet.</sub> | native | 1 | 🟡 prototype | critical |  |
@@ -874,10 +874,10 @@ _Source: v6 §33_
 | ID | Capability | Mode | Phase | Status | Security | Providers |
 |---|---|---|---|---|---|---|
 | `CAP-XPR-001` | Counterfactual engineering (actual vs alternative plans and baselines)<br/><sub>EXPERT RECOMMENDATION</sub> | native | 9 | ⚪ planned | low |  |
-| `CAP-XPR-002` | Architecture decision intelligence (ADR rationale linked to topology, incidents, costs)<br/><sub>EXPERT RECOMMENDATION</sub> | native | 9 | ⚪ planned | low |  |
+| `CAP-XPR-002` | Architecture decision intelligence (ADR rationale linked to topology, incidents, costs)<br/><sub>ADRs link to services, projects and entities; the decision view shows incidents, deployment failures and actual costs of linked subjects in the 90 days before and after, labelled as correlation.</sub> | native | 9 | 🟡 prototype | low |  |
 | `CAP-XPR-003` | Change risk benchmarking from internal outcomes without false statistical confidence<br/><sub>Benchmarks a service against the rest of the organization from internal outcomes only; says 'no meaningful difference' when Wilson intervals overlap and 'unknown' below 10 deployments.</sub> | native | 9 | 🟡 prototype | low |  |
 | `CAP-XPR-004` | Architecture evolution paths with coexistence and rollback<br/><sub>EXPERT RECOMMENDATION</sub> | native | 15 | ⚪ planned | low |  |
 | `CAP-XPR-005` | Capability maturity scoring and connector conformance scorecards<br/><sub>EXPERT RECOMMENDATION</sub> | native | 3 | ⚪ planned | low |  |
-| `CAP-XPR-006` | Integration health and freshness score<br/><sub>EXPERT RECOMMENDATION</sub> | native | 2 | ⚪ planned | low |  |
+| `CAP-XPR-006` | Integration health and freshness score<br/><sub>Every connection, metric source and pipeline is scored on freshness against its expected interval (60%) and error-free operation (40%), capped at fair until it produces data.</sub> | native | 2 | 🟡 prototype | low |  |
 | `CAP-XPR-007` | Tenant portability and export formats to reduce lock-in<br/><sub>EXPERT RECOMMENDATION</sub> | native | 14 | ⚪ planned | low |  |
 | `CAP-XPR-008` | Customer-controlled evidence vault for regulated deployments<br/><sub>EXPERT RECOMMENDATION</sub> | native | 8 | ⚪ planned | low |  |

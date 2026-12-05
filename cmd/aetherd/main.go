@@ -73,6 +73,7 @@ func main() {
 		go srv.DR.RunScheduler(ctx, time.Duration(cfg.BackupTickSec)*time.Second)
 		go srv.Remote.RunScheduler(ctx, 30*time.Second)
 		go srv.Oracle.RunScheduler(ctx, 15*time.Minute)
+		go srv.Memory.RunScheduler(ctx, time.Hour)
 	}
 	if cfg.OpsTickSec > 0 {
 		go srv.Ops.RunTicker(ctx, time.Duration(cfg.OpsTickSec)*time.Second)
