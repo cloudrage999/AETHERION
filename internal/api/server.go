@@ -46,6 +46,7 @@ import (
 	"github.com/aetherion/aetherion/internal/platform/httpx"
 	"github.com/aetherion/aetherion/internal/platform/logx"
 	"github.com/aetherion/aetherion/internal/platform/metrics"
+	"github.com/aetherion/aetherion/internal/pm"
 	"github.com/aetherion/aetherion/internal/providers"
 	"github.com/aetherion/aetherion/internal/quality"
 	"github.com/aetherion/aetherion/internal/reconcile"
@@ -93,6 +94,7 @@ type Server struct {
 	Memory       *memory.Service
 	DevPortal    *devportal.Service
 	Data         *dataexp.Service
+	PM           *pm.Service
 	StartedAt    time.Time
 }
 
@@ -336,6 +338,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET "+o+"/lineage", s.authn(s.lineage))
 	mux.HandleFunc("GET "+o+"/artifacts/{id}/reproducibility", s.authn(s.artifactReproducibility))
 	mux.HandleFunc("POST /api/v1/hooks/pipelines/{id}/{provider}", s.pipelineWebhook)
+	mux.HandleFunc("POST /api/v1/hooks/work/{id}", s.workInbound)
 	mux.HandleFunc("POST "+o+"/quality/scans", s.authn(s.uploadQualityScan))
 	mux.HandleFunc("GET "+o+"/quality/scans", s.authn(s.listQualityScans))
 	mux.HandleFunc("GET "+o+"/quality/scans/{id}", s.authn(s.getQualityScan))
@@ -414,6 +417,52 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST "+o+"/unknowns", s.authn(s.addUnknown))
 	mux.HandleFunc("POST "+o+"/unknowns/{id}/status", s.authn(s.setUnknownStatus))
 	mux.HandleFunc("GET "+o+"/integrations/health", s.authn(s.integrationHealth))
+	mux.HandleFunc("GET "+o+"/work/settings", s.authn(s.getPMSettings))
+	mux.HandleFunc("PUT "+o+"/work/settings", s.authn(s.setPMSettings))
+	mux.HandleFunc("GET "+o+"/work/items", s.authn(s.listItems))
+	mux.HandleFunc("POST "+o+"/work/items", s.authn(s.createItem))
+	mux.HandleFunc("GET "+o+"/work/items/{key}", s.authn(s.getItem))
+	mux.HandleFunc("PATCH "+o+"/work/items/{key}", s.authn(s.updateItem))
+	mux.HandleFunc("POST "+o+"/work/items/{key}/move", s.authn(s.moveItem))
+	mux.HandleFunc("PUT "+o+"/work/items/{key}/dependencies/{dep}", s.authn(s.addItemDependency))
+	mux.HandleFunc("DELETE "+o+"/work/items/{key}/dependencies/{dep}", s.authn(s.removeItemDependency))
+	mux.HandleFunc("GET "+o+"/work/items/{key}/comments", s.authn(s.listComments))
+	mux.HandleFunc("POST "+o+"/work/items/{key}/comments", s.authn(s.addComment))
+	mux.HandleFunc("PATCH "+o+"/work/comments/{id}", s.authn(s.editComment))
+	mux.HandleFunc("GET "+o+"/work/items/{key}/activity", s.authn(s.itemActivity))
+	mux.HandleFunc("GET "+o+"/work/items/{key}/approvals", s.authn(s.listItemApprovals))
+	mux.HandleFunc("POST "+o+"/work/items/{key}/approvals", s.authn(s.requestItemApproval))
+	mux.HandleFunc("GET "+o+"/work/approvals", s.authn(s.myApprovals))
+	mux.HandleFunc("POST "+o+"/work/approvals/{id}/decision", s.authn(s.decideItemApproval))
+	mux.HandleFunc("GET "+o+"/work/items/{key}/attachments", s.authn(s.listAttachments))
+	mux.HandleFunc("POST "+o+"/work/items/{key}/attachments", s.authn(s.uploadAttachment))
+	mux.HandleFunc("GET "+o+"/work/attachments/{id}", s.authn(s.downloadAttachment))
+	mux.HandleFunc("POST "+o+"/work/items/{key}/links", s.authn(s.addItemLink))
+	mux.HandleFunc("GET "+o+"/work/items/{key}/trace", s.authn(s.traceItem))
+	mux.HandleFunc("GET "+o+"/work/board", s.authn(s.workBoard))
+	mux.HandleFunc("GET "+o+"/work/roadmap", s.authn(s.workRoadmap))
+	mux.HandleFunc("GET "+o+"/work/gantt", s.authn(s.workGantt))
+	mux.HandleFunc("GET "+o+"/work/velocity", s.authn(s.workVelocity))
+	mux.HandleFunc("GET "+o+"/work/decisions", s.authn(s.listWorkDecisions))
+	mux.HandleFunc("GET "+o+"/work/milestones", s.authn(s.listMilestones))
+	mux.HandleFunc("POST "+o+"/work/milestones", s.authn(s.createMilestone))
+	mux.HandleFunc("GET "+o+"/work/sprints", s.authn(s.listSprints))
+	mux.HandleFunc("POST "+o+"/work/sprints", s.authn(s.createSprint))
+	mux.HandleFunc("POST "+o+"/work/sprints/{id}/start", s.authn(s.startSprint))
+	mux.HandleFunc("POST "+o+"/work/sprints/{id}/close", s.authn(s.closeSprint))
+	mux.HandleFunc("GET "+o+"/work/connectors", s.authn(s.listConnectors))
+	mux.HandleFunc("POST "+o+"/work/connectors", s.authn(s.createConnector))
+	mux.HandleFunc("GET "+o+"/work/connectors/{id}/deliveries", s.authn(s.connectorDeliveries))
+	mux.HandleFunc("POST "+o+"/work/connectors/{id}/enable", s.authn(s.connectorAction("enable")))
+	mux.HandleFunc("POST "+o+"/work/connectors/{id}/disable", s.authn(s.connectorAction("disable")))
+	mux.HandleFunc("POST "+o+"/work/connectors/{id}/retry", s.authn(s.connectorAction("retry")))
+	mux.HandleFunc("GET "+o+"/knowledge", s.authn(s.listDocs))
+	mux.HandleFunc("POST "+o+"/knowledge", s.authn(s.createDoc))
+	mux.HandleFunc("GET "+o+"/knowledge/{slug}", s.authn(s.getDoc))
+	mux.HandleFunc("PATCH "+o+"/knowledge/{slug}", s.authn(s.updateDoc))
+	mux.HandleFunc("GET "+o+"/knowledge/{slug}/versions", s.authn(s.docVersions))
+	mux.HandleFunc("GET "+o+"/knowledge-export/mkdocs", s.authn(s.exportMkDocs))
+	mux.HandleFunc("POST "+o+"/knowledge-import", s.authn(s.importDocs))
 	mux.HandleFunc("GET "+o+"/data/profiles", s.authn(s.listDataProfiles))
 	mux.HandleFunc("POST "+o+"/data/profiles", s.authn(s.createDataProfile))
 	mux.HandleFunc("GET "+o+"/data/profiles/{id}", s.authn(s.getDataProfile))
@@ -669,7 +718,10 @@ func mapErr(err error) error {
 	var memerr *memory.Error
 	var dperr *devportal.Error
 	var dxerr *dataexp.Error
+	var pmerr *pm.Error
 	switch {
+	case errors.As(err, &pmerr):
+		return httpx.Errorf(pmerr.Code, errCode(pmerr.Code), "%s", pmerr.Msg)
 	case errors.As(err, &dxerr):
 		return httpx.Errorf(dxerr.Code, errCode(dxerr.Code), "%s", dxerr.Msg)
 	case errors.As(err, &dperr):
