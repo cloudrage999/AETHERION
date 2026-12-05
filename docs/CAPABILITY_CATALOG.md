@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 275 |
-| ⚪ planned | 319 |
+| 🟡 prototype | 284 |
+| ⚪ planned | 310 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -21,7 +21,7 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [RES — Unified Resource Model & Inventory](#res-unified-resource-model--inventory) (13, 12 started)
 - [PRV — Provider Framework](#prv-provider-framework) (10, 6 started)
 - [INT — Integration Catalog](#int-integration-catalog) (104, 29 started)
-- [CMD — Command Center](#cmd-command-center) (4, 2 started)
+- [CMD — Command Center](#cmd-command-center) (4, 3 started)
 - [UXW — Unified User Experience](#uxw-unified-user-experience) (6, 0 started)
 - [PRJ — Products & Projects](#prj-products--projects) (4, 4 started)
 - [RPF — Resource & Product Factory](#rpf-resource--product-factory) (13, 8 started)
@@ -34,7 +34,7 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [DEL — DevOps, CI/CD, Artifacts & Release](#del-devops-cicd-artifacts--release) (16, 12 started)
 - [OBS — Operate & Observe](#obs-operate--observe) (15, 13 started)
 - [ROC — Remote Operations Center](#roc-remote-operations-center) (6, 6 started)
-- [DAT — Data Services, Messaging, API & Data Studio](#dat-data-services-messaging-api--data-studio) (17, 4 started)
+- [DAT — Data Services, Messaging, API & Data Studio](#dat-data-services-messaging-api--data-studio) (17, 12 started)
 - [MIG — Migration & Consolidation Center](#mig-migration--consolidation-center) (34, 17 started)
 - [TRF — Universal Transfer & Knowledge Center](#trf-universal-transfer--knowledge-center) (6, 0 started)
 - [BDR — Backup & Disaster Recovery](#bdr-backup--disaster-recovery) (16, 11 started)
@@ -305,7 +305,7 @@ _Source: v6 §4; v7 §13_
 | ID | Capability | Mode | Phase | Status | Security | Providers |
 |---|---|---|---|---|---|---|
 | `CAP-CMD-001` | Unified command center dashboard with platform, inventory and change health<br/><sub>Implemented in the web console Command Center. Awaiting UI tests before status change.</sub> | native | 1 | ⚪ planned | low |  |
-| `CAP-CMD-002` | Role-aware contextual navigation | native | 3 | ⚪ planned | low |  |
+| `CAP-CMD-002` | Role-aware contextual navigation<br/><sub>The console navigation shows a page only when the caller's role (and token scopes) grant the permission it needs, and hides sections that end up empty; the API still enforces every permission.</sub> | native | 3 | 🟡 prototype | low |  |
 | `CAP-CMD-003` | Activity feed and notifications<br/><sub>Event-driven personal inbox (approval requests, finished changes, environment and allocation outcomes, blueprint tests) with read state, plus an audit-backed activity feed without payloads; bell in the console header.</sub> | native | 3 | 🟡 prototype | low |  |
 | `CAP-CMD-004` | Global search across resources, changes and documentation<br/><sub>One search across services, entities, environments, changes, incidents, decisions, lessons, runbooks and projects; every word must match; results are limited to kinds the caller's role and token scopes may read. Product documentation is not indexed.</sub> | native | 5 | 🟡 prototype | low |  |
 
@@ -559,14 +559,14 @@ _Source: v6 §13_
 
 | ID | Capability | Mode | Phase | Status | Security | Providers |
 |---|---|---|---|---|---|---|
-| `CAP-DAT-001` | Secure database connection profiles and credential brokering | native | 6 | ⚪ planned | critical |  |
-| `CAP-DAT-002` | Schema and resource explorer | connected | 2 | ⚪ planned | medium |  |
-| `CAP-DAT-003` | Permission-aware query editor | connected | 15 | ⚪ planned | high |  |
-| `CAP-DAT-004` | Query history and explain plans | connected | 15 | ⚪ planned | low |  |
-| `CAP-DAT-005` | Replication and health views | connected | 6 | ⚪ planned | medium |  |
+| `CAP-DAT-001` | Secure database connection profiles and credential brokering<br/><sub>Data explorer profiles wrap a connection with row cap, timeout, database and write policy; the worker gets the credential from the broker per job. Tested against real PostgreSQL.</sub> | native | 6 | 🟡 prototype | critical |  |
+| `CAP-DAT-002` | Schema and resource explorer<br/><sub>Worker schema snapshots: schemas, tables/views, columns, primary keys, indexes and foreign keys (PostgreSQL; up to 2000 tables).</sub> | connected | 2 | 🟡 prototype | medium |  |
+| `CAP-DAT-003` | Permission-aware query editor<br/><sub>Statements are classified in the control plane; reads run in read-only transactions in the worker; writes need data:write, allow_write, a reason and a different approver.</sub> | connected | 15 | 🟡 prototype | high |  |
+| `CAP-DAT-004` | Query history and explain plans<br/><sub>Query history with search, saved statements, EXPLAIN (JSON) plans; ANALYZE only for reads.</sub> | connected | 15 | 🟡 prototype | low |  |
+| `CAP-DAT-005` | Replication and health views<br/><sub>Replication and health snapshots: standbys, slots, receiver lag, connections, sizes, long-running sessions (no query text), findings. Replication itself is not exercised in tests (single-node target).</sub> | connected | 6 | 🟡 prototype | medium |  |
 | `CAP-DAT-006` | Database backup/restore workflows<br/><sub>Backup, restore-test and restore workflows for PostgreSQL via API, CLI and UI; restores only create new schemas (optionally on another connection of the same provider), need a reason, are audited and leave evidence.</sub> | connected | 8 | 🟡 prototype | high |  |
 | `CAP-DAT-007` | Schema comparison and migration review<br/><sub>Schema comparison (tables only on one side, column type/nullability, indexes, checks, FKs, primary keys) and migration review: mappings must be approved by someone other than their author before any copy.</sub> | connected | 6 | 🟡 prototype | medium |  |
-| `CAP-DAT-008` | Import/export and masking | connected | 6 | ⚪ planned | high |  |
+| `CAP-DAT-008` | Import/export and masking<br/><sub>Masking applied in the worker by classification (computed columns over classified tables masked too); CSV export with formula guards; CSV import as one approved INSERT (150 KiB per request).</sub> | connected | 6 | 🟡 prototype | high |  |
 | `CAP-DAT-009` | Topic/queue exploration and payload inspection | connected | 15 | ⚪ planned | high |  |
 | `CAP-DAT-010` | Consumer lag, DLQ management and controlled replay | connected | 15 | ⚪ planned | high |  |
 | `CAP-DAT-011` | API catalog, OpenAPI import, API testing and contract testing<br/><sub>OpenAPI import with breaking-change detection (removed operations or success responses, new required parameters or bodies, parameter type changes) that CI can gate on; contract testing of recorded request/response interactions against the contract. AETHERION never calls the API itself.</sub> | connected | 5 | 🟡 prototype | low |  |
@@ -574,8 +574,8 @@ _Source: v6 §13_
 | `CAP-DAT-013` | Data analysis: CSV, XLSX, JSON, JSONL, XML, Parquet, Arrow, databases, telemetry, APIs, object storage | connected | 15 | ⚪ planned | low |  |
 | `CAP-DAT-014` | DuckDB / ClickHouse analytics where justified | connected | 15 | ⚪ planned | low |  |
 | `CAP-DAT-015` | Database discovery (databases, schemas, tables, objects)<br/><sub>PostgreSQL discovery of server, roles, databases, schemas, tables, views, materialized views, extensions and foreign keys, against a real database in e2e.</sub> | native | 2 | 🟡 prototype | medium |  |
-| `CAP-DAT-016` | Data classification | connected | 8 | ⚪ planned | high |  |
-| `CAP-DAT-017` | Destructive query and replay operations require explicit warning and authorization | native | 6 | ⚪ planned | critical |  |
+| `CAP-DAT-016` | Data classification<br/><sub>Automatic column classification by name patterns on schema snapshots; manual classifications override; class none clears.</sub> | connected | 8 | 🟡 prototype | high |  |
+| `CAP-DAT-017` | Destructive query and replay operations require explicit warning and authorization<br/><sub>Destructive statements (DROP, TRUNCATE, DELETE/UPDATE without WHERE, ALTER DROP, MERGE DELETE) need explicit confirmation (HTTP 428) and a second person's approval; writes never retry.</sub> | native | 6 | 🟡 prototype | critical |  |
 
 ## MIG Migration & Consolidation Center
 
