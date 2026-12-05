@@ -287,6 +287,40 @@ func (w *Worker) execute(ctx context.Context, job *jobs.Job) (any, error) {
 		return w.runRestore(ctx, job)
 	case jobs.KindMigAssess, jobs.KindMigRanges, jobs.KindMigChunk, jobs.KindMigValidate, jobs.KindMigClear:
 		return w.runMigration(ctx, job)
+	case jobs.KindDataSchema, jobs.KindDataQuery, jobs.KindDataHealth:
+		return w.runData(ctx, job)
 	}
 	return nil, provider.Permanent("unknown job kind "+job.Kind, nil)
+}
+
+// runData runs a data explorer job. The provider enforces read-only transactions, timeouts,
+// row caps and masking on the target itself.
+func (w *Worker) runData(ctx context.Context, job *jobs.Job) (any, error) {
+	var in jobs.DataInput
+	if err := json.Unmarshal(job.Input, &in); err != nil {
+		return nil, provider.Permanent("bad input", err)
+	}
+	p, conn, err := w.connection(ctx, job, in.Connection)
+	if err != nil {
+		return nil, err
+	}
+	dx, ok := p.(provider.DataExplorer)
+	if !ok {
+		return nil, provider.Permanent("provider "+in.Connection.Provider+" does not support data exploration", nil)
+	}
+	switch job.Kind {
+	case jobs.KindDataSchema:
+		req := provider.SchemaRequest{}
+		if in.Schema != nil {
+			req = *in.Schema
+		}
+		return dx.DataSchema(ctx, conn, req)
+	case jobs.KindDataQuery:
+		if in.Query == nil {
+			return nil, provider.Permanent("missing query", nil)
+		}
+		return dx.DataQuery(ctx, conn, *in.Query)
+	default:
+		return dx.DataHealth(ctx, conn, in.Database)
+	}
 }
