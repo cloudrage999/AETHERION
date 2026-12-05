@@ -34,7 +34,7 @@ tags:
   - { name: platform, description: Providers, catalog and policy }
   - { name: blueprints, description: Signed blueprint registry }
   - { name: environments, description: Environments installed from blueprints, TTL and verified teardown }
-  - { name: identity, description: Sessions, service accounts and token exchange }
+  - { name: identity, description: Sessions, service accounts, token exchange, OIDC single sign-on and SCIM provisioning }
   - { name: admin, description: Organisation settings, member administration, notifications and activity }
   - { name: projects, description: Projects and products with membership }
   - { name: security, description: Access reviews and offboarding }
@@ -2758,6 +2758,32 @@ paths:
       x-permission: supplychain:read
       responses:
         "200": { description: OK }
+  /auth/oidc/{org}/start:
+    parameters: [{ $ref: "#/components/parameters/org" }, { name: redirect, in: query, schema: { type: string } }]
+    get:
+      tags: [identity]
+      summary: "Start single sign-on: redirects to the organization's identity provider (authorization code flow with PKCE)"
+      security: []
+      responses:
+        "302": { description: Redirect to the identity provider }
+        "404": { description: Single sign-on is not configured }
+  /auth/oidc/callback:
+    get:
+      tags: [identity]
+      summary: "Identity provider callback: verifies the ID token and redirects to the console with a one-time code, or to /login?sso_error"
+      security: []
+      parameters: [{ name: code, in: query, schema: { type: string } }, { name: state, in: query, schema: { type: string } }]
+      responses:
+        "302": { description: Redirect to the console }
+  /auth/oidc/exchange:
+    post:
+      tags: [identity]
+      summary: "Exchange a one-time sign-in code for a session token"
+      security: []
+      requestBody: { content: { application/json: { schema: { type: object, properties: { code: { type: string } } } } } }
+      responses:
+        "200": { description: Session token, user and organizations }
+        "401": { description: Code invalid, used or expired }
   /hooks/pipelines/{id}/{provider}:
     parameters: [{ $ref: "#/components/parameters/id" }, { name: provider, in: path, required: true, schema: { type: string, enum: [github, gitlab] } }]
     post:
@@ -3001,6 +3027,44 @@ paths:
       tags: [remote]
       summary: "RevokedKeys file for sshd (text/plain)"
       x-permission: remote:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/sso:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [identity]
+      summary: "Get the OIDC single sign-on configuration and the callback URL to register"
+      x-permission: org:admin
+      responses:
+        "200": { description: OK }
+    put:
+      tags: [identity]
+      summary: "Configure OIDC single sign-on (issuer, client, secret reference, group-to-role mapping, domains, JIT)"
+      x-permission: org:admin
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/scim-tokens:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [identity]
+      summary: "List SCIM provisioning tokens and the SCIM base URL"
+      x-permission: org:admin
+      responses:
+        "200": { description: OK }
+    post:
+      tags: [identity]
+      summary: "Create a SCIM provisioning token (shown once)"
+      x-permission: org:admin
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "201": { description: OK }
+  /orgs/{org}/scim-tokens/{id}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    delete:
+      tags: [identity]
+      summary: "Revoke a SCIM provisioning token"
+      x-permission: org:admin
       responses:
         "200": { description: OK }
 components:
