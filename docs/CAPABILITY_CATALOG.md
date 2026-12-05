@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 314 |
-| ⚪ planned | 280 |
+| 🟡 prototype | 332 |
+| ⚪ planned | 262 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -20,7 +20,7 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [SEC — Security & Governance](#sec-security--governance) (30, 23 started)
 - [RES — Unified Resource Model & Inventory](#res-unified-resource-model--inventory) (13, 12 started)
 - [PRV — Provider Framework](#prv-provider-framework) (10, 6 started)
-- [INT — Integration Catalog](#int-integration-catalog) (104, 32 started)
+- [INT — Integration Catalog](#int-integration-catalog) (104, 38 started)
 - [CMD — Command Center](#cmd-command-center) (4, 3 started)
 - [UXW — Unified User Experience](#uxw-unified-user-experience) (6, 0 started)
 - [PRJ — Products & Projects](#prj-products--projects) (4, 4 started)
@@ -40,8 +40,8 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [BDR — Backup & Disaster Recovery](#bdr-backup--disaster-recovery) (16, 11 started)
 - [FIN — FinOps & Capacity Intelligence](#fin-finops--capacity-intelligence) (14, 9 started)
 - [PMC — Project Management, Collaboration & ITSM](#pmc-project-management-collaboration--itsm) (11, 11 started)
-- [AIC — AI & Compute Factory](#aic-ai--compute-factory) (16, 0 started)
-- [AIF — AI Engineering Fabric & Autopilot](#aif-ai-engineering-fabric--autopilot) (13, 1 started)
+- [AIC — AI & Compute Factory](#aic-ai--compute-factory) (16, 4 started)
+- [AIF — AI Engineering Fabric & Autopilot](#aif-ai-engineering-fabric--autopilot) (13, 9 started)
 - [EXT — Extensions & Marketplace](#ext-extensions--marketplace) (17, 14 started)
 - [ADM — Administration](#adm-administration) (6, 4 started)
 - [NEX — AETHERION NEXUS — Engineering Intelligence](#nex-aetherion-nexus--engineering-intelligence) (38, 20 started)
@@ -282,12 +282,12 @@ _Source: v6 §28; v7 §10_
 | `CAP-INT-087` | OpenVSCode Server | managed | 5 | ⚪ planned | high | OpenVSCode Server |
 | `CAP-INT-088` | Eclipse Theia | managed | 5 | ⚪ planned | high | Eclipse Theia |
 | `CAP-INT-089` | DuckDB | native | 15 | ⚪ planned | low | DuckDB |
-| `CAP-INT-090` | OpenAI | connected | 12 | ⚪ planned | high | OpenAI |
-| `CAP-INT-091` | Anthropic | connected | 12 | ⚪ planned | high | Anthropic |
-| `CAP-INT-092` | Google AI | connected | 12 | ⚪ planned | high | Google |
-| `CAP-INT-093` | vLLM | managed | 12 | ⚪ planned | high | vLLM |
-| `CAP-INT-094` | Ollama | managed | 12 | ⚪ planned | high | Ollama |
-| `CAP-INT-095` | OpenAI-compatible enterprise endpoints | connected | 12 | ⚪ planned | high | OpenAI-compatible |
+| `CAP-INT-090` | OpenAI<br/><sub>OpenAI chat completions adapter with bearer auth and usage parsing; verified against a local server speaking the wire format, not the live service.</sub> | connected | 12 | 🟡 prototype | high | OpenAI |
+| `CAP-INT-091` | Anthropic<br/><sub>Anthropic Messages adapter (x-api-key, anthropic-version 2023-06-01, top-level system, usage); verified against a local server speaking the wire format, not the live service.</sub> | connected | 12 | 🟡 prototype | high | Anthropic |
+| `CAP-INT-092` | Google AI<br/><sub>Gemini generateContent adapter (x-goog-api-key, systemInstruction, generationConfig, usageMetadata); verified against a local server speaking the wire format, not the live service.</sub> | connected | 12 | 🟡 prototype | high | Google |
+| `CAP-INT-093` | vLLM<br/><sub>vLLM through its OpenAI-compatible API as a customer-hosted endpoint; verified against a local server speaking the wire format.</sub> | managed | 12 | 🟡 prototype | high | vLLM |
+| `CAP-INT-094` | Ollama<br/><sub>Ollama native /api/chat adapter (stream false, num_predict, eval counts) as a customer-hosted endpoint; verified against a local server speaking the wire format.</sub> | managed | 12 | 🟡 prototype | high | Ollama |
+| `CAP-INT-095` | OpenAI-compatible enterprise endpoints<br/><sub>Any OpenAI-compatible enterprise endpoint via provider openai_compatible, optional key, private addresses only when explicitly allowed (checked again at connect time).</sub> | connected | 12 | 🟡 prototype | high | OpenAI-compatible |
 | `CAP-INT-096` | Chaos Mesh / Litmus | connected | 10 | ⚪ planned | critical | Chaos Mesh, Litmus |
 | `CAP-INT-097` | k6 load testing | connected | 10 | ⚪ planned | medium | k6 |
 | `CAP-INT-098` | restic / Kopia | connected | 8 | ⚪ planned | high | restic, Kopia |
@@ -703,8 +703,8 @@ _Source: v7 §4.8_
 | `CAP-AIC-002` | GPU scheduling and allocation | native | 12 | ⚪ planned | high |  |
 | `CAP-AIC-003` | Model hosting | managed | 12 | ⚪ planned | high |  |
 | `CAP-AIC-004` | Model inference endpoints | native | 12 | ⚪ planned | high |  |
-| `CAP-AIC-005` | LLM gateway (routing, fallback, quotas, cost, rate limits, redaction, residency, health, tracing) | native | 12 | ⚪ planned | high |  |
-| `CAP-AIC-006` | Model registry and versioning | native | 12 | ⚪ planned | medium |  |
+| `CAP-AIC-005` | LLM gateway (routing, fallback, quotas, cost, rate limits, redaction, residency, health, tracing)<br/><sub>Gateway with ordered fallback, circuit breaker (3 failures, 30 s), per-principal rate limits and daily token/cost quotas, redaction (built-in and custom patterns, redact or block), residency by region, classification ceilings per endpoint, health checks and a stored trace of every attempt; content is never stored.</sub> | native | 12 | 🟡 prototype | high |  |
+| `CAP-AIC-006` | Model registry and versioning<br/><sub>Immutable model versions with prices and context sizes; aliases route to ordered versions with full change history, rollback, and deprecation guarded against in-use versions.</sub> | native | 12 | 🟡 prototype | medium |  |
 | `CAP-AIC-007` | Model evaluation | native | 12 | ⚪ planned | medium |  |
 | `CAP-AIC-008` | Model monitoring and AI observability | native | 12 | ⚪ planned | medium |  |
 | `CAP-AIC-009` | RAG infrastructure and vector databases | connected | 12 | ⚪ planned | high |  |
@@ -712,8 +712,8 @@ _Source: v7 §4.8_
 | `CAP-AIC-011` | Training and fine-tuning workflows | native | 12 | ⚪ planned | high |  |
 | `CAP-AIC-012` | MLOps pipelines | connected | 12 | ⚪ planned | low |  |
 | `CAP-AIC-013` | AI workload scheduling | native | 12 | ⚪ planned | medium |  |
-| `CAP-AIC-014` | Model cost management | native | 12 | ⚪ planned | low |  |
-| `CAP-AIC-015` | Model access policies | native | 12 | ⚪ planned | high |  |
+| `CAP-AIC-014` | Model cost management<br/><sub>Cost per request from token usage and per-version prices; usage reports by model, version, principal, endpoint, agent or day; daily token and cost budgets for people and agents.</sub> | native | 12 | 🟡 prototype | low |  |
+| `CAP-AIC-015` | Model access policies<br/><sub>Per-alias role restrictions and agent opt-in, endpoint data-classification ceilings and allowed regions, all enforced before any upstream call and recorded on refusal.</sub> | native | 12 | 🟡 prototype | high |  |
 | `CAP-AIC-016` | Deployment kinds: external hosted APIs, customer-hosted, AETHERION-managed, dedicated GPU, hybrid inference | native | 12 | ⚪ planned | medium |  |
 
 ## AIF AI Engineering Fabric & Autopilot
@@ -723,15 +723,15 @@ _Source: v6 §20; v7 §5.8_
 | ID | Capability | Mode | Phase | Status | Security | Providers |
 |---|---|---|---|---|---|---|
 | `CAP-AIF-001` | Mode: traditional (no model) — all core workflows usable with AI disabled<br/><sub>No AI dependency; AETHER_AI_ENABLED defaults to false and every test runs without a model.</sub> | native | 1 | 🟡 prototype | critical |  |
-| `CAP-AIF-002` | Mode: assisted (recommendations with human review) | native | 12 | ⚪ planned | high |  |
-| `CAP-AIF-003` | Mode: scoped autonomous / human-supervised execution | native | 12 | ⚪ planned | critical |  |
-| `CAP-AIF-004` | Mode: policy-bounded autonomous | native | 12 | ⚪ planned | critical |  |
-| `CAP-AIF-005` | Agent identities (owner, purpose, version, scope, tool permissions, budgets, limits, egress, retention, expiry) | native | 12 | ⚪ planned | critical |  |
-| `CAP-AIF-006` | Agent revocation and kill switch | native | 12 | ⚪ planned | critical |  |
-| `CAP-AIF-007` | Agent tool registry (MCP, OpenAPI, SDK, CLI, events, webhooks) | native | 12 | ⚪ planned | critical |  |
-| `CAP-AIF-008` | Per-call tool authorization, policy evaluation and audit | native | 12 | ⚪ planned | critical |  |
+| `CAP-AIF-002` | Mode: assisted (recommendations with human review)<br/><sub>Assisted mode: an agent's non-read tool calls become pending recommendations that a person approves or rejects.</sub> | native | 12 | 🟡 prototype | high |  |
+| `CAP-AIF-003` | Mode: scoped autonomous / human-supervised execution<br/><sub>Supervised mode: write calls within the agent's role, scopes, tools and egress run; destructive calls and calls with tainted context need approval.</sub> | native | 12 | 🟡 prototype | critical |  |
+| `CAP-AIF-004` | Mode: policy-bounded autonomous<br/><sub>Autonomous mode bounded by risk ceiling, permissions, egress, schema, call rate and budgets; tainted context still forces approval.</sub> | native | 12 | 🟡 prototype | critical |  |
+| `CAP-AIF-005` | Agent identities (owner, purpose, version, scope, tool permissions, budgets, limits, egress, retention, expiry)<br/><sub>Agents are service accounts with owner, purpose, version, mode, role never above the creator's, scopes, tools, risk ceiling, token/cost/call budgets, egress allowlist, retention and a hard expiry; short-lived tokens capped at 24 h and the expiry.</sub> | native | 12 | 🟡 prototype | critical |  |
+| `CAP-AIF-006` | Agent revocation and kill switch<br/><sub>Per-agent revocation (account disabled, tokens revoked, pending calls rejected atomically) and an organization kill switch that halts agent model and tool calls without affecting people.</sub> | native | 12 | 🟡 prototype | critical |  |
+| `CAP-AIF-007` | Agent tool registry (MCP, OpenAPI, SDK, CLI, events, webhooks)<br/><sub>Tool registry for MCP, OpenAPI, SDK, CLI, event and webhook tools with risk, required platform permission, target URL and an enforced input-schema subset.</sub> | native | 12 | 🟡 prototype | critical |  |
+| `CAP-AIF-008` | Per-call tool authorization, policy evaluation and audit<br/><sub>Every tool call is evaluated (kill switch, status, grant, permission, risk, egress, schema, rate, mode, taint), recorded with argument hash and reasons, audited, approved by people only, and its result reported back.</sub> | native | 12 | 🟡 prototype | critical |  |
 | `CAP-AIF-009` | Sandboxed agent execution with egress limits and secret broker | native | 12 | ⚪ planned | critical |  |
-| `CAP-AIF-010` | Prompt-injection defenses (untrusted logs, issues, repos, web, tool output) | native | 12 | ⚪ planned | critical |  |
+| `CAP-AIF-010` | Prompt-injection defenses (untrusted logs, issues, repos, web, tool output)<br/><sub>Untrusted content is cleaned of hidden characters, scanned (override, role change, exfiltration, template tokens, tool directives, destructive commands, markdown exfiltration, encoded payloads), fenced with random ids under a guard instruction, and taints later tool calls that rely on it.</sub> | native | 12 | 🟡 prototype | critical |  |
 | `CAP-AIF-011` | Natural-language intent front end producing structured intents | native | 12 | ⚪ planned | high |  |
 | `CAP-AIF-012` | Controlled multi-agent orchestration | native | 12 | ⚪ planned | critical |  |
 | `CAP-AIF-013` | Agents for project creation, architecture, coding, review, testing, build, infra planning, deployment, release, operations | native | 12 | ⚪ planned | high |  |

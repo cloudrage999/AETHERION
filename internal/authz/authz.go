@@ -83,6 +83,12 @@ const (
 	ExtInstall        = "ext:install"
 	ExtInvoke         = "ext:invoke"
 	ExtPublish        = "ext:publish"
+	AIRead            = "ai:read"
+	AIUse             = "ai:use"
+	AITool            = "ai:tool"
+	AIManage          = "ai:manage"
+	AIAgents          = "ai:agents"
+	AIApprove         = "ai:approve"
 )
 
 // AllPermissions lists every permission.
@@ -90,17 +96,17 @@ var AllPermissions = []string{OrgRead, OrgAdmin, MembersManage, ProjectRead, Pro
 	ConnectionRead, ConnectionWrite, DiscoveryRun, InventoryRead, InventoryWrite, ChangeRead, ChangeCreate,
 	ChangeApprove, ChangeCancel, WorkflowRead, WorkflowOperate, AuditRead, EvidenceRead, PolicySimulate,
 	BlueprintRead, BlueprintWrite, BlueprintPublish, EnvironmentRead, EnvironmentWrite,
-	ResourceRead, ResourceWrite, ResourceRequest, ResourceApprove, CostRead, CostWrite, BackupRead, BackupWrite, BackupRestore, MigrationRead, MigrationWrite, MigrationApprove, OpsRead, OpsRespond, OpsConfigure, ComplianceRead, ComplianceManage, SupplyChainRead, SupplyChainWrite, SupplyChainManage, DeliveryRead, DeliveryWrite, DeliveryApprove, DeliveryDeploy, QualityRead, QualityWrite, QualityManage, RemoteRead, RemoteRequest, RemoteApprove, RemoteManage, MemoryRead, MemoryWrite, MemoryManage, DevPortalRead, DevPortalWrite, DataRead, DataQuery, DataWrite, DataApprove, DataUnmask, DataManage, WorkRead, WorkWrite, WorkManage, ExtRead, ExtInstall, ExtInvoke, ExtPublish}
+	ResourceRead, ResourceWrite, ResourceRequest, ResourceApprove, CostRead, CostWrite, BackupRead, BackupWrite, BackupRestore, MigrationRead, MigrationWrite, MigrationApprove, OpsRead, OpsRespond, OpsConfigure, ComplianceRead, ComplianceManage, SupplyChainRead, SupplyChainWrite, SupplyChainManage, DeliveryRead, DeliveryWrite, DeliveryApprove, DeliveryDeploy, QualityRead, QualityWrite, QualityManage, RemoteRead, RemoteRequest, RemoteApprove, RemoteManage, MemoryRead, MemoryWrite, MemoryManage, DevPortalRead, DevPortalWrite, DataRead, DataQuery, DataWrite, DataApprove, DataUnmask, DataManage, WorkRead, WorkWrite, WorkManage, ExtRead, ExtInstall, ExtInvoke, ExtPublish, AIRead, AIUse, AITool, AIManage, AIAgents, AIApprove}
 
-var readOnly = []string{OrgRead, ProjectRead, ConnectionRead, InventoryRead, ChangeRead, WorkflowRead, PolicySimulate, BlueprintRead, EnvironmentRead, ResourceRead, CostRead, BackupRead, MigrationRead, OpsRead, SupplyChainRead, DeliveryRead, QualityRead, RemoteRead, MemoryRead, DevPortalRead, DataRead, WorkRead, ExtRead}
+var readOnly = []string{OrgRead, ProjectRead, ConnectionRead, InventoryRead, ChangeRead, WorkflowRead, PolicySimulate, BlueprintRead, EnvironmentRead, ResourceRead, CostRead, BackupRead, MigrationRead, OpsRead, SupplyChainRead, DeliveryRead, QualityRead, RemoteRead, MemoryRead, DevPortalRead, DataRead, WorkRead, ExtRead, AIRead, AIUse, AITool}
 
 // Roles maps organization roles to permissions.
 var Roles = map[string][]string{
 	"owner":     AllPermissions,
 	"admin":     AllPermissions,
-	"operator":  append(slices.Clone(readOnly), WorkflowOperate, TokenManage, ConnectionWrite, DiscoveryRun, InventoryWrite, ChangeCreate, ChangeCancel, EvidenceRead, ProjectWrite, BlueprintWrite, EnvironmentWrite, ResourceWrite, ResourceRequest, CostWrite, BackupWrite, MigrationWrite, OpsRespond, OpsConfigure, ComplianceRead, SupplyChainWrite, DeliveryWrite, DeliveryDeploy, QualityWrite, RemoteRequest, RemoteManage, MemoryWrite, MemoryManage, DevPortalWrite, DataQuery, DataWrite, DataManage, WorkWrite, WorkManage, ExtInstall, ExtInvoke, ExtPublish),
-	"developer": append(slices.Clone(readOnly), TokenManage, DiscoveryRun, ChangeCreate, ChangeCancel, EvidenceRead, BlueprintWrite, EnvironmentWrite, ResourceRequest, OpsRespond, SupplyChainWrite, DeliveryWrite, QualityWrite, RemoteRequest, MemoryWrite, DevPortalWrite, DataQuery, DataWrite, WorkWrite, ExtInvoke, ExtPublish),
-	"approver":  append(slices.Clone(readOnly), TokenManage, ChangeApprove, EvidenceRead, ResourceApprove, MigrationApprove, OpsRespond, ComplianceRead, DeliveryApprove, QualityManage, RemoteApprove, MemoryWrite, DataQuery, DataApprove, WorkWrite),
+	"operator":  append(slices.Clone(readOnly), WorkflowOperate, TokenManage, ConnectionWrite, DiscoveryRun, InventoryWrite, ChangeCreate, ChangeCancel, EvidenceRead, ProjectWrite, BlueprintWrite, EnvironmentWrite, ResourceWrite, ResourceRequest, CostWrite, BackupWrite, MigrationWrite, OpsRespond, OpsConfigure, ComplianceRead, SupplyChainWrite, DeliveryWrite, DeliveryDeploy, QualityWrite, RemoteRequest, RemoteManage, MemoryWrite, MemoryManage, DevPortalWrite, DataQuery, DataWrite, DataManage, WorkWrite, WorkManage, ExtInstall, ExtInvoke, ExtPublish, AIManage, AIAgents, AIApprove),
+	"developer": append(slices.Clone(readOnly), TokenManage, DiscoveryRun, ChangeCreate, ChangeCancel, EvidenceRead, BlueprintWrite, EnvironmentWrite, ResourceRequest, OpsRespond, SupplyChainWrite, DeliveryWrite, QualityWrite, RemoteRequest, MemoryWrite, DevPortalWrite, DataQuery, DataWrite, WorkWrite, ExtInvoke, ExtPublish, AIAgents),
+	"approver":  append(slices.Clone(readOnly), TokenManage, ChangeApprove, EvidenceRead, ResourceApprove, MigrationApprove, OpsRespond, ComplianceRead, DeliveryApprove, QualityManage, RemoteApprove, MemoryWrite, DataQuery, DataApprove, WorkWrite, AIApprove),
 	"viewer":    append(slices.Clone(readOnly), TokenManage),
 	"auditor":   append(slices.Clone(readOnly), TokenManage, AuditRead, EvidenceRead),
 }

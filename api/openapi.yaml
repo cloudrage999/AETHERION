@@ -56,6 +56,7 @@ tags:
   - { name: data, description: "Data explorer: profiles, schema and health, guarded queries, approvals, masking, import and export" }
   - { name: work, description: "Work items, sprints, boards, approvals, knowledge center and ticketing, chat and on-call connectors" }
   - { name: extensions, description: "Extension registry, marketplace, installs, canaries and sandboxed invocations" }
+  - { name: ai, description: "AI gateway, model registry, policy, agents and tool authorization (optional)" }
 
 paths:
   /meta:
@@ -4283,6 +4284,271 @@ paths:
       tags: [extensions]
       summary: "One invocation with output and log"
       x-permission: ext:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/ai/chat:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    post:
+      tags: [ai]
+      summary: "Chat through the gateway: routing with fallback, circuit breaking, policy, redaction, injection fencing, quotas and cost; refusals return the trace in error.details.request"
+      x-permission: ai:use
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/ai/scan:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    post:
+      tags: [ai]
+      summary: "Scan text for prompt-injection signals"
+      x-permission: ai:read
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/ai/requests:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [ai]
+      summary: "Request traces (principal, model, status, agent_id); prompts and outputs are never stored"
+      x-permission: ai:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/ai/requests/{id}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      tags: [ai]
+      summary: "One request trace with every attempt"
+      x-permission: ai:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/ai/usage:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [ai]
+      summary: "Requests, tokens and cost grouped by model, model_version, principal, endpoint, agent or day"
+      x-permission: ai:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/ai/endpoints:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [ai]
+      summary: "Model endpoints with health and circuit state"
+      x-permission: ai:read
+      responses:
+        "200": { description: OK }
+    post:
+      tags: [ai]
+      summary: "Register an endpoint (openai, anthropic, google, vllm, ollama, openai_compatible)"
+      x-permission: ai:manage
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "201": { description: OK }
+  /orgs/{org}/ai/endpoints/{id}/enable:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      tags: [ai]
+      summary: "Enable an endpoint and reset its circuit"
+      x-permission: ai:manage
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/ai/endpoints/{id}/disable:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      tags: [ai]
+      summary: "Disable an endpoint"
+      x-permission: ai:manage
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/ai/endpoints/{id}/check:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      tags: [ai]
+      summary: "Probe an endpoint"
+      x-permission: ai:manage
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/ai/models:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [ai]
+      summary: "Registered model versions"
+      x-permission: ai:read
+      responses:
+        "200": { description: OK }
+    post:
+      tags: [ai]
+      summary: "Register an immutable model version with prices"
+      x-permission: ai:manage
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "201": { description: OK }
+  /orgs/{org}/ai/models/{id}/deprecate:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      tags: [ai]
+      summary: "Deprecate a model version that no alias routes to"
+      x-permission: ai:manage
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/ai/aliases:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [ai]
+      summary: "Model aliases with fallback order and access rules"
+      x-permission: ai:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/ai/aliases/{alias}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { name: alias, in: path, required: true, schema: { type: string } }]
+    get:
+      tags: [ai]
+      summary: "Alias with its change history"
+      x-permission: ai:read
+      responses:
+        "200": { description: OK }
+    put:
+      tags: [ai]
+      summary: "Point an alias at model versions (fallback order, allowed roles, agents)"
+      x-permission: ai:manage
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/ai/aliases/{alias}/rollback:
+    parameters: [{ $ref: "#/components/parameters/org" }, { name: alias, in: path, required: true, schema: { type: string } }]
+    post:
+      tags: [ai]
+      summary: "Return an alias to its previous targets"
+      x-permission: ai:manage
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/ai/policy:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [ai]
+      summary: "Organization AI policy"
+      x-permission: ai:read
+      responses:
+        "200": { description: OK }
+    put:
+      tags: [ai]
+      summary: "Set regions, redaction, user budgets and the rate limit"
+      x-permission: ai:manage
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/ai/kill-switch:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    put:
+      tags: [ai]
+      summary: "Halt or resume all agent activity"
+      x-permission: ai:agents
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/ai/agents:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [ai]
+      summary: "Agents"
+      x-permission: ai:read
+      responses:
+        "200": { description: OK }
+    post:
+      tags: [ai]
+      summary: "Create an agent (owner, purpose, mode, role, scopes, tools, budgets, egress, retention, expiry)"
+      x-permission: ai:agents
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "201": { description: OK }
+  /orgs/{org}/ai/agents/{id}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      tags: [ai]
+      summary: "One agent with today's usage"
+      x-permission: ai:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/ai/agents/{id}/revoke:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      tags: [ai]
+      summary: "Revoke an agent: account disabled, tokens revoked, pending calls rejected"
+      x-permission: ai:agents
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/ai/agents/{id}/tokens:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      tags: [ai]
+      summary: "Issue a short-lived agent token (at most 24 hours)"
+      x-permission: ai:agents
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "201": { description: OK }
+  /orgs/{org}/ai/tools:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [ai]
+      summary: "Tool registry"
+      x-permission: ai:read
+      responses:
+        "200": { description: OK }
+    post:
+      tags: [ai]
+      summary: "Register a tool (kind, risk, permission, target URL, input schema)"
+      x-permission: ai:manage
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "201": { description: OK }
+  /orgs/{org}/ai/tool-calls:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [ai]
+      summary: "Tool-call decisions (agent_id, status)"
+      x-permission: ai:read
+      responses:
+        "200": { description: OK }
+    post:
+      tags: [ai]
+      summary: "An agent asks to call a tool; returns allow, needs_approval or deny with reasons"
+      x-permission: ai:tool
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "201": { description: OK }
+  /orgs/{org}/ai/tool-calls/{id}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      tags: [ai]
+      summary: "One tool call"
+      x-permission: ai:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/ai/tool-calls/{id}/approve:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      tags: [ai]
+      summary: "Approve a pending call (people only)"
+      x-permission: ai:approve
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/ai/tool-calls/{id}/reject:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      tags: [ai]
+      summary: "Reject a pending call"
+      x-permission: ai:approve
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/ai/tool-calls/{id}/result:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      tags: [ai]
+      summary: "The calling agent reports the result (scanned for injection)"
+      x-permission: ai:tool
+      requestBody: { content: { application/json: { schema: { type: object } } } }
       responses:
         "200": { description: OK }
 components:
