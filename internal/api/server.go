@@ -37,6 +37,7 @@ import (
 	"github.com/aetherion/aetherion/internal/inventory"
 	"github.com/aetherion/aetherion/internal/migration"
 	"github.com/aetherion/aetherion/internal/ops"
+	"github.com/aetherion/aetherion/internal/oracle"
 	"github.com/aetherion/aetherion/internal/platform/config"
 	"github.com/aetherion/aetherion/internal/platform/db"
 	"github.com/aetherion/aetherion/internal/platform/httpx"
@@ -85,6 +86,7 @@ type Server struct {
 	Quality      *quality.Service
 	Remote       *remote.Service
 	Federation   *federation.Service
+	Oracle       *oracle.Service
 	StartedAt    time.Time
 }
 
@@ -365,6 +367,23 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/v1/auth/oidc/callback", s.oidcCallback)
 	mux.HandleFunc("POST /api/v1/auth/oidc/exchange", s.oidcExchange)
 	s.scimRoutes(mux)
+	mux.HandleFunc("GET "+o+"/metrics/sources", s.authn(s.listMetricSources))
+	mux.HandleFunc("POST "+o+"/metrics/sources", s.authn(s.createMetricSource))
+	mux.HandleFunc("POST "+o+"/metrics/sources/{id}/pull", s.authn(s.pullMetricSource))
+	mux.HandleFunc("GET "+o+"/metrics/series", s.authn(s.listMetricSeries))
+	mux.HandleFunc("POST "+o+"/metrics/series", s.authn(s.createMetricSeries))
+	mux.HandleFunc("GET "+o+"/metrics/series/{id}", s.authn(s.getMetricSeries))
+	mux.HandleFunc("POST "+o+"/metrics/series/{id}/samples", s.authn(s.pushMetricSamples))
+	mux.HandleFunc("GET "+o+"/metrics/series/{id}/samples", s.authn(s.metricSamples))
+	mux.HandleFunc("GET "+o+"/metrics/series/{id}/regression", s.authn(s.metricRegression))
+	mux.HandleFunc("GET "+o+"/capacity", s.authn(s.listCapacity))
+	mux.HandleFunc("POST "+o+"/capacity", s.authn(s.createCapacity))
+	mux.HandleFunc("GET "+o+"/capacity/rightsizing", s.authn(s.capacityRightsizing))
+	mux.HandleFunc("GET "+o+"/capacity/{id}", s.authn(s.getCapacity))
+	mux.HandleFunc("GET "+o+"/forecasts/cost", s.authn(s.costForecast))
+	mux.HandleFunc("GET "+o+"/forecasts/deployment-risk", s.authn(s.deploymentRisk))
+	mux.HandleFunc("GET "+o+"/forecasts/calibration", s.authn(s.forecastCalibration))
+	mux.HandleFunc("POST "+o+"/forecasts/evaluate", s.authn(s.evaluateForecasts))
 	mux.HandleFunc("GET "+o+"/ops/services", s.authn(s.listOpsServices))
 	mux.HandleFunc("POST "+o+"/ops/services", s.authn(s.createOpsService))
 	mux.HandleFunc("GET "+o+"/ops/services/{id}", s.authn(s.getOpsService))
@@ -579,7 +598,10 @@ func mapErr(err error) error {
 	var qerr *quality.Error
 	var rmerr *remote.Error
 	var fderr *federation.Error
+	var orerr *oracle.Error
 	switch {
+	case errors.As(err, &orerr):
+		return httpx.Errorf(orerr.Code, errCode(orerr.Code), "%s", orerr.Msg)
 	case errors.As(err, &fderr):
 		return httpx.Errorf(fderr.Code, errCode(fderr.Code), "%s", fderr.Msg)
 	case errors.As(err, &rmerr):
