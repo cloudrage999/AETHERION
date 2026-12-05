@@ -211,7 +211,7 @@ export AETH_URL=http://localhost:8080
 
 AETHERION is **pre-alpha**. The [vision](docs/PRODUCT_VISION.md) is very large: it runs from idea to production
 and continuous evolution. This repository implements a deep, tested vertical slice of it, and tracks everything
-else in the [capability catalog](docs/CAPABILITY_CATALOG.md). **245 of 594** capabilities are at `prototype`, and
+else in the [capability catalog](docs/CAPABILITY_CATALOG.md). **256 of 594** capabilities are at `prototype`, and
 each one cites the tests that prove it. The rest are `planned`, and none are hidden.
 
 ### Implemented and tested
@@ -242,6 +242,7 @@ each one cites the tests that prove it. The rest are `planned`, and none are hid
 | Delivery | CI pipelines and runs from GitHub/GitLab webhooks, JUnit reports from pytest, GoogleTest, Catch2 and Playwright, releases approved by a second person, deployments gated on tests, supply chain, quality and database backups, canary and blue-green rollouts with automatic rollback, commit-to-deployment lineage | `TestDelivery` |
 | Code quality | Reports from Semgrep, SonarQube, Clang-Tidy, Cppcheck, Clang Static Analyzer, Gitleaks, Trivy, Grype, OSV-Scanner, Checkov, sanitizers, Valgrind and formatters in one findings list; new-vs-baseline per tool; expiring suppressions; coverage trends; a quality gate that blocks deployments | `TestQuality` |
 | Remote access | SSH, RDP and VNC targets; time-boxed access approved by a second person for production; SSH certificates for your own key, or Guacamole sessions whose credentials the browser never sees; revocation, expiry, recording and evidence; OpenBao secret references | `TestRemoteOps` with a real SSH server |
+| Forecasts | Capacity exhaustion with earliest/expected/latest dates, rightsizing, cost growth, regression detection and deployment risk from Prometheus/VictoriaMetrics series, costs and recorded deployments; every forecast has a 90% range, a model version and limits, and is backtested | `TestCapacityOracle` with a fake Prometheus |
 | API and operations | Versioned REST API with [OpenAPI 3.1](api/openapi.yaml) and a drift test; idempotency keys, rate limiting, redacted structured logs, Prometheus metrics, health checks | e2e, unit |
 
 ### Built, awaiting automated tests
