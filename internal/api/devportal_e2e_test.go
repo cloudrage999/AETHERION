@@ -188,5 +188,24 @@ func TestDeveloperPortal(t *testing.T) {
 	}
 	vtok := e.do("POST", o+"/tokens", tok, map[string]any{"name": "ro", "scopes": []string{"read"}, "ttl_days": 7}, 201)["token"].(string)
 	e.do("GET", o+"/export", vtok, nil, 403)
+
+	// ---- capability maturity and connector scorecards (XPR-005) ----
+	mat := e.do("GET", "/api/v1/catalog/maturity", tok, nil, 200)
+	if len(list(mat["domains"])) < 30 || m(mat["total"])["score"].(float64) <= 0 || m(mat["total"])["evidence_pct"].(float64) < 90 {
+		t.Fatalf("maturity: %v", mat["total"])
+	}
+	cards := list(e.do("GET", "/api/v1/providers/scorecards", tok, nil, 200)["items"])
+	byName := map[string]map[string]any{}
+	for _, c := range cards {
+		byName[m(c)["provider"].(string)] = m(c)
+	}
+	if byName["postgresql"] == nil || byName["simulated"]["simulated"] != true || byName["postgresql"]["score"].(float64) < 50 {
+		t.Fatalf("scorecards: %v", cards)
+	}
+	for _, ch := range list(byName["postgresql"]["checks"]) {
+		if m(ch)["name"] == "catalog_ids" && m(ch)["passed"] != true {
+			t.Fatalf("postgres catalog ids: %v", ch)
+		}
+	}
 	_ = now
 }

@@ -20,6 +20,7 @@ import (
 	"github.com/aetherion/aetherion/internal/platform/httpx"
 	"github.com/aetherion/aetherion/internal/platform/ids"
 	"github.com/aetherion/aetherion/internal/platform/logx"
+	"github.com/aetherion/aetherion/internal/providers"
 	"github.com/aetherion/aetherion/internal/secrets"
 	"github.com/aetherion/aetherion/internal/tenancy"
 	"github.com/aetherion/aetherion/internal/workflow"
@@ -107,6 +108,20 @@ func (s *Server) me(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) catalog(w http.ResponseWriter, r *http.Request) {
 	httpx.JSON(w, 200, map[string]any{"stats": s.Catalog.Stats(), "domains": s.Catalog.Domains})
+}
+
+func (s *Server) catalogMaturity(w http.ResponseWriter, r *http.Request) {
+	domains, total := s.Catalog.Maturity()
+	httpx.JSON(w, 200, map[string]any{"domains": domains, "total": total, "method": "planned 0, prototype 1, beta 2, ga 3; score is the share of all-ga; deprecated and not-applicable capabilities are left out"})
+}
+
+func (s *Server) providerScorecards(w http.ResponseWriter, r *http.Request) {
+	known := s.Catalog.IDs()
+	out := []providers.Scorecard{}
+	for _, c := range s.Registry.All() {
+		out = append(out, providers.Score(c, known))
+	}
+	httpx.JSON(w, 200, map[string]any{"items": out})
 }
 
 func (s *Server) listProviders(w http.ResponseWriter, r *http.Request) {

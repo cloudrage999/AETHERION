@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 274 |
-| ⚪ planned | 320 |
+| 🟡 prototype | 275 |
+| ⚪ planned | 319 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -48,7 +48,7 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [CHG — Change Pipeline](#chg-change-pipeline) (9, 9 started)
 - [DPL — Deployment Profiles](#dpl-deployment-profiles) (10, 0 started)
 - [REL — Reliability, Performance & Quality Engineering](#rel-reliability-performance--quality-engineering) (9, 7 started)
-- [XPR — Expert Recommendations](#xpr-expert-recommendations) (8, 4 started)
+- [XPR — Expert Recommendations](#xpr-expert-recommendations) (8, 5 started)
 
 ## KRN Platform Kernel
 
@@ -877,7 +877,7 @@ _Source: v6 §33_
 | `CAP-XPR-002` | Architecture decision intelligence (ADR rationale linked to topology, incidents, costs)<br/><sub>ADRs link to services, projects and entities; the decision view shows incidents, deployment failures and actual costs of linked subjects in the 90 days before and after, labelled as correlation.</sub> | native | 9 | 🟡 prototype | low |  |
 | `CAP-XPR-003` | Change risk benchmarking from internal outcomes without false statistical confidence<br/><sub>Benchmarks a service against the rest of the organization from internal outcomes only; says 'no meaningful difference' when Wilson intervals overlap and 'unknown' below 10 deployments.</sub> | native | 9 | 🟡 prototype | low |  |
 | `CAP-XPR-004` | Architecture evolution paths with coexistence and rollback<br/><sub>EXPERT RECOMMENDATION</sub> | native | 15 | ⚪ planned | low |  |
-| `CAP-XPR-005` | Capability maturity scoring and connector conformance scorecards<br/><sub>EXPERT RECOMMENDATION</sub> | native | 3 | ⚪ planned | low |  |
+| `CAP-XPR-005` | Capability maturity scoring and connector conformance scorecards<br/><sub>Maturity score per catalog domain (planned 0, prototype 1, beta 2, ga 3; share of all-ga) with evidence coverage; connector scorecards check each provider declaration for contract version, tested versions, discovery, rollback and risk declarations, documented limits, catalog mapping, backup and configuration.</sub> | native | 3 | 🟡 prototype | low |  |
 | `CAP-XPR-006` | Integration health and freshness score<br/><sub>Every connection, metric source and pipeline is scored on freshness against its expected interval (60%) and error-free operation (40%), capped at fair until it produces data.</sub> | native | 2 | 🟡 prototype | low |  |
 | `CAP-XPR-007` | Tenant portability and export formats to reduce lock-in<br/><sub>Organization export as documented JSON (aetherion-export/v1), table by table with a SHA-256 per table; secret values, sessions, token hashes, CA and signing keys are excluded; tenant and cell identifiers are stripped. Import is not provided yet.</sub> | native | 14 | 🟡 prototype | low |  |
 | `CAP-XPR-008` | Customer-controlled evidence vault for regulated deployments<br/><sub>EXPERT RECOMMENDATION</sub> | native | 8 | ⚪ planned | low |  |
