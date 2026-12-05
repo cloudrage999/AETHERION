@@ -243,6 +243,7 @@ Usage:
   aeth advisories [import|list]                                          OSV vulnerability advisories
   aeth pipelines [list|create|runs|history|report-tests|link-artifact|template]   CI runs and tests
   aeth releases [list|create|approve] · aeth deploy · aeth deployments [advance|rollback] · aeth lineage
+  aeth data [profiles|schema|health|query|history|approve|export|import|classify|check]   data explorer
   aeth quality [upload|coverage|findings|suppress|suppressions|revoke|gate|check]   scans, findings, gates
   aeth sso [show|set FILE] · aeth scim [list|create|revoke]   single sign-on and provisioning
   aeth remote [targets|request|requests|approve|deny|open|sessions|revoke|ca] · aeth ssh TARGET   remote access
@@ -504,6 +505,8 @@ func main() {
 		cmdLineage(rest)
 	case "api":
 		cmdAPI(rest)
+	case "data":
+		cmdData(rest)
 	case "commits":
 		cmdCommits(rest)
 	case "trace":
