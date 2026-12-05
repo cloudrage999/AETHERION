@@ -211,7 +211,7 @@ export AETH_URL=http://localhost:8080
 
 AETHERION is **pre-alpha**. The [vision](docs/PRODUCT_VISION.md) is very large: it runs from idea to production
 and continuous evolution. This repository implements a deep, tested vertical slice of it, and tracks everything
-else in the [capability catalog](docs/CAPABILITY_CATALOG.md). **300 of 594** capabilities are at `prototype`, and
+else in the [capability catalog](docs/CAPABILITY_CATALOG.md). **314 of 594** capabilities are at `prototype`, and
 each one cites the tests that prove it. The rest are `planned`, and none are hidden.
 
 ### Implemented and tested
@@ -247,6 +247,7 @@ each one cites the tests that prove it. The rest are `planned`, and none are hid
 | Developer portal | Personal dashboard; API catalog of versioned OpenAPI contracts with breaking-change gating and contract checks of recorded interactions; issue-to-deployment tracing from commits; repositories; dependencies and version drift from SBOMs; layered architecture view; tenant export; capability maturity and connector scorecards; role-aware navigation | `TestDeveloperPortal` |
 | Data explorer | Connection profiles with row caps and timeouts; schema browser; SQL classified before it runs; reads run read-only in the worker; writes need a reason, a writable profile and a second person's approval; destructive statements need explicit confirmation; masking by automatic or manual column classification, applied before results leave the worker; EXPLAIN plans, history, saved queries; CSV export and approved CSV import; replication and health views | `TestDataExplorer` |
 | Work and knowledge | Work items with epics, sprints, milestones and dependencies; board, roadmap, Gantt with critical path, velocity; comments with mentions, immutable decisions, approvals, sandboxed attachments; traceability from items to commits and deployments; versioned knowledge center with per-document access control, full-text search, MkDocs export and Markdown import; signed two-way sync with Jira and ServiceNow, plus Slack, Teams, Mattermost, PagerDuty and Opsgenie delivery with retries | `TestProjectManagement` |
+| Extensions and marketplace | Ed25519-signed immutable packages (WebAssembly module, manifest, SBOM); namespaces with reserved and look-alike protection; public marketplace and private registry; semver resolver with lockfiles and dependency installs; admission through supply-chain policy; sandboxed WASI runtime in the worker (memory, time and output caps, no file system or network); event and signed webhook triggers; canary upgrades with automatic rollback, quarantine, cross-organization revocation; evidence-based trust scores; Go SDK and `aeth ext` | `TestExtensions`, `TestRun`, `TestNoHostAccess` |
 | API and operations | Versioned REST API with [OpenAPI 3.1](api/openapi.yaml) and a drift test; idempotency keys, rate limiting, redacted structured logs, Prometheus metrics, health checks | e2e, unit |
 
 ### Built, awaiting automated tests
@@ -355,6 +356,7 @@ docs/           vision, ADRs, architecture, security, guides, generated catalog
 - [API catalog and contracts, issue tracing, dependencies, export](docs/guides/developer-portal.md)
 - [Data explorer: guarded queries, approvals, masking, import and export](docs/guides/data-explorer.md)
 - [Work items, sprints, knowledge center and connectors](docs/guides/work-and-knowledge.md)
+- [Extensions and marketplace](docs/guides/extensions.md) · [manifest](docs/extensions/manifest.md)
 - [Incidents, on-call, SLOs and postmortems](docs/guides/incidents-and-reliability.md)
 - [Disaster recovery plans and drills](docs/guides/disaster-recovery.md)
 - [Data migrations](docs/guides/data-migrations.md)
