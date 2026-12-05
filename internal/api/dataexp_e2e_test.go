@@ -185,7 +185,7 @@ func TestDataExplorer(t *testing.T) {
 	run(dtok, "UPDATE shop.customers SET email = 'z' WHERE id = 1", map[string]any{"reason": "fix"}, 403) // profile is read-only
 	e.do("PATCH", o+"/data/profiles/"+pid, tok, map[string]any{"allow_write": true}, 200)
 	run(atok, "UPDATE shop.customers SET email = 'z' WHERE id = 1", map[string]any{"reason": "fix"}, 403) // approver lacks data:write
-	run(dtok, "UPDATE shop.customers SET email = 'z' WHERE id = 1", nil, 400)                               // no reason
+	run(dtok, "UPDATE shop.customers SET email = 'z' WHERE id = 1", nil, 400)                             // no reason
 	w := run(dtok, "UPDATE shop.customers SET email = 'fixed@x' WHERE id = 1", map[string]any{"reason": "ticket OPS-1"}, 202)["query"].(map[string]any)
 	if w["status"] != "pending_approval" || fmt.Sprint(w["warnings"]) != "[target connection is production]" {
 		t.Fatalf("write submit: %v", w)
