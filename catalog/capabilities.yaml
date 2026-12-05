@@ -948,10 +948,13 @@ domains:
         title: "Known-unknowns register for incomplete discovery"
         mode: native
         phase: 9
-        status: planned
+        status: prototype
         security: low
         airgap: full
-        notes: "EXPERT RECOMMENDATION"
+        evidence:
+          - "internal/api/memory_e2e_test.go#TestEngineeringMemory"
+          - "internal/memory/detect.go"
+        notes: "Register of known unknowns: failed, stale or never-run discovery, failing metric sources, unowned entity types, low-confidence relationships and services not mapped to inventory, plus manual entries; automatic ones resolve when the gap closes."
       - id: CAP-RES-013
         title: "Full canonical entity coverage (Organization..Evidence, AI Model, GPU Resource, Dataset, Contract Reference)"
         mode: native
@@ -2053,9 +2056,13 @@ domains:
         title: "Global search across resources, changes and documentation"
         mode: native
         phase: 5
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/api/memory_e2e_test.go#TestEngineeringMemory"
+          - "internal/memory/search.go"
+        notes: "One search across services, entities, environments, changes, incidents, decisions, lessons, runbooks and projects; every word must match; results are limited to kinds the caller's role and token scopes may read. Product documentation is not indexed."
   - code: UXW
     name: "Unified User Experience"
     source: "v7 §7"
@@ -4989,9 +4996,13 @@ domains:
         title: "Engineering Memory: source-backed, time-aware decisions and lessons"
         mode: native
         phase: 9
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/api/memory_e2e_test.go#TestEngineeringMemory"
+          - "internal/memory/memory.go"
+        notes: "Decisions and lessons are recorded with author and time, linked to the services, entities, incidents and changes they concern; accepted decisions are immutable and change only by supersession; lessons are imported from published postmortems; review dates flag decisions due for review."
       - id: CAP-NEX-020
         title: "TIME MACHINE: historical state and dependency reconstruction (as-of queries)"
         mode: native
@@ -5006,16 +5017,25 @@ domains:
         title: "TIME MACHINE: change timelines and before/after comparison"
         mode: native
         phase: 9
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/api/memory_e2e_test.go#TestEngineeringMemory"
+          - "internal/memory/memory_test.go"
+          - "internal/memory/timeline.go"
+        notes: "Merged timelines of entity versions with field-level diffs, changes, relationship appearances and disappearances, deployments, incidents and decisions; an entity can be compared between any two recorded times."
       - id: CAP-NEX-022
         title: "TIME MACHINE: historical incident reconstruction and counterfactuals where evidence supports"
         mode: native
         phase: 9
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/api/memory_e2e_test.go#TestEngineeringMemory"
+          - "internal/memory/timeline.go"
+        notes: "Incident reconstruction from incident events, deployments and changes of the service, its dependencies and their entities; changes in the 2 hours before start are ranked as candidate causes; a counterfactual is stated only when a recorded rollback preceded mitigation, and is labelled as inference."
       - id: CAP-NEX-023
         title: "ORACLE: capacity exhaustion forecasts"
         mode: native
@@ -5134,16 +5154,25 @@ domains:
         title: "ENGINEERING KNOWLEDGE GRAPH: decisions, rationale, incidents, lessons, constraints, outcomes"
         mode: native
         phase: 9
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/api/memory_e2e_test.go#TestEngineeringMemory"
+          - "internal/memory/memory.go"
+        notes: "Typed links between decisions, lessons, incidents, services, entities, changes, deployments, projects, findings and unknowns, plus topology and operations facts, explored as a neighbourhood graph up to 3 hops."
       - id: CAP-NEX-037
         title: "EVOLUTION ENGINE: detectors for SPOFs, duplicate tools, overprovisioning, legacy, security weaknesses, cost, deployment complexity"
         mode: native
         phase: 15
-        status: planned
+        status: prototype
         security: medium
         airgap: full
+        evidence:
+          - "internal/api/memory_e2e_test.go#TestEngineeringMemory"
+          - "internal/memory/memory_test.go"
+          - "internal/memory/detect.go"
+        notes: "Hourly detectors for single points of failure, unowned tier 1-2 services, overprovisioned capacity, versions past end of life (built-in, dated table for PostgreSQL, Kubernetes and MySQL) and duplicate CI, metric or scanning tools; findings resolve when no longer detected and can be accepted with a reason."
       - id: CAP-NEX-038
         title: "EVOLUTION ENGINE: staged evolution paths with validation, pilots and decommissioning decisions"
         mode: native
@@ -5345,9 +5374,13 @@ domains:
         title: "SPOF register with failure modes, detection, degraded behavior and recovery"
         mode: native
         phase: 6
-        status: planned
+        status: prototype
         security: medium
         airgap: full
+        evidence:
+          - "internal/api/memory_e2e_test.go#TestEngineeringMemory"
+          - "internal/memory/detect.go"
+        notes: "SPOFs are detected from the service dependency graph (two or more dependents, or any tier-1 dependent, with no recorded redundancy) and kept as a register with failure mode, detection, degraded behaviour and recovery."
       - id: CAP-REL-003
         title: "Reproducible benchmark reports (hardware, versions, workload, p50/p95/p99, errors, resources)"
         mode: native
@@ -5431,10 +5464,13 @@ domains:
         title: "Architecture decision intelligence (ADR rationale linked to topology, incidents, costs)"
         mode: native
         phase: 9
-        status: planned
+        status: prototype
         security: low
         airgap: full
-        notes: "EXPERT RECOMMENDATION"
+        evidence:
+          - "internal/api/memory_e2e_test.go#TestEngineeringMemory"
+          - "internal/memory/memory.go"
+        notes: "ADRs link to services, projects and entities; the decision view shows incidents, deployment failures and actual costs of linked subjects in the 90 days before and after, labelled as correlation."
       - id: CAP-XPR-003
         title: "Change risk benchmarking from internal outcomes without false statistical confidence"
         mode: native
@@ -5466,10 +5502,13 @@ domains:
         title: "Integration health and freshness score"
         mode: native
         phase: 2
-        status: planned
+        status: prototype
         security: low
         airgap: full
-        notes: "EXPERT RECOMMENDATION"
+        evidence:
+          - "internal/api/memory_e2e_test.go#TestEngineeringMemory"
+          - "internal/memory/detect.go"
+        notes: "Every connection, metric source and pipeline is scored on freshness against its expected interval (60%) and error-free operation (40%), capped at fair until it produces data."
       - id: CAP-XPR-007
         title: "Tenant portability and export formats to reduce lock-in"
         mode: native

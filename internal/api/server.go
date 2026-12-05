@@ -35,6 +35,7 @@ import (
 	"github.com/aetherion/aetherion/internal/finops"
 	"github.com/aetherion/aetherion/internal/identity"
 	"github.com/aetherion/aetherion/internal/inventory"
+	"github.com/aetherion/aetherion/internal/memory"
 	"github.com/aetherion/aetherion/internal/migration"
 	"github.com/aetherion/aetherion/internal/ops"
 	"github.com/aetherion/aetherion/internal/oracle"
@@ -87,6 +88,7 @@ type Server struct {
 	Remote       *remote.Service
 	Federation   *federation.Service
 	Oracle       *oracle.Service
+	Memory       *memory.Service
 	StartedAt    time.Time
 }
 
@@ -384,6 +386,28 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET "+o+"/forecasts/deployment-risk", s.authn(s.deploymentRisk))
 	mux.HandleFunc("GET "+o+"/forecasts/calibration", s.authn(s.forecastCalibration))
 	mux.HandleFunc("POST "+o+"/forecasts/evaluate", s.authn(s.evaluateForecasts))
+	mux.HandleFunc("GET "+o+"/decisions", s.authn(s.listDecisions))
+	mux.HandleFunc("POST "+o+"/decisions", s.authn(s.createDecision))
+	mux.HandleFunc("GET "+o+"/decisions/{id}", s.authn(s.getDecision))
+	mux.HandleFunc("PATCH "+o+"/decisions/{id}", s.authn(s.updateDecision))
+	mux.HandleFunc("POST "+o+"/decisions/{id}/supersede", s.authn(s.supersedeDecision))
+	mux.HandleFunc("GET "+o+"/lessons", s.authn(s.listLessons))
+	mux.HandleFunc("POST "+o+"/lessons", s.authn(s.createLesson))
+	mux.HandleFunc("POST "+o+"/lessons/import-postmortems", s.authn(s.importPostmortemLessons))
+	mux.HandleFunc("POST "+o+"/memory/links", s.authn(s.createMemoryLink))
+	mux.HandleFunc("DELETE "+o+"/memory/links/{id}", s.authn(s.deleteMemoryLink))
+	mux.HandleFunc("GET "+o+"/memory/graph", s.authn(s.memoryGraph))
+	mux.HandleFunc("GET "+o+"/timeline", s.authn(s.timeline))
+	mux.HandleFunc("GET "+o+"/entities/{id}/compare", s.authn(s.compareEntity))
+	mux.HandleFunc("GET "+o+"/incidents/{id}/reconstruction", s.authn(s.reconstructIncident))
+	mux.HandleFunc("GET "+o+"/search", s.authn(s.search))
+	mux.HandleFunc("POST "+o+"/evolution/detect", s.authn(s.runDetectors))
+	mux.HandleFunc("GET "+o+"/evolution/findings", s.authn(s.listFindings))
+	mux.HandleFunc("PATCH "+o+"/evolution/findings/{id}", s.authn(s.updateFinding))
+	mux.HandleFunc("GET "+o+"/unknowns", s.authn(s.listUnknowns))
+	mux.HandleFunc("POST "+o+"/unknowns", s.authn(s.addUnknown))
+	mux.HandleFunc("POST "+o+"/unknowns/{id}/status", s.authn(s.setUnknownStatus))
+	mux.HandleFunc("GET "+o+"/integrations/health", s.authn(s.integrationHealth))
 	mux.HandleFunc("GET "+o+"/ops/services", s.authn(s.listOpsServices))
 	mux.HandleFunc("POST "+o+"/ops/services", s.authn(s.createOpsService))
 	mux.HandleFunc("GET "+o+"/ops/services/{id}", s.authn(s.getOpsService))
@@ -599,7 +623,10 @@ func mapErr(err error) error {
 	var rmerr *remote.Error
 	var fderr *federation.Error
 	var orerr *oracle.Error
+	var memerr *memory.Error
 	switch {
+	case errors.As(err, &memerr):
+		return httpx.Errorf(memerr.Code, errCode(memerr.Code), "%s", memerr.Msg)
 	case errors.As(err, &orerr):
 		return httpx.Errorf(orerr.Code, errCode(orerr.Code), "%s", orerr.Msg)
 	case errors.As(err, &fderr):
