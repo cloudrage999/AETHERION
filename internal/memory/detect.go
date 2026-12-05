@@ -259,11 +259,11 @@ func scanFinding(r pgx.Row) (*Finding, error) {
 
 // ScanResult counts what a detector run changed.
 type ScanResult struct {
-	Findings       int `json:"findings"`
-	NewFindings    int `json:"new_findings"`
-	Resolved       int `json:"resolved_findings"`
-	Unknowns       int `json:"unknowns"`
-	NewUnknowns    int `json:"new_unknowns"`
+	Findings        int `json:"findings"`
+	NewFindings     int `json:"new_findings"`
+	Resolved        int `json:"resolved_findings"`
+	Unknowns        int `json:"unknowns"`
+	NewUnknowns     int `json:"new_unknowns"`
 	ResolvedUnknown int `json:"resolved_unknowns"`
 }
 
