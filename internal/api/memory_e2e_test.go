@@ -23,7 +23,9 @@ func TestEngineeringMemory(t *testing.T) {
 	now := time.Now().UTC()
 
 	sim := m(e.do("POST", o+"/connections", tok, map[string]any{"name": "sim", "provider": "simulated", "discover": true}, 201)["connection"])["id"].(string)
-	e.drive(func() bool { return m(e.do("GET", o+"/connections/"+sim, tok, nil, 200)["connection"])["status"] == "connected" })
+	e.drive(func() bool {
+		return m(e.do("GET", o+"/connections/"+sim, tok, nil, 200)["connection"])["status"] == "connected"
+	})
 	var searchEnt string
 	for _, it := range list(e.do("GET", o+"/entities?type=k8s.deployment", tok, nil, 200)["items"]) {
 		if m(it)["name"] == "search" {
@@ -78,7 +80,7 @@ func TestEngineeringMemory(t *testing.T) {
 		"context": "Payments needs ordered processing", "decision": "Use one queue", "consequences": "One queue is a single point of failure",
 		"alternatives": []map[string]any{{"option": "Kafka", "why_not": "operational cost"}}, "constraints": []string{"PCI scope"}, "tags": []string{"Payments", "queues"},
 		"review_at": now.AddDate(0, 0, -1).Format(time.RFC3339),
-		"links": []map[string]any{{"relation": "affects", "to_kind": "service", "to_id": payments}}}, 201)["decision"])
+		"links":     []map[string]any{{"relation": "affects", "to_kind": "service", "to_id": payments}}}, 201)["decision"])
 	e.srv.Memory.Now = nil
 	if d1["number"].(float64) != 1 || list(d1["tags"])[0] != "payments" {
 		t.Fatalf("decision: %v", d1)
