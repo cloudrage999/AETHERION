@@ -1,5 +1,5 @@
 import {
-  Activity, ArrowRightLeft, Scale, Siren, BookOpenCheck, Boxes, ChevronDown, Container, DatabaseBackup, LifeBuoy, PackageSearch, Rocket, ScanSearch, TerminalSquare, LineChart, BookMarked, FileCheck2, GitPullRequestArrow, LayoutDashboard, LogOut,
+  Activity, ArrowRightLeft, Scale, Siren, BookOpenCheck, Boxes, ChevronDown, Container, DatabaseBackup, LifeBuoy, PackageSearch, Rocket, ScanSearch, TerminalSquare, LineChart, BookMarked, Code2, FileCheck2, GitPullRequestArrow, LayoutDashboard, LogOut,
   Network, Package, Plug, Puzzle, ScrollText, Search, Server, Settings, ShieldCheck, Wallet, Workflow,
 } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -14,44 +14,46 @@ import { CommandPalette } from "./CommandPalette";
 import { Logo } from "./Logo";
 import { NotificationBell } from "./NotificationBell";
 import { cx } from "./ui";
+import { visibleNav } from "./navFilter";
 
 const nav = [
   { section: "Operate", items: [
-    { to: "", label: "Command Center", icon: LayoutDashboard, end: true },
-    { to: "changes", label: "Changes", icon: GitPullRequestArrow, badge: "approvals" as const },
-    { to: "environments", label: "Environments", icon: Container },
-    { to: "delivery", label: "Delivery", icon: Rocket },
-    { to: "quality", label: "Code quality", icon: ScanSearch },
-    { to: "remote", label: "Remote access", icon: TerminalSquare },
-    { to: "forecasts", label: "Forecasts", icon: LineChart },
-    { to: "memory", label: "Engineering memory", icon: BookMarked },
-    { to: "workflows", label: "Workflows", icon: Workflow },
+    { to: "", label: "Command Center", icon: LayoutDashboard, end: true , perm: "org:read" },
+    { to: "changes", label: "Changes", icon: GitPullRequestArrow, badge: "approvals" as const , perm: "change:read" },
+    { to: "environments", label: "Environments", icon: Container , perm: "environment:read" },
+    { to: "delivery", label: "Delivery", icon: Rocket , perm: "delivery:read" },
+    { to: "quality", label: "Code quality", icon: ScanSearch , perm: "quality:read" },
+    { to: "remote", label: "Remote access", icon: TerminalSquare , perm: "remote:read" },
+    { to: "forecasts", label: "Forecasts", icon: LineChart , perm: "ops:read" },
+    { to: "memory", label: "Engineering memory", icon: BookMarked , perm: "memory:read" },
+    { to: "developer", label: "Developer portal", icon: Code2 , perm: "devportal:read" },
+    { to: "workflows", label: "Workflows", icon: Workflow , perm: "workflow:read" },
   ] },
   { section: "Build", items: [
-    { to: "blueprints", label: "Blueprints", icon: Package },
-    { to: "resources", label: "Resources", icon: Server },
-    { to: "costs", label: "Costs & Budgets", icon: Wallet },
-    { to: "backups", label: "Backups & Recovery", icon: DatabaseBackup },
-    { to: "disaster-recovery", label: "Disaster Recovery", icon: LifeBuoy },
-    { to: "migrations", label: "Data Migrations", icon: ArrowRightLeft },
-    { to: "incidents", label: "Incidents & Reliability", icon: Siren },
-    { to: "compliance", label: "Compliance", icon: Scale },
-    { to: "supply-chain", label: "Supply Chain", icon: PackageSearch },
+    { to: "blueprints", label: "Blueprints", icon: Package , perm: "blueprint:read" },
+    { to: "resources", label: "Resources", icon: Server , perm: "resource:read" },
+    { to: "costs", label: "Costs & Budgets", icon: Wallet , perm: "cost:read" },
+    { to: "backups", label: "Backups & Recovery", icon: DatabaseBackup , perm: "backup:read" },
+    { to: "disaster-recovery", label: "Disaster Recovery", icon: LifeBuoy , perm: "backup:read" },
+    { to: "migrations", label: "Data Migrations", icon: ArrowRightLeft , perm: "migration:read" },
+    { to: "incidents", label: "Incidents & Reliability", icon: Siren , perm: "ops:read" },
+    { to: "compliance", label: "Compliance", icon: Scale , perm: "compliance:read" },
+    { to: "supply-chain", label: "Supply Chain", icon: PackageSearch , perm: "supplychain:read" },
   ] },
   { section: "Understand", items: [
-    { to: "graph", label: "Resource Graph", icon: Network },
-    { to: "inventory", label: "Inventory", icon: Boxes },
-    { to: "connections", label: "Connections", icon: Plug },
-    { to: "governance", label: "Governance", icon: ShieldCheck },
+    { to: "graph", label: "Resource Graph", icon: Network , perm: "inventory:read" },
+    { to: "inventory", label: "Inventory", icon: Boxes , perm: "inventory:read" },
+    { to: "connections", label: "Connections", icon: Plug , perm: "connection:read" },
+    { to: "governance", label: "Governance", icon: ShieldCheck , perm: "inventory:read" },
   ] },
   { section: "Trust", items: [
-    { to: "evidence", label: "Evidence", icon: FileCheck2 },
-    { to: "audit", label: "Audit Log", icon: ScrollText },
+    { to: "evidence", label: "Evidence", icon: FileCheck2 , perm: "evidence:read" },
+    { to: "audit", label: "Audit Log", icon: ScrollText , perm: "audit:read" },
   ] },
   { section: "Platform", items: [
-    { to: "providers", label: "Providers", icon: Puzzle },
-    { to: "catalog", label: "Capability Catalog", icon: BookOpenCheck },
-    { to: "settings", label: "Settings", icon: Settings },
+    { to: "providers", label: "Providers", icon: Puzzle , perm: "org:read" },
+    { to: "catalog", label: "Capability Catalog", icon: BookOpenCheck , perm: "org:read" },
+    { to: "settings", label: "Settings", icon: Settings , perm: "org:read" },
   ] },
 ];
 
@@ -71,7 +73,7 @@ export function Layout() {
 
 function Shell({ base }: { base: string }) {
   const { slug, org } = useOrg();
-  const { me, logout } = useAuth();
+  const { me, logout, can } = useAuth();
   const navigate = useNavigate();
   const [palette, setPalette] = useState(false);
   const meta = useQuery({ queryKey: ["meta"], queryFn: () => api.get<Meta>("/meta"), staleTime: 300_000 });
@@ -101,7 +103,7 @@ function Shell({ base }: { base: string }) {
         </div>
         <OrgSwitcher />
         <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-4">
-          {nav.map((s) => (
+          {visibleNav(nav, (p) => can(org?.id, p)).map((s) => (
             <div key={s.section}>
               <div className="mb-1.5 px-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-500">{s.section}</div>
               <ul className="space-y-0.5">

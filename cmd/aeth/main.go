@@ -502,6 +502,26 @@ func main() {
 		cmdDeployments(rest)
 	case "lineage":
 		cmdLineage(rest)
+	case "api":
+		cmdAPI(rest)
+	case "commits":
+		cmdCommits(rest)
+	case "trace":
+		cmdTrace(rest)
+	case "repos":
+		cmdRepos(rest)
+	case "deps":
+		cmdDeps(rest)
+	case "me":
+		cmdMe(rest)
+	case "arch":
+		cmdArch(rest)
+	case "export":
+		cmdExport(rest)
+	case "maturity":
+		cmdMaturity(rest)
+	case "scorecards":
+		cmdScorecards(rest)
 	case "search":
 		cmdSearch(rest)
 	case "decisions":
