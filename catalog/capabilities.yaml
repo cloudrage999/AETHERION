@@ -1858,10 +1858,13 @@ domains:
         title: "MkDocs"
         mode: connected
         phase: 5
-        status: planned
+        status: prototype
         security: low
         airgap: full
         providers: ["MkDocs"]
+        evidence:
+          - "internal/api/pm_e2e_test.go#TestProjectManagement"
+        notes: "MkDocs project export (mkdocs.yml navigation by kind plus Markdown with front matter); building the site is left to MkDocs."
       - id: CAP-INT-085
         title: "Graphviz"
         mode: connected
@@ -2010,18 +2013,24 @@ domains:
         title: "Jira / ServiceNow and ticketing systems"
         mode: connected
         phase: 15
-        status: planned
+        status: prototype
         security: medium
         airgap: full
         providers: ["Jira", "ServiceNow"]
+        evidence:
+          - "internal/api/pm_e2e_test.go#TestProjectManagement"
+        notes: "Jira (issue webhooks in, Automation webhook out) and ServiceNow (business-rule payloads in, Scripted REST out) connectors; tested with local receivers."
       - id: CAP-INT-104
         title: "Chat platforms (Slack, Microsoft Teams, Mattermost)"
         mode: connected
         phase: 15
-        status: planned
+        status: prototype
         security: medium
         airgap: full
         providers: ["Slack", "Teams", "Mattermost"]
+        evidence:
+          - "internal/api/pm_e2e_test.go#TestProjectManagement"
+        notes: "Slack, Microsoft Teams (MessageCard) and Mattermost incoming webhooks; tested with a local receiver."
   - code: CMD
     name: "Command Center"
     source: "v6 §4; v7 §13"
@@ -4103,16 +4112,22 @@ domains:
         title: "Knowledge center: documentation, runbooks, ADRs, procedures with versioning"
         mode: native
         phase: 15
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/api/pm_e2e_test.go#TestProjectManagement"
+        notes: "Versioned documents with history, read-at-version, optimistic concurrency (base_version), review dates and overdue listing."
       - id: CAP-TRF-006
         title: "Service-linked knowledge with access control and search"
         mode: native
         phase: 15
-        status: planned
+        status: prototype
         security: medium
         airgap: full
+        evidence:
+          - "internal/api/pm_e2e_test.go#TestProjectManagement"
+        notes: "Service-linked documents with per-document access control (roles, users) enforced in reads, lists and full-text search with snippets."
   - code: BDR
     name: "Backup & Disaster Recovery"
     source: "v6 §15; v7 §4.11"
@@ -4427,79 +4442,113 @@ domains:
         title: "Tasks, issues, epics, milestones and sprints"
         mode: native
         phase: 15
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/api/pm_e2e_test.go#TestProjectManagement"
+        notes: "Work items (epic, story, task, bug, issue, change) with keys, milestones with progress and risk, sprints with start/close and carry-over, estimates and velocity."
       - id: CAP-PMC-002
         title: "Boards, roadmaps and Gantt"
         mode: native
         phase: 15
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/api/pm_e2e_test.go#TestProjectManagement"
+        notes: "Board columns with ranking and moves, roadmap of epics (dates derived from children), Gantt with dependencies, critical path and overlap detection; dependency cycles refused."
       - id: CAP-PMC-003
         title: "Approvals and attachments"
         mode: native
         phase: 15
-        status: planned
+        status: prototype
         security: medium
         airgap: full
+        evidence:
+          - "internal/api/pm_e2e_test.go#TestProjectManagement"
+        notes: "Approvals to a named member (no self-approval, only the approver decides); attachments with SHA-256, 10 MiB cap, active content stored as octet-stream and served sandboxed."
       - id: CAP-PMC-004
         title: "Documentation, runbooks, ADRs, ownership and service catalog"
         mode: native
         phase: 15
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/api/pm_e2e_test.go#TestProjectManagement"
+        notes: "Knowledge center for docs, runbooks, ADRs, procedures and postmortems linked to services and owners; the service catalog itself is the ops module."
       - id: CAP-PMC-005
         title: "Traceability to repositories, commits, builds, artifacts, deployments, incidents, resources"
         mode: native
         phase: 15
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/api/pm_e2e_test.go#TestProjectManagement"
+        notes: "Explicit links to commits, PRs, runs, artifacts, releases, deployments, incidents, resources, changes; plus the commit-to-deployment trace of the item key."
       - id: CAP-PMC-006
         title: "Notifications, comments, mentions and decision logs"
         mode: native
         phase: 15
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/api/pm_e2e_test.go#TestProjectManagement"
+        notes: "Comments with @email mentions and inbox notifications, assignment notifications, immutable decisions and an organization decision log, item activity history."
       - id: CAP-PMC-007
         title: "Ticketing system integration (two-way sync)"
         mode: connected
         phase: 15
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/api/pm_e2e_test.go#TestProjectManagement"
+        notes: "Two-way sync: signed outbound item updates (outbox, backoff, dead letters) and signed inbound Jira/ServiceNow/generic updates mapped to items without echo. Tested against local receivers, not vendor services."
       - id: CAP-PMC-008
         title: "Chat platform integration"
         mode: connected
         phase: 15
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/api/pm_e2e_test.go#TestProjectManagement"
+        notes: "Slack, Mattermost and Teams incoming-webhook messages for items, changes and incidents. Tested against a local receiver."
       - id: CAP-PMC-009
         title: "Documentation platform integration"
         mode: connected
         phase: 15
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/api/pm_e2e_test.go#TestProjectManagement"
+        notes: "Docs-as-code integration: MkDocs project export of readable published docs and Markdown import with front matter (round-trip safe)."
       - id: CAP-PMC-010
         title: "Change management system integration"
         mode: connected
         phase: 15
-        status: planned
+        status: prototype
         security: medium
         airgap: full
+        evidence:
+          - "internal/api/pm_e2e_test.go#TestProjectManagement"
+          - "internal/pm/sync.go"
+        notes: "Platform change status events are forwarded to ServiceNow/Jira/generic connectors subscribed to the change topic; inbound ServiceNow CHG records become change items."
       - id: CAP-PMC-011
         title: "Incident and on-call tool integration"
         mode: connected
         phase: 15
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/api/pm_e2e_test.go#TestProjectManagement"
+        notes: "Incident events to PagerDuty Events v2 (trigger/acknowledge/resolve with routing key from a secret reference) and Opsgenie; tested against local receivers."
   - code: AIC
     name: "AI & Compute Factory"
     source: "v7 §4.8"
