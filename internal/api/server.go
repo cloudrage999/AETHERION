@@ -26,6 +26,7 @@ import (
 	"github.com/aetherion/aetherion/internal/change"
 	"github.com/aetherion/aetherion/internal/compliance"
 	"github.com/aetherion/aetherion/internal/delivery"
+	"github.com/aetherion/aetherion/internal/devportal"
 	"github.com/aetherion/aetherion/internal/discovery"
 	"github.com/aetherion/aetherion/internal/dr"
 	"github.com/aetherion/aetherion/internal/environment"
@@ -89,6 +90,7 @@ type Server struct {
 	Federation   *federation.Service
 	Oracle       *oracle.Service
 	Memory       *memory.Service
+	DevPortal    *devportal.Service
 	StartedAt    time.Time
 }
 
@@ -117,6 +119,8 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("DELETE /api/v1/me/sessions/{id}", s.authn(s.revokeMySession))
 	mux.HandleFunc("POST /api/v1/me/sessions/revoke-others", s.authn(s.revokeOtherSessions))
 	mux.HandleFunc("GET /api/v1/catalog", s.authn(s.catalog))
+	mux.HandleFunc("GET /api/v1/catalog/maturity", s.authn(s.catalogMaturity))
+	mux.HandleFunc("GET /api/v1/providers/scorecards", s.authn(s.providerScorecards))
 	mux.HandleFunc("GET /api/v1/event-types", s.authn(s.listEventTypes))
 	mux.HandleFunc("GET /api/v1/providers", s.authn(s.listProviders))
 	mux.HandleFunc("GET /api/v1/orgs", s.authn(s.listOrgs))
@@ -408,6 +412,20 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST "+o+"/unknowns", s.authn(s.addUnknown))
 	mux.HandleFunc("POST "+o+"/unknowns/{id}/status", s.authn(s.setUnknownStatus))
 	mux.HandleFunc("GET "+o+"/integrations/health", s.authn(s.integrationHealth))
+	mux.HandleFunc("GET "+o+"/apis", s.authn(s.listAPIs))
+	mux.HandleFunc("POST "+o+"/apis", s.authn(s.createAPI))
+	mux.HandleFunc("GET "+o+"/apis/{api}", s.authn(s.exploreAPI))
+	mux.HandleFunc("GET "+o+"/apis/{api}/versions", s.authn(s.listAPIVersions))
+	mux.HandleFunc("POST "+o+"/apis/{api}/versions", s.authn(s.importAPIVersion))
+	mux.HandleFunc("GET "+o+"/apis/{api}/contract-checks", s.authn(s.listContractRuns))
+	mux.HandleFunc("POST "+o+"/apis/{api}/contract-checks", s.authn(s.checkContract))
+	mux.HandleFunc("POST "+o+"/commits", s.authn(s.recordCommits))
+	mux.HandleFunc("GET "+o+"/trace", s.authn(s.traceIssue))
+	mux.HandleFunc("GET "+o+"/repos", s.authn(s.listRepos))
+	mux.HandleFunc("GET "+o+"/dependencies", s.authn(s.listDependencies))
+	mux.HandleFunc("GET "+o+"/me/dashboard", s.authn(s.devDashboard))
+	mux.HandleFunc("GET "+o+"/architecture", s.authn(s.architecture))
+	mux.HandleFunc("GET "+o+"/export", s.authn(s.exportOrg))
 	mux.HandleFunc("GET "+o+"/ops/services", s.authn(s.listOpsServices))
 	mux.HandleFunc("POST "+o+"/ops/services", s.authn(s.createOpsService))
 	mux.HandleFunc("GET "+o+"/ops/services/{id}", s.authn(s.getOpsService))
@@ -624,7 +642,10 @@ func mapErr(err error) error {
 	var fderr *federation.Error
 	var orerr *oracle.Error
 	var memerr *memory.Error
+	var dperr *devportal.Error
 	switch {
+	case errors.As(err, &dperr):
+		return httpx.Errorf(dperr.Code, errCode(dperr.Code), "%s", dperr.Msg)
 	case errors.As(err, &memerr):
 		return httpx.Errorf(memerr.Code, errCode(memerr.Code), "%s", memerr.Msg)
 	case errors.As(err, &orerr):

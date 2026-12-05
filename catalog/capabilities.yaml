@@ -2038,9 +2038,14 @@ domains:
         title: "Role-aware contextual navigation"
         mode: native
         phase: 3
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "web/src/components/navFilter.test.ts"
+          - "web/src/components/navFilter.ts"
+          - "web/src/components/Layout.tsx"
+        notes: "The console navigation shows a page only when the caller's role (and token scopes) grant the permission it needs, and hides sections that end up empty; the API still enforces every permission."
       - id: CAP-CMD-003
         title: "Activity feed and notifications"
         mode: native
@@ -2799,9 +2804,13 @@ domains:
         title: "Project and repository explorer"
         mode: connected
         phase: 5
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/api/devportal_e2e_test.go#TestDeveloperPortal"
+          - "internal/devportal/trace.go"
+        notes: "Repositories derived from pipelines, scans, coverage and commits, each with its pipelines, services, last run, commit activity, open high findings at the latest scanned commit and coverage."
       - id: CAP-DEV-002
         title: "Remote development workspaces"
         mode: native
@@ -2890,23 +2899,37 @@ domains:
         title: "Task-to-code traceability"
         mode: native
         phase: 5
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/api/devportal_e2e_test.go#TestDeveloperPortal"
+          - "internal/devportal/openapi_test.go"
+          - "internal/devportal/trace.go"
+        notes: "Commits reported by CI carry issue keys (PROJ-123, #123) parsed from messages; an issue is traced to commits, pipeline runs (also by branch name), releases built from them and deployments, with the stages reached."
       - id: CAP-DEV-015
         title: "API catalog and schema explorer"
         mode: native
         phase: 5
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/api/devportal_e2e_test.go#TestDeveloperPortal"
+          - "internal/devportal/openapi_test.go"
+          - "internal/devportal/openapi.go"
+        notes: "Catalog of APIs owned by services with versioned OpenAPI 3.0/3.1 documents (JSON or YAML); operations, parameters, responses and schemas can be explored per version; each import records changes against the previous version."
       - id: CAP-DEV-016
         title: "Dependency intelligence"
         mode: native
         phase: 5
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/api/devportal_e2e_test.go#TestDeveloperPortal"
+          - "internal/devportal/trace.go"
+        notes: "Packages shipped in the latest release of every service, from the newest SBOM of each release artifact: which services ship which versions, version drift and copyleft licenses."
       - id: CAP-DEV-017
         title: "Build and test history"
         mode: native
@@ -2922,16 +2945,24 @@ domains:
         title: "Architecture visualization"
         mode: native
         phase: 5
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/api/devportal_e2e_test.go#TestDeveloperPortal"
+          - "internal/devportal/trace.go"
+        notes: "Layered architecture view: services ordered by call depth with dependencies, the inventory entities they run on and the APIs they expose."
       - id: CAP-DEV-019
         title: "Developer dashboards"
         mode: native
         phase: 5
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/api/devportal_e2e_test.go#TestDeveloperPortal"
+          - "internal/devportal/trace.go"
+        notes: "Personal dashboard: services the caller owns with open incidents, their open changes, changes awaiting others' approval, failing pipelines and recent deployments of their services, and their environments."
       - id: CAP-DEV-020
         title: "Git hooks integration"
         mode: extension
@@ -3629,9 +3660,14 @@ domains:
         title: "API catalog, OpenAPI import, API testing and contract testing"
         mode: connected
         phase: 5
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/api/devportal_e2e_test.go#TestDeveloperPortal"
+          - "internal/devportal/openapi_test.go"
+          - "internal/devportal/openapi.go"
+        notes: "OpenAPI import with breaking-change detection (removed operations or success responses, new required parameters or bodies, parameter type changes) that CI can gate on; contract testing of recorded request/response interactions against the contract. AETHERION never calls the API itself."
       - id: CAP-DAT-012
         title: "Data lineage across sources, pipelines, tables, objects and consumers"
         mode: connected
@@ -5494,10 +5530,14 @@ domains:
         title: "Capability maturity scoring and connector conformance scorecards"
         mode: native
         phase: 3
-        status: planned
+        status: prototype
         security: low
         airgap: full
-        notes: "EXPERT RECOMMENDATION"
+        evidence:
+          - "internal/api/devportal_e2e_test.go#TestDeveloperPortal"
+          - "internal/catalog/catalog_test.go#TestMaturity"
+          - "internal/providers/scorecard_test.go#TestScoreDefaultProviders"
+        notes: "Maturity score per catalog domain (planned 0, prototype 1, beta 2, ga 3; share of all-ga) with evidence coverage; connector scorecards check each provider declaration for contract version, tested versions, discovery, rollback and risk declarations, documented limits, catalog mapping, backup and configuration."
       - id: CAP-XPR-006
         title: "Integration health and freshness score"
         mode: native
@@ -5513,10 +5553,13 @@ domains:
         title: "Tenant portability and export formats to reduce lock-in"
         mode: native
         phase: 14
-        status: planned
+        status: prototype
         security: low
         airgap: full
-        notes: "EXPERT RECOMMENDATION"
+        evidence:
+          - "internal/api/devportal_e2e_test.go#TestDeveloperPortal"
+          - "internal/devportal/trace.go"
+        notes: "Organization export as documented JSON (aetherion-export/v1), table by table with a SHA-256 per table; secret values, sessions, token hashes, CA and signing keys are excluded; tenant and cell identifiers are stripped. Import is not provided yet."
       - id: CAP-XPR-008
         title: "Customer-controlled evidence vault for regulated deployments"
         mode: native

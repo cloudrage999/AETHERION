@@ -52,6 +52,7 @@ tags:
   - { name: remote, description: Remote operations - targets, just-in-time access, brokered SSH/RDP/VNC sessions, revocation and recording }
   - { name: forecasts, description: Metric series, capacity exhaustion, rightsizing, cost forecasts, deployment risk and forecast backtesting }
   - { name: memory, description: Engineering memory - decisions, lessons, knowledge graph, time machine, incident reconstruction, global search, evolution findings, known unknowns and integration health }
+  - { name: devportal, description: Developer portal - API catalog and contracts, task-to-code tracing, repositories, dependencies, dashboards, architecture and tenant export }
 
 paths:
   /meta:
@@ -108,6 +109,18 @@ paths:
       summary: Capability catalog with statistics
       responses:
         "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Catalog" } } } }
+  /catalog/maturity:
+    get:
+      tags: [platform]
+      summary: Maturity score per capability domain (planned 0, prototype 1, beta 2, ga 3) with evidence coverage
+      responses:
+        "200": { description: OK }
+  /providers/scorecards:
+    get:
+      tags: [platform]
+      summary: Conformance scorecard of every provider's capability declaration
+      responses:
+        "200": { description: OK }
   /event-types:
     get:
       tags: [platform]
@@ -3376,6 +3389,116 @@ paths:
       tags: [memory]
       summary: "Freshness and error score for every connection, metric source and pipeline"
       x-permission: connection:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/apis:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [devportal]
+      summary: "API catalog (filter by service_id or q)"
+      x-permission: devportal:read
+      responses:
+        "200": { description: OK }
+    post:
+      tags: [devportal]
+      summary: "Register an API, optionally owned by a service"
+      x-permission: devportal:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "201": { description: OK }
+  /orgs/{org}/apis/{api}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { name: api, in: path, required: true, schema: { type: string } }]
+    get:
+      tags: [devportal]
+      summary: "Explore an API version: operations, schemas and the document (by id or name; ?version=)"
+      x-permission: devportal:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/apis/{api}/versions:
+    parameters: [{ $ref: "#/components/parameters/org" }, { name: api, in: path, required: true, schema: { type: string } }]
+    get:
+      tags: [devportal]
+      summary: "Versions of an API with changes against the previous one"
+      x-permission: devportal:read
+      responses:
+        "200": { description: OK }
+    post:
+      tags: [devportal]
+      summary: "Import an OpenAPI 3.0/3.1 document (JSON or YAML body); ?fail_on_breaking=true rejects breaking changes"
+      x-permission: devportal:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "201": { description: OK }
+  /orgs/{org}/apis/{api}/contract-checks:
+    parameters: [{ $ref: "#/components/parameters/org" }, { name: api, in: path, required: true, schema: { type: string } }]
+    get:
+      tags: [devportal]
+      summary: "Recent contract checks"
+      x-permission: devportal:read
+      responses:
+        "200": { description: OK }
+    post:
+      tags: [devportal]
+      summary: "Check recorded request/response interactions against a contract version"
+      x-permission: devportal:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/commits:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    post:
+      tags: [devportal]
+      summary: "Record commits with issue keys parsed from their messages"
+      x-permission: devportal:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/trace:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [devportal]
+      summary: "Follow an issue key (PROJ-123 or #123) to commits, runs, releases and deployments"
+      x-permission: devportal:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/repos:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [devportal]
+      summary: "Repositories seen in pipelines, scans, coverage and commits with their health"
+      x-permission: devportal:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/dependencies:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [devportal]
+      summary: "Packages in the latest release of each service from SBOMs (q, drift=true)"
+      x-permission: supplychain:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/me/dashboard:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [devportal]
+      summary: "The caller's services, changes, failing pipelines, deployments and environments"
+      x-permission: devportal:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/architecture:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [devportal]
+      summary: "Layered architecture view of services, their dependencies, entities and APIs"
+      x-permission: devportal:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/export:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [devportal]
+      summary: "Export the organization's configuration and records as JSON (secret material excluded)"
+      x-permission: org:admin
       responses:
         "200": { description: OK }
 components:
