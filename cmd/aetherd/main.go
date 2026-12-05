@@ -15,6 +15,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/aetherion/aetherion/internal/ai"
 	"github.com/aetherion/aetherion/internal/api"
 	"github.com/aetherion/aetherion/internal/app"
 	"github.com/aetherion/aetherion/internal/platform/config"
@@ -67,6 +68,8 @@ func main() {
 	go srv.Dispatcher.Run(ctx, 500*time.Millisecond)
 	pm.AllowPrivateURLs = os.Getenv("AETHER_PM_ALLOW_PRIVATE_URLS") == "true"
 	go srv.PM.RunDelivery(ctx, 10*time.Second)
+	ai.AllowPrivateURLs = os.Getenv("AETHER_AI_ALLOW_PRIVATE_URLS") == "true"
+	go srv.AI.RunHousekeeping(ctx, time.Minute, srv.Log.Error)
 	if cfg.TTLReconcileSec > 0 {
 		go srv.Environments.RunReconciler(ctx, time.Duration(cfg.TTLReconcileSec)*time.Second)
 	}
