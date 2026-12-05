@@ -244,6 +244,7 @@ Usage:
   aeth pipelines [list|create|runs|history|report-tests|link-artifact|template]   CI runs and tests
   aeth releases [list|create|approve] · aeth deploy · aeth deployments [advance|rollback] · aeth lineage
   aeth work [list|add|set|block|comment|trace|board|roadmap|gantt|sprints]   work items and planning
+  aeth ext [search|install|upgrade|promote|rollback|invoke|publish|keygen]   extensions and marketplace
   aeth kb [list|show|export]                     knowledge center
   aeth data [profiles|schema|health|query|history|approve|export|import|classify|check]   data explorer
   aeth quality [upload|coverage|findings|suppress|suppressions|revoke|gate|check]   scans, findings, gates
@@ -511,6 +512,8 @@ func main() {
 		cmdData(rest)
 	case "work":
 		cmdWork(rest)
+	case "ext":
+		cmdExt(rest)
 	case "kb":
 		cmdKB(rest)
 	case "commits":
