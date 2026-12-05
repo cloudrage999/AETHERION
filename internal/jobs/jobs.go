@@ -17,11 +17,15 @@ const (
 	KindMigChunk     = "migration.chunk"
 	KindMigValidate  = "migration.validate"
 	KindMigClear     = "migration.clear"
+	KindDataSchema   = "data.schema"
+	KindDataQuery    = "data.query"
+	KindDataHealth   = "data.health"
 
 	PoolDiscovery = "discovery"
 	PoolChanges   = "changes"
 	PoolBackups   = "backups"
 	PoolMigration = "migrations"
+	PoolData      = "data"
 )
 
 // ConnectionRef identifies a connection for the worker.
@@ -101,4 +105,15 @@ type ClearTable struct {
 type AssessResult struct {
 	Source provider.SchemaSnapshot `json:"source"`
 	Target provider.SchemaSnapshot `json:"target"`
+}
+
+// DataInput is the input of every data.* job. Mask lists the columns whose values the
+// worker must mask before the result leaves the target, so raw sensitive values never
+// reach the control plane.
+type DataInput struct {
+	QueryID    string                  `json:"query_id,omitempty"`
+	Connection ConnectionRef           `json:"connection"`
+	Schema     *provider.SchemaRequest `json:"schema,omitempty"`
+	Query      *provider.QueryRequest  `json:"query,omitempty"`
+	Database   string                  `json:"database,omitempty"`
 }

@@ -25,6 +25,7 @@ import (
 	"github.com/aetherion/aetherion/internal/catalog"
 	"github.com/aetherion/aetherion/internal/change"
 	"github.com/aetherion/aetherion/internal/compliance"
+	"github.com/aetherion/aetherion/internal/dataexp"
 	"github.com/aetherion/aetherion/internal/delivery"
 	"github.com/aetherion/aetherion/internal/devportal"
 	"github.com/aetherion/aetherion/internal/discovery"
@@ -91,6 +92,7 @@ type Server struct {
 	Oracle       *oracle.Service
 	Memory       *memory.Service
 	DevPortal    *devportal.Service
+	Data         *dataexp.Service
 	StartedAt    time.Time
 }
 
@@ -412,6 +414,29 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST "+o+"/unknowns", s.authn(s.addUnknown))
 	mux.HandleFunc("POST "+o+"/unknowns/{id}/status", s.authn(s.setUnknownStatus))
 	mux.HandleFunc("GET "+o+"/integrations/health", s.authn(s.integrationHealth))
+	mux.HandleFunc("GET "+o+"/data/profiles", s.authn(s.listDataProfiles))
+	mux.HandleFunc("POST "+o+"/data/profiles", s.authn(s.createDataProfile))
+	mux.HandleFunc("GET "+o+"/data/profiles/{id}", s.authn(s.getDataProfile))
+	mux.HandleFunc("PATCH "+o+"/data/profiles/{id}", s.authn(s.updateDataProfile))
+	mux.HandleFunc("POST "+o+"/data/profiles/{id}/schema", s.authn(s.refreshDataSnapshot("schema")))
+	mux.HandleFunc("GET "+o+"/data/profiles/{id}/schema", s.authn(s.latestDataSnapshot("schema")))
+	mux.HandleFunc("POST "+o+"/data/profiles/{id}/health", s.authn(s.refreshDataSnapshot("health")))
+	mux.HandleFunc("GET "+o+"/data/profiles/{id}/health", s.authn(s.latestDataSnapshot("health")))
+	mux.HandleFunc("GET "+o+"/data/snapshots/{id}", s.authn(s.getDataSnapshot))
+	mux.HandleFunc("GET "+o+"/data/profiles/{id}/classifications", s.authn(s.listDataClassifications))
+	mux.HandleFunc("PUT "+o+"/data/profiles/{id}/classifications", s.authn(s.setDataClassification))
+	mux.HandleFunc("POST "+o+"/data/profiles/{id}/queries", s.authn(s.submitDataQuery))
+	mux.HandleFunc("POST "+o+"/data/profiles/{id}/imports", s.authn(s.importDataCSV))
+	mux.HandleFunc("GET "+o+"/data/profiles/{id}/saved", s.authn(s.listSavedDataQueries))
+	mux.HandleFunc("POST "+o+"/data/profiles/{id}/saved", s.authn(s.saveDataQuery))
+	mux.HandleFunc("DELETE "+o+"/data/profiles/{id}/saved/{saved}", s.authn(s.deleteSavedDataQuery))
+	mux.HandleFunc("POST "+o+"/data/classify", s.authn(s.classifyDataSQL))
+	mux.HandleFunc("GET "+o+"/data/queries", s.authn(s.listDataQueries))
+	mux.HandleFunc("GET "+o+"/data/queries/{id}", s.authn(s.getDataQuery))
+	mux.HandleFunc("POST "+o+"/data/queries/{id}/approve", s.authn(s.decideDataQuery("approve")))
+	mux.HandleFunc("POST "+o+"/data/queries/{id}/reject", s.authn(s.decideDataQuery("reject")))
+	mux.HandleFunc("POST "+o+"/data/queries/{id}/cancel", s.authn(s.decideDataQuery("cancel")))
+	mux.HandleFunc("GET "+o+"/data/queries/{id}/export", s.authn(s.exportDataQuery))
 	mux.HandleFunc("GET "+o+"/apis", s.authn(s.listAPIs))
 	mux.HandleFunc("POST "+o+"/apis", s.authn(s.createAPI))
 	mux.HandleFunc("GET "+o+"/apis/{api}", s.authn(s.exploreAPI))
@@ -643,7 +668,10 @@ func mapErr(err error) error {
 	var orerr *oracle.Error
 	var memerr *memory.Error
 	var dperr *devportal.Error
+	var dxerr *dataexp.Error
 	switch {
+	case errors.As(err, &dxerr):
+		return httpx.Errorf(dxerr.Code, errCode(dxerr.Code), "%s", dxerr.Msg)
 	case errors.As(err, &dperr):
 		return httpx.Errorf(dperr.Code, errCode(dperr.Code), "%s", dperr.Msg)
 	case errors.As(err, &memerr):
@@ -735,7 +763,7 @@ func mapErr(err error) error {
 }
 
 func errCode(c int) string {
-	if s, ok := map[int]string{400: "invalid", 403: "forbidden", 404: "not_found", 409: "conflict", 422: "not_remediable"}[c]; ok {
+	if s, ok := map[int]string{400: "invalid", 403: "forbidden", 404: "not_found", 409: "conflict", 422: "not_remediable", 428: "confirmation_required"}[c]; ok {
 		return s
 	}
 	return "error"
