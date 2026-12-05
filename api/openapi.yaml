@@ -55,6 +55,7 @@ tags:
   - { name: devportal, description: Developer portal - API catalog and contracts, task-to-code tracing, repositories, dependencies, dashboards, architecture and tenant export }
   - { name: data, description: "Data explorer: profiles, schema and health, guarded queries, approvals, masking, import and export" }
   - { name: work, description: "Work items, sprints, boards, approvals, knowledge center and ticketing, chat and on-call connectors" }
+  - { name: extensions, description: "Extension registry, marketplace, installs, canaries and sandboxed invocations" }
 
 paths:
   /meta:
@@ -2822,6 +2823,17 @@ paths:
       responses:
         "200": { description: Item created, updated or ignored }
         "401": { description: Invalid signature }
+  /hooks/extensions/{id}:
+    parameters: [{ $ref: "#/components/parameters/id" }]
+    post:
+      tags: [extensions]
+      summary: "Webhook for an extension install, authenticated by X-Aether-Signature (sha256=HMAC of the body with the install's webhook secret); X-Aether-Delivery de-duplicates"
+      security: []
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "202": { description: Invocation queued }
+        "401": { description: Invalid signature }
+        "409": { description: Delivery already received }
   /orgs/{org}/quality/scans:
     parameters: [{ $ref: "#/components/parameters/org" }]
     post:
@@ -4055,6 +4067,222 @@ paths:
       summary: "Import Markdown files (front matter optional) as documents"
       x-permission: work:write
       requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/extensions/registry:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [extensions]
+      summary: "Search the marketplace and private registry (q, scope=public|private|mine)"
+      x-permission: ext:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/extensions/registry/{ns}/{name}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { name: ns, in: path, required: true, schema: { type: string } }, { name: name, in: path, required: true, schema: { type: string } }]
+    get:
+      tags: [extensions]
+      summary: "Package with its versions"
+      x-permission: ext:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/extensions/registry/{ns}/{name}/versions/{version}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { name: ns, in: path, required: true, schema: { type: string } }, { name: name, in: path, required: true, schema: { type: string } }, { name: version, in: path, required: true, schema: { type: string } }]
+    get:
+      tags: [extensions]
+      summary: "One published version"
+      x-permission: ext:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/extensions/registry/{ns}/{name}/versions/{version}/trust:
+    parameters: [{ $ref: "#/components/parameters/org" }, { name: ns, in: path, required: true, schema: { type: string } }, { name: name, in: path, required: true, schema: { type: string } }, { name: version, in: path, required: true, schema: { type: string } }]
+    get:
+      tags: [extensions]
+      summary: "Evidence-based trust score for a version"
+      x-permission: ext:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/extensions/registry/{ns}/{name}/versions/{version}/yank:
+    parameters: [{ $ref: "#/components/parameters/org" }, { name: ns, in: path, required: true, schema: { type: string } }, { name: name, in: path, required: true, schema: { type: string } }, { name: version, in: path, required: true, schema: { type: string } }]
+    post:
+      tags: [extensions]
+      summary: "Yank a version (no new installs)"
+      x-permission: ext:publish
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/extensions/registry/{ns}/{name}/versions/{version}/revoke:
+    parameters: [{ $ref: "#/components/parameters/org" }, { name: ns, in: path, required: true, schema: { type: string } }, { name: name, in: path, required: true, schema: { type: string } }, { name: version, in: path, required: true, schema: { type: string } }]
+    post:
+      tags: [extensions]
+      summary: "Revoke a version; every install in every organization is revoked"
+      x-permission: ext:publish
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/extensions/publish:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    post:
+      tags: [extensions]
+      summary: "Publish a signed, immutable version (manifest, base64 module, SBOM, Ed25519 signature)"
+      x-permission: ext:publish
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "201": { description: OK }
+  /orgs/{org}/extensions/namespaces:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [extensions]
+      summary: "Publisher namespaces"
+      x-permission: ext:read
+      responses:
+        "200": { description: OK }
+    post:
+      tags: [extensions]
+      summary: "Claim a namespace (reserved and look-alike names are refused)"
+      x-permission: ext:publish
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "201": { description: OK }
+  /orgs/{org}/extensions/namespaces/{name}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { name: name, in: path, required: true, schema: { type: string } }]
+    get:
+      tags: [extensions]
+      summary: "Namespace with its keys (keys for the owner only)"
+      x-permission: ext:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/extensions/namespaces/{name}/keys:
+    parameters: [{ $ref: "#/components/parameters/org" }, { name: name, in: path, required: true, schema: { type: string } }]
+    post:
+      tags: [extensions]
+      summary: "Add an Ed25519 publisher key"
+      x-permission: ext:publish
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "201": { description: OK }
+  /orgs/{org}/extensions/namespaces/{name}/verify:
+    parameters: [{ $ref: "#/components/parameters/org" }, { name: name, in: path, required: true, schema: { type: string } }]
+    post:
+      tags: [extensions]
+      summary: "Mark a publisher verified (platform administrators)"
+      x-permission: ext:read
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/extensions/keys/{id}/revoke:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      tags: [extensions]
+      summary: "Revoke a publisher key and every version it signed"
+      x-permission: ext:publish
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/extensions/installs:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [extensions]
+      summary: "Installed extensions"
+      x-permission: ext:read
+      responses:
+        "200": { description: OK }
+    post:
+      tags: [extensions]
+      summary: "Install: resolve dependencies, admit through supply-chain policy, write the lockfile"
+      x-permission: ext:install
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "201": { description: OK }
+  /orgs/{org}/extensions/installs/{id}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      tags: [extensions]
+      summary: "One install"
+      x-permission: ext:read
+      responses:
+        "200": { description: OK }
+    delete:
+      tags: [extensions]
+      summary: "Uninstall (and dependencies installed only for it)"
+      x-permission: ext:install
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/extensions/installs/{id}/upgrade:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      tags: [extensions]
+      summary: "Upgrade, optionally as a canary (canary_percent)"
+      x-permission: ext:install
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/extensions/installs/{id}/promote:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      tags: [extensions]
+      summary: "Promote the canary version"
+      x-permission: ext:install
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/extensions/installs/{id}/rollback:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      tags: [extensions]
+      summary: "Abort the canary or return to the previous version"
+      x-permission: ext:install
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/extensions/installs/{id}/enable:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      tags: [extensions]
+      summary: "Enable (also releases a quarantine)"
+      x-permission: ext:install
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/extensions/installs/{id}/disable:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      tags: [extensions]
+      summary: "Disable"
+      x-permission: ext:install
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/extensions/installs/{id}/config:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    put:
+      tags: [extensions]
+      summary: "Replace configuration (secret fields take references)"
+      x-permission: ext:install
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/extensions/installs/{id}/invoke:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      tags: [extensions]
+      summary: "Invoke in the WebAssembly sandbox"
+      x-permission: ext:invoke
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "202": { description: OK }
+  /orgs/{org}/extensions/installs/{id}/invocations:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      tags: [extensions]
+      summary: "Recent invocations"
+      x-permission: ext:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/extensions/invocations/{id}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      tags: [extensions]
+      summary: "One invocation with output and log"
+      x-permission: ext:read
       responses:
         "200": { description: OK }
 components:

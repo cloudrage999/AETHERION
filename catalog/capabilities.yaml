@@ -4771,37 +4771,64 @@ domains:
         title: "Extension manifest specification"
         mode: native
         phase: 13
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/extensions/manifest.go"
+          - "docs/extensions/manifest.md"
+          - "internal/api/extensions_e2e_test.go#TestExtensions"
+        notes: "aetherion.io/extension/v1 manifest with strict parsing: events (exact or prefix.*), webhook, semver dependencies, limits and typed config with secret fields."
       - id: CAP-EXT-002
         title: "Extension SDK"
         mode: native
         phase: 13
-        status: planned
+        status: prototype
         security: medium
         airgap: full
+        evidence:
+          - "pkg/extsdk/extsdk.go"
+          - "pkg/extsdk/sign.go"
+          - "examples/extensions/labeler/main.go"
+          - "pkg/extsdk/extsdk_test.go#TestServe"
+        notes: "Go SDK for WASI extensions (request/response over stdin/stdout, event payload type, logging) plus Digest/Sign for publishers; example extension built to wasip1 in tests."
       - id: CAP-EXT-003
         title: "Extension registry"
         mode: native
         phase: 13
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/extensions/registry.go"
+          - "internal/platform/db/migrations/0028_extensions.sql"
+          - "internal/api/extensions_e2e_test.go#TestExtensions"
+        notes: "Registry of namespaces, Ed25519 publisher keys and signed immutable versions (module, SBOM, digest); publishing verifies wasm header, SBOM, ownership, key status and signature."
       - id: CAP-EXT-004
         title: "Universal Extension Manager"
         mode: native
         phase: 13
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/extensions/installs.go"
+          - "internal/api/extensions.go"
+          - "cmd/aeth/ext.go"
+          - "internal/api/extensions_e2e_test.go#TestExtensions"
+        notes: "One manager (API and aeth ext) for search, install, configure, upgrade, canary, promote, rollback, enable/disable, invoke and uninstall."
       - id: CAP-EXT-005
         title: "Dependency resolver with semver and lockfiles"
         mode: native
         phase: 13
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/extensions/semver.go"
+          - "internal/extensions/semver_test.go#TestResolve"
+          - "internal/api/extensions_e2e_test.go#TestExtensions"
+        notes: "Semver constraints (^ ~ ranges, x, ||) and a backtracking resolver that keeps installed versions pinned; the lockfile is stored on the root install and dependencies become their own installs."
       - id: CAP-EXT-006
         title: "Isolated build and packaging service"
         mode: native
@@ -4813,16 +4840,27 @@ domains:
         title: "Extension runtime (out-of-process, constrained WASM)"
         mode: native
         phase: 13
-        status: planned
+        status: prototype
         security: critical
         airgap: full
+        evidence:
+          - "internal/sandbox/wasm.go"
+          - "internal/sandbox/wasm_test.go#TestRun"
+          - "internal/sandbox/wasm_test.go#TestNoHostAccess"
+          - "internal/worker/extension.go"
+        notes: "wazero WASI runtime in the worker (out of the control plane): digest check, per-extension memory page limit, deadline that closes the module, stdout/stderr caps, no FS/network/env, compiled-module cache; tests prove timeouts, memory caps and denied host access."
       - id: CAP-EXT-008
         title: "Integration gateway"
         mode: native
         phase: 13
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/extensions/lifecycle.go"
+          - "internal/extensions/installs.go"
+          - "internal/api/extensions_e2e_test.go#TestExtensions"
+        notes: "Integration gateway for extensions: platform events (exact or prefix) fan out to subscribed installs once per event, and HMAC-signed webhooks with delivery de-duplication invoke an install."
       - id: CAP-EXT-009
         title: "UI extension framework (declarative or sandboxed)"
         mode: native
@@ -4834,30 +4872,48 @@ domains:
         title: "Trust and verification (signatures, digests, SBOM, provenance, license and vuln scan)"
         mode: native
         phase: 13
-        status: planned
+        status: prototype
         security: critical
         airgap: full
+        evidence:
+          - "internal/extensions/installs.go"
+          - "internal/extensions/manifest.go"
+          - "internal/api/extensions_e2e_test.go#TestExtensions"
+        notes: "Signatures and digests at publish, module hash re-checked by the worker, admission through the organization's supply-chain policy (SBOM requirement, license policy for the extension and its components, advisory severity) with the module registered as an artifact."
       - id: CAP-EXT-011
         title: "Extension lifecycle manager (staged rollout, health, update policy, rollback, quarantine, uninstall)"
         mode: native
         phase: 13
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/extensions/installs.go"
+          - "internal/extensions/lifecycle.go"
+          - "internal/api/extensions_e2e_test.go#TestExtensions"
+        notes: "Canary rollout by stable percentage, promote, rollback, automatic canary rollback after repeated failures, quarantine after consecutive failures, disable/enable, update policy field, uninstall with dependency protection."
       - id: CAP-EXT-012
         title: "Private enterprise registry"
         mode: native
         phase: 13
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/extensions/registry.go"
+          - "internal/api/extensions_e2e_test.go#TestExtensions"
+        notes: "Private packages visible only to the owning organization (hidden from search and lookup elsewhere)."
       - id: CAP-EXT-013
         title: "Public marketplace (non-commercial index)"
         mode: native
         phase: 15
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/extensions/registry.go"
+          - "internal/api/extensions_e2e_test.go#TestExtensions"
+        notes: "Public, non-commercial index with full-text search, verified publishers first, install counts and latest versions."
       - id: CAP-EXT-014
         title: "Discovery sources: GitHub, GitLab, Forgejo, OCI, Helm, OpenTofu providers, MCP registries, local packages"
         mode: native
@@ -4869,23 +4925,36 @@ domains:
         title: "Anti-typosquatting and namespace protection"
         mode: native
         phase: 13
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/extensions/manifest.go"
+          - "internal/extensions/registry.go"
+          - "internal/api/extensions_e2e_test.go#TestExtensions"
+        notes: "Reserved namespaces, confusable-skeleton and edit-distance checks for namespaces and package names across namespaces."
       - id: CAP-EXT-016
         title: "Revocation propagation"
         mode: native
         phase: 13
-        status: planned
+        status: prototype
         security: critical
         airgap: full
+        evidence:
+          - "internal/extensions/registry.go"
+          - "internal/api/extensions_e2e_test.go#TestExtensions"
+        notes: "Revoking a version or a publisher key revokes every install of it in every organization in one transaction, with audit in each; revoked installs refuse to run and cannot be re-enabled."
       - id: CAP-EXT-017
         title: "Evidence-based extension trust scoring"
         mode: native
         phase: 13
-        status: planned
+        status: prototype
         security: medium
         airgap: full
+        evidence:
+          - "internal/extensions/lifecycle.go"
+          - "internal/api/extensions_e2e_test.go#TestExtensions"
+        notes: "0-100 trust score from signature, verified publisher, SBOM, license fit, advisories at admission and invocation health; missing evidence scores zero."
   - code: ADM
     name: "Administration"
     source: "v6 §4"

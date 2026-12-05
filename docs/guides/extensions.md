@@ -1,0 +1,88 @@
+# Extensions and marketplace
+
+Extensions add behaviour to AETHERION without touching the control plane. Each one is a signed
+WebAssembly module. The worker runs it in a sandbox, either when someone invokes it or when a
+platform event or a signed webhook triggers it. The manifest format is described in
+[docs/extensions/manifest.md](../extensions/manifest.md).
+
+## Publish
+
+```sh
+aeth ext keygen ./keys                         # ext.key (private, 0600) and ext.pub
+aeth ext namespace claim acmecorp              # reserved and look-alike names are refused
+aeth ext key add acmecorp ./keys/ext.pub       # prints the key id
+GOOS=wasip1 GOARCH=wasm go build -o labeler.wasm ./examples/extensions/labeler
+aeth ext publish --manifest examples/extensions/labeler/extension.yaml --module labeler.wasm \
+  --sbom sbom.json --key ./keys/ext.key --key-id KEY_ID --visibility public
+```
+
+Packages are `private` by default and visible only to the publishing organization. `public`
+packages make up the marketplace. A new package whose name copies or nearly copies a visible
+package in another namespace is refused. For example, `bobco/labe1er` is refused when
+`acmecorp/labeler` exists.
+
+## Install and run
+
+```sh
+aeth ext search label
+aeth ext trust acmecorp/labeler 1.1.0          # score, grade and the evidence behind it
+aeth ext install acmecorp/labeler --version ^1.0.0 \
+  --config '{"prefix":"x-","token":"local:labeler-token"}' --webhook-secret local:labeler-hook
+aeth ext invoke acmecorp/labeler '{"ticket":"T-1"}' --wait
+aeth ext invocations acmecorp/labeler
+```
+
+### What happens on install
+
+Installing resolves the package and its dependencies, picking the highest versions that satisfy
+every constraint and keeping the versions already installed. The result is recorded as a
+lockfile on the install, and dependencies become installs of their own.
+
+Each new version then passes admission against the organization's supply-chain policy:
+
+- The module is registered as an artifact, with its SBOM.
+- An SBOM is required when the policy says so.
+- Licenses of the extension and of its SBOM components are checked.
+- Advisories at or above the blocking severity refuse the install.
+
+If any version is refused, nothing is installed.
+
+Secret config fields take secret references only. The worker resolves them for the job it
+holds, passes them to the module on stdin, and redacts them from output and logs.
+
+## Upgrades, canaries and safety
+
+| Action | How |
+|---|---|
+| Upgrade | `aeth ext upgrade acmecorp/labeler --version ~1.2.0` (previous version kept for rollback) |
+| Canary | `--canary 20` routes a stable 20% of invocations to the new version |
+| Promote | `aeth ext promote acmecorp/labeler` |
+| Rollback | `aeth ext rollback acmecorp/labeler` aborts a canary or returns to the previous version |
+| Automatic canary rollback | 3 failed canary invocations (of the last 10) roll the canary back |
+| Quarantine | 5 consecutive failures of the installed version quarantine the install; it refuses to run until rolled back or re-enabled |
+| Disable / enable | `aeth ext disable|enable acmecorp/labeler` |
+| Yank | `aeth ext yank NS/NAME VERSION --reason …` hides a version from new resolutions |
+| Revoke | `aeth ext revoke NS/NAME VERSION --reason …` (or revoke a key) revokes every install of that version in every organization at once; revoked installs refuse to run and cannot be re-enabled |
+
+## Trust score
+
+`GET …/extensions/registry/{ns}/{name}/versions/{v}/trust` scores a version from 0 to 100.
+Missing evidence earns nothing. The signals are:
+
+| Signal | Points | Awarded for |
+|---|---|---|
+| Signature | 20 | A verified signature (0 if revoked) |
+| Publisher | 20 | A verified publisher (set by platform administrators) |
+| SBOM | 15 | An attached SBOM |
+| License | 15 | The license fits your policy |
+| Vulnerabilities | 15 | No open advisories at admission |
+| Health | 15 | The share of recent successful invocations in your organization |
+
+## Triggers
+
+- **Events.** List event types, or prefixes such as `incident.*`, under `events`. Each event
+  invokes each subscribed active install once. `extension.*` events are never delivered to
+  extensions.
+- **Webhooks.** Send a POST to `/api/v1/hooks/extensions/{install_id}` with
+  `X-Aether-Signature: sha256=<hex HMAC-SHA256 of the body with the webhook secret>`.
+  `X-Aether-Delivery` de-duplicates retries.
