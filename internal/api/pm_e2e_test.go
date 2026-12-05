@@ -97,7 +97,7 @@ func TestProjectManagement(t *testing.T) {
 	// ---- dependencies, board, Gantt, roadmap (PMC-002) ----
 	e.do("PUT", w+"/items/"+b["key"].(string)+"/dependencies/"+a["key"].(string), dtok, nil, 200)
 	e.do("PUT", w+"/items/"+a["key"].(string)+"/dependencies/"+b["key"].(string), dtok, nil, 409) // cycle
-	e.do("PATCH", w+"/items/"+b["key"].(string), dtok, map[string]any{"status": "done"}, 409)            // blocked
+	e.do("PATCH", w+"/items/"+b["key"].(string), dtok, map[string]any{"status": "done"}, 409)     // blocked
 	if bb := item(e.do("GET", w+"/items/"+b["key"].(string), dtok, nil, 200)); fmt.Sprint(bb["blocked_by"]) != "[SHOP-2]" {
 		t.Fatalf("blocked_by: %v", bb["blocked_by"])
 	}
