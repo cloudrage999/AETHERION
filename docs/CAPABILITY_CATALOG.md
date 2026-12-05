@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 245 |
-| ⚪ planned | 349 |
+| 🟡 prototype | 256 |
+| ⚪ planned | 338 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -20,7 +20,7 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [SEC — Security & Governance](#sec-security--governance) (30, 23 started)
 - [RES — Unified Resource Model & Inventory](#res-unified-resource-model--inventory) (13, 11 started)
 - [PRV — Provider Framework](#prv-provider-framework) (10, 6 started)
-- [INT — Integration Catalog](#int-integration-catalog) (104, 27 started)
+- [INT — Integration Catalog](#int-integration-catalog) (104, 29 started)
 - [CMD — Command Center](#cmd-command-center) (4, 1 started)
 - [UXW — Unified User Experience](#uxw-unified-user-experience) (6, 0 started)
 - [PRJ — Products & Projects](#prj-products--projects) (4, 4 started)
@@ -38,17 +38,17 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [MIG — Migration & Consolidation Center](#mig-migration--consolidation-center) (34, 17 started)
 - [TRF — Universal Transfer & Knowledge Center](#trf-universal-transfer--knowledge-center) (6, 0 started)
 - [BDR — Backup & Disaster Recovery](#bdr-backup--disaster-recovery) (16, 11 started)
-- [FIN — FinOps & Capacity Intelligence](#fin-finops--capacity-intelligence) (14, 6 started)
+- [FIN — FinOps & Capacity Intelligence](#fin-finops--capacity-intelligence) (14, 9 started)
 - [PMC — Project Management, Collaboration & ITSM](#pmc-project-management-collaboration--itsm) (11, 0 started)
 - [AIC — AI & Compute Factory](#aic-ai--compute-factory) (16, 0 started)
 - [AIF — AI Engineering Fabric & Autopilot](#aif-ai-engineering-fabric--autopilot) (13, 1 started)
 - [EXT — Extensions & Marketplace](#ext-extensions--marketplace) (17, 0 started)
 - [ADM — Administration](#adm-administration) (6, 4 started)
-- [NEX — AETHERION NEXUS — Engineering Intelligence](#nex-aetherion-nexus--engineering-intelligence) (38, 10 started)
+- [NEX — AETHERION NEXUS — Engineering Intelligence](#nex-aetherion-nexus--engineering-intelligence) (38, 15 started)
 - [CHG — Change Pipeline](#chg-change-pipeline) (9, 9 started)
 - [DPL — Deployment Profiles](#dpl-deployment-profiles) (10, 0 started)
 - [REL — Reliability, Performance & Quality Engineering](#rel-reliability-performance--quality-engineering) (9, 6 started)
-- [XPR — Expert Recommendations](#xpr-expert-recommendations) (8, 0 started)
+- [XPR — Expert Recommendations](#xpr-expert-recommendations) (8, 1 started)
 
 ## KRN Platform Kernel
 
@@ -225,12 +225,12 @@ _Source: v6 §28; v7 §10_
 | `CAP-INT-030` | Harbor | connected | 5 | ⚪ planned | medium | Harbor |
 | `CAP-INT-031` | OCI registries | connected | 5 | ⚪ planned | medium | OCI |
 | `CAP-INT-032` | OpenTelemetry | connected | 7 | ⚪ planned | low | OpenTelemetry |
-| `CAP-INT-033` | Prometheus | connected | 2 | ⚪ planned | low | Prometheus |
+| `CAP-INT-033` | Prometheus<br/><sub>Pulls PromQL range queries over the Prometheus HTTP API (bearer token as a secret reference); incremental pulls; tested against a fake Prometheus endpoint.</sub> | connected | 2 | 🟡 prototype | low | Prometheus |
 | `CAP-INT-034` | Grafana | connected | 7 | ⚪ planned | low | Grafana |
 | `CAP-INT-035` | Loki | connected | 7 | ⚪ planned | low | Loki |
 | `CAP-INT-036` | Tempo | connected | 7 | ⚪ planned | low | Tempo |
 | `CAP-INT-037` | Jaeger | connected | 7 | ⚪ planned | low | Jaeger |
-| `CAP-INT-038` | VictoriaMetrics | connected | 7 | ⚪ planned | low | VictoriaMetrics |
+| `CAP-INT-038` | VictoriaMetrics<br/><sub>VictoriaMetrics serves the same Prometheus query_range API and uses the same source type; tested only against a fake Prometheus-compatible endpoint, not a real VictoriaMetrics.</sub> | connected | 7 | 🟡 prototype | low | VictoriaMetrics |
 | `CAP-INT-039` | Alertmanager | connected | 7 | ⚪ planned | low | Alertmanager |
 | `CAP-INT-040` | Zabbix | connected | 7 | ⚪ planned | low | Zabbix |
 | `CAP-INT-041` | Nagios Core | connected | 7 | ⚪ planned | low | Nagios |
@@ -665,10 +665,10 @@ _Source: v6 §17; v7 §4.12_
 | `CAP-FIN-003` | Cost attribution by organization, team, project, product, service, environment, resource<br/><sub>Report by org, project, team, product, service, environment, resource, connection, entity, source, attribution or month; project inherited from entity, active resource allocation or environment, with the attribution method recorded.</sub> | native | 11 | 🟡 prototype | low |  |
 | `CAP-FIN-004` | Budgets that alert and feed policy (block over-budget provisioning)<br/><sub>Budgets per org, project, team, environment or connection with thresholds that fire once per period (event plus notifications); enforcing budgets refuse environment installs whose rate-card estimate plus actual spend would exceed them (409 budget_exceeded).</sub> | native | 11 | 🟡 prototype | high |  |
 | `CAP-FIN-005` | Quotas | native | 11 | ⚪ planned | medium |  |
-| `CAP-FIN-006` | Resource utilization | native | 11 | ⚪ planned | low |  |
-| `CAP-FIN-007` | Rightsizing and overprovisioning detection | native | 11 | ⚪ planned | low |  |
+| `CAP-FIN-006` | Resource utilization<br/><sub>Utilization of tracked capacity items (usage series against limit) with 30-day p95 utilization.</sub> | native | 11 | 🟡 prototype | low |  |
+| `CAP-FIN-007` | Rightsizing and overprovisioning detection<br/><sub>Flags items whose p95 utilization is under 40% and suggests a limit of p95 x 1.3 / threshold.</sub> | native | 11 | 🟡 prototype | low |  |
 | `CAP-FIN-008` | Orphan and idle resource detection<br/><sub>Finds spend on entities discovery no longer sees, unattributed spend, onboarded resources without allocations past an idle window, and expired environments still standing; each with its basis (actual, estimate, declared).</sub> | native | 11 | 🟡 prototype | low |  |
-| `CAP-FIN-009` | Capacity planning, trends and forecasts | native | 11 | ⚪ planned | low |  |
+| `CAP-FIN-009` | Capacity planning, trends and forecasts<br/><sub>Capacity items with trend, forecast range and exhaustion window, plus monthly cost forecasts.</sub> | native | 11 | 🟡 prototype | low |  |
 | `CAP-FIN-010` | Cost-aware architecture planning | native | 11 | ⚪ planned | low |  |
 | `CAP-FIN-011` | Cloud provider comparison | native | 11 | ⚪ planned | low |  |
 | `CAP-FIN-012` | GPU and AI workload cost analysis | native | 11 | ⚪ planned | low |  |
@@ -801,11 +801,11 @@ _Source: v6 §22; v7 §5_
 | `CAP-NEX-020` | TIME MACHINE: historical state and dependency reconstruction (as-of queries)<br/><sub>GET /graph?as_of= and entity history; console time machine.</sub> | native | 2 | 🟡 prototype | medium |  |
 | `CAP-NEX-021` | TIME MACHINE: change timelines and before/after comparison | native | 9 | ⚪ planned | low |  |
 | `CAP-NEX-022` | TIME MACHINE: historical incident reconstruction and counterfactuals where evidence supports | native | 9 | ⚪ planned | low |  |
-| `CAP-NEX-023` | ORACLE: capacity exhaustion forecasts | native | 9 | ⚪ planned | low |  |
-| `CAP-NEX-024` | ORACLE: performance regression and reliability degradation detection | native | 9 | ⚪ planned | low |  |
-| `CAP-NEX-025` | ORACLE: deployment and migration risk with confidence, evidence, model version, limitations | native | 9 | ⚪ planned | medium |  |
-| `CAP-NEX-026` | ORACLE: cost growth prediction | native | 9 | ⚪ planned | low |  |
-| `CAP-NEX-027` | ORACLE: prediction backtesting and calibration tracking | native | 9 | ⚪ planned | low |  |
+| `CAP-NEX-023` | ORACLE: capacity exhaustion forecasts<br/><sub>Exhaustion time from the best of linear and Holt models (picked by holdout MAPE) with expected, earliest and latest dates from a 90% prediction range; status ok/warning/critical/exhausted/insufficient_data.</sub> | native | 9 | 🟡 prototype | low |  |
+| `CAP-NEX-024` | ORACLE: performance regression and reliability degradation detection<br/><sub>Window comparison with Welch's t-test (\|t\|>3.3) on any series, such as latency or error rate; reports both windows, the change and the statistic.</sub> | native | 9 | 🟡 prototype | low |  |
+| `CAP-NEX-025` | ORACLE: deployment and migration risk with confidence, evidence, model version, limitations<br/><sub>Deployment risk from recorded outcomes with Wilson 90% intervals, confidence, failed-deployment evidence ids, model version and stated limitations; compares with the rest of the organization only when intervals do not overlap. Migration risk is not modelled yet.</sub> | native | 9 | 🟡 prototype | medium |  |
+| `CAP-NEX-026` | ORACLE: cost growth prediction<br/><sub>Monthly cost forecast from daily actuals of the last 120 days, with a 90% range per month.</sub> | native | 9 | 🟡 prototype | low |  |
+| `CAP-NEX-027` | ORACLE: prediction backtesting and calibration tracking<br/><sub>Every forecast is recorded with model and version; a scheduler scores it against actuals once due (inside range, absolute percentage error) and the calibration report gives coverage and MAPE per kind and model.</sub> | native | 9 | 🟡 prototype | low |  |
 | `CAP-NEX-028` | RESILIENCE LAB: failure scenario design and cascading failure analysis | native | 10 | ⚪ planned | high |  |
 | `CAP-NEX-029` | RESILIENCE LAB: isolated, authorized, bounded fault injection with auto-abort | native | 10 | ⚪ planned | critical |  |
 | `CAP-NEX-030` | RESILIENCE LAB: failover rehearsal and RTO/RPO validation | native | 10 | ⚪ planned | critical |  |
@@ -875,7 +875,7 @@ _Source: v6 §33_
 |---|---|---|---|---|---|---|
 | `CAP-XPR-001` | Counterfactual engineering (actual vs alternative plans and baselines)<br/><sub>EXPERT RECOMMENDATION</sub> | native | 9 | ⚪ planned | low |  |
 | `CAP-XPR-002` | Architecture decision intelligence (ADR rationale linked to topology, incidents, costs)<br/><sub>EXPERT RECOMMENDATION</sub> | native | 9 | ⚪ planned | low |  |
-| `CAP-XPR-003` | Change risk benchmarking from internal outcomes without false statistical confidence<br/><sub>EXPERT RECOMMENDATION</sub> | native | 9 | ⚪ planned | low |  |
+| `CAP-XPR-003` | Change risk benchmarking from internal outcomes without false statistical confidence<br/><sub>Benchmarks a service against the rest of the organization from internal outcomes only; says 'no meaningful difference' when Wilson intervals overlap and 'unknown' below 10 deployments.</sub> | native | 9 | 🟡 prototype | low |  |
 | `CAP-XPR-004` | Architecture evolution paths with coexistence and rollback<br/><sub>EXPERT RECOMMENDATION</sub> | native | 15 | ⚪ planned | low |  |
 | `CAP-XPR-005` | Capability maturity scoring and connector conformance scorecards<br/><sub>EXPERT RECOMMENDATION</sub> | native | 3 | ⚪ planned | low |  |
 | `CAP-XPR-006` | Integration health and freshness score<br/><sub>EXPERT RECOMMENDATION</sub> | native | 2 | ⚪ planned | low |  |

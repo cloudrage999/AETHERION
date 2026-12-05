@@ -91,6 +91,8 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-INT-005` | SCIM provisioning | 🟡 prototype |  | `internal/federation/scim.go`<br/>`internal/api/federation_e2e_test.go#TestIdentityFederation` |
 | `CAP-INT-024` | GitHub | 🟡 prototype |  | `internal/delivery/webhooks.go`<br/>`internal/delivery/junit_test.go`<br/>`internal/api/delivery_e2e_test.go#TestDelivery` |
 | `CAP-INT-025` | GitLab | 🟡 prototype |  | `internal/delivery/webhooks.go`<br/>`internal/delivery/junit_test.go` |
+| `CAP-INT-033` | Prometheus | 🟡 prototype |  | `internal/api/oracle_e2e_test.go#TestCapacityOracle`<br/>`internal/oracle/oracle.go` |
+| `CAP-INT-038` | VictoriaMetrics | 🟡 prototype |  | `internal/api/oracle_e2e_test.go#TestCapacityOracle`<br/>`internal/oracle/oracle.go` |
 | `CAP-INT-042` | Apache Guacamole | 🟡 prototype |  | `internal/remote/guacamole.go`<br/>`internal/remote/remote_test.go#TestGuacPayloadRoundTrip`<br/>`internal/api/remote_e2e_test.go#TestRemoteOps` |
 | `CAP-INT-044` | SSH | 🟡 prototype |  | `internal/remote/sshca.go`<br/>`cmd/aeth/remote.go`<br/>`internal/api/remote_e2e_test.go#TestRemoteOps` |
 | `CAP-INT-045` | RDP | 🟡 prototype |  | `internal/remote/access.go`<br/>`internal/remote/guacamole.go`<br/>`internal/api/remote_e2e_test.go#TestRemoteOps` |
@@ -221,7 +223,10 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-FIN-002` | Estimates strictly separated from actuals | 🟡 prototype |  | `internal/api/finops_e2e_test.go#TestFinOps`<br/>`internal/finops/finops.go` |
 | `CAP-FIN-003` | Cost attribution by organization, team, project, product, service, environment, resource | 🟡 prototype |  | `internal/api/finops_e2e_test.go#TestFinOps`<br/>`internal/finops/finops.go` |
 | `CAP-FIN-004` | Budgets that alert and feed policy (block over-budget provisioning) | 🟡 prototype |  | `internal/api/finops_e2e_test.go#TestFinOps`<br/>`internal/finops/guard.go` |
+| `CAP-FIN-006` | Resource utilization | 🟡 prototype |  | `internal/api/oracle_e2e_test.go#TestCapacityOracle`<br/>`internal/oracle/capacity.go` |
+| `CAP-FIN-007` | Rightsizing and overprovisioning detection | 🟡 prototype |  | `internal/api/oracle_e2e_test.go#TestCapacityOracle`<br/>`internal/oracle/capacity.go` |
 | `CAP-FIN-008` | Orphan and idle resource detection | 🟡 prototype |  | `internal/api/finops_e2e_test.go#TestFinOps`<br/>`internal/finops/waste.go` |
+| `CAP-FIN-009` | Capacity planning, trends and forecasts | 🟡 prototype |  | `internal/api/oracle_e2e_test.go#TestCapacityOracle`<br/>`internal/oracle/capacity.go` |
 | `CAP-FIN-013` | Optimization recommendations with evidence, impact, risk, change cost and rollback | 🟡 prototype |  | `internal/api/finops_e2e_test.go#TestFinOps`<br/>`internal/finops/waste.go` |
 | `CAP-AIF-001` | Mode: traditional (no model) — all core workflows usable with AI disabled | 🟡 prototype |  | `internal/api/e2e_test.go#TestVerticalSlice` |
 | `CAP-ADM-001` | Organization settings | 🟡 prototype |  | `internal/api/identity_e2e_test.go#TestIdentityAdmin`<br/>`internal/tenancy/admin.go` |
@@ -238,6 +243,11 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-NEX-017` | Continuous Reconciliation: desired vs observed with remediation proposals | 🟡 prototype |  | `internal/reconcile/reconcile.go`<br/>`internal/reconcile/reconcile_test.go#TestPropose`<br/>`internal/api/governance_e2e_test.go#TestInventoryGovernance` |
 | `CAP-NEX-018` | Verified Operations: plan, approval, execution, evidence, outcome | 🟡 prototype |  | `internal/api/e2e_test.go#TestVerticalSlice` |
 | `CAP-NEX-020` | TIME MACHINE: historical state and dependency reconstruction (as-of queries) | 🟡 prototype |  | `internal/api/e2e_test.go#TestVerticalSlice` |
+| `CAP-NEX-023` | ORACLE: capacity exhaustion forecasts | 🟡 prototype |  | `internal/api/oracle_e2e_test.go#TestCapacityOracle`<br/>`internal/oracle/models_test.go`<br/>`internal/oracle/capacity.go` |
+| `CAP-NEX-024` | ORACLE: performance regression and reliability degradation detection | 🟡 prototype |  | `internal/api/oracle_e2e_test.go#TestCapacityOracle`<br/>`internal/oracle/models_test.go`<br/>`internal/oracle/oracle.go` |
+| `CAP-NEX-025` | ORACLE: deployment and migration risk with confidence, evidence, model version, limitations | 🟡 prototype |  | `internal/api/oracle_e2e_test.go#TestCapacityOracle`<br/>`internal/oracle/capacity.go` |
+| `CAP-NEX-026` | ORACLE: cost growth prediction | 🟡 prototype |  | `internal/api/oracle_e2e_test.go#TestCapacityOracle`<br/>`internal/oracle/capacity.go` |
+| `CAP-NEX-027` | ORACLE: prediction backtesting and calibration tracking | 🟡 prototype |  | `internal/api/oracle_e2e_test.go#TestCapacityOracle`<br/>`internal/oracle/capacity.go` |
 | `CAP-CHG-001` | Change requests (intent) with structured parameters | 🟡 prototype |  | `internal/api/e2e_test.go#TestVerticalSlice` |
 | `CAP-CHG-002` | Plans with exact/approximate labeling and impact report | 🟡 prototype |  | `internal/api/e2e_test.go#TestVerticalSlice` |
 | `CAP-CHG-003` | Policy decision with reasons recorded on every change | 🟡 prototype |  | `internal/api/e2e_test.go#TestVerticalSlice` |
@@ -253,21 +263,22 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-REL-006` | Workflow crash-resume fault tests | 🟡 prototype |  | `internal/workflow/workflow_test.go#TestCrashResumeNoDuplicateSideEffects` |
 | `CAP-REL-007` | Provider conformance tests against real systems | 🟡 prototype |  | `internal/api/e2e_test.go#TestVerticalSlice` |
 | `CAP-REL-008` | Honest release test disclosure (real vs simulated vs syntactic) | 🟡 prototype |  | `tools/testdisclosure/main.go`<br/>`docs/TEST_DISCLOSURE.md` |
+| `CAP-XPR-003` | Change risk benchmarking from internal outcomes without false statistical confidence | 🟡 prototype |  | `internal/api/oracle_e2e_test.go#TestCapacityOracle`<br/>`internal/oracle/capacity.go` |
 
 ## Planned capabilities by phase
 
 - **Phase 0** (2): CAP-DPL-001, CAP-REL-009
 - **Phase 1** (1): CAP-CMD-001
-- **Phase 2** (10): CAP-KRN-003, CAP-KRN-026, CAP-PRV-006, CAP-INT-020, CAP-INT-026, CAP-INT-033, CAP-INF-006, CAP-INF-016, CAP-DAT-002, CAP-XPR-006
+- **Phase 2** (9): CAP-KRN-003, CAP-KRN-026, CAP-PRV-006, CAP-INT-020, CAP-INT-026, CAP-INF-006, CAP-INF-016, CAP-DAT-002, CAP-XPR-006
 - **Phase 3** (17): CAP-SEC-003, CAP-SEC-017, CAP-SEC-018, CAP-PRV-005, CAP-PRV-007, CAP-INT-014, CAP-INT-015, CAP-INT-019, CAP-INT-021, CAP-CMD-002, CAP-UXW-001, CAP-INF-008, CAP-INF-018, CAP-DEL-012, CAP-DEL-016, CAP-DPL-002, CAP-XPR-005
 - **Phase 4** (27): CAP-INT-007, CAP-INT-010, CAP-INT-011, CAP-INT-016, CAP-INT-017, CAP-RPF-001, CAP-RPF-005, CAP-RPF-006, CAP-RPF-010, CAP-RPF-011, CAP-S2P-005, CAP-S2P-008, CAP-S2P-009, CAP-BRK-001, CAP-INF-001, CAP-INF-003, CAP-INF-009, CAP-INF-010, CAP-INF-011, CAP-INF-012, CAP-INF-014, CAP-INF-015, CAP-ENV-007, CAP-ENV-008, CAP-ENV-009, CAP-ENV-011, CAP-DEV-012
 - **Phase 5** (51): CAP-KRN-021, CAP-KRN-022, CAP-KRN-023, CAP-PRV-010, CAP-INT-022, CAP-INT-023, CAP-INT-027, CAP-INT-028, CAP-INT-029, CAP-INT-030, CAP-INT-031, CAP-INT-076, CAP-INT-082, CAP-INT-083, CAP-INT-084, CAP-INT-085, CAP-INT-086, CAP-INT-087, CAP-INT-088, CAP-CMD-004, CAP-S2P-006, CAP-S2P-007, CAP-S2P-011, CAP-S2P-013, CAP-S2P-014, CAP-S2P-015, CAP-INF-007, CAP-DEV-001, CAP-DEV-002, CAP-DEV-003, CAP-DEV-004, CAP-DEV-005, CAP-DEV-006, CAP-DEV-007, CAP-DEV-008, CAP-DEV-009, CAP-DEV-010, CAP-DEV-011, CAP-DEV-013, CAP-DEV-014, CAP-DEV-015, CAP-DEV-016, CAP-DEV-018, CAP-DEV-019, CAP-DEV-020, CAP-CQS-014, CAP-CQS-017, CAP-DEL-003, CAP-DEL-005, CAP-DAT-011, CAP-DPL-009
 - **Phase 6** (28): CAP-INT-049, CAP-INT-050, CAP-INT-051, CAP-INT-052, CAP-INT-053, CAP-INT-054, CAP-INT-055, CAP-INT-056, CAP-INT-057, CAP-INT-059, CAP-INT-060, CAP-INT-061, CAP-INT-062, CAP-INT-063, CAP-INT-064, CAP-DAT-001, CAP-DAT-005, CAP-DAT-008, CAP-DAT-017, CAP-MIG-011, CAP-MIG-018, CAP-MIG-020, CAP-MIG-021, CAP-MIG-022, CAP-MIG-025, CAP-MIG-026, CAP-MIG-027, CAP-REL-002
-- **Phase 7** (16): CAP-SEC-015, CAP-SEC-019, CAP-INT-032, CAP-INT-034, CAP-INT-035, CAP-INT-036, CAP-INT-037, CAP-INT-038, CAP-INT-039, CAP-INT-040, CAP-INT-041, CAP-INT-043, CAP-S2P-016, CAP-INF-013, CAP-OBS-002, CAP-OBS-015
+- **Phase 7** (15): CAP-SEC-015, CAP-SEC-019, CAP-INT-032, CAP-INT-034, CAP-INT-035, CAP-INT-036, CAP-INT-037, CAP-INT-039, CAP-INT-040, CAP-INT-041, CAP-INT-043, CAP-S2P-016, CAP-INF-013, CAP-OBS-002, CAP-OBS-015
 - **Phase 8** (16): CAP-TEN-009, CAP-TEN-010, CAP-INT-003, CAP-INT-004, CAP-INT-098, CAP-INT-099, CAP-INT-100, CAP-DAT-016, CAP-MIG-032, CAP-BDR-002, CAP-BDR-003, CAP-BDR-004, CAP-BDR-007, CAP-BDR-014, CAP-NEX-034, CAP-XPR-008
-- **Phase 9** (24): CAP-RES-012, CAP-DAT-012, CAP-NEX-005, CAP-NEX-006, CAP-NEX-007, CAP-NEX-008, CAP-NEX-009, CAP-NEX-012, CAP-NEX-013, CAP-NEX-014, CAP-NEX-016, CAP-NEX-019, CAP-NEX-021, CAP-NEX-022, CAP-NEX-023, CAP-NEX-024, CAP-NEX-025, CAP-NEX-026, CAP-NEX-027, CAP-NEX-033, CAP-NEX-036, CAP-XPR-001, CAP-XPR-002, CAP-XPR-003
+- **Phase 9** (18): CAP-RES-012, CAP-DAT-012, CAP-NEX-005, CAP-NEX-006, CAP-NEX-007, CAP-NEX-008, CAP-NEX-009, CAP-NEX-012, CAP-NEX-013, CAP-NEX-014, CAP-NEX-016, CAP-NEX-019, CAP-NEX-021, CAP-NEX-022, CAP-NEX-033, CAP-NEX-036, CAP-XPR-001, CAP-XPR-002
 - **Phase 10** (10): CAP-INT-096, CAP-INT-097, CAP-CQS-015, CAP-CQS-016, CAP-NEX-028, CAP-NEX-029, CAP-NEX-030, CAP-NEX-031, CAP-NEX-032, CAP-REL-003
-- **Phase 11** (22): CAP-INT-101, CAP-UXW-003, CAP-S2P-017, CAP-BRK-002, CAP-BRK-003, CAP-BRK-004, CAP-BRK-005, CAP-BRK-006, CAP-BRK-007, CAP-BRK-008, CAP-BRK-009, CAP-BRK-010, CAP-BRK-011, CAP-FIN-005, CAP-FIN-006, CAP-FIN-007, CAP-FIN-009, CAP-FIN-010, CAP-FIN-011, CAP-FIN-012, CAP-FIN-014, CAP-NEX-035
+- **Phase 11** (19): CAP-INT-101, CAP-UXW-003, CAP-S2P-017, CAP-BRK-002, CAP-BRK-003, CAP-BRK-004, CAP-BRK-005, CAP-BRK-006, CAP-BRK-007, CAP-BRK-008, CAP-BRK-009, CAP-BRK-010, CAP-BRK-011, CAP-FIN-005, CAP-FIN-010, CAP-FIN-011, CAP-FIN-012, CAP-FIN-014, CAP-NEX-035
 - **Phase 12** (40): CAP-INT-090, CAP-INT-091, CAP-INT-092, CAP-INT-093, CAP-INT-094, CAP-INT-095, CAP-INT-102, CAP-UXW-002, CAP-S2P-001, CAP-S2P-002, CAP-S2P-003, CAP-S2P-004, CAP-AIC-001, CAP-AIC-002, CAP-AIC-003, CAP-AIC-004, CAP-AIC-005, CAP-AIC-006, CAP-AIC-007, CAP-AIC-008, CAP-AIC-009, CAP-AIC-010, CAP-AIC-011, CAP-AIC-012, CAP-AIC-013, CAP-AIC-014, CAP-AIC-015, CAP-AIC-016, CAP-AIF-002, CAP-AIF-003, CAP-AIF-004, CAP-AIF-005, CAP-AIF-006, CAP-AIF-007, CAP-AIF-008, CAP-AIF-009, CAP-AIF-010, CAP-AIF-011, CAP-AIF-012, CAP-AIF-013
 - **Phase 13** (16): CAP-EXT-001, CAP-EXT-002, CAP-EXT-003, CAP-EXT-004, CAP-EXT-005, CAP-EXT-006, CAP-EXT-007, CAP-EXT-008, CAP-EXT-009, CAP-EXT-010, CAP-EXT-011, CAP-EXT-012, CAP-EXT-014, CAP-EXT-015, CAP-EXT-016, CAP-EXT-017
 - **Phase 14** (18): CAP-KRN-005, CAP-KRN-010, CAP-KRN-011, CAP-TEN-016, CAP-SEC-005, CAP-SEC-016, CAP-INT-006, CAP-INF-005, CAP-ADM-005, CAP-ADM-006, CAP-DPL-003, CAP-DPL-004, CAP-DPL-005, CAP-DPL-006, CAP-DPL-007, CAP-DPL-008, CAP-DPL-010, CAP-XPR-007
