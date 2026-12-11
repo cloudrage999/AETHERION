@@ -11,25 +11,27 @@ import (
 
 // Job kinds and pools.
 const (
-	KindDiscovery    = "discovery.run"
-	KindChangePlan   = "change.plan"
-	KindChangeApply  = "change.apply"
-	KindChangeVerify = "change.verify"
-	KindBackupRun    = "backup.run"
-	KindRestoreRun   = "backup.restore"
-	KindMigAssess    = "migration.assess"
-	KindMigRanges    = "migration.ranges"
-	KindMigChunk     = "migration.chunk"
-	KindMigValidate  = "migration.validate"
-	KindMigClear     = "migration.clear"
-	KindDataSchema   = "data.schema"
-	KindDataQuery    = "data.query"
-	KindDataHealth   = "data.health"
-	KindMsgOverview  = "messaging.overview"
-	KindMsgPeek      = "messaging.peek"
-	KindBenchRun     = "bench.run"
-	KindWorkspace    = "workspace.op"
-	KindExtInvoke    = "extension.invoke"
+	KindDiscovery     = "discovery.run"
+	KindChangePlan    = "change.plan"
+	KindChangeApply   = "change.apply"
+	KindChangeVerify  = "change.verify"
+	KindBackupRun     = "backup.run"
+	KindRestoreRun    = "backup.restore"
+	KindBackupCopy    = "backup.copy"
+	KindBackupRecover = "backup.recover"
+	KindMigAssess     = "migration.assess"
+	KindMigRanges     = "migration.ranges"
+	KindMigChunk      = "migration.chunk"
+	KindMigValidate   = "migration.validate"
+	KindMigClear      = "migration.clear"
+	KindDataSchema    = "data.schema"
+	KindDataQuery     = "data.query"
+	KindDataHealth    = "data.health"
+	KindMsgOverview   = "messaging.overview"
+	KindMsgPeek       = "messaging.peek"
+	KindBenchRun      = "bench.run"
+	KindWorkspace     = "workspace.op"
+	KindExtInvoke     = "extension.invoke"
 
 	PoolDiscovery = "discovery"
 	PoolChanges   = "changes"
@@ -88,6 +90,28 @@ type RestoreInput struct {
 type RestoreResult struct {
 	Result      provider.RestoreResult `json:"result"`
 	ScratchDrop string                 `json:"scratch_drop,omitempty"` // "dropped" or the error
+}
+
+// BackupCopyInput is the input of backup.copy and backup.recover (CAP-BDR-003/004). A copy
+// streams the encrypted artifact from the control plane to Path ("bucket/key") on the
+// object-storage connection under Lock; a recovery reads VersionID back and returns it to the
+// control plane, which accepts it only if it decrypts to the recorded checksum.
+type BackupCopyInput struct {
+	CopyID     string              `json:"copy_id"`
+	BackupID   string              `json:"backup_id"`
+	Connection ConnectionRef       `json:"connection"`
+	Path       string              `json:"path"`
+	Lock       provider.ObjectLock `json:"lock"`
+	VersionID  string              `json:"version_id,omitempty"` // recover only
+	SHA256     string              `json:"sha256,omitempty"`     // recover only: of the stored copy
+}
+
+// BackupCopyResult is the result of backup.copy and backup.recover.
+type BackupCopyResult struct {
+	Object         provider.ImmutableObject `json:"object"`
+	Bytes          int64                    `json:"bytes"`
+	SHA256         string                   `json:"sha256"`           // of the encrypted artifact sent or received
+	ReadBackSHA256 string                   `json:"read_back_sha256"` // copy: of the version read back from the store
 }
 
 // MigrationInput is the input of every migration.* job. Connection is the source and Target

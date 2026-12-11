@@ -471,6 +471,13 @@ func (c *Client) ConnectorDeliveries(ctx context.Context, org string, id string,
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/work/connectors/"+url.PathEscape(id)+"/deliveries", query, nil)
 }
 
+// CopyBackup: Copy a completed backup's encrypted artifact offsite to an S3 connection, optionally under object lock (no body uses the policy's offsite target)
+//
+// POST /orgs/{org}/backups/{id}/copies
+func (c *Client) CopyBackup(ctx context.Context, org string, id string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/backups/"+url.PathEscape(id)+"/copies", query, body)
+}
+
 // CostForecast: Monthly cost forecast with a 90% range
 //
 // GET /orgs/{org}/forecasts/cost
@@ -3178,6 +3185,13 @@ func (c *Client) RecordCommits(ctx context.Context, org string, query url.Values
 // POST /orgs/{org}/pipelines/{id}/runs
 func (c *Client) RecordPipelineRun(ctx context.Context, org string, id string, query url.Values, body any) (*Response, error) {
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/pipelines/"+url.PathEscape(id)+"/runs", query, body)
+}
+
+// RecoverBackupCopy: Bring an offsite copy back; accepted only if it decrypts to the recorded checksum, then restore-tested again
+//
+// POST /orgs/{org}/backups/{id}/copies/{copy}/recover
+func (c *Client) RecoverBackupCopy(ctx context.Context, org string, id string, copy string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/backups/"+url.PathEscape(id)+"/copies/"+url.PathEscape(copy)+"/recover", query, nil)
 }
 
 // RedriveWave: Re-run the chunks that produced open rejected records

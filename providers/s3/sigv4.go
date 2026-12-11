@@ -77,6 +77,16 @@ func signPayload(req *http.Request, payload, accessKey, secretKey, region string
 		signed = append(signed, "content-type")
 		headers["content-type"] = ct
 	}
+	// Every other x-amz-* header and Content-MD5 are signed too, so object lock settings
+	// cannot be stripped or altered in transit.
+	for k, v := range req.Header {
+		lk := strings.ToLower(k)
+		if _, done := headers[lk]; done || len(v) == 0 || !(strings.HasPrefix(lk, "x-amz-") || lk == "content-md5") {
+			continue
+		}
+		signed = append(signed, lk)
+		headers[lk] = strings.Join(v, ",")
+	}
 	sort.Strings(signed)
 	var ch strings.Builder
 	for _, h := range signed {

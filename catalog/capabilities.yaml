@@ -4527,16 +4527,23 @@ domains:
         title: "Immutable backups (object lock)"
         mode: native
         phase: 8
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "providers/s3/immutable_test.go#TestLiveObjectLock"
+          - "internal/api/backup_offsite_e2e_test.go#TestOffsiteBackups"
+        notes: "Offsite copies are written under S3 object lock (governance or compliance) in the PUT itself, the store-reported lock is checked after the write, an unlocked bucket is refused rather than written unlocked, and the store's refusal to delete a locked version is tested. Tested on the SeaweedFS S3 gateway only."
       - id: CAP-BDR-004
         title: "Offsite replication"
         mode: native
         phase: 8
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/api/backup_offsite_e2e_test.go#TestOffsiteBackups"
+        notes: "Each completed backup of a policy is copied, still tenant-encrypted, to an S3 connection, read back and checksummed; a copy can be recovered by version, is accepted only if it decrypts to the recorded checksum, and is restore-tested again. Single PUTs up to 5 GiB."
       - id: CAP-BDR-005
         title: "Application-consistent vs crash-consistent labeling"
         mode: native
