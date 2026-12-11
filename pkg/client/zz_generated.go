@@ -1500,6 +1500,13 @@ func (c *Client) GetItem(ctx context.Context, org string, key string, query url.
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/work/items/"+url.PathEscape(key)+"", query, nil)
 }
 
+// GetLDAP: The organization's LDAP directory configuration (bind password only as a secret reference)
+//
+// GET /orgs/{org}/ldap
+func (c *Client) GetLDAP(ctx context.Context, org string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/ldap", query, nil)
+}
+
 // GetMetricSeries: Get a series with its latest forecast
 //
 // GET /orgs/{org}/metrics/series/{id}
@@ -1827,6 +1834,13 @@ func (c *Client) LatestDataSnapshot(ctx context.Context, org string, id string, 
 // GET /orgs/{org}/data/profiles/{id}/health
 func (c *Client) LatestDataSnapshotGet(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/data/profiles/"+url.PathEscape(id)+"/health", query, nil)
+}
+
+// LdapLogin: Sign in with directory credentials; returns a session token
+//
+// POST /auth/ldap/{org}/login
+func (c *Client) LdapLogin(ctx context.Context, org string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/auth/ldap/"+url.PathEscape(org)+"/login", query, body)
 }
 
 // Lineage: Commit or artifact lineage to deployments and runtime
@@ -2879,6 +2893,13 @@ func (c *Client) PutBrkSettings(ctx context.Context, org string, query url.Value
 	return c.Do(ctx, "PUT", "/orgs/"+url.PathEscape(org)+"/brokerage/settings", query, body)
 }
 
+// PutLDAP: Configure sign-in with an LDAP directory and group-to-role mapping (LDAPS or StartTLS; plain LDAP only to loopback)
+//
+// PUT /orgs/{org}/ldap
+func (c *Client) PutLDAP(ctx context.Context, org string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "PUT", "/orgs/"+url.PathEscape(org)+"/ldap", query, body)
+}
+
 // PutMapping: Save a new mapping version (tables, key, columns and transforms); validated against the assessment
 //
 // PUT /orgs/{org}/migrations/{id}/mapping
@@ -3535,6 +3556,13 @@ func (c *Client) SupersedeDecision(ctx context.Context, org string, id string, q
 // POST /orgs/{org}/environments/{id}/teardown
 func (c *Client) TeardownEnvironment(ctx context.Context, org string, id string, query url.Values, body any) (*Response, error) {
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/environments/"+url.PathEscape(id)+"/teardown", query, body)
+}
+
+// TestLDAP: Look a login up with the service account and show its groups and mapped role (no password)
+//
+// POST /orgs/{org}/ldap/test
+func (c *Client) TestLDAP(ctx context.Context, org string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/ldap/test", query, body)
 }
 
 // Timeline: Time machine: merged timeline of an entity or service (kind, id, from, to)

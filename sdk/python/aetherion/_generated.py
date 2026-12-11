@@ -860,6 +860,10 @@ class _Operations:
         """Get a work item by key or id (GET /orgs/{org}/work/items/{key})"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/work/items/{_q(key, safe='')}", query, None)
 
+    def get_l_d_a_p(self, org, query=None):
+        """The organization's LDAP directory configuration (bind password only as a secret reference) (GET /orgs/{org}/ldap)"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/ldap", query, None)
+
     def get_metric_series(self, org, id, query=None):
         """Get a series with its latest forecast (GET /orgs/{org}/metrics/series/{id})"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/metrics/series/{_q(id, safe='')}", query, None)
@@ -1047,6 +1051,10 @@ class _Operations:
     def latest_data_snapshot_get(self, org, id, query=None):
         """Latest replication and health snapshot (GET /orgs/{org}/data/profiles/{id}/health)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/data/profiles/{_q(id, safe='')}/health", query, None)
+
+    def ldap_login(self, org, query=None, body=None):
+        """Sign in with directory credentials; returns a session token (POST /auth/ldap/{org}/login)"""
+        return self.request("POST", f"/auth/ldap/{_q(org, safe='')}/login", query, body)
 
     def lineage(self, org, query=None):
         """Commit or artifact lineage to deployments and runtime (GET /orgs/{org}/lineage)"""
@@ -1648,6 +1656,10 @@ class _Operations:
         """Set the second-approval threshold and price staleness (PUT /orgs/{org}/brokerage/settings)"""
         return self.request("PUT", f"/orgs/{_q(org, safe='')}/brokerage/settings", query, body)
 
+    def put_l_d_a_p(self, org, query=None, body=None):
+        """Configure sign-in with an LDAP directory and group-to-role mapping (LDAPS or StartTLS; plain LDAP only to loopback) (PUT /orgs/{org}/ldap)"""
+        return self.request("PUT", f"/orgs/{_q(org, safe='')}/ldap", query, body)
+
     def put_mapping(self, org, id, query=None, body=None):
         """Save a new mapping version (tables, key, columns and transforms); validated against the assessment (PUT /orgs/{org}/migrations/{id}/mapping)"""
         return self.request("PUT", f"/orgs/{_q(org, safe='')}/migrations/{_q(id, safe='')}/mapping", query, body)
@@ -2023,6 +2035,10 @@ class _Operations:
     def teardown_environment(self, org, id, query=None, body=None):
         """Start verified teardown in reverse dependency order (POST /orgs/{org}/environments/{id}/teardown)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/environments/{_q(id, safe='')}/teardown", query, body)
+
+    def test_l_d_a_p(self, org, query=None, body=None):
+        """Look a login up with the service account and show its groups and mapped role (no password) (POST /orgs/{org}/ldap/test)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/ldap/test", query, body)
 
     def timeline(self, org, query=None):
         """Time machine: merged timeline of an entity or service (kind, id, from, to) (GET /orgs/{org}/timeline)"""

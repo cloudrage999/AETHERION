@@ -461,10 +461,14 @@ domains:
         title: "LDAP integration"
         mode: connected
         phase: 8
-        status: planned
+        status: prototype
         security: high
         airgap: full
         providers: ["LDAP"]
+        evidence:
+          - "internal/api/ldap_e2e_test.go#TestLDAPLogin"
+          - "internal/federation/ldap.go"
+        notes: "Per-organization LDAP sign-in: service-account search for exactly one entry, bind as the user (empty passwords refused), groups from memberOf and/or a group search mapped to roles (most privileged wins, owner never granted), just-in-time provisioning, role re-evaluated on every sign-in, per-login failure lockout, audited success and refusal. LDAPS or StartTLS; plain LDAP only to loopback. Tested against OpenLDAP slapd 2.6. No directory sync of users who never sign in (use SCIM)."
       - id: CAP-TEN-011
         title: "SCIM provisioning and deprovisioning"
         mode: connected
@@ -1137,10 +1141,14 @@ domains:
         title: "LDAP directories"
         mode: connected
         phase: 8
-        status: planned
+        status: prototype
         security: high
         airgap: full
         providers: ["LDAP"]
+        evidence:
+          - "internal/api/ldap_e2e_test.go#TestLDAPLogin"
+          - "internal/federation/ldap.go"
+        notes: "LDAP v3 directories via go-ldap: configurable user and group filters with escaped substitution, groupOfNames, groupOfUniqueNames, posixGroup and memberOf, custom CA, admin lookup tool. Tested against OpenLDAP slapd; Active Directory specifics (nested groups via LDAP_MATCHING_RULE_IN_CHAIN, sAMAccountName filters) are configurable but untested."
       - id: CAP-INT-005
         title: "SCIM provisioning"
         mode: connected

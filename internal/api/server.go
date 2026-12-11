@@ -398,6 +398,10 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/v1/auth/oidc/{org}/start", s.oidcStart)
 	mux.HandleFunc("GET /api/v1/auth/oidc/callback", s.oidcCallback)
 	mux.HandleFunc("POST /api/v1/auth/oidc/exchange", s.oidcExchange)
+	mux.HandleFunc("POST /api/v1/auth/ldap/{org}/login", s.ldapLogin)
+	mux.HandleFunc("GET "+o+"/ldap", s.authn(s.getLDAP))
+	mux.HandleFunc("PUT "+o+"/ldap", s.authn(s.putLDAP))
+	mux.HandleFunc("POST "+o+"/ldap/test", s.authn(s.testLDAP))
 	s.scimRoutes(mux)
 	mux.HandleFunc("GET "+o+"/metrics/sources", s.authn(s.listMetricSources))
 	mux.HandleFunc("POST "+o+"/metrics/sources", s.authn(s.createMetricSource))
@@ -936,7 +940,7 @@ func mapErr(err error) error {
 }
 
 func errCode(c int) string {
-	if s, ok := map[int]string{400: "invalid", 403: "forbidden", 404: "not_found", 409: "conflict", 401: "unauthenticated", 413: "too_large", 424: "dependency_unavailable", 422: "not_remediable", 428: "confirmation_required"}[c]; ok {
+	if s, ok := map[int]string{400: "invalid", 403: "forbidden", 404: "not_found", 409: "conflict", 401: "unauthenticated", 413: "too_large", 424: "dependency_unavailable", 422: "not_remediable", 428: "confirmation_required", 429: "rate_limited", 502: "upstream_error"}[c]; ok {
 		return s
 	}
 	return "error"

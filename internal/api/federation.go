@@ -284,3 +284,60 @@ func (s *Server) scimRoutes(mux *http.ServeMux) {
 		return 204, nil, s.Federation.DeleteScimGroup(r.Context(), tx, tenant, cell, r.PathValue("id"))
 	}))
 }
+
+// ---- LDAP directories (CAP-TEN-010, CAP-INT-004) ----
+
+func (s *Server) getLDAP(w http.ResponseWriter, r *http.Request) {
+	s.opsTx(w, r, authz.OrgAdmin, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
+		c, err := s.Federation.GetLDAPConfig(r.Context(), tx)
+		return map[string]any{"ldap": c, "login_url": "/api/v1/auth/ldap/" + t.Org.Slug + "/login"}, err
+	})
+}
+
+func (s *Server) putLDAP(w http.ResponseWriter, r *http.Request) {
+	in, ok := decodeInto[federation.LDAPConfig](w, r)
+	if !ok {
+		return
+	}
+	s.opsTx(w, r, authz.OrgAdmin, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
+		c, err := s.Federation.PutLDAPConfig(r.Context(), tx, t.Org.ID, t.Org.CellID, t.actor(), in)
+		return map[string]any{"ldap": c, "login_url": "/api/v1/auth/ldap/" + t.Org.Slug + "/login"}, err
+	})
+}
+
+// testLDAP looks a login up with the service account and shows its groups and mapped role.
+func (s *Server) testLDAP(w http.ResponseWriter, r *http.Request) {
+	in, ok := decodeInto[struct {
+		Login string `json:"login"`
+	}](w, r)
+	if !ok {
+		return
+	}
+	t := s.org(w, r, authz.OrgAdmin)
+	if t == nil {
+		return
+	}
+	du, err := s.Federation.TestLDAP(r.Context(), t.Org.ID, in.Login)
+	if err != nil {
+		httpx.Fail(w, r, mapErr(err))
+		return
+	}
+	httpx.JSON(w, 200, map[string]any{"user": du})
+}
+
+// ldapLogin signs in with directory credentials.
+func (s *Server) ldapLogin(w http.ResponseWriter, r *http.Request) {
+	in, ok := decodeInto[struct {
+		Username string `json:"username"`
+		Password string `json:"password"`
+	}](w, r)
+	if !ok {
+		return
+	}
+	tok, u, err := s.Federation.LDAPLogin(r.Context(), r.PathValue("org"), in.Username, in.Password, r.UserAgent(), httpx.ClientIP(r))
+	if err != nil {
+		httpx.Fail(w, r, mapErr(err))
+		return
+	}
+	httpx.JSON(w, 200, map[string]any{"token": tok, "expires_in": int(s.Cfg.SessionTTL.Seconds()), "user": u})
+}
