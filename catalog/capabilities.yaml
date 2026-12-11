@@ -2195,10 +2195,14 @@ domains:
         title: "pgBackRest"
         mode: connected
         phase: 8
-        status: planned
+        status: prototype
         security: high
         airgap: full
         providers: ["pgBackRest"]
+        evidence:
+          - "providers/pgbackrest/pgbackrest_test.go#TestLivePgBackRest"
+          - "providers/pgbackrest/pgbackrest_test.go#TestConfig"
+        notes: "pgBackRest over SSH with a pinned host key and a single sudo rule: discovery of stanzas and backup sets, full/diff/incr backups, archive check; verification reads the newest set and runs pgbackrest verify. Restores and retention changes are not run. Tested with pgBackRest 2.50 and PostgreSQL 16."
       - id: CAP-INT-100
         title: "Velero"
         mode: connected
@@ -4478,9 +4482,12 @@ domains:
         title: "Full, incremental and differential backups where supported"
         mode: connected
         phase: 8
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "providers/pgbackrest/pgbackrest_test.go#TestLivePgBackRest"
+        notes: "Full, differential and incremental PostgreSQL backups through pgBackRest; plans name the set a backup builds on and refuse diff/incr without a full. Other backup tools: restic snapshots are checked and restore-tested but not taken by AETHERION."
       - id: CAP-BDR-003
         title: "Immutable backups (object lock)"
         mode: native
