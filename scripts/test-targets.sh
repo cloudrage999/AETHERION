@@ -50,10 +50,45 @@ up_sshd() {
   echo "export AETHER_TEST_SSH_HOST_KEY=$DIR/ssh/host_key.pub"
 }
 
+up_data() {
+  # Data stores and brokers, each on its default port on 127.0.0.1 (host network), with
+  # credentials that exist only for these tests.
+  mkdir -p "$DIR/s3"
+  cat >"$DIR/s3/s3.json" <<'JSON'
+{"identities":[{"name":"aeth","credentials":[{"accessKey":"aethtestkey","secretKey":"aeth-test-secret-key"}],"actions":["Admin","Read","Write","List","Tagging"]}]}
+JSON
+  docker rm -f aeth-mysql aeth-valkey aeth-mongo aeth-redpanda aeth-kafka aeth-rabbitmq aeth-clickhouse aeth-s3 >/dev/null 2>&1 || true
+  docker run -d --name aeth-mysql "${NET_ARGS[@]}" -e MYSQL_ROOT_PASSWORD=aeth-test-pw mysql:8.4 >/dev/null
+  docker run -d --name aeth-valkey "${NET_ARGS[@]}" valkey/valkey:8-alpine valkey-server --bind 127.0.0.1 --requirepass aeth-test-pw >/dev/null
+  docker run -d --name aeth-mongo "${NET_ARGS[@]}" -e MONGO_INITDB_ROOT_USERNAME=aeth -e MONGO_INITDB_ROOT_PASSWORD=aeth-test-pw mongo:7 --bind_ip 127.0.0.1 >/dev/null
+  docker run -d --name aeth-redpanda "${NET_ARGS[@]}" redpandadata/redpanda:latest redpanda start --mode dev-container --smp 1 \
+    --kafka-addr 127.0.0.1:9092 --advertise-kafka-addr 127.0.0.1:9092 --rpc-addr 127.0.0.1:33145 --advertise-rpc-addr 127.0.0.1:33145 >/dev/null
+  docker run -d --name aeth-kafka "${NET_ARGS[@]}" -e KAFKA_NODE_ID=1 -e KAFKA_PROCESS_ROLES=broker,controller \
+    -e KAFKA_LISTENERS=PLAINTEXT://127.0.0.1:9094,CONTROLLER://127.0.0.1:9095 -e KAFKA_ADVERTISED_LISTENERS=PLAINTEXT://127.0.0.1:9094 \
+    -e KAFKA_CONTROLLER_LISTENER_NAMES=CONTROLLER -e KAFKA_LISTENER_SECURITY_PROTOCOL_MAP=CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT \
+    -e KAFKA_CONTROLLER_QUORUM_VOTERS=1@127.0.0.1:9095 -e KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR=1 \
+    -e KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR=1 -e KAFKA_TRANSACTION_STATE_LOG_MIN_ISR=1 apache/kafka:3.9.0 >/dev/null
+  docker run -d --name aeth-rabbitmq "${NET_ARGS[@]}" -e RABBITMQ_DEFAULT_USER=aeth -e RABBITMQ_DEFAULT_PASS=aeth-test-pw rabbitmq:3-management-alpine >/dev/null
+  docker run -d --name aeth-clickhouse "${NET_ARGS[@]}" -e CLICKHOUSE_USER=aeth -e CLICKHOUSE_PASSWORD=aeth-test-pw clickhouse/clickhouse-server:24.8-alpine >/dev/null
+  docker run -d --name aeth-s3 "${NET_ARGS[@]}" -v "$DIR/s3:/etc/aeth" chrislusf/seaweedfs:latest server -ip=127.0.0.1 -s3 -s3.port=8333 -s3.config=/etc/aeth/s3.json -dir=/data >/dev/null
+  for p in 3306 6379 27017 9092 9094 15672 8123 8333; do
+    for _ in $(seq 1 120); do nc -z 127.0.0.1 $p 2>/dev/null && break; sleep 1; done
+  done
+  sleep 5
+  echo "export AETHER_TEST_MYSQL=127.0.0.1:3306 AETHER_TEST_MYSQL_PASSWORD=aeth-test-pw"
+  echo "export AETHER_TEST_VALKEY=127.0.0.1:6379 AETHER_TEST_VALKEY_PASSWORD=aeth-test-pw"
+  echo "export AETHER_TEST_MONGO=127.0.0.1:27017 AETHER_TEST_MONGO_PASSWORD=aeth-test-pw"
+  echo "export AETHER_TEST_REDPANDA=127.0.0.1:9092 AETHER_TEST_KAFKA=127.0.0.1:9094"
+  echo "export AETHER_TEST_RABBITMQ=http://127.0.0.1:15672 AETHER_TEST_RABBITMQ_PASSWORD=aeth-test-pw"
+  echo "export AETHER_TEST_CLICKHOUSE=http://127.0.0.1:8123 AETHER_TEST_CLICKHOUSE_PASSWORD=aeth-test-pw"
+  echo "export AETHER_TEST_S3=http://127.0.0.1:8333 AETHER_TEST_S3_KEY=aethtestkey AETHER_TEST_S3_SECRET=aeth-test-secret-key"
+}
+
 case "${1:-up}" in
-  up) up_k3s; up_sshd ;;
+  up) up_k3s; up_sshd; up_data ;;
+  data) up_data ;;
   k3s) up_k3s ;;
   sshd) up_sshd ;;
-  down) docker rm -f aeth-k3s aeth-sshd >/dev/null 2>&1 || true ;;
-  *) echo "usage: $0 up|k3s|sshd|down" >&2; exit 2 ;;
+  down) docker rm -f aeth-k3s aeth-sshd aeth-mysql aeth-valkey aeth-mongo aeth-redpanda aeth-kafka aeth-rabbitmq aeth-clickhouse aeth-s3 >/dev/null 2>&1 || true ;;
+  *) echo "usage: $0 up|k3s|sshd|data|down" >&2; exit 2 ;;
 esac

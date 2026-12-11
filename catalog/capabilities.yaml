@@ -1536,10 +1536,14 @@ domains:
         title: "MySQL / MariaDB"
         mode: connected
         phase: 6
-        status: planned
+        status: prototype
         security: high
         airgap: full
         providers: ["MySQL", "MariaDB"]
+        evidence:
+          - "providers/mysql/mysql_test.go#TestLiveMySQL"
+          - "providers/mysql/mysql.go"
+        notes: "MySQL provider: discovery from information_schema (databases, tables, views, accounts without credentials) and create/drop database with verification. Tested against MySQL 8.4; MariaDB untested."
       - id: CAP-INT-050
         title: "Oracle Database"
         mode: connected
@@ -1560,50 +1564,74 @@ domains:
         title: "MongoDB"
         mode: connected
         phase: 6
-        status: planned
+        status: prototype
         security: high
         airgap: full
         providers: ["MongoDB"]
+        evidence:
+          - "providers/mongodb/mongodb_test.go#TestLiveMongo"
+          - "providers/mongodb/mongodb.go"
+        notes: "MongoDB provider: server, replica set, databases, collections and indexes discovered; index create/drop verified by listing indexes. Tested against MongoDB 7 standalone."
       - id: CAP-INT-053
         title: "Redis / Valkey"
         mode: connected
         phase: 6
-        status: planned
+        status: prototype
         security: medium
         airgap: full
         providers: ["Redis", "Valkey"]
+        evidence:
+          - "providers/redis/redis_test.go#TestLiveValkey"
+          - "providers/redis/redis.go"
+        notes: "Redis/Valkey provider with its own RESP client: INFO-based discovery (never key names), allowlisted CONFIG SET verified with CONFIG GET. Tested against Valkey 8."
       - id: CAP-INT-054
         title: "ClickHouse"
         mode: connected
         phase: 6
-        status: planned
+        status: prototype
         security: medium
         airgap: full
         providers: ["ClickHouse"]
+        evidence:
+          - "providers/clickhouse/clickhouse_test.go#TestLiveClickHouse"
+          - "providers/clickhouse/clickhouse.go"
+        notes: "ClickHouse provider over the HTTP interface: system-table discovery with readonly=1, create/drop database verified. Tested against ClickHouse 24.8."
       - id: CAP-INT-055
         title: "Apache Kafka"
         mode: connected
         phase: 6
-        status: planned
+        status: prototype
         security: medium
         airgap: full
         providers: ["Kafka"]
+        evidence:
+          - "providers/kafka/kafka_test.go#TestLiveBrokers"
+          - "providers/kafka/kafka.go"
+        notes: "Kafka provider (franz-go): brokers, topics with partition health, consumer groups with lag; topic create, partition increase, allowlisted config changes and guarded deletion, verified from fresh metadata. Tested against Apache Kafka 3.9 in KRaft mode."
       - id: CAP-INT-056
         title: "Redpanda"
         mode: connected
         phase: 6
-        status: planned
+        status: prototype
         security: medium
         airgap: full
         providers: ["Redpanda"]
+        evidence:
+          - "providers/kafka/kafka_test.go#TestLiveBrokers"
+          - "providers/kafka/kafka.go"
+        notes: "Redpanda through the same Kafka-protocol provider; the full scenario runs against Redpanda too."
       - id: CAP-INT-057
         title: "RabbitMQ"
         mode: connected
         phase: 6
-        status: planned
+        status: prototype
         security: medium
         airgap: full
         providers: ["RabbitMQ"]
+        evidence:
+          - "providers/rabbitmq/rabbitmq_test.go#TestLiveRabbitMQ"
+          - "providers/rabbitmq/rabbitmq.go"
+        notes: "RabbitMQ provider via the management API: nodes with alarms, vhosts, queues with depth and consumers, bindings; quorum/classic queue declaration and guarded deletion (server-side if-empty). Tested against RabbitMQ 3.13."
       - id: CAP-INT-058
         title: "Apache Pulsar"
         mode: connected
@@ -1624,10 +1652,14 @@ domains:
         title: "Amazon S3 and S3-compatible storage"
         mode: connected
         phase: 6
-        status: planned
+        status: prototype
         security: medium
         airgap: connected-only
         providers: ["S3"]
+        evidence:
+          - "providers/s3/s3_test.go#TestLiveS3"
+          - "providers/s3/s3.go"
+        notes: "S3 provider with its own SigV4 signer (key derivation checked against the AWS example): buckets with versioning and object counts; create bucket, set versioning, delete empty buckets only. Tested against the SeaweedFS S3 gateway; Amazon S3 itself is not tested here."
       - id: CAP-INT-061
         title: "NFS"
         mode: connected

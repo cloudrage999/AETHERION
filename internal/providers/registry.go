@@ -7,9 +7,16 @@ import (
 	"sync"
 
 	"github.com/aetherion/aetherion/pkg/provider"
+	"github.com/aetherion/aetherion/providers/clickhouse"
+	"github.com/aetherion/aetherion/providers/kafka"
 	"github.com/aetherion/aetherion/providers/kubernetes"
+	"github.com/aetherion/aetherion/providers/mongodb"
+	"github.com/aetherion/aetherion/providers/mysql"
 	"github.com/aetherion/aetherion/providers/opentofu"
 	"github.com/aetherion/aetherion/providers/postgres"
+	"github.com/aetherion/aetherion/providers/rabbitmq"
+	"github.com/aetherion/aetherion/providers/redis"
+	"github.com/aetherion/aetherion/providers/s3"
 	"github.com/aetherion/aetherion/providers/simulated"
 	sshprov "github.com/aetherion/aetherion/providers/ssh"
 )
@@ -23,7 +30,14 @@ type Registry struct {
 // Default returns a registry with the first-party providers.
 func Default() *Registry {
 	r := &Registry{m: map[string]provider.Provider{}}
+	r.Register(clickhouse.New())
+	r.Register(kafka.New())
 	r.Register(kubernetes.New())
+	r.Register(mongodb.New())
+	r.Register(mysql.New())
+	r.Register(rabbitmq.New())
+	r.Register(redis.New())
+	r.Register(s3.New())
 	r.Register(opentofu.New())
 	r.Register(postgres.New())
 	r.Register(simulated.New())
