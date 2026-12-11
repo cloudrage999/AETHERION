@@ -5923,6 +5923,7 @@ domains:
         status: planned
         security: low
         airgap: full
+        notes: "deploy/helm/aetherion exists (non-root, read-only root filesystem, NetworkPolicy, secrets by reference, optional evaluation PostgreSQL). Rendering rules are tested offline and a server-side dry run against k3s 1.31 passes; the live install through AETHERION's Helm provider runs in CI but has not yet been observed passing, so this stays planned."
       - id: CAP-DPL-010
         title: "Per-profile sizing, ports, backup/restore, upgrade, HA claims, failure modes, runbooks"
         mode: native

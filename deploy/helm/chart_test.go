@@ -1,0 +1,249 @@
+// Package helmchart tests the AETHERION Helm chart: rendering rules offline, and a live
+// installation into Kubernetes through AETHERION's own Helm provider.
+package helmchart
+
+import (
+	"bytes"
+	"context"
+	"crypto/rand"
+	"encoding/hex"
+	"encoding/json"
+	"fmt"
+	"io"
+	"os"
+	"strings"
+	"testing"
+	"time"
+
+	"helm.sh/helm/v3/pkg/action"
+	"helm.sh/helm/v3/pkg/chart"
+	"helm.sh/helm/v3/pkg/chart/loader"
+	"helm.sh/helm/v3/pkg/chartutil"
+	"helm.sh/helm/v3/pkg/registry"
+	"sigs.k8s.io/yaml"
+
+	"github.com/aetherion/aetherion/pkg/provider"
+	"github.com/aetherion/aetherion/pkg/provider/providertest"
+	helmprov "github.com/aetherion/aetherion/providers/helm"
+)
+
+func load(t *testing.T) *chart.Chart {
+	t.Helper()
+	ch, err := loader.Load("aetherion")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return ch
+}
+
+func render(t *testing.T, vals map[string]any) ([]map[string]any, error) {
+	t.Helper()
+	in := action.NewInstall(&action.Configuration{})
+	in.DryRun, in.ClientOnly, in.ReleaseName, in.Namespace = true, true, "aeth", "platform"
+	in.KubeVersion = &chartutil.KubeVersion{Version: "v1.31.0", Major: "1", Minor: "31"}
+	rel, err := in.Run(load(t), vals)
+	if err != nil {
+		return nil, err
+	}
+	var docs []map[string]any
+	for _, d := range strings.Split(rel.Manifest, "\n---") {
+		var m map[string]any
+		if err := yaml.Unmarshal([]byte(d), &m); err != nil {
+			t.Fatalf("manifest is not YAML: %v\n%s", err, d)
+		}
+		if m != nil {
+			docs = append(docs, m)
+		}
+	}
+	return docs, nil
+}
+
+func dig(m any, path ...any) any {
+	for _, p := range path {
+		switch k := p.(type) {
+		case string:
+			mm, _ := m.(map[string]any)
+			m = mm[k]
+		case int:
+			l, _ := m.([]any)
+			if k >= len(l) {
+				return nil
+			}
+			m = l[k]
+		}
+	}
+	return m
+}
+
+func byKind(docs []map[string]any, kind, name string) map[string]any {
+	for _, d := range docs {
+		if d["kind"] == kind && dig(d, "metadata", "name") == name {
+			return d
+		}
+	}
+	return nil
+}
+
+func evalValues() map[string]any {
+	return map[string]any{"secrets": map[string]any{"masterKey": strings.Repeat("ab", 32), "workerToken": strings.Repeat("w", 40), "bootstrapAdminPassword": "Admin-pw-123456"},
+		"postgresql": map[string]any{"enabled": true, "password": "pg-pw"}}
+}
+
+func TestChartRenders(t *testing.T) {
+	if _, err := render(t, map[string]any{}); err == nil || !strings.Contains(err.Error(), "required") {
+		t.Fatalf("missing secrets must fail: %v", err)
+	}
+	docs, err := render(t, evalValues())
+	if err != nil {
+		t.Fatal(err)
+	}
+	sec := byKind(docs, "Secret", "aeth-aetherion-secrets")
+	if url, _ := dig(sec, "stringData", "database-url").(string); !strings.Contains(url, "@aeth-aetherion-postgresql:5432/") {
+		t.Fatalf("database url: %v", url)
+	}
+	for _, name := range []string{"aeth-aetherion-aetherd", "aeth-aetherion-worker"} {
+		d := byKind(docs, "Deployment", name)
+		if d == nil {
+			t.Fatalf("%s missing", name)
+		}
+		pod := dig(d, "spec", "template", "spec")
+		if dig(pod, "securityContext", "runAsNonRoot") != true || dig(pod, "automountServiceAccountToken") != false ||
+			dig(pod, "securityContext", "seccompProfile", "type") != "RuntimeDefault" {
+			t.Errorf("%s pod security: %v", name, dig(pod, "securityContext"))
+		}
+		c := dig(pod, "containers", 0)
+		if dig(c, "securityContext", "readOnlyRootFilesystem") != true || dig(c, "securityContext", "allowPrivilegeEscalation") != false ||
+			fmt.Sprint(dig(c, "securityContext", "capabilities", "drop")) != "[ALL]" {
+			t.Errorf("%s container security: %v", name, dig(c, "securityContext"))
+		}
+		// Secrets reach containers only through secretKeyRef, never as literal values.
+		b, _ := json.Marshal(dig(c, "env"))
+		if bytes.Contains(b, []byte("pg-pw")) || bytes.Contains(b, []byte(strings.Repeat("w", 40))) || bytes.Contains(b, []byte("Admin-pw")) {
+			t.Errorf("%s has a secret value in its environment", name)
+		}
+	}
+	w := byKind(docs, "Deployment", "aeth-aetherion-worker")
+	if dig(w, "spec", "replicas") != float64(2) || !strings.Contains(string(mustJSON(dig(w, "spec", "template", "spec", "containers", 0, "env"))), "http://aeth-aetherion:8080") {
+		t.Fatalf("worker: %v", dig(w, "spec"))
+	}
+	if byKind(docs, "NetworkPolicy", "aeth-aetherion-aetherd") == nil || byKind(docs, "NetworkPolicy", "aeth-aetherion-postgresql") == nil {
+		t.Fatal("network policies missing")
+	}
+	// existingSecret: the chart creates no Secret and references the given one.
+	docs, err = render(t, map[string]any{"existingSecret": "mine"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, d := range docs {
+		if d["kind"] == "Secret" {
+			t.Fatal("chart created a Secret although existingSecret is set")
+		}
+	}
+	if !bytes.Contains(mustJSON(byKind(docs, "Deployment", "aeth-aetherion-aetherd")), []byte(`"name":"mine"`)) {
+		t.Fatal("existingSecret not referenced")
+	}
+}
+
+func mustJSON(v any) []byte {
+	b, _ := json.Marshal(v)
+	return b
+}
+
+// TestLiveChart installs the chart with AETHERION's own Helm provider into k3s and checks the
+// running installation: readiness, sign-in, and discovery done by an in-cluster worker.
+func TestLiveChart(t *testing.T) {
+	server := providertest.Env(t, "AETHER_TEST_K8S_SERVER", "scripts/test-targets.sh up")
+	regURL := providertest.Env(t, "AETHER_TEST_REGISTRY", "scripts/test-targets.sh observability")
+	token, _ := os.ReadFile(os.Getenv("AETHER_TEST_K8S_TOKEN"))
+	ca, _ := os.ReadFile(os.Getenv("AETHER_TEST_K8S_CA"))
+	tok := strings.TrimSpace(string(token))
+	ns := "aeth-chart"
+	kube := &kubeClient{server: server, token: tok, ca: ca}
+	kube.ensureNamespace(t, ns)
+
+	// Package and push the chart, as a release pipeline would.
+	ch := load(t)
+	ver := fmt.Sprintf("0.1.0-test.%d", time.Now().Unix())
+	ch.Metadata.Version = ver
+	dir := t.TempDir()
+	path, err := chartutil.Save(ch, dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	data, _ := os.ReadFile(path)
+	reg := strings.TrimPrefix(regURL, "http://") + "/charts"
+	rc, err := registry.NewClient(registry.ClientOptPlainHTTP(), registry.ClientOptWriter(io.Discard), registry.ClientOptCredentialsFile(dir+"/c.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	res, err := rc.Push(data, reg+"/aetherion:"+ver)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	pw := randHex(12)
+	vals := evalValues()
+	vals["secrets"].(map[string]any)["bootstrapAdminPassword"] = pw
+	vals["secrets"].(map[string]any)["masterKey"] = randHex(32)
+	vals["postgresql"].(map[string]any)["password"] = randHex(12)
+	tag := os.Getenv("AETHER_TEST_CHART_IMAGES") // set by scripts/test-targets.sh chart-images
+	vals["image"] = map[string]any{"aetherd": map[string]any{"tag": tag, "pullPolicy": "Never"}, "worker": map[string]any{"tag": tag, "pullPolicy": "Never"}}
+	vals["aetherd"] = map[string]any{"persistence": map[string]any{"size": "1Gi"}}
+	vals["postgresql"].(map[string]any)["size"] = "1Gi"
+
+	p := helmprov.New()
+	conn := provider.Connection{ID: "helm", Secret: tok, Config: map[string]any{"server": server, "ca_cert": string(ca), "registry": reg, "registry_plain_http": true, "namespaces": []any{ns}}}
+	params := map[string]any{"release": "aeth", "namespace": ns, "chart": "aetherion", "version": ver, "digest": res.Manifest.Digest, "values": vals, "timeout_seconds": 600}
+	t.Cleanup(func() {
+		if os.Getenv("AETHER_TEST_KEEP") == "" {
+			_, _ = p.Apply(context.Background(), conn, provider.ChangeRequest{Operation: "helm.uninstall", Params: map[string]any{"release": "aeth", "namespace": ns}})
+			kube.do(t, "DELETE", "/api/v1/namespaces/"+ns, nil, nil)
+		}
+	})
+	// The plan renders the chart against the API server (server-side dry run): every object
+	// must be accepted by Kubernetes as it is.
+	pl := providertest.Plan(t, p, conn, "helm.upgrade", params)
+	kinds := map[string]int{}
+	for _, c := range pl.Changes {
+		kinds[c.Type]++
+	}
+	t.Logf("server-side dry run accepted: %v", kinds)
+	if len(pl.Changes) < 9 {
+		t.Fatalf("plan: %+v", pl.Changes)
+	}
+	if tag == "" {
+		t.Skip("SKIPPED install: images not loaded into the cluster (scripts/test-targets.sh chart-images)")
+	}
+	providertest.Cycle(t, p, conn, "helm.upgrade", params, provider.Verified)
+
+	base := kube.portForward(t, ns, "app.kubernetes.io/instance=aeth,app.kubernetes.io/component=aetherd", 8080)
+	if code := app(t, base, "", "GET", "/readyz", nil, nil); code != 200 {
+		t.Fatalf("readyz: %d", code)
+	}
+	var login struct{ Token string }
+	if code := app(t, base, "", "POST", "/api/v1/auth/login", map[string]any{"email": "admin@aetherion.local", "password": pw}, &login); code != 200 || login.Token == "" {
+		t.Fatalf("login: %d", code)
+	}
+	var created struct{ Connection struct{ ID string } }
+	if code := app(t, base, login.Token, "POST", "/api/v1/orgs/acme/connections", map[string]any{"name": "sim", "provider": "simulated", "discover": true}, &created); code != 201 {
+		t.Fatalf("create connection: %d", code)
+	}
+	deadline := time.Now().Add(90 * time.Second)
+	for {
+		var got struct{ Connection struct{ Status string } }
+		app(t, base, login.Token, "GET", "/api/v1/orgs/acme/connections/"+created.Connection.ID, nil, &got)
+		if got.Connection.Status == "connected" {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("an in-cluster worker did not discover the connection (status %q)", got.Connection.Status)
+		}
+		time.Sleep(2 * time.Second)
+	}
+}
+
+func randHex(n int) string {
+	b := make([]byte, n)
+	_, _ = rand.Read(b)
+	return hex.EncodeToString(b)
+}
