@@ -425,8 +425,16 @@ paths:
         - { name: as_of, in: query, description: RFC 3339 time for time-travel, schema: { type: string, format: date-time } }
         - { name: type, in: query, schema: { type: string } }
         - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 3000, default: 400 } }
+        - { name: format, in: query, description: "json (default), dot (Graphviz source), or svg/png rendered with Graphviz on the control plane", schema: { type: string, enum: [json, dot, svg, png] } }
       responses:
-        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Graph" } } } }
+        "200":
+          description: OK
+          content:
+            application/json: { schema: { $ref: "#/components/schemas/Graph" } }
+            text/vnd.graphviz: { schema: { type: string } }
+            image/svg+xml: { schema: { type: string } }
+            image/png: { schema: { type: string, format: binary } }
+        "501": { description: Graphviz is not installed on the control plane (svg and png only) }
   /orgs/{org}/changes:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:

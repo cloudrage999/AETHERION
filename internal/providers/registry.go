@@ -12,6 +12,7 @@ import (
 	"github.com/aetherion/aetherion/providers/docker"
 	"github.com/aetherion/aetherion/providers/grafana"
 	"github.com/aetherion/aetherion/providers/jaeger"
+	"github.com/aetherion/aetherion/providers/jenkins"
 	"github.com/aetherion/aetherion/providers/k6"
 	"github.com/aetherion/aetherion/providers/kafka"
 	"github.com/aetherion/aetherion/providers/kubernetes"
@@ -22,6 +23,7 @@ import (
 	"github.com/aetherion/aetherion/providers/ociregistry"
 	"github.com/aetherion/aetherion/providers/opentofu"
 	"github.com/aetherion/aetherion/providers/postgres"
+	"github.com/aetherion/aetherion/providers/pulsar"
 	"github.com/aetherion/aetherion/providers/rabbitmq"
 	"github.com/aetherion/aetherion/providers/redis"
 	"github.com/aetherion/aetherion/providers/restic"
@@ -44,6 +46,7 @@ type Registry struct {
 func Default() *Registry {
 	r := &Registry{m: map[string]provider.Provider{}}
 	r.Register(clickhouse.New())
+	r.Register(jenkins.New())
 	r.Register(kafka.New())
 	r.Register(k6.New())
 	r.Register(kubernetes.New())
@@ -66,6 +69,7 @@ func Default() *Registry {
 	r.Register(tempo.New())
 	r.Register(opentofu.New())
 	r.Register(postgres.New())
+	r.Register(pulsar.New())
 	r.Register(simulated.New())
 	r.Register(sshprov.New())
 	return r
