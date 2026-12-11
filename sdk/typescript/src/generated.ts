@@ -1672,6 +1672,11 @@ export class AetherionClient {
     return this.request("GET", `/orgs/${enc(org)}/lessons`, query, undefined);
   }
 
+  /** Load test history for a repository with p95 change against the baseline (GET /orgs/{org}/quality/load-tests) */
+  listLoadTests(org: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/quality/load-tests`, query, undefined);
+  }
+
   /** Every mapping version, newest first (GET /orgs/{org}/migrations/{id}/mappings) */
   listMappings(org: string, id: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/migrations/${enc(id)}/mappings`, query, undefined);
@@ -2695,6 +2700,11 @@ export class AetherionClient {
   /** Upload a coverage report (Cobertura, LCOV or Go profile) (POST /orgs/{org}/quality/coverage) */
   uploadCoverage(org: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/quality/coverage`, query, body);
+  }
+
+  /** Upload a k6 --summary-export for a repository, commit and test name; compared with the previous run of the same test (POST /orgs/{org}/quality/load-tests) */
+  uploadLoadTest(org: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/quality/load-tests`, query, body);
   }
 
   /** Upload a scan report (SARIF, SonarQube, clang-tidy, sanitizer, Valgrind or formatter list) for a repo and commit or a pipeline run (POST /orgs/{org}/quality/scans) */

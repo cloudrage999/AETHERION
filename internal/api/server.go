@@ -367,6 +367,8 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("DELETE "+o+"/quality/suppressions/{id}", s.authn(s.revokeQualitySuppression))
 	mux.HandleFunc("POST "+o+"/quality/coverage", s.authn(s.uploadCoverage))
 	mux.HandleFunc("GET "+o+"/quality/coverage", s.authn(s.coverageTrend))
+	mux.HandleFunc("POST "+o+"/quality/load-tests", s.authn(s.uploadLoadTest))
+	mux.HandleFunc("GET "+o+"/quality/load-tests", s.authn(s.listLoadTests))
 	mux.HandleFunc("GET "+o+"/quality/gate", s.authn(s.getQualityGate))
 	mux.HandleFunc("PUT "+o+"/quality/gate", s.authn(s.putQualityGate))
 	mux.HandleFunc("GET "+o+"/quality/evaluate", s.authn(s.evaluateQuality))

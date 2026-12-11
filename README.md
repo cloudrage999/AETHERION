@@ -217,7 +217,7 @@ control plane. See the [SDK guide](docs/guides/sdks.md).
 
 AETHERION is **pre-alpha**. The [vision](docs/PRODUCT_VISION.md) is very large: it runs from idea to production
 and continuous evolution. This repository implements a deep, tested vertical slice of it, and tracks everything
-else in the [capability catalog](docs/CAPABILITY_CATALOG.md). **385 of 594** capabilities are at `prototype`, and
+else in the [capability catalog](docs/CAPABILITY_CATALOG.md). **388 of 594** capabilities are at `prototype`, and
 each one cites the tests that prove it. The rest are `planned`, and none are hidden.
 
 ### Implemented and tested
@@ -239,14 +239,14 @@ each one cites the tests that prove it. The rest are `planned`, and none are hid
 | Environments | Install as per-resource changes in dependency order, TTL reconciler, verified reverse-order teardown, evidence per environment; in-place upgrade and rollback with plan preview and revision history; quotas; masked data copies (deny-by-default rules, verified); deny-by-default promotion rules, production-connection isolation, orphan detection | environments, upgrade, quota, masking and promotion e2e against real PostgreSQL |
 | Resource factory | Resources with explicit owner and rights records, allocations to projects approved by someone other than the requester, availability, reclaim and retire, owner usage report | `resources_e2e_test.go` |
 | FinOps | Cost import with source and confidence, estimates kept apart from actuals, attribution by project, environment and resource, budgets that alert and block over-budget provisioning, orphan and idle detection | `TestFinOps` |
-| Backup and recovery | Encrypted, application-consistent PostgreSQL backups; a backup is `verified` only after an isolated restore test matches its manifest; policies, schedules, retention, coverage report | `TestDatabaseBackups` against real PostgreSQL |
+| Backup and recovery | Encrypted, application-consistent PostgreSQL backups; a backup is `verified` only after an isolated restore test matches its manifest; policies, schedules, retention, coverage report; restic repositories (snapshot discovery, integrity checks, restore tests, retention with an exact plan) | `TestDatabaseBackups` against real PostgreSQL, `TestLiveResticS3` |
 | Disaster recovery | DR plans over backup policies with RPO/RTO targets; drills restore into isolated schemas and measure achieved RPO/RTO; failed or overdue drills raise alerts; drill evidence includes the runbook version used | `TestDRDrill` against real PostgreSQL |
 | Data migrations | Assessed, reviewed, chunked and resumable table-data migrations with waves, validation, cutover and rollback | `TestPostgresMigration` against real PostgreSQL |
 | Incidents and reliability | Service map, on-call rotations and escalation, deduplicated alerts with routing, incidents with correlation hypotheses, versioned runbooks, SLOs with burn-rate alerts, postmortems with tracked actions | `TestOperationsIncidents` |
 | Compliance | Signed audit export verifiable offline, ed25519 audit anchors, retention behind checkpoints with legal hold, 20 live control checks, evidence-backed assessments, mappings to ISO 27001, SOC 2, NIST CSF, NIST 800-53, CIS, SLSA and SAMM (supporting evidence, not certification) | `TestCompliance`, `pkg/auditexport` tests |
 | Software supply chain | Artifacts by digest, CycloneDX/SPDX SBOM ingest and diff, OSV advisory matching with CVSS v3 scoring and time-boxed exceptions, org-key signatures (cosign payload), in-toto/DSSE attestations with SLSA provenance verifiable offline, SPDX license policy, one admission decision | `TestSupplyChain`, `pkg/attest` tests |
 | Delivery | CI pipelines and runs from GitHub/GitLab webhooks, JUnit reports from pytest, GoogleTest, Catch2 and Playwright, releases approved by a second person, deployments gated on tests, supply chain, quality and database backups, canary and blue-green rollouts with automatic rollback, commit-to-deployment lineage | `TestDelivery` |
-| Code quality | Reports from Semgrep, SonarQube, Clang-Tidy, Cppcheck, Clang Static Analyzer, Gitleaks, Trivy, Grype, OSV-Scanner, Checkov, sanitizers, Valgrind and formatters in one findings list; new-vs-baseline per tool; expiring suppressions; coverage trends; a quality gate that blocks deployments | `TestQuality` |
+| Code quality | Reports from Semgrep, SonarQube, Clang-Tidy, Cppcheck, Clang Static Analyzer, Gitleaks, Trivy, Grype, OSV-Scanner, Checkov, sanitizers, Valgrind and formatters in one findings list; new-vs-baseline per tool; expiring suppressions; coverage trends; k6 load test results with p95 regression against the baseline; load tests run as changes; a quality gate that blocks deployments | `TestQuality`, `TestLoadTests` |
 | Remote access | SSH, RDP and VNC targets; time-boxed access approved by a second person for production; SSH certificates for your own key, or Guacamole sessions whose credentials the browser never sees; revocation, expiry, recording and evidence; OpenBao secret references | `TestRemoteOps` with a real SSH server |
 | Forecasts | Capacity exhaustion with earliest/expected/latest dates, rightsizing, cost growth, regression detection and deployment risk from Prometheus/VictoriaMetrics series, costs and recorded deployments; every forecast has a 90% range, a model version and limits, and is backtested | `TestCapacityOracle` with a fake Prometheus |
 | Engineering memory | Architecture decisions and lessons linked to services, incidents, entities and costs with before/after outcomes; knowledge graph; time machine with field-level diffs; incident reconstruction with candidate causes; permission-aware global search; SPOF register, evolution findings, known unknowns and integration health | `TestEngineeringMemory` |
@@ -380,6 +380,8 @@ docs/           vision, ADRs, architecture, security, guides, generated catalog
 - [External event bus (Kafka, NATS)](docs/guides/event-bus.md)
 - [SDKs (Go, Python, TypeScript)](docs/guides/sdks.md)
 - [Change policies in Rego (OPA)](docs/guides/change-policies.md)
+- [Load testing with k6](docs/guides/load-testing.md)
+- [restic repositories](docs/guides/restic.md)
 - [Incidents, on-call, SLOs and postmortems](docs/guides/incidents-and-reliability.md)
 - [Disaster recovery plans and drills](docs/guides/disaster-recovery.md)
 - [Data migrations](docs/guides/data-migrations.md)

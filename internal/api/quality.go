@@ -127,3 +127,23 @@ func (s *Server) evaluateQuality(w http.ResponseWriter, r *http.Request) {
 		return s.Quality.Evaluate(r.Context(), tx, r.URL.Query().Get("repo"), r.URL.Query().Get("commit"))
 	})
 }
+
+// ---- load tests (CAP-CQS-016) ----
+
+func (s *Server) uploadLoadTest(w http.ResponseWriter, r *http.Request) {
+	raw, ok := readReport(w, r)
+	if !ok {
+		return
+	}
+	s.opsTx(w, r, authz.QualityWrite, 201, func(t *tenantCtx, tx pgx.Tx) (any, error) {
+		lt, err := s.Quality.UploadLoadTest(r.Context(), tx, t.Org.ID, t.Org.CellID, t.actor(), qualityTarget(r), r.URL.Query().Get("name"), raw)
+		return map[string]any{"load_test": lt}, err
+	})
+}
+
+func (s *Server) listLoadTests(w http.ResponseWriter, r *http.Request) {
+	s.opsTx(w, r, authz.QualityRead, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
+		out, err := s.Quality.LoadTests(r.Context(), tx, r.URL.Query().Get("repo"), r.URL.Query().Get("name"), httpx.QueryInt(r, "limit", 50, 1, 500))
+		return map[string]any{"items": out}, err
+	})
+}
