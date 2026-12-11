@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 394 |
-| ⚪ planned | 200 |
+| 🟡 prototype | 395 |
+| ⚪ planned | 199 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -20,7 +20,7 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [SEC — Security & Governance](#sec-security--governance) (30, 24 started)
 - [RES — Unified Resource Model & Inventory](#res-unified-resource-model--inventory) (13, 12 started)
 - [PRV — Provider Framework](#prv-provider-framework) (10, 6 started)
-- [INT — Integration Catalog](#int-integration-catalog) (104, 70 started)
+- [INT — Integration Catalog](#int-integration-catalog) (104, 71 started)
 - [CMD — Command Center](#cmd-command-center) (4, 3 started)
 - [UXW — Unified User Experience](#uxw-unified-user-experience) (6, 0 started)
 - [PRJ — Products & Projects](#prj-products--projects) (4, 4 started)
@@ -208,7 +208,7 @@ _Source: v6 §28; v7 §10_
 | `CAP-INT-013` | Redfish | connected | 15 | ⚪ planned | critical | Redfish |
 | `CAP-INT-014` | OpenTofu<br/><sub>OpenTofu 1.9 binary driven by the worker; tested with the real binary and the builtin terraform provider. State is local to the worker.</sub> | managed | 3 | 🟡 prototype | high | OpenTofu |
 | `CAP-INT-015` | Terraform-compatible providers<br/><sub>License review required for Terraform BSL; OpenTofu preferred</sub> | managed | 3 | ⚪ planned | high | Terraform |
-| `CAP-INT-016` | Ansible | managed | 4 | ⚪ planned | high | Ansible |
+| `CAP-INT-016` | Ansible<br/><sub>Inline playbooks over OpenSSH with pinned host keys; plan is check mode with diffs (approximate when modules skip check mode), verify re-runs check mode; worker-side actions (delegate_to, local_action, lookups, roles, includes, src) refused. No WinRM. Tested with ansible-core 2.17 against Ubuntu 24.04.</sub> | managed | 4 | 🟡 prototype | high | Ansible |
 | `CAP-INT-017` | Packer<br/><sub>BSL license review</sub> | managed | 4 | ⚪ planned | medium | Packer |
 | `CAP-INT-018` | Crossplane | connected | 15 | ⚪ planned | high | Crossplane |
 | `CAP-INT-019` | Docker / container runtimes<br/><sub>Docker Engine API over the local socket (explicit acknowledgement) or mutual TLS: discovery of engine, containers, images, networks and volumes with relationships; run (mandatory limits; privileged, host namespaces, host binds and added capabilities refused), stop, start, restart and remove (AETHERION-created only). Tested against Docker Engine 29. Other runtimes (containerd, Podman) are untested.</sub> | connected | 3 | 🟡 prototype | high | Docker |
