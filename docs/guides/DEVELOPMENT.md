@@ -115,7 +115,7 @@ The Kubernetes, SSH and OpenTofu providers are tested against real targets. Star
 Docker and export what the tests need:
 
 ```sh
-eval "$(scripts/test-targets.sh up)"     # k3s on :6443, OpenSSH on 127.0.0.1:2222
+eval "$(scripts/test-targets.sh up)"     # k3s :6443, OpenSSH :2222, data stores and brokers on their default ports
 export AETHER_TOFU_BIN=$(command -v tofu)
 go test ./providers/... && go test -run TestLiveInfrastructure ./internal/api
 scripts/test-targets.sh down
