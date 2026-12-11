@@ -37,7 +37,7 @@ real PostgreSQL. Still open in Phase 4: masked transfer out of production-tier s
 the exit criterion), budgets, and product provisioning and delivery workflows. See the README
 "Status" section for exactly what is implemented, partial or planned.
 
-Later phases are underway as tested slices (361 of 594 capabilities at `prototype`):
+Later phases are underway as tested slices (367 of 594 capabilities at `prototype`):
 
 - **Phase 5:** the software supply chain. This covers SBOM ingest and tracking, OSV
   vulnerability matching, org-key signing, in-toto/DSSE attestations with SLSA provenance,
@@ -75,3 +75,6 @@ Later phases are underway as tested slices (361 of 594 capabilities at `prototyp
   and a sandboxed OpenTofu runner. All three are tested in CI against real targets.
 - **Data stores and messaging:** MySQL, MongoDB, Redis/Valkey, ClickHouse, Kafka/Redpanda,
   RabbitMQ and S3-compatible storage, each tested against a real server.
+- **Observability and delivery:** OCI image promotion by digest, Grafana dashboards as code,
+  Alertmanager silences, Loki and Jaeger discovery (including the traced call graph), and
+  OpenTelemetry trace export from aetherd and the worker, each tested against a real server.

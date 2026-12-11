@@ -59,7 +59,7 @@ jobs:
         run: make build
 
   live-targets:
-    name: Providers against real targets (k3s, OpenSSH, OpenTofu, data stores, brokers)
+    name: Providers against real targets (k3s, OpenSSH, OpenTofu, data stores, brokers, observability)
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -84,12 +84,13 @@ jobs:
           curl -sSfL -o /tmp/tofu.zip "https://github.com/opentofu/opentofu/releases/download/v${TOFU_VERSION}/tofu_${TOFU_VERSION}_linux_amd64.zip"
           unzip -q /tmp/tofu.zip tofu -d /usr/local/bin/ || sudo unzip -q /tmp/tofu.zip tofu -d /usr/local/bin/
           tofu version
-      - name: Start k3s, OpenSSH, data store and broker targets
-        run: scripts/test-targets.sh up > /tmp/targets.sh && sed "s/^export //" /tmp/targets.sh >> "$GITHUB_ENV"
+      - name: Start k3s, OpenSSH, data store, broker and observability targets
+        # one VAR=value per line for GITHUB_ENV (the script prints several per export line)
+        run: scripts/test-targets.sh up > /tmp/targets.sh && sed "s/^export //" /tmp/targets.sh | tr ' ' '\n' | grep = >> "$GITHUB_ENV"
       - name: Provider tests (live)
         run: go test -count=1 -v ./providers/...
       - name: End-to-end through the change engine (live)
-        run: go test -count=1 -v -run TestLiveInfrastructure ./internal/api
+        run: go test -count=1 -v -run 'TestLiveInfrastructure|TestLiveObservability|TestLiveJaegerExport' ./internal/api ./internal/platform/tracing
       - name: Stop targets
         if: always()
         run: scripts/test-targets.sh down

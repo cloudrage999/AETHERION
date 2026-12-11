@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 361 |
-| ⚪ planned | 233 |
+| 🟡 prototype | 367 |
+| ⚪ planned | 227 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -20,7 +20,7 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [SEC — Security & Governance](#sec-security--governance) (30, 23 started)
 - [RES — Unified Resource Model & Inventory](#res-unified-resource-model--inventory) (13, 12 started)
 - [PRV — Provider Framework](#prv-provider-framework) (10, 6 started)
-- [INT — Integration Catalog](#int-integration-catalog) (104, 51 started)
+- [INT — Integration Catalog](#int-integration-catalog) (104, 57 started)
 - [CMD — Command Center](#cmd-command-center) (4, 3 started)
 - [UXW — Unified User Experience](#uxw-unified-user-experience) (6, 0 started)
 - [PRJ — Products & Projects](#prj-products--projects) (4, 4 started)
@@ -223,15 +223,15 @@ _Source: v6 §28; v7 §10_
 | `CAP-INT-028` | Tekton | connected | 5 | ⚪ planned | medium | Tekton |
 | `CAP-INT-029` | Woodpecker CI | connected | 5 | ⚪ planned | medium | Woodpecker |
 | `CAP-INT-030` | Harbor | connected | 5 | ⚪ planned | medium | Harbor |
-| `CAP-INT-031` | OCI registries | connected | 5 | ⚪ planned | medium | OCI |
-| `CAP-INT-032` | OpenTelemetry | connected | 7 | ⚪ planned | low | OpenTelemetry |
+| `CAP-INT-031` | OCI registries<br/><sub>OCI Distribution API: discovery of repositories, tags and digests; promotion of an image by digest to a tag (manifest bytes copied unchanged) verified by resolving the tag. Tested against CNCF Distribution (registry:2). Harbor and token-service registries are implemented through the Bearer challenge flow but not tested.</sub> | connected | 5 | 🟡 prototype | medium | OCI |
+| `CAP-INT-032` | OpenTelemetry<br/><sub>aetherd and aeth-worker export their own spans over OTLP/HTTP JSON (own exporter, no SDK): route-template server spans, W3C traceparent continued, job spans. Tested by reading the traces back from a real Jaeger OTLP receiver. Worker job spans do not yet continue the API trace; metrics and logs are not exported over OTLP.</sub> | connected | 7 | 🟡 prototype | low | OpenTelemetry |
 | `CAP-INT-033` | Prometheus<br/><sub>Pulls PromQL range queries over the Prometheus HTTP API (bearer token as a secret reference); incremental pulls; tested against a fake Prometheus endpoint.</sub> | connected | 2 | 🟡 prototype | low | Prometheus |
-| `CAP-INT-034` | Grafana | connected | 7 | ⚪ planned | low | Grafana |
-| `CAP-INT-035` | Loki | connected | 7 | ⚪ planned | low | Loki |
+| `CAP-INT-034` | Grafana<br/><sub>Discovery of folders, dashboards and data sources; dashboards as code (content-compared plan, upsert, delete keeping the model) verified by reading back. Tested against Grafana 11.3. Alerting, users and permissions are not managed.</sub> | connected | 7 | 🟡 prototype | low | Grafana |
+| `CAP-INT-035` | Loki<br/><sub>Read-only: log streams grouped by service within a lookback window, and a bounded LogQL log query helper (100 lines max). Tested against Loki 3.2. The query helper is not yet exposed through the API.</sub> | connected | 7 | 🟡 prototype | low | Loki |
 | `CAP-INT-036` | Tempo | connected | 7 | ⚪ planned | low | Tempo |
-| `CAP-INT-037` | Jaeger | connected | 7 | ⚪ planned | low | Jaeger |
+| `CAP-INT-037` | Jaeger<br/><sub>Read-only: traced services, operations and the service call graph as runtime-observed relationships, from the Jaeger 1.62 query API (documented by Jaeger as internal). Tested with traces sent over OTLP to a real Jaeger.</sub> | connected | 7 | 🟡 prototype | low | Jaeger |
 | `CAP-INT-038` | VictoriaMetrics<br/><sub>VictoriaMetrics serves the same Prometheus query_range API and uses the same source type; tested only against a fake Prometheus-compatible endpoint, not a real VictoriaMetrics.</sub> | connected | 7 | 🟡 prototype | low | VictoriaMetrics |
-| `CAP-INT-039` | Alertmanager | connected | 7 | ⚪ planned | low | Alertmanager |
+| `CAP-INT-039` | Alertmanager<br/><sub>Discovery of cluster status, receivers, alerts (including suppressed state) and silences; equality-matcher silences of at most 7 days with a required comment, plans listing the alerts they will mute, and expiry, all verified. Tested against Alertmanager 0.27.</sub> | connected | 7 | 🟡 prototype | low | Alertmanager |
 | `CAP-INT-040` | Zabbix | connected | 7 | ⚪ planned | low | Zabbix |
 | `CAP-INT-041` | Nagios Core | connected | 7 | ⚪ planned | low | Nagios |
 | `CAP-INT-042` | Apache Guacamole<br/><sub>guacamole-auth-json payload signing/encryption, POST /api/tokens login and token logout. Tested against a stand-in implementing the documented API, not yet against a live Guacamole.</sub> | connected | 7 | 🟡 prototype | critical | Guacamole |

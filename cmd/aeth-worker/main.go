@@ -12,6 +12,7 @@ import (
 
 	"github.com/aetherion/aetherion/internal/platform/ids"
 	"github.com/aetherion/aetherion/internal/platform/logx"
+	"github.com/aetherion/aetherion/internal/platform/tracing"
 	"github.com/aetherion/aetherion/internal/providers"
 	"github.com/aetherion/aetherion/internal/worker"
 )
@@ -42,6 +43,13 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	log.Info("aeth-worker started", "control_plane", cfg.ControlPlane, "pools", cfg.Pools, "concurrency", cfg.Concurrency)
+	tr, err := tracing.FromEnv(os.Getenv, "aeth-worker", "", map[string]string{"aetherion.worker.id": cfg.ID})
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(2)
+	}
+	defer tr.Shutdown()
+	cfg.Tracer = tr
 	worker.New(cfg, providers.Default(), log).Run(ctx)
 	log.Info("aeth-worker stopped")
 }
