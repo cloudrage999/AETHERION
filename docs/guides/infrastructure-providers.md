@@ -63,3 +63,23 @@ are never applied (CAP-INF-018).
 
 Limitations: state is local to the worker that owns the workspace; only the builtin
 `terraform` provider is exercised in tests.
+
+## Docker Engine (`docker`)
+
+Connects over `unix:///var/run/docker.sock` (only with `allow_local_socket`, because the socket
+grants root on the worker's host) or `tcp://host:2376` with mutual TLS; plain TCP is never used.
+
+Discovery: the engine (version, OS, CPUs, memory, storage driver, security options), containers
+with state, image, published ports and Compose project, images with tags and digests, networks
+and volumes, plus `hosts`, `runs`, `attached_to` and `mounts` relationships. Environment values,
+logs and container filesystems are never read.
+
+| Operation | Plan | Verification |
+| --- | --- | --- |
+| `docker.run_container` | create, start an existing stopped container, or noop; image pull if missing; ports bound to `127.0.0.1` unless another address is given (every-interface bindings warn) | running, memory and CPU limits applied, not privileged |
+| `docker.stop_container` / `start_container` / `restart_container` | current state | resulting state |
+| `docker.remove_container` | only containers labelled `io.aetherion.managed`; running ones need `force`; named volumes are kept | the container is gone |
+
+Containers are always created with memory and CPU limits, `no-new-privileges`, a PID limit,
+`NET_RAW` dropped and rotated logs. Privileged mode, host network or PID namespaces, host bind
+mounts and added capabilities are refused at validation.

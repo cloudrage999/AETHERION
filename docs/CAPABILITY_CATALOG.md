@@ -8,19 +8,19 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 367 |
-| ⚪ planned | 227 |
+| 🟡 prototype | 371 |
+| ⚪ planned | 223 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
 ## Domains
 
-- [KRN — Platform Kernel](#krn-platform-kernel) (32, 24 started)
+- [KRN — Platform Kernel](#krn-platform-kernel) (32, 25 started)
 - [TEN — Identity, Tenancy & Access](#ten-identity-tenancy--access) (17, 14 started)
 - [SEC — Security & Governance](#sec-security--governance) (30, 23 started)
 - [RES — Unified Resource Model & Inventory](#res-unified-resource-model--inventory) (13, 12 started)
 - [PRV — Provider Framework](#prv-provider-framework) (10, 6 started)
-- [INT — Integration Catalog](#int-integration-catalog) (104, 57 started)
+- [INT — Integration Catalog](#int-integration-catalog) (104, 60 started)
 - [CMD — Command Center](#cmd-command-center) (4, 3 started)
 - [UXW — Unified User Experience](#uxw-unified-user-experience) (6, 0 started)
 - [PRJ — Products & Projects](#prj-products--projects) (4, 4 started)
@@ -81,7 +81,7 @@ _Source: v6 §24-25,§30; Blueprint ch.5-8_
 | `CAP-KRN-023` | TypeScript SDK generated from OpenAPI | native | 5 | ⚪ planned | low |  |
 | `CAP-KRN-024` | Self-observability: structured logs with correlation IDs<br/><sub>slog JSON logs with request IDs and secret redaction.</sub> | native | 1 | 🟡 prototype | low |  |
 | `CAP-KRN-025` | Self-observability: Prometheus metrics endpoint<br/><sub>/metrics with aether_* series (HTTP, authz, workflow, events).</sub> | native | 1 | 🟡 prototype | low | Prometheus |
-| `CAP-KRN-026` | Self-observability: OpenTelemetry traces | native | 2 | ⚪ planned | low | OpenTelemetry |
+| `CAP-KRN-026` | Self-observability: OpenTelemetry traces<br/><sub>aetherd and aeth-worker trace themselves over OTLP (AETHER_OTLP_ENDPOINT): route-named server spans, W3C trace context continued, worker job spans with normalized error codes; bounded queue that never blocks requests. Verified by reading traces back from Jaeger. Worker spans start a new trace instead of continuing the API request.</sub> | native | 2 | 🟡 prototype | low | OpenTelemetry |
 | `CAP-KRN-027` | Health and readiness endpoints<br/><sub>/healthz (liveness) and /readyz (database).</sub> | native | 1 | 🟡 prototype | low |  |
 | `CAP-KRN-028` | Database migrations with forward-only versioning and rollback plan<br/><sub>Embedded forward-only SQL migrations under an advisory lock.</sub> | native | 1 | 🟡 prototype | medium |  |
 | `CAP-KRN-029` | Platform database backup and restore procedure (tested)<br/><sub>pg_dump plus evidence blobs with a checksummed manifest; restore verifies checksums, refuses non-empty targets and checks the migration set. The test boots a control plane on the restored copy and verifies audit chain, change ledger, evidence and secret decryption. The master key must be backed up separately.</sub> | native | 1 | 🟡 prototype | high |  |
@@ -211,7 +211,7 @@ _Source: v6 §28; v7 §10_
 | `CAP-INT-016` | Ansible | managed | 4 | ⚪ planned | high | Ansible |
 | `CAP-INT-017` | Packer<br/><sub>BSL license review</sub> | managed | 4 | ⚪ planned | medium | Packer |
 | `CAP-INT-018` | Crossplane | connected | 15 | ⚪ planned | high | Crossplane |
-| `CAP-INT-019` | Docker / container runtimes | connected | 3 | ⚪ planned | high | Docker |
+| `CAP-INT-019` | Docker / container runtimes<br/><sub>Docker Engine API over the local socket (explicit acknowledgement) or mutual TLS: discovery of engine, containers, images, networks and volumes with relationships; run (mandatory limits; privileged, host namespaces, host binds and added capabilities refused), stop, start, restart and remove (AETHERION-created only). Tested against Docker Engine 29. Other runtimes (containerd, Podman) are untested.</sub> | connected | 3 | 🟡 prototype | high | Docker |
 | `CAP-INT-020` | Kubernetes<br/><sub>Direct Kubernetes API integration (bearer token, pinned CA, namespace allowlist); no kubectl. Tested against k3s v1.31.</sub> | connected | 2 | 🟡 prototype | high | Kubernetes |
 | `CAP-INT-021` | Helm | managed | 3 | ⚪ planned | high | Helm |
 | `CAP-INT-022` | Argo CD<br/><sub>Argo CD Applications are discovered (repo, path, revision, sync and health status, destination). No sync or rollback through the Argo CD API yet.</sub> | connected | 5 | 🟡 prototype | high | Argo CD |
@@ -228,7 +228,7 @@ _Source: v6 §28; v7 §10_
 | `CAP-INT-033` | Prometheus<br/><sub>Pulls PromQL range queries over the Prometheus HTTP API (bearer token as a secret reference); incremental pulls; tested against a fake Prometheus endpoint.</sub> | connected | 2 | 🟡 prototype | low | Prometheus |
 | `CAP-INT-034` | Grafana<br/><sub>Discovery of folders, dashboards and data sources; dashboards as code (content-compared plan, upsert, delete keeping the model) verified by reading back. Tested against Grafana 11.3. Alerting, users and permissions are not managed.</sub> | connected | 7 | 🟡 prototype | low | Grafana |
 | `CAP-INT-035` | Loki<br/><sub>Read-only: log streams grouped by service within a lookback window, and a bounded LogQL log query helper (100 lines max). Tested against Loki 3.2. The query helper is not yet exposed through the API.</sub> | connected | 7 | 🟡 prototype | low | Loki |
-| `CAP-INT-036` | Tempo | connected | 7 | ⚪ planned | low | Tempo |
+| `CAP-INT-036` | Tempo<br/><sub>Read-only: services and span names from Tempo's tag search API, single-trace lookup with error spans; spans are exported to Tempo with AETHERION's own OTLP exporter in the test. Tested against Tempo 2.6. The service graph (metrics-generator) is not read.</sub> | connected | 7 | 🟡 prototype | low | Tempo |
 | `CAP-INT-037` | Jaeger<br/><sub>Read-only: traced services, operations and the service call graph as runtime-observed relationships, from the Jaeger 1.62 query API (documented by Jaeger as internal). Tested with traces sent over OTLP to a real Jaeger.</sub> | connected | 7 | 🟡 prototype | low | Jaeger |
 | `CAP-INT-038` | VictoriaMetrics<br/><sub>VictoriaMetrics serves the same Prometheus query_range API and uses the same source type; tested only against a fake Prometheus-compatible endpoint, not a real VictoriaMetrics.</sub> | connected | 7 | 🟡 prototype | low | VictoriaMetrics |
 | `CAP-INT-039` | Alertmanager<br/><sub>Discovery of cluster status, receivers, alerts (including suppressed state) and silences; equality-matcher silences of at most 7 days with a required comment, plans listing the alerts they will mute, and expiry, all verified. Tested against Alertmanager 0.27.</sub> | connected | 7 | 🟡 prototype | low | Alertmanager |
@@ -243,7 +243,7 @@ _Source: v6 §28; v7 §10_
 | `CAP-INT-048` | PostgreSQL<br/><sub>Connected PostgreSQL provider: discovery plus create/drop schema, create index, drop table and masked table clone, each with plan, verification and rollback notes.</sub> | connected | 2 | 🟡 prototype | high | PostgreSQL |
 | `CAP-INT-049` | MySQL / MariaDB<br/><sub>MySQL provider: discovery from information_schema (databases, tables, views, accounts without credentials) and create/drop database with verification. Tested against MySQL 8.4; MariaDB untested.</sub> | connected | 6 | 🟡 prototype | high | MySQL, MariaDB |
 | `CAP-INT-050` | Oracle Database | connected | 6 | ⚪ planned | high | Oracle |
-| `CAP-INT-051` | Microsoft SQL Server | connected | 6 | ⚪ planned | high | SQL Server |
+| `CAP-INT-051` | Microsoft SQL Server<br/><sub>Discovery of server, databases (state, recovery model, size), tables with row counts, logins and availability groups; create database, set recovery model (warns about the log backup chain), drop database guarded by tables and sessions. Tested against SQL Server 2022 Developer on Linux; SQL logins only.</sub> | connected | 6 | 🟡 prototype | high | SQL Server |
 | `CAP-INT-052` | MongoDB<br/><sub>MongoDB provider: server, replica set, databases, collections and indexes discovered; index create/drop verified by listing indexes. Tested against MongoDB 7 standalone.</sub> | connected | 6 | 🟡 prototype | high | MongoDB |
 | `CAP-INT-053` | Redis / Valkey<br/><sub>Redis/Valkey provider with its own RESP client: INFO-based discovery (never key names), allowlisted CONFIG SET verified with CONFIG GET. Tested against Valkey 8.</sub> | connected | 6 | 🟡 prototype | medium | Redis, Valkey |
 | `CAP-INT-054` | ClickHouse<br/><sub>ClickHouse provider over the HTTP interface: system-table discovery with readonly=1, create/drop database verified. Tested against ClickHouse 24.8.</sub> | connected | 6 | 🟡 prototype | medium | ClickHouse |

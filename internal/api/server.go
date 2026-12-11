@@ -49,7 +49,6 @@ import (
 	"github.com/aetherion/aetherion/internal/platform/httpx"
 	"github.com/aetherion/aetherion/internal/platform/logx"
 	"github.com/aetherion/aetherion/internal/platform/metrics"
-	"github.com/aetherion/aetherion/internal/platform/tracing"
 	"github.com/aetherion/aetherion/internal/pm"
 	"github.com/aetherion/aetherion/internal/providers"
 	"github.com/aetherion/aetherion/internal/quality"
@@ -60,6 +59,7 @@ import (
 	"github.com/aetherion/aetherion/internal/supplychain"
 	"github.com/aetherion/aetherion/internal/tenancy"
 	"github.com/aetherion/aetherion/internal/workflow"
+	"github.com/aetherion/aetherion/pkg/tracing"
 )
 
 // Version is set at build time.
