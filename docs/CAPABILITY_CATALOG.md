@@ -848,7 +848,7 @@ _Source: v6 §27; v7 §12_
 | `CAP-DPL-006` | Air-gapped and restricted profile with signed offline bundles and local registries | native | 14 | ⚪ planned | critical |  |
 | `CAP-DPL-007` | Managed cloud with isolated cells | native | 14 | ⚪ planned | high |  |
 | `CAP-DPL-008` | Hybrid global management with customer-controlled cells | native | 14 | ⚪ planned | high |  |
-| `CAP-DPL-009` | Helm chart for Kubernetes installation | native | 5 | ⚪ planned | low |  |
+| `CAP-DPL-009` | Helm chart for Kubernetes installation<br/><sub>deploy/helm/aetherion exists (non-root, read-only root filesystem, NetworkPolicy, secrets by reference, optional evaluation PostgreSQL). Rendering rules are tested offline and a server-side dry run against k3s 1.31 passes; the live install through AETHERION's Helm provider runs in CI but has not yet been observed passing, so this stays planned.</sub> | native | 5 | ⚪ planned | low |  |
 | `CAP-DPL-010` | Per-profile sizing, ports, backup/restore, upgrade, HA claims, failure modes, runbooks | native | 14 | ⚪ planned | medium |  |
 
 ## REL Reliability, Performance & Quality Engineering
