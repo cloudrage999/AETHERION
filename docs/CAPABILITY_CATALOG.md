@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 353 |
-| ⚪ planned | 241 |
+| 🟡 prototype | 361 |
+| ⚪ planned | 233 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -20,7 +20,7 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [SEC — Security & Governance](#sec-security--governance) (30, 23 started)
 - [RES — Unified Resource Model & Inventory](#res-unified-resource-model--inventory) (13, 12 started)
 - [PRV — Provider Framework](#prv-provider-framework) (10, 6 started)
-- [INT — Integration Catalog](#int-integration-catalog) (104, 43 started)
+- [INT — Integration Catalog](#int-integration-catalog) (104, 51 started)
 - [CMD — Command Center](#cmd-command-center) (4, 3 started)
 - [UXW — Unified User Experience](#uxw-unified-user-experience) (6, 0 started)
 - [PRJ — Products & Projects](#prj-products--projects) (4, 4 started)
@@ -241,18 +241,18 @@ _Source: v6 §28; v7 §10_
 | `CAP-INT-046` | VNC<br/><sub>VNC sessions through Guacamole with an optional brokered password and recording.</sub> | connected | 7 | 🟡 prototype | critical | VNC |
 | `CAP-INT-047` | OpenBao<br/><sub>OpenBao/Vault KV v2 secret references vault:<mount>/<path>#<field> with token and namespace from the control plane environment; deleted or destroyed versions refused.</sub> | managed | 7 | 🟡 prototype | critical | OpenBao |
 | `CAP-INT-048` | PostgreSQL<br/><sub>Connected PostgreSQL provider: discovery plus create/drop schema, create index, drop table and masked table clone, each with plan, verification and rollback notes.</sub> | connected | 2 | 🟡 prototype | high | PostgreSQL |
-| `CAP-INT-049` | MySQL / MariaDB | connected | 6 | ⚪ planned | high | MySQL, MariaDB |
+| `CAP-INT-049` | MySQL / MariaDB<br/><sub>MySQL provider: discovery from information_schema (databases, tables, views, accounts without credentials) and create/drop database with verification. Tested against MySQL 8.4; MariaDB untested.</sub> | connected | 6 | 🟡 prototype | high | MySQL, MariaDB |
 | `CAP-INT-050` | Oracle Database | connected | 6 | ⚪ planned | high | Oracle |
 | `CAP-INT-051` | Microsoft SQL Server | connected | 6 | ⚪ planned | high | SQL Server |
-| `CAP-INT-052` | MongoDB | connected | 6 | ⚪ planned | high | MongoDB |
-| `CAP-INT-053` | Redis / Valkey | connected | 6 | ⚪ planned | medium | Redis, Valkey |
-| `CAP-INT-054` | ClickHouse | connected | 6 | ⚪ planned | medium | ClickHouse |
-| `CAP-INT-055` | Apache Kafka | connected | 6 | ⚪ planned | medium | Kafka |
-| `CAP-INT-056` | Redpanda | connected | 6 | ⚪ planned | medium | Redpanda |
-| `CAP-INT-057` | RabbitMQ | connected | 6 | ⚪ planned | medium | RabbitMQ |
+| `CAP-INT-052` | MongoDB<br/><sub>MongoDB provider: server, replica set, databases, collections and indexes discovered; index create/drop verified by listing indexes. Tested against MongoDB 7 standalone.</sub> | connected | 6 | 🟡 prototype | high | MongoDB |
+| `CAP-INT-053` | Redis / Valkey<br/><sub>Redis/Valkey provider with its own RESP client: INFO-based discovery (never key names), allowlisted CONFIG SET verified with CONFIG GET. Tested against Valkey 8.</sub> | connected | 6 | 🟡 prototype | medium | Redis, Valkey |
+| `CAP-INT-054` | ClickHouse<br/><sub>ClickHouse provider over the HTTP interface: system-table discovery with readonly=1, create/drop database verified. Tested against ClickHouse 24.8.</sub> | connected | 6 | 🟡 prototype | medium | ClickHouse |
+| `CAP-INT-055` | Apache Kafka<br/><sub>Kafka provider (franz-go): brokers, topics with partition health, consumer groups with lag; topic create, partition increase, allowlisted config changes and guarded deletion, verified from fresh metadata. Tested against Apache Kafka 3.9 in KRaft mode.</sub> | connected | 6 | 🟡 prototype | medium | Kafka |
+| `CAP-INT-056` | Redpanda<br/><sub>Redpanda through the same Kafka-protocol provider; the full scenario runs against Redpanda too.</sub> | connected | 6 | 🟡 prototype | medium | Redpanda |
+| `CAP-INT-057` | RabbitMQ<br/><sub>RabbitMQ provider via the management API: nodes with alarms, vhosts, queues with depth and consumers, bindings; quorum/classic queue declaration and guarded deletion (server-side if-empty). Tested against RabbitMQ 3.13.</sub> | connected | 6 | 🟡 prototype | medium | RabbitMQ |
 | `CAP-INT-058` | Apache Pulsar | connected | 15 | ⚪ planned | medium | Pulsar |
 | `CAP-INT-059` | MinIO | connected | 6 | ⚪ planned | medium | MinIO |
-| `CAP-INT-060` | Amazon S3 and S3-compatible storage | connected | 6 | ⚪ planned | medium | S3 |
+| `CAP-INT-060` | Amazon S3 and S3-compatible storage<br/><sub>S3 provider with its own SigV4 signer (key derivation checked against the AWS example): buckets with versioning and object counts; create bucket, set versioning, delete empty buckets only. Tested against the SeaweedFS S3 gateway; Amazon S3 itself is not tested here.</sub> | connected | 6 | 🟡 prototype | medium | S3 |
 | `CAP-INT-061` | NFS | connected | 6 | ⚪ planned | medium | NFS |
 | `CAP-INT-062` | SMB | connected | 6 | ⚪ planned | medium | SMB |
 | `CAP-INT-063` | SFTP | connected | 6 | ⚪ planned | medium | SFTP |
