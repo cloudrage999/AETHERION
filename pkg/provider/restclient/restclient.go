@@ -58,6 +58,12 @@ func (c *Client) Do(ctx context.Context, method, path string, body any, out any)
 
 // Raw is Do without decoding; ctype sets the request Content-Type.
 func (c *Client) Raw(ctx context.Context, method, path string, body any, ctype string) (int, []byte, error) {
+	code, _, b, err := c.Full(ctx, method, path, body, ctype)
+	return code, b, err
+}
+
+// Full is Raw that also returns the response headers.
+func (c *Client) Full(ctx context.Context, method, path string, body any, ctype string) (int, http.Header, []byte, error) {
 	var rd io.Reader
 	switch v := body.(type) {
 	case nil:
@@ -66,13 +72,13 @@ func (c *Client) Raw(ctx context.Context, method, path string, body any, ctype s
 	default:
 		b, err := json.Marshal(v)
 		if err != nil {
-			return 0, nil, err
+			return 0, nil, nil, err
 		}
 		rd = bytes.NewReader(b)
 	}
 	req, err := http.NewRequestWithContext(ctx, method, c.Base+path, rd)
 	if err != nil {
-		return 0, nil, err
+		return 0, nil, nil, err
 	}
 	if body != nil {
 		req.Header.Set("Content-Type", ctype)
@@ -89,23 +95,23 @@ func (c *Client) Raw(ctx context.Context, method, path string, body any, ctype s
 	}
 	resp, err := c.HTTP.Do(req)
 	if err != nil {
-		return 0, nil, provider.WithCode(provider.Transient("API unreachable", err), provider.CodeUnavailable)
+		return 0, nil, nil, provider.WithCode(provider.Transient("API unreachable", err), provider.CodeUnavailable)
 	}
 	defer resp.Body.Close()
 	b, _ := io.ReadAll(io.LimitReader(resp.Body, c.MaxResponse))
 	switch {
 	case resp.StatusCode == 401 || resp.StatusCode == 403:
-		return resp.StatusCode, b, provider.WithCode(provider.Permanent("the API refused the credentials", nil), provider.CodeAuth)
+		return resp.StatusCode, resp.Header, b, provider.WithCode(provider.Permanent("the API refused the credentials", nil), provider.CodeAuth)
 	case resp.StatusCode == 404:
-		return 404, b, nil
+		return 404, resp.Header, b, nil
 	case resp.StatusCode == 429:
-		return 429, b, provider.RateLimited("rate limited", 10*time.Second, nil)
+		return 429, resp.Header, b, provider.RateLimited("rate limited", 10*time.Second, nil)
 	case resp.StatusCode >= 500:
-		return resp.StatusCode, b, provider.Transient(fmt.Sprintf("API error %d", resp.StatusCode), nil)
+		return resp.StatusCode, resp.Header, b, provider.Transient(fmt.Sprintf("API error %d", resp.StatusCode), nil)
 	case resp.StatusCode >= 400:
-		return resp.StatusCode, b, provider.Business("API %d: %s", resp.StatusCode, snippet(b))
+		return resp.StatusCode, resp.Header, b, provider.Business("API %d: %s", resp.StatusCode, snippet(b))
 	}
-	return resp.StatusCode, b, nil
+	return resp.StatusCode, resp.Header, b, nil
 }
 
 func snippet(b []byte) string {
