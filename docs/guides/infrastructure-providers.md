@@ -1,6 +1,6 @@
-# Infrastructure providers: Kubernetes, SSH hosts and OpenTofu
+# Infrastructure providers: Kubernetes, SSH hosts, OpenTofu, Docker and Redfish BMCs
 
-Three first-party providers change real infrastructure. All three run only in the worker,
+First-party providers that change real infrastructure. They all run only in the worker,
 take credentials from a secret reference resolved for one job, plan before they act and
 verify independently afterwards. Their tests run against real targets: a k3s cluster, an
 OpenSSH server and the `tofu` binary (`scripts/test-targets.sh up`, CI job *live-targets*).
@@ -83,3 +83,28 @@ logs and container filesystems are never read.
 Containers are always created with memory and CPU limits, `no-new-privileges`, a PID limit,
 `NET_RAW` dropped and rotated logs. Privileged mode, host network or PID namespaces, host bind
 mounts and added capabilities are refused at validation.
+
+## Redfish BMCs (`redfish`, CAP-INT-013)
+
+Connects to a server's baseboard management controller over the DMTF Redfish API.
+
+- **Configuration:** `url` (https), `user`, and the password as the secret. Use a dedicated
+  operator account, not the BMC administrator. BMCs often have private certificates: give
+  them in `ca_cert`. There is no insecure mode.
+- **Discovery:** the service, each system (manufacturer, model, serial, BIOS version, CPUs,
+  memory, power state, health, boot override), each chassis and each manager (BMC firmware).
+  Relationships record which manager manages and which chassis houses each system.
+- **`redfish.set_boot_override`:** sets the one-time or continuous boot target (Pxe, Hdd, Cd,
+  BiosSetup and so on). The target is checked against the values the system allows, and the
+  change is read back after it is made.
+- **`redfish.power`:** sends `ComputerSystem.Reset` (On, ForceOff, GracefulShutdown,
+  GracefulRestart and so on). It is high-risk and destructive, so change policies apply. It
+  is verified only when `PowerState` reaches the expected state within the wait. A BMC that
+  accepts the request but does not change state gives `verification_failed`.
+
+Limitations:
+
+- IPMI, firmware updates, BIOS settings, virtual media and BMC accounts are not managed.
+- Tested only against the DMTF Redfish Mockup Server (`scripts/test-targets.sh infra`). The
+  mockup stores boot overrides, but it only acknowledges power actions without changing
+  state, so its power test is expected to end in `verification_failed`.

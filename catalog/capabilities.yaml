@@ -1226,10 +1226,13 @@ domains:
         title: "Redfish"
         mode: connected
         phase: 15
-        status: planned
+        status: prototype
         security: critical
         airgap: full
         providers: ["Redfish"]
+        evidence:
+          - "providers/redfish/redfish_test.go#TestLiveRedfish"
+        notes: "Discovery of systems, chassis and managers, verified boot overrides, and power actions verified by PowerState. Tested against the DMTF Redfish Mockup Server only; the mockup does not change power state, so the power test asserts verification_failed."
       - id: CAP-INT-014
         title: "OpenTofu"
         mode: managed
