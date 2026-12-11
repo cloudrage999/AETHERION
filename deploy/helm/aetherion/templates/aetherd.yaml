@@ -1,0 +1,95 @@
+{{- $fn := include "aetherion.fullname" . }}
+{{- $sec := include "aetherion.secretName" . }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $fn }}-aetherd
+  labels: {{- include "aetherion.labels" . | nindent 4 }}
+    app.kubernetes.io/component: aetherd
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {{- include "aetherion.selector" (dict "root" . "component" "aetherd") | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "aetherion.selector" (dict "root" . "component" "aetherd") | nindent 8 }}
+      annotations:
+        checksum/secret: {{ include (print $.Template.BasePath "/secret.yaml") . | sha256sum }}
+    spec:
+      automountServiceAccountToken: false
+      securityContext: {{- include "aetherion.podSecurity" . | nindent 8 }}
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: aetherd
+          image: {{ include "aetherion.image" (dict "root" . "img" .Values.image.aetherd) }}
+          imagePullPolicy: {{ .Values.image.aetherd.pullPolicy }}
+          securityContext: {{- include "aetherion.containerSecurity" . | nindent 12 }}
+          ports: [{name: http, containerPort: 8080}]
+          env:
+            - {name: AETHER_DATABASE_URL, valueFrom: {secretKeyRef: {name: {{ $sec }}, key: database-url}}}
+            - {name: AETHER_MASTER_KEY, valueFrom: {secretKeyRef: {name: {{ $sec }}, key: master-key}}}
+            - {name: AETHER_WORKER_TOKEN, valueFrom: {secretKeyRef: {name: {{ $sec }}, key: worker-token}}}
+            - {name: AETHER_BOOTSTRAP_ADMIN_PASSWORD, valueFrom: {secretKeyRef: {name: {{ $sec }}, key: bootstrap-admin-password}}}
+            - {name: AETHER_BOOTSTRAP_ADMIN_EMAIL, value: {{ .Values.config.bootstrapAdminEmail | quote }}}
+            - {name: AETHER_BOOTSTRAP_ORG, value: {{ .Values.config.bootstrapOrg | quote }}}
+            - {name: AETHER_DEMO_SEED, value: {{ .Values.config.demoSeed | quote }}}
+            - {name: AETHER_LOG_FORMAT, value: json}
+            - {name: AETHER_LOG_LEVEL, value: {{ .Values.config.logLevel | quote }}}
+            {{- with .Values.config.publicUrl }}
+            - {name: AETHER_PUBLIC_URL, value: {{ . | quote }}}
+            {{- end }}
+            {{- with .Values.config.extraEnv }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          readinessProbe: {httpGet: {path: /readyz, port: http}, periodSeconds: 5, failureThreshold: 3}
+          livenessProbe: {httpGet: {path: /healthz, port: http}, initialDelaySeconds: 10, periodSeconds: 10, failureThreshold: 6}
+          startupProbe: {httpGet: {path: /healthz, port: http}, periodSeconds: 2, failureThreshold: 90}
+          resources: {{- toYaml .Values.aetherd.resources | nindent 12 }}
+          volumeMounts:
+            - {name: blobs, mountPath: /var/lib/aetherion/blobs}
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - name: blobs
+          {{- if .Values.aetherd.persistence.enabled }}
+          persistentVolumeClaim: {claimName: {{ $fn }}-blobs}
+          {{- else }}
+          emptyDir: {}
+          {{- end }}
+        - {name: tmp, emptyDir: {}}
+      {{- with .Values.aetherd.nodeSelector }}
+      nodeSelector: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.aetherd.tolerations }}
+      tolerations: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.aetherd.affinity }}
+      affinity: {{- toYaml . | nindent 8 }}
+      {{- end }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $fn }}
+  labels: {{- include "aetherion.labels" . | nindent 4 }}
+spec:
+  type: {{ .Values.service.type }}
+  selector: {{- include "aetherion.selector" (dict "root" . "component" "aetherd") | nindent 4 }}
+  ports: [{name: http, port: {{ .Values.service.port }}, targetPort: http}]
+{{- if .Values.aetherd.persistence.enabled }}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ $fn }}-blobs
+  labels: {{- include "aetherion.labels" . | nindent 4 }}
+  annotations: {"helm.sh/resource-policy": keep}
+spec:
+  accessModes: [ReadWriteOnce]
+  {{- with .Values.aetherd.persistence.storageClass }}
+  storageClassName: {{ . }}
+  {{- end }}
+  resources: {requests: {storage: {{ .Values.aetherd.persistence.size }}}}
+{{- end }}

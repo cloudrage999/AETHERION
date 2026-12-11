@@ -150,6 +150,15 @@ up_pgbackrest() {
   echo "export AETHER_TEST_PGBACKREST_ADDR=127.0.0.1:2224 AETHER_TEST_PGBACKREST_HOST_KEY=$DIR/ssh/pg_host_key.pub AETHER_TEST_SSH_CLIENT_KEY=$DIR/ssh/id_ed25519"
 }
 
+chart_images() {
+  # Loads the locally built images (scripts/compose-smoke.sh or docker build) and PostgreSQL into
+  # the k3s node, so the Helm chart test runs without a registry for application images.
+  docker image inspect aetherion/aetherd:dev aetherion/aeth-worker:dev >/dev/null
+  docker image inspect postgres:17-alpine >/dev/null 2>&1 || docker pull -q postgres:17-alpine >/dev/null
+  docker save --platform linux/amd64 aetherion/aetherd:dev aetherion/aeth-worker:dev postgres:17-alpine | docker exec -i aeth-k3s ctr -n k8s.io images import - >/dev/null
+  echo "export AETHER_TEST_CHART_IMAGES=dev"
+}
+
 up_dns() {
   # PowerDNS Authoritative (SQLite backend) with its API on 127.0.0.1:8091 and DNS on 127.0.0.1:5354.
   docker rm -f aeth-pdns >/dev/null 2>&1 || true
@@ -195,6 +204,7 @@ GROOVY
 case "${1:-up}" in
   up) up_k3s; up_sshd; up_data; up_observability; up_delivery; up_ansible; up_dns; up_pgbackrest ;;
   pgbackrest) up_pgbackrest ;;
+  chart-images) chart_images ;;
   ansible) up_ansible ;;
   dns) up_dns ;;
   delivery) up_delivery ;;
@@ -203,5 +213,5 @@ case "${1:-up}" in
   k3s) up_k3s ;;
   sshd) up_sshd ;;
   down) docker rm -f aeth-k3s aeth-sshd aeth-mysql aeth-valkey aeth-mongo aeth-redpanda aeth-kafka aeth-rabbitmq aeth-clickhouse aeth-s3 aeth-mssql aeth-webdav aeth-smb aeth-nats aeth-registry aeth-jaeger aeth-grafana aeth-loki aeth-alertmanager aeth-tempo aeth-jenkins aeth-pulsar aeth-ansible-host aeth-pdns aeth-pg-host >/dev/null 2>&1 || true ;;
-  *) echo "usage: $0 up|k3s|sshd|data|observability|delivery|ansible|dns|pgbackrest|down" >&2; exit 2 ;;
+  *) echo "usage: $0 up|k3s|sshd|data|observability|delivery|ansible|dns|pgbackrest|chart-images|down" >&2; exit 2 ;;
 esac
