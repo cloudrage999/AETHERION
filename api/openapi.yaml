@@ -63,6 +63,7 @@ tags:
 paths:
   /meta:
     get:
+      operationId: meta
       tags: [meta]
       summary: Product metadata
       security: []
@@ -70,6 +71,7 @@ paths:
         "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Meta" } } } }
   /auth/login:
     post:
+      operationId: login
       tags: [meta]
       summary: Exchange email and password for a session token
       security: []
@@ -99,53 +101,62 @@ paths:
         "429": { $ref: "#/components/responses/Error" }
   /auth/logout:
     post:
+      operationId: logout
       tags: [meta]
       summary: Revoke the current session
       responses:
         "204": { description: Revoked }
   /me:
     get:
+      operationId: me
       tags: [meta]
       summary: Current principal, memberships and effective permissions
       responses:
         "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Me" } } } }
   /catalog:
     get:
+      operationId: catalog
       tags: [platform]
       summary: Capability catalog with statistics
       responses:
         "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Catalog" } } } }
   /catalog/maturity:
     get:
+      operationId: catalogMaturity
       tags: [platform]
       summary: Maturity score per capability domain (planned 0, prototype 1, beta 2, ga 3) with evidence coverage
       responses:
         "200": { description: OK }
   /providers/scorecards:
     get:
+      operationId: providerScorecards
       tags: [platform]
       summary: Conformance scorecard of every provider's capability declaration
       responses:
         "200": { description: OK }
   /event-types:
     get:
+      operationId: listEventTypes
       tags: [platform]
       summary: Registered domain event types with their versioned payload schemas
       responses:
         "200": { description: OK, content: { application/json: { schema: { type: object, properties: { items: { type: array, items: { type: object, additionalProperties: true } } } } } } }
   /providers:
     get:
+      operationId: listProviders
       tags: [platform]
       summary: Registered providers with operations, limitations and support levels
       responses:
         "200": { description: OK, content: { application/json: { schema: { type: object, properties: { items: { type: array, items: { $ref: "#/components/schemas/Provider" } } } } } } }
   /orgs:
     get:
+      operationId: listOrgs
       tags: [orgs]
       summary: Organisations the caller belongs to
       responses:
         "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Me" } } } }
     post:
+      operationId: createOrg
       tags: [orgs]
       summary: Create an organisation (platform admins)
       requestBody:
@@ -157,12 +168,14 @@ paths:
   /orgs/{org}:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: getOrg
       tags: [orgs]
       summary: Organisation with the caller's role and permissions
       x-permission: org:read
       responses:
         "200": { description: OK }
     patch:
+      operationId: updateOrg
       tags: [admin]
       summary: "Rename the organisation (audited)"
       x-permission: org:admin
@@ -172,6 +185,7 @@ paths:
   /orgs/{org}/summary:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: summary
       tags: [orgs]
       summary: Command-center summary (totals, entity types, relationship methods, recent activity)
       x-permission: org:read
@@ -180,6 +194,7 @@ paths:
   /orgs/{org}/diagnostics:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: diagnostics
       tags: [platform]
       summary: Support bundle (versions, redacted config, migrations, DB and queue health, recent failures); scanned for secrets; audited
       x-permission: org:admin
@@ -189,12 +204,14 @@ paths:
   /orgs/{org}/members:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: listMembers
       tags: [orgs]
       summary: Members and assignable roles
       x-permission: org:read
       responses:
         "200": { description: OK }
     post:
+      operationId: addMember
       tags: [orgs]
       summary: Add a member (creates the user if needed)
       x-permission: members:manage
@@ -215,12 +232,14 @@ paths:
   /orgs/{org}/projects:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: listProjects
       tags: [orgs]
       summary: List projects
       x-permission: project:read
       responses:
         "200": { description: OK }
     post:
+      operationId: createProject
       tags: [orgs]
       summary: Create a project
       x-permission: project:write
@@ -232,12 +251,14 @@ paths:
   /orgs/{org}/tokens:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: listTokens
       tags: [orgs]
       summary: List API tokens (metadata only)
       x-permission: token:manage
       responses:
         "200": { description: OK }
     post:
+      operationId: createToken
       tags: [orgs]
       summary: Create a scoped API token. The secret is returned once.
       x-permission: token:manage
@@ -257,6 +278,7 @@ paths:
   /orgs/{org}/tokens/{id}:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     delete:
+      operationId: revokeToken
       tags: [orgs]
       summary: Revoke an API token
       x-permission: token:manage
@@ -265,6 +287,7 @@ paths:
   /orgs/{org}/secrets:
     parameters: [{ $ref: "#/components/parameters/org" }]
     post:
+      operationId: putSecret
       tags: [connections]
       summary: Store a secret in the local encrypted store and get a reference
       description: Values are encrypted with AES-256-GCM, never returned, logged or placed in events or evidence.
@@ -277,12 +300,14 @@ paths:
   /orgs/{org}/connections:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: listConnections
       tags: [connections]
       summary: List connections
       x-permission: connection:read
       responses:
         "200": { description: OK, content: { application/json: { schema: { type: object, properties: { items: { type: array, items: { $ref: "#/components/schemas/Connection" } } } } } } }
     post:
+      operationId: createConnection
       tags: [connections]
       summary: Create a connection (optionally start discovery)
       description: Config must not contain credentials; pass `secret_ref` (`local:<name>`, `env:AETHER_SECRET_<NAME>` or `vault:<path>`).
@@ -309,12 +334,14 @@ paths:
   /orgs/{org}/connections/{id}:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     get:
+      operationId: getConnection
       tags: [connections]
       summary: Get a connection
       x-permission: connection:read
       responses:
         "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Connection" } } } }
     patch:
+      operationId: updateConnection
       tags: [connections]
       summary: "Rename, re-tier, re-scope or change management mode"
       x-permission: connection:write
@@ -324,6 +351,7 @@ paths:
   /orgs/{org}/connections/{id}/discover:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     post:
+      operationId: discover
       tags: [connections]
       summary: Start a discovery run in the execution plane
       x-permission: discovery:run
@@ -332,6 +360,7 @@ paths:
   /orgs/{org}/entities:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: listEntities
       tags: [inventory]
       summary: Search entities
       x-permission: inventory:read
@@ -347,6 +376,7 @@ paths:
   /orgs/{org}/entities/{id}:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     get:
+      operationId: getEntity
       tags: [inventory]
       summary: Entity with its live relationships
       x-permission: inventory:read
@@ -354,6 +384,7 @@ paths:
         "200": { description: OK }
         "404": { $ref: "#/components/responses/Error" }
     patch:
+      operationId: governEntity
       tags: [inventory]
       summary: Govern an entity (owner, management mode, classification, project, location, desired state); governed values survive rediscovery
       x-permission: inventory:write
@@ -365,6 +396,7 @@ paths:
   /orgs/{org}/entities/{id}/history:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     get:
+      operationId: entityHistory
       tags: [inventory]
       summary: Bitemporal version history of an entity
       x-permission: inventory:read
@@ -373,6 +405,7 @@ paths:
   /orgs/{org}/entities/{id}/impact:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     get:
+      operationId: entityImpact
       tags: [inventory]
       summary: Blast radius (NEXUS) with confidence, evidence, assumptions and unknowns
       x-permission: inventory:read
@@ -383,6 +416,7 @@ paths:
   /orgs/{org}/graph:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: graph
       tags: [inventory]
       summary: Graph snapshot, optionally as it was at a past time
       x-permission: inventory:read
@@ -395,6 +429,7 @@ paths:
   /orgs/{org}/changes:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: listChanges
       tags: [changes]
       summary: List changes
       x-permission: change:read
@@ -404,6 +439,7 @@ paths:
       responses:
         "200": { description: OK, content: { application/json: { schema: { type: object, properties: { items: { type: array, items: { $ref: "#/components/schemas/Change" } } } } } } }
     post:
+      operationId: createChange
       tags: [changes]
       summary: Request a change
       description: |
@@ -434,6 +470,7 @@ paths:
   /orgs/{org}/changes/{id}:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     get:
+      operationId: getChange
       tags: [changes]
       summary: Change with plan, impact, risk, policy, verification, timeline and approvals
       x-permission: change:read
@@ -442,6 +479,7 @@ paths:
   /orgs/{org}/changes/{id}/approve:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     post:
+      operationId: decide
       tags: [changes]
       summary: Approve (separation of duties - the requester cannot approve)
       x-permission: change:approve
@@ -453,6 +491,7 @@ paths:
   /orgs/{org}/changes/{id}/reject:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     post:
+      operationId: decidePost
       tags: [changes]
       summary: Reject
       x-permission: change:approve
@@ -462,6 +501,7 @@ paths:
   /orgs/{org}/changes/{id}/cancel:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     post:
+      operationId: cancelChange
       tags: [changes]
       summary: Cancel a change that has not started executing
       x-permission: change:cancel
@@ -471,6 +511,7 @@ paths:
   /orgs/{org}/workflows:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: listRuns
       tags: [trust]
       summary: List workflow runs
       x-permission: workflow:read
@@ -479,6 +520,7 @@ paths:
   /orgs/{org}/workflows/{id}:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     get:
+      operationId: getRun
       tags: [trust]
       summary: Workflow run with its jobs and saga steps
       x-permission: workflow:read
@@ -487,6 +529,7 @@ paths:
   /orgs/{org}/dead-letters:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: listDeadLetters
       tags: [trust]
       summary: Jobs that exhausted their attempts or failed permanently, with replay status
       x-permission: workflow:read
@@ -496,6 +539,7 @@ paths:
   /orgs/{org}/dead-letters/{id}/replay:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     post:
+      operationId: replayDeadLetter
       tags: [trust]
       summary: Re-drive a dead letter once, in a new run, for replayable (idempotent) kinds only; audited
       x-permission: workflow:operate
@@ -506,6 +550,7 @@ paths:
   /orgs/{org}/change-ledger:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: changeLedger
       tags: [changes]
       summary: Engineering change ledger; every status transition, hash-chained per organisation
       x-permission: change:read
@@ -515,6 +560,7 @@ paths:
   /orgs/{org}/change-ledger/verify:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: verifyChangeLedger
       tags: [changes]
       summary: Recompute the change ledger hash chain
       x-permission: change:read
@@ -523,6 +569,7 @@ paths:
   /orgs/{org}/audit:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: listAudit
       tags: [trust]
       summary: Audit entries, newest first
       x-permission: audit:read
@@ -535,6 +582,7 @@ paths:
   /orgs/{org}/audit/verify:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: verifyAudit
       tags: [trust]
       summary: Recompute and verify the organisation's audit hash chain
       x-permission: audit:read
@@ -543,6 +591,7 @@ paths:
   /orgs/{org}/evidence:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: listEvidence
       tags: [trust]
       summary: List evidence bundles
       x-permission: evidence:read
@@ -551,6 +600,7 @@ paths:
   /orgs/{org}/evidence/{id}:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     get:
+      operationId: getEvidence
       tags: [trust]
       summary: Evidence bundle with server-side integrity verification
       x-permission: evidence:read
@@ -559,6 +609,7 @@ paths:
   /orgs/{org}/evidence/{id}/download:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     get:
+      operationId: downloadEvidence
       tags: [trust]
       summary: Raw bundle bytes for offline verification (`aeth evidence verify`)
       x-permission: evidence:read
@@ -567,6 +618,7 @@ paths:
   /orgs/{org}/policy/simulate:
     parameters: [{ $ref: "#/components/parameters/org" }]
     post:
+      operationId: simulatePolicy
       tags: [platform]
       summary: Evaluate the change policy against hypothetical input
       x-permission: policy:simulate
@@ -602,6 +654,7 @@ paths:
   /orgs/{org}/blueprints:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: listBlueprints
       tags: [blueprints]
       summary: List blueprint versions (specs omitted)
       x-permission: blueprint:read
@@ -609,6 +662,7 @@ paths:
       responses:
         "200": { description: OK, content: { application/json: { schema: { type: object, properties: { items: { type: array, items: { $ref: "#/components/schemas/Blueprint" } } } } } } }
     post:
+      operationId: createBlueprint
       tags: [blueprints]
       summary: Create a draft blueprint version
       description: Validated against installed providers (operations, parameter types, templates, dependency cycles). Unknown fields are rejected.
@@ -621,6 +675,7 @@ paths:
   /orgs/{org}/blueprints/validate:
     parameters: [{ $ref: "#/components/parameters/org" }]
     post:
+      operationId: validateBlueprint
       tags: [blueprints]
       summary: Validate a spec without saving it
       x-permission: blueprint:read
@@ -641,6 +696,7 @@ paths:
   /orgs/{org}/blueprints/{id}:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     get:
+      operationId: getBlueprint
       tags: [blueprints]
       summary: Blueprint version with its canonical spec
       x-permission: blueprint:read
@@ -648,6 +704,7 @@ paths:
         "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Blueprint" } } } }
         "404": { $ref: "#/components/responses/Error" }
     put:
+      operationId: updateBlueprint
       tags: [blueprints]
       summary: Replace a draft's spec (published versions are immutable)
       x-permission: blueprint:write
@@ -659,6 +716,7 @@ paths:
   /orgs/{org}/blueprints/{id}/publish:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     post:
+      operationId: publishBlueprint
       tags: [blueprints]
       summary: Re-validate, sign (Ed25519) and freeze a draft
       description: The signature covers `aetherion-blueprint-v1\n<name>\n<version>\n<digest>`. The organisation key is created on first publish and its private half is sealed with the platform master key.
@@ -669,6 +727,7 @@ paths:
   /orgs/{org}/blueprints/{id}/retire:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     post:
+      operationId: retireBlueprint
       tags: [blueprints]
       summary: Stop new installs of a published version (versions are never deleted)
       x-permission: blueprint:publish
@@ -679,6 +738,7 @@ paths:
   /orgs/{org}/blueprints/{id}/tests:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     get:
+      operationId: listBlueprintTests
       tags: [blueprints]
       summary: Test runs for a blueprint version, newest first
       x-permission: blueprint:read
@@ -692,6 +752,7 @@ paths:
                 properties:
                   items: { type: array, items: { $ref: "#/components/schemas/BlueprintTest" } }
     post:
+      operationId: startBlueprintTest
       tags: [blueprints]
       summary: Test a blueprint version (drafts included) in an ephemeral environment
       description: >-
@@ -717,6 +778,7 @@ paths:
   /orgs/{org}/blueprints/{id}/verify:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     get:
+      operationId: verifyBlueprint
       tags: [blueprints]
       summary: Recompute the digest and verify the signature
       x-permission: blueprint:read
@@ -737,6 +799,7 @@ paths:
   /orgs/{org}/signing-keys:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: listSigningKeys
       tags: [blueprints]
       summary: Public blueprint signing keys of the organisation
       x-permission: blueprint:read
@@ -761,6 +824,7 @@ paths:
   /orgs/{org}/environments:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: listEnvironments
       tags: [environments]
       summary: List environments
       x-permission: environment:read
@@ -768,6 +832,7 @@ paths:
       responses:
         "200": { description: OK, content: { application/json: { schema: { type: object, properties: { items: { type: array, items: { $ref: "#/components/schemas/Environment" } } } } } } }
     post:
+      operationId: createEnvironment
       tags: [environments]
       summary: Install a published, signature-verified blueprint as an environment
       description: |
@@ -799,6 +864,7 @@ paths:
   /orgs/{org}/environments/{id}:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     get:
+      operationId: getEnvironment
       tags: [environments]
       summary: Environment with resources and their change status
       x-permission: environment:read
@@ -808,6 +874,7 @@ paths:
   /orgs/{org}/environments/{id}/teardown:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     post:
+      operationId: teardownEnvironment
       tags: [environments]
       summary: Start verified teardown in reverse dependency order
       description: Allowed from ready, failed or teardown_failed (retry). Resources without a teardown step are reported as retained.
@@ -819,6 +886,7 @@ paths:
   /orgs/{org}/environments/{id}/extend:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     post:
+      operationId: extendEnvironment
       tags: [environments]
       summary: Set a new TTL from now (within the blueprint maximum; 0 clears it unless the blueprint requires a TTL)
       x-permission: environment:write
@@ -830,6 +898,7 @@ paths:
   /orgs/{org}/environments/{id}/promote:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     post:
+      operationId: promoteEnvironment
       tags: [environments]
       summary: Promote a ready environment to another type (same signed blueprint version)
       description: Deny-by-default. A promotion rule must allow from_type → to_type; rules may require identical inputs and a minimum time ready. Isolation and change policy still apply to the new environment.
@@ -856,6 +925,7 @@ paths:
   /orgs/{org}/environments/{id}/upgrade:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     post:
+      operationId: upgradeEnvironment
       tags: [environments]
       summary: Upgrade or reconfigure a running environment (plan preview with dry_run)
       description: >-
@@ -875,6 +945,7 @@ paths:
   /orgs/{org}/environments/{id}/rollback:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     post:
+      operationId: rollbackEnvironment
       tags: [environments]
       summary: Roll back to the last successful revision before the current one
       x-permission: environment:write
@@ -894,6 +965,7 @@ paths:
   /orgs/{org}/environments/{id}/revisions:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     get:
+      operationId: environmentRevisions
       tags: [environments]
       summary: Install, upgrade and rollback history
       x-permission: environment:read
@@ -909,6 +981,7 @@ paths:
   /orgs/{org}/environment-quotas:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: listQuotas
       tags: [environments]
       summary: Environment quotas with current usage
       x-permission: environment:read
@@ -922,6 +995,7 @@ paths:
                 properties:
                   items: { type: array, items: { $ref: "#/components/schemas/EnvironmentQuota" } }
     post:
+      operationId: createQuota
       tags: [environments]
       summary: Add a quota for all environment types or one type
       description: Enforced when environments are created, promoted, upgraded or extended. Torn-down environments do not count.
@@ -937,6 +1011,7 @@ paths:
   /orgs/{org}/environment-quotas/{id}:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     delete:
+      operationId: deleteQuota
       tags: [environments]
       summary: Remove a quota
       x-permission: org:admin
@@ -946,6 +1021,7 @@ paths:
   /orgs/{org}/entities/{id}/governance:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     get:
+      operationId: getGovernance
       tags: [inventory]
       summary: The governance record of an entity
       x-permission: inventory:read
@@ -955,6 +1031,7 @@ paths:
   /orgs/{org}/entities/{id}/remediate:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     post:
+      operationId: remediateEntity
       tags: [inventory]
       summary: Open a change request that brings a drifted entity back to its desired state (idempotent per observation)
       x-permission: change:create
@@ -966,6 +1043,7 @@ paths:
   /orgs/{org}/entity-types:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: listEntityTypes
       tags: [inventory]
       summary: Registered entity types with attribute schemas
       x-permission: inventory:read
@@ -974,6 +1052,7 @@ paths:
   /orgs/{org}/drift:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: listDrift
       tags: [inventory]
       summary: Entities whose observed state contradicts their desired state, each with a remediation proposal
       x-permission: inventory:read
@@ -982,6 +1061,7 @@ paths:
   /orgs/{org}/graph/health:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: graphHealth
       tags: [inventory]
       summary: Graph health (NEXUS) with per-connection freshness and governance coverage
       x-permission: inventory:read
@@ -990,12 +1070,14 @@ paths:
   /orgs/{org}/retention-policies:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: listRetention
       tags: [inventory]
       summary: Observation-history retention per classification
       x-permission: inventory:read
       responses:
         "200": { description: Policies, content: { application/json: { schema: { type: object, properties: { items: { type: array, items: { $ref: "#/components/schemas/RetentionPolicy" } } } } } } }
     put:
+      operationId: putRetention
       tags: [inventory]
       summary: Create or replace the retention policy of a classification
       x-permission: inventory:write
@@ -1006,6 +1088,7 @@ paths:
   /orgs/{org}/retention-policies/apply:
     parameters: [{ $ref: "#/components/parameters/org" }]
     post:
+      operationId: applyRetention
       tags: [inventory]
       summary: Prune closed observation history older than each policy (audited)
       x-permission: inventory:write
@@ -1014,6 +1097,7 @@ paths:
   /orgs/{org}/resources:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: listResources
       tags: [resources]
       summary: Onboarded resources with availability
       x-permission: resource:read
@@ -1023,6 +1107,7 @@ paths:
           description: Resources
           content: { application/json: { schema: { type: object, properties: { items: { type: array, items: { $ref: "#/components/schemas/Resource" } } } } } }
     post:
+      operationId: onboardResource
       tags: [resources]
       summary: Onboard a connection as a resource with an explicit owner and rights record
       x-permission: resource:write
@@ -1050,6 +1135,7 @@ paths:
   /orgs/{org}/resources/{id}:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     get:
+      operationId: getResource
       tags: [resources]
       summary: Resource with allocations and owner usage report
       x-permission: resource:read
@@ -1059,6 +1145,7 @@ paths:
   /orgs/{org}/resources/{id}/retire:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     post:
+      operationId: retireResource
       tags: [resources]
       summary: Retire a resource (no open allocations allowed); the record is kept
       x-permission: resource:write
@@ -1069,6 +1156,7 @@ paths:
   /orgs/{org}/resources/{id}/allocations:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     post:
+      operationId: requestAllocation
       tags: [resources]
       summary: Request a project's use of a resource (granted only when someone else approves)
       x-permission: resource:request
@@ -1090,6 +1178,7 @@ paths:
   /orgs/{org}/resource-allocations:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: listAllocations
       tags: [resources]
       summary: Allocations, optionally by status
       x-permission: resource:read
@@ -1101,6 +1190,7 @@ paths:
   /orgs/{org}/resource-allocations/{id}/approve:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     post:
+      operationId: approveAllocation
       tags: [resources]
       summary: Approve a requested allocation (not your own; capacity enforced)
       x-permission: resource:approve
@@ -1112,6 +1202,7 @@ paths:
   /orgs/{org}/resource-allocations/{id}/reject:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     post:
+      operationId: rejectAllocation
       tags: [resources]
       summary: Reject a requested allocation
       x-permission: resource:approve
@@ -1123,6 +1214,7 @@ paths:
   /orgs/{org}/resource-allocations/{id}/reclaim:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     post:
+      operationId: reclaimAllocation
       tags: [resources]
       summary: Reclaim an allocation; completes when the project's environments on the resource are gone
       x-permission: resource:write
@@ -1134,6 +1226,7 @@ paths:
   /orgs/{org}/environment-orphans:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: listOrphans
       tags: [environments]
       summary: Resources environments may have left behind
       description: "Kinds: retained (no teardown step), teardown_failed, still_observed (seen by discovery after a verified teardown), expired (TTL passed, not torn down)."
@@ -1166,12 +1259,14 @@ paths:
   /orgs/{org}/promotion-rules:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: listPromotionRules
       tags: [environments]
       summary: List promotion rules
       x-permission: environment:read
       responses:
         "200": { description: OK, content: { application/json: { schema: { type: object, properties: { items: { type: array, items: { $ref: "#/components/schemas/PromotionRule" } } } } } } }
     post:
+      operationId: createPromotionRule
       tags: [environments]
       summary: Allow promotion from one environment type to another
       x-permission: org:admin
@@ -1183,6 +1278,7 @@ paths:
   /orgs/{org}/promotion-rules/{id}:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     delete:
+      operationId: deletePromotionRule
       tags: [environments]
       summary: Remove a promotion rule
       x-permission: org:admin
@@ -1192,6 +1288,7 @@ paths:
   /orgs/{org}/events/stream:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: eventStream
       tags: [trust]
       summary: Server-sent events for the organisation
       description: |
@@ -1204,6 +1301,7 @@ paths:
 
   /me/sessions:
     get:
+      operationId: mySessions
       tags: [identity]
       summary: "Own login sessions of the last 30 days (never the token)"
       responses:
@@ -1211,12 +1309,14 @@ paths:
   /me/sessions/{id}:
     parameters: [{ $ref: "#/components/parameters/id" }]
     delete:
+      operationId: revokeMySession
       tags: [identity]
       summary: "Revoke one of your sessions"
       responses:
         "204": { description: Revoked }
   /me/sessions/revoke-others:
     post:
+      operationId: revokeOtherSessions
       tags: [identity]
       summary: "Sign out every other session"
       responses:
@@ -1224,12 +1324,14 @@ paths:
   /orgs/{org}/settings:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: getSettings
       tags: [admin]
       summary: "Organisation settings enforced server-side"
       x-permission: org:read
       responses:
         "200": { description: OK }
     put:
+      operationId: putSettings
       tags: [admin]
       summary: "Save settings (allowed providers, token TTL cap, default environment TTL, project requirement)"
       x-permission: org:admin
@@ -1239,6 +1341,7 @@ paths:
   /orgs/{org}/members/{user_id}:
     parameters: [{ $ref: "#/components/parameters/org" }, { name: user_id, in: path, required: true, schema: { type: string } }]
     patch:
+      operationId: updateMember
       tags: [admin]
       summary: "Change a member's role (last owner protected)"
       x-permission: members:manage
@@ -1246,6 +1349,7 @@ paths:
       responses:
         "200": { description: OK }
     delete:
+      operationId: removeMember
       tags: [admin]
       summary: "Remove a member and revoke their tokens"
       x-permission: members:manage
@@ -1254,6 +1358,7 @@ paths:
   /orgs/{org}/members/{user_id}/revoke-sessions:
     parameters: [{ $ref: "#/components/parameters/org" }, { name: user_id, in: path, required: true, schema: { type: string } }]
     post:
+      operationId: revokeMemberSessions
       tags: [admin]
       summary: "Sign a member out everywhere"
       x-permission: members:manage
@@ -1263,6 +1368,7 @@ paths:
   /orgs/{org}/members/{user_id}/offboard:
     parameters: [{ $ref: "#/components/parameters/org" }, { name: user_id, in: path, required: true, schema: { type: string } }]
     post:
+      operationId: offboardMember
       tags: [admin]
       summary: "Offboard a person: revoke access, transfer ownership, evidence"
       x-permission: org:admin
@@ -1272,12 +1378,14 @@ paths:
   /orgs/{org}/projects/{id}:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     get:
+      operationId: getProject
       tags: [projects]
       summary: "Project or product with members"
       x-permission: project:read
       responses:
         "200": { description: OK }
     patch:
+      operationId: updateProject
       tags: [projects]
       summary: "Update kind, access, owner or archive state"
       x-permission: project:write
@@ -1287,6 +1395,7 @@ paths:
   /orgs/{org}/projects/{id}/members/{user_id}:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }, { name: user_id, in: path, required: true, schema: { type: string } }]
     put:
+      operationId: putProjectMember
       tags: [projects]
       summary: "Set a project role (lead, contributor, viewer)"
       x-permission: project:write
@@ -1294,6 +1403,7 @@ paths:
       responses:
         "200": { description: OK }
     delete:
+      operationId: deleteProjectMember
       tags: [projects]
       summary: "Remove a project member"
       x-permission: project:write
@@ -1302,6 +1412,7 @@ paths:
   /orgs/{org}/tokens/delegate:
     parameters: [{ $ref: "#/components/parameters/org" }]
     post:
+      operationId: delegateToken
       tags: [identity]
       summary: "Token exchange: mint a short-lived token no broader than the caller"
       x-permission: org:read
@@ -1311,12 +1422,14 @@ paths:
   /orgs/{org}/service-accounts:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: listServiceAccounts
       tags: [identity]
       summary: "Service accounts with their tokens"
       x-permission: members:manage
       responses:
         "200": { description: OK }
     post:
+      operationId: createServiceAccount
       tags: [identity]
       summary: "Create a non-human service account with a role"
       x-permission: members:manage
@@ -1326,6 +1439,7 @@ paths:
   /orgs/{org}/service-accounts/{id}/tokens:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     post:
+      operationId: createServiceToken
       tags: [identity]
       summary: "Issue a service-account token (TTL capped by settings)"
       x-permission: members:manage
@@ -1335,6 +1449,7 @@ paths:
   /orgs/{org}/service-accounts/{id}/tokens/{token_id}:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }, { name: token_id, in: path, required: true, schema: { type: string } }]
     delete:
+      operationId: revokeServiceToken
       tags: [identity]
       summary: "Revoke a service-account token"
       x-permission: members:manage
@@ -1343,6 +1458,7 @@ paths:
   /orgs/{org}/service-accounts/{id}/disable:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     post:
+      operationId: disableServiceAccount
       tags: [identity]
       summary: "Disable a service account and revoke its tokens"
       x-permission: members:manage
@@ -1352,6 +1468,7 @@ paths:
   /orgs/{org}/notifications:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: listNotifications
       tags: [admin]
       summary: "Your notifications in this organisation"
       x-permission: org:read
@@ -1360,6 +1477,7 @@ paths:
   /orgs/{org}/notifications/read-all:
     parameters: [{ $ref: "#/components/parameters/org" }]
     post:
+      operationId: readNotification
       tags: [admin]
       summary: "Mark all notifications read"
       x-permission: org:read
@@ -1368,6 +1486,7 @@ paths:
   /orgs/{org}/notifications/{id}/read:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     post:
+      operationId: readNotificationPost
       tags: [admin]
       summary: "Mark one notification read"
       x-permission: org:read
@@ -1376,6 +1495,7 @@ paths:
   /orgs/{org}/activity:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: activityFeed
       tags: [admin]
       summary: "Organisation activity feed (audited actions, no payloads)"
       x-permission: org:read
@@ -1384,12 +1504,14 @@ paths:
   /orgs/{org}/access-reviews:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: listAccessReviews
       tags: [security]
       summary: "Access review campaigns"
       x-permission: org:admin
       responses:
         "200": { description: OK }
     post:
+      operationId: startAccessReview
       tags: [security]
       summary: "Start a review: snapshot members, service accounts and tokens"
       x-permission: org:admin
@@ -1399,6 +1521,7 @@ paths:
   /orgs/{org}/access-reviews/{id}:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     get:
+      operationId: getAccessReview
       tags: [security]
       summary: "Review with items"
       x-permission: org:admin
@@ -1407,6 +1530,7 @@ paths:
   /orgs/{org}/access-reviews/{id}/items/{item_id}/decide:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }, { name: item_id, in: path, required: true, schema: { type: string } }]
     post:
+      operationId: decideAccessItem
       tags: [security]
       summary: "Keep or revoke one grant (no self-certification)"
       x-permission: org:admin
@@ -1416,6 +1540,7 @@ paths:
   /orgs/{org}/access-reviews/{id}/complete:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     post:
+      operationId: completeAccessReview
       tags: [security]
       summary: "Apply revocations and seal the review as evidence"
       x-permission: org:admin
@@ -1424,6 +1549,7 @@ paths:
   /orgs/{org}/connections/{id}/retire:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     post:
+      operationId: retireConnection
       tags: [connections]
       summary: "Retire a connection (refused with work in flight)"
       x-permission: connection:write
@@ -1433,6 +1559,7 @@ paths:
   /orgs/{org}/costs/import:
     parameters: [{ $ref: "#/components/parameters/org" }]
     post:
+      operationId: importCosts
       tags: [costs]
       summary: "Import cost data (JSON body, or text/csv with source, kind, currency, granularity query parameters); idempotent per source, kind and key"
       x-permission: cost:write
@@ -1442,6 +1569,7 @@ paths:
   /orgs/{org}/costs/imports:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: listCostImports
       tags: [costs]
       summary: "Recent cost imports"
       x-permission: cost:read
@@ -1450,6 +1578,7 @@ paths:
   /orgs/{org}/costs/report:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: costReport
       tags: [costs]
       summary: "Cost by project, team, product, service, environment, resource, connection, entity, source, attribution or month; actual and estimate kept apart"
       x-permission: cost:read
@@ -1458,6 +1587,7 @@ paths:
   /orgs/{org}/costs/estimate:
     parameters: [{ $ref: "#/components/parameters/org" }]
     post:
+      operationId: estimateCost
       tags: [costs]
       summary: "Price items from the rate card and show which budgets they would breach"
       x-permission: cost:read
@@ -1467,6 +1597,7 @@ paths:
   /orgs/{org}/costs/waste:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: costWaste
       tags: [costs]
       summary: "Orphan, unattributed, idle and expired spend"
       x-permission: cost:read
@@ -1475,12 +1606,14 @@ paths:
   /orgs/{org}/cost-rates:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: listRates
       tags: [costs]
       summary: "Rate card used for estimates"
       x-permission: cost:read
       responses:
         "200": { description: OK }
     put:
+      operationId: putRate
       tags: [costs]
       summary: "Set the monthly price of a provider operation"
       x-permission: cost:write
@@ -1490,6 +1623,7 @@ paths:
   /orgs/{org}/cost-rates/{id}:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     delete:
+      operationId: deleteRate
       tags: [costs]
       summary: "Remove a rate"
       x-permission: cost:write
@@ -1498,12 +1632,14 @@ paths:
   /orgs/{org}/budgets:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: listBudgets
       tags: [costs]
       summary: "Budgets with spend, forecast and status for the current period"
       x-permission: cost:read
       responses:
         "200": { description: OK }
     post:
+      operationId: createBudget
       tags: [costs]
       summary: "Create a budget or an allocation of a parent budget"
       x-permission: cost:write
@@ -1513,12 +1649,14 @@ paths:
   /orgs/{org}/budgets/{id}:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     get:
+      operationId: getBudget
       tags: [costs]
       summary: "Budget with its alerts"
       x-permission: cost:read
       responses:
         "200": { description: OK }
     put:
+      operationId: updateBudget
       tags: [costs]
       summary: "Update a budget"
       x-permission: cost:write
@@ -1526,6 +1664,7 @@ paths:
       responses:
         "200": { description: OK }
     delete:
+      operationId: archiveBudget
       tags: [costs]
       summary: "Archive a budget"
       x-permission: cost:write
@@ -1534,6 +1673,7 @@ paths:
   /orgs/{org}/budget-alerts:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: listBudgetAlerts
       tags: [costs]
       summary: "Fired budget thresholds"
       x-permission: cost:read
@@ -1542,6 +1682,7 @@ paths:
   /orgs/{org}/cost-recommendations:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: listRecommendations
       tags: [costs]
       summary: "Optimisation recommendations with evidence, impact, risk, change cost and rollback"
       x-permission: cost:read
@@ -1550,6 +1691,7 @@ paths:
   /orgs/{org}/cost-recommendations/refresh:
     parameters: [{ $ref: "#/components/parameters/org" }]
     post:
+      operationId: refreshRecommendations
       tags: [costs]
       summary: "Regenerate recommendations from current findings"
       x-permission: cost:write
@@ -1558,6 +1700,7 @@ paths:
   /orgs/{org}/cost-recommendations/{id}/decide:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     post:
+      operationId: decideRecommendation
       tags: [costs]
       summary: "Accept or dismiss (with a reason)"
       x-permission: cost:write
@@ -1567,6 +1710,7 @@ paths:
   /orgs/{org}/resources/{id}/cost:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     patch:
+      operationId: setResourceCost
       tags: [resources]
       summary: "Set cost center, chargeback code and declared monthly cost"
       x-permission: resource:write
@@ -1576,12 +1720,14 @@ paths:
   /orgs/{org}/backup-policies:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: listBackupPolicies
       tags: [backups]
       summary: "Backup policies"
       x-permission: backup:read
       responses:
         "200": { description: OK }
     post:
+      operationId: createBackupPolicy
       tags: [backups]
       summary: "Create a backup policy (schedule, retention, keep_last, restore-test verification, RPO/RTO targets); the first backup is due immediately"
       x-permission: backup:write
@@ -1591,12 +1737,14 @@ paths:
   /orgs/{org}/backup-policies/{id}:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     get:
+      operationId: getBackupPolicy
       tags: [backups]
       summary: "A backup policy with its recent backups"
       x-permission: backup:read
       responses:
         "200": { description: OK }
     patch:
+      operationId: updateBackupPolicy
       tags: [backups]
       summary: "Change schedule, retention, verification, objectives or enablement"
       x-permission: backup:write
@@ -1606,6 +1754,7 @@ paths:
   /orgs/{org}/backup-policies/{id}/run:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     post:
+      operationId: runBackupPolicy
       tags: [backups]
       summary: "Start a backup of the policy now (returns the running one if any)"
       x-permission: backup:write
@@ -1614,12 +1763,14 @@ paths:
   /orgs/{org}/backups:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: listBackups
       tags: [backups]
       summary: "Backups, newest first (filter by policy_id, connection_id, status)"
       x-permission: backup:read
       responses:
         "200": { description: OK }
     post:
+      operationId: createBackup
       tags: [backups]
       summary: "Start a manual backup of a policy or of connection schemas"
       x-permission: backup:write
@@ -1629,6 +1780,7 @@ paths:
   /orgs/{org}/backups/{id}:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     get:
+      operationId: getBackup
       tags: [backups]
       summary: "A backup with its versioned manifest, checksums, consistency label and restore runs"
       x-permission: backup:read
@@ -1637,6 +1789,7 @@ paths:
   /orgs/{org}/backups/{id}/verify:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     post:
+      operationId: verifyBackup
       tags: [backups]
       summary: "Run an isolated restore test into scratch schemas; the backup becomes verified only if every table matches its manifest"
       x-permission: backup:write
@@ -1645,6 +1798,7 @@ paths:
   /orgs/{org}/backups/{id}/restore:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     post:
+      operationId: restoreBackup
       tags: [backups]
       summary: "Restore into new schemas (never into existing ones); requires a reason and a verified backup unless allow_unverified"
       x-permission: backup:restore
@@ -1654,6 +1808,7 @@ paths:
   /orgs/{org}/restores:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: listRestores
       tags: [backups]
       summary: "Restore tests and restores"
       x-permission: backup:read
@@ -1662,6 +1817,7 @@ paths:
   /orgs/{org}/restores/{id}:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     get:
+      operationId: getRestore
       tags: [backups]
       summary: "A restore run with its manifest comparison"
       x-permission: backup:read
@@ -1670,6 +1826,7 @@ paths:
   /orgs/{org}/backup-report:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: backupReport
       tags: [backups]
       summary: "RPO exposure and measured RTO per policy against targets"
       x-permission: backup:read
@@ -1678,6 +1835,7 @@ paths:
   /orgs/{org}/backup-coverage:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: backupCoverage
       tags: [backups]
       summary: "Backup support, documented limitations and protection status per connection"
       x-permission: backup:read
@@ -1686,6 +1844,7 @@ paths:
   /orgs/{org}/migration-modes:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: migrationModes
       tags: [migrations]
       summary: "Consistency modes with their support status and guarantees"
       x-permission: migration:read
@@ -1694,12 +1853,14 @@ paths:
   /orgs/{org}/migrations:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: listMigrations
       tags: [migrations]
       summary: "Migrations"
       x-permission: migration:read
       responses:
         "200": { description: OK }
     post:
+      operationId: createMigration
       tags: [migrations]
       summary: "Create a migration between two connections (schema to schema) with a consistency mode, chunk size, parallelism and rate limit"
       x-permission: migration:write
@@ -1709,6 +1870,7 @@ paths:
   /orgs/{org}/migrations/{id}:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     get:
+      operationId: getMigration
       tags: [migrations]
       summary: "A migration with its assessment, latest mapping, waves, runs and approvals"
       x-permission: migration:read
@@ -1717,6 +1879,7 @@ paths:
   /orgs/{org}/migrations/{id}/assess:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     post:
+      operationId: assessMigration
       tags: [migrations]
       summary: "Snapshot both schemas and compute compatibility, schema comparison and dependency levels"
       x-permission: migration:write
@@ -1725,6 +1888,7 @@ paths:
   /orgs/{org}/migrations/{id}/mappings:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     get:
+      operationId: listMappings
       tags: [migrations]
       summary: "Every mapping version, newest first"
       x-permission: migration:read
@@ -1733,6 +1897,7 @@ paths:
   /orgs/{org}/migrations/{id}/mapping:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     put:
+      operationId: putMapping
       tags: [migrations]
       summary: "Save a new mapping version (tables, key, columns and transforms); validated against the assessment"
       x-permission: migration:write
@@ -1742,6 +1907,7 @@ paths:
   /orgs/{org}/migrations/{id}/mappings/{version}/approve:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }, { name: version, in: path, required: true, schema: { type: string } }]
     post:
+      operationId: approveMapping
       tags: [migrations]
       summary: "Review and approve the latest mapping version (not by its author)"
       x-permission: migration:approve
@@ -1750,6 +1916,7 @@ paths:
   /orgs/{org}/migrations/{id}/waves:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     post:
+      operationId: createWave
       tags: [migrations]
       summary: "Plan a wave with tables, owner, window and acceptance criteria"
       x-permission: migration:write
@@ -1759,6 +1926,7 @@ paths:
   /orgs/{org}/migrations/{id}/waves/{wid}/runs:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }, { name: wid, in: path, required: true, schema: { type: string } }]
     post:
+      operationId: startMigrationRun
       tags: [migrations]
       summary: "Start a dry run on a sample or a copy of the wave (offline mode requires confirm_source_quiesced)"
       x-permission: migration:write
@@ -1768,6 +1936,7 @@ paths:
   /orgs/{org}/migrations/{id}/waves/{wid}/redrive:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }, { name: wid, in: path, required: true, schema: { type: string } }]
     post:
+      operationId: redriveWave
       tags: [migrations]
       summary: "Re-run the chunks that produced open rejected records"
       x-permission: migration:write
@@ -1776,6 +1945,7 @@ paths:
   /orgs/{org}/migrations/{id}/runs/{rid}:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }, { name: rid, in: path, required: true, schema: { type: string } }]
     get:
+      operationId: getMigrationRun
       tags: [migrations]
       summary: "A run with its chunks, checksums, adjustments and validation"
       x-permission: migration:read
@@ -1784,6 +1954,7 @@ paths:
   /orgs/{org}/migrations/{id}/runs/{rid}/pause:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }, { name: rid, in: path, required: true, schema: { type: string } }]
     post:
+      operationId: pauseMigrationRun
       tags: [migrations]
       summary: "Pause a run; chunks already handed to workers finish"
       x-permission: migration:write
@@ -1792,6 +1963,7 @@ paths:
   /orgs/{org}/migrations/{id}/runs/{rid}/resume:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }, { name: rid, in: path, required: true, schema: { type: string } }]
     post:
+      operationId: resumeMigrationRun
       tags: [migrations]
       summary: "Resume a paused run from its checkpoints"
       x-permission: migration:write
@@ -1800,6 +1972,7 @@ paths:
   /orgs/{org}/migrations/{id}/rejects:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     get:
+      operationId: listMigrationRejects
       tags: [migrations]
       summary: "Dead-lettered records with reasons (filter by status)"
       x-permission: migration:read
@@ -1808,6 +1981,7 @@ paths:
   /orgs/{org}/migrations/{id}/cutover:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     post:
+      operationId: requestCutover
       tags: [migrations]
       summary: "Request cutover: runs a final validation and opens a two-person approval"
       x-permission: migration:write
@@ -1817,6 +1991,7 @@ paths:
   /orgs/{org}/migrations/{id}/decommission:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     post:
+      operationId: requestDecommission
       tags: [migrations]
       summary: "Request decommissioning of the source, a separate approval after cutover"
       x-permission: migration:write
@@ -1826,6 +2001,7 @@ paths:
   /orgs/{org}/migrations/{id}/approvals/{aid}/decide:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }, { name: aid, in: path, required: true, schema: { type: string } }]
     post:
+      operationId: decideMigrationApproval
       tags: [migrations]
       summary: "Approve or reject a cutover or decommission request (not by its requester)"
       x-permission: migration:approve
@@ -1835,6 +2011,7 @@ paths:
   /orgs/{org}/migrations/{id}/rollback-plan:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     get:
+      operationId: migrationRollbackPlan
       tags: [migrations]
       summary: "What a rollback can and cannot undo right now"
       x-permission: migration:read
@@ -1843,6 +2020,7 @@ paths:
   /orgs/{org}/migrations/{id}/rollback:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     post:
+      operationId: rollbackMigration
       tags: [migrations]
       summary: "Clear the migrated target tables (partial rollbacks need acknowledge_partial)"
       x-permission: migration:write
@@ -1852,6 +2030,7 @@ paths:
   /orgs/{org}/migrations/{id}/report:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     get:
+      operationId: migrationReport
       tags: [migrations]
       summary: "Migration report with waves, runs, totals, approvals and evidence"
       x-permission: migration:read
@@ -1860,12 +2039,14 @@ paths:
   /orgs/{org}/ops/services:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: listOpsServices
       tags: [operations]
       summary: "List ops services"
       x-permission: ops:read
       responses:
         "200": { description: OK }
     post:
+      operationId: createOpsService
       tags: [operations]
       summary: "Create ops service"
       x-permission: ops:configure
@@ -1875,12 +2056,14 @@ paths:
   /orgs/{org}/ops/services/{id}:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     get:
+      operationId: getOpsService
       tags: [operations]
       summary: "Get ops service"
       x-permission: ops:read
       responses:
         "200": { description: OK }
     patch:
+      operationId: updateOpsService
       tags: [operations]
       summary: "Update ops service"
       x-permission: ops:configure
@@ -1890,6 +2073,7 @@ paths:
   /orgs/{org}/ops/services/{id}/dependencies:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     post:
+      operationId: addOpsDependency
       tags: [operations]
       summary: "Add ops dependency"
       x-permission: ops:configure
@@ -1899,6 +2083,7 @@ paths:
   /orgs/{org}/ops/services/{id}/dependencies/{dep_id}:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }, { name: dep_id, in: path, required: true, schema: { type: string } }]
     delete:
+      operationId: removeOpsDependency
       tags: [operations]
       summary: "Remove ops dependency"
       x-permission: ops:configure
@@ -1907,6 +2092,7 @@ paths:
   /orgs/{org}/ops/services/{id}/sla:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     get:
+      operationId: opsServiceSLA
       tags: [operations]
       summary: "Ops service s l a"
       x-permission: ops:read
@@ -1915,6 +2101,7 @@ paths:
   /orgs/{org}/ops/service-map:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: opsServiceMap
       tags: [operations]
       summary: "Ops service map"
       x-permission: ops:read
@@ -1923,6 +2110,7 @@ paths:
   /orgs/{org}/ops/health:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: opsHealth
       tags: [operations]
       summary: "Ops health"
       x-permission: ops:read
@@ -1931,12 +2119,14 @@ paths:
   /orgs/{org}/oncall/schedules:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: listSchedules
       tags: [oncall]
       summary: "List schedules"
       x-permission: ops:read
       responses:
         "200": { description: OK }
     post:
+      operationId: createSchedule
       tags: [oncall]
       summary: "Create schedule"
       x-permission: ops:configure
@@ -1946,6 +2136,7 @@ paths:
   /orgs/{org}/oncall/schedules/{id}:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     get:
+      operationId: getSchedule
       tags: [oncall]
       summary: "Get schedule"
       x-permission: ops:read
@@ -1954,6 +2145,7 @@ paths:
   /orgs/{org}/oncall/schedules/{id}/shifts:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     get:
+      operationId: scheduleShifts
       tags: [oncall]
       summary: "Schedule shifts"
       x-permission: ops:read
@@ -1962,6 +2154,7 @@ paths:
   /orgs/{org}/oncall/schedules/{id}/overrides:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     post:
+      operationId: addScheduleOverride
       tags: [oncall]
       summary: "Add schedule override"
       x-permission: ops:respond
@@ -1971,6 +2164,7 @@ paths:
   /orgs/{org}/oncall/now:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: onCallNow
       tags: [oncall]
       summary: "On call now"
       x-permission: ops:read
@@ -1979,12 +2173,14 @@ paths:
   /orgs/{org}/escalation-policies:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: listEscalationPolicies
       tags: [oncall]
       summary: "List escalation policies"
       x-permission: ops:read
       responses:
         "200": { description: OK }
     post:
+      operationId: createEscalationPolicy
       tags: [oncall]
       summary: "Create escalation policy"
       x-permission: ops:configure
@@ -1994,6 +2190,7 @@ paths:
   /orgs/{org}/escalation-policies/{id}:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     get:
+      operationId: getEscalationPolicy
       tags: [oncall]
       summary: "Get escalation policy"
       x-permission: ops:read
@@ -2002,12 +2199,14 @@ paths:
   /orgs/{org}/alert-rules:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: listAlertRules
       tags: [incidents]
       summary: "List alert rules"
       x-permission: ops:read
       responses:
         "200": { description: OK }
     post:
+      operationId: createAlertRule
       tags: [incidents]
       summary: "Create alert rule"
       x-permission: ops:configure
@@ -2017,6 +2216,7 @@ paths:
   /orgs/{org}/alert-rules/{id}:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     patch:
+      operationId: updateAlertRule
       tags: [incidents]
       summary: "Update alert rule"
       x-permission: ops:configure
@@ -2026,12 +2226,14 @@ paths:
   /orgs/{org}/alerts:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: listAlerts
       tags: [incidents]
       summary: "List alerts"
       x-permission: ops:read
       responses:
         "200": { description: OK }
     post:
+      operationId: postAlerts
       tags: [incidents]
       summary: "Post alerts"
       x-permission: ops:respond
@@ -2041,6 +2243,7 @@ paths:
   /orgs/{org}/alerts/alertmanager:
     parameters: [{ $ref: "#/components/parameters/org" }]
     post:
+      operationId: postAlertmanager
       tags: [incidents]
       summary: "Post alertmanager"
       x-permission: ops:respond
@@ -2050,6 +2253,7 @@ paths:
   /orgs/{org}/alerts/{id}:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     get:
+      operationId: getAlert
       tags: [incidents]
       summary: "Get alert"
       x-permission: ops:read
@@ -2058,6 +2262,7 @@ paths:
   /orgs/{org}/alerts/{id}/ack:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     post:
+      operationId: ackAlert
       tags: [incidents]
       summary: "Ack alert"
       x-permission: ops:respond
@@ -2066,6 +2271,7 @@ paths:
   /orgs/{org}/alerts/{id}/resolve:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     post:
+      operationId: resolveAlert
       tags: [incidents]
       summary: "Resolve alert"
       x-permission: ops:respond
@@ -2074,12 +2280,14 @@ paths:
   /orgs/{org}/incidents:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: listIncidents
       tags: [incidents]
       summary: "List incidents"
       x-permission: ops:read
       responses:
         "200": { description: OK }
     post:
+      operationId: createIncident
       tags: [incidents]
       summary: "Create incident"
       x-permission: ops:respond
@@ -2089,12 +2297,14 @@ paths:
   /orgs/{org}/incidents/{id}:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     get:
+      operationId: getIncident
       tags: [incidents]
       summary: "Get incident"
       x-permission: ops:read
       responses:
         "200": { description: OK }
     patch:
+      operationId: updateIncident
       tags: [incidents]
       summary: "Update incident"
       x-permission: ops:respond
@@ -2104,6 +2314,7 @@ paths:
   /orgs/{org}/incidents/{id}/status:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     post:
+      operationId: setIncidentStatus
       tags: [incidents]
       summary: "Set incident status"
       x-permission: ops:respond
@@ -2113,6 +2324,7 @@ paths:
   /orgs/{org}/incidents/{id}/assign:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     post:
+      operationId: assignIncident
       tags: [incidents]
       summary: "Assign incident"
       x-permission: ops:respond
@@ -2122,6 +2334,7 @@ paths:
   /orgs/{org}/incidents/{id}/notes:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     post:
+      operationId: addIncidentNote
       tags: [incidents]
       summary: "Add incident note"
       x-permission: ops:respond
@@ -2131,6 +2344,7 @@ paths:
   /orgs/{org}/incidents/{id}/correlation:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     get:
+      operationId: incidentCorrelation
       tags: [incidents]
       summary: "Incident correlation"
       x-permission: ops:read
@@ -2139,6 +2353,7 @@ paths:
   /orgs/{org}/incidents/{id}/close:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     post:
+      operationId: closeIncident
       tags: [incidents]
       summary: "Close incident"
       x-permission: ops:respond
@@ -2147,6 +2362,7 @@ paths:
   /orgs/{org}/incidents/{id}/runbooks:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     post:
+      operationId: startIncidentRunbook
       tags: [incidents]
       summary: "Start incident runbook"
       x-permission: ops:respond
@@ -2156,6 +2372,7 @@ paths:
   /orgs/{org}/incidents/{id}/runbooks/{exec_id}/steps/{index}:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }, { name: exec_id, in: path, required: true, schema: { type: string } }, { name: index, in: path, required: true, schema: { type: string } }]
     post:
+      operationId: completeRunbookStep
       tags: [incidents]
       summary: "Complete runbook step"
       x-permission: ops:respond
@@ -2165,18 +2382,21 @@ paths:
   /orgs/{org}/incidents/{id}/postmortem:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     post:
+      operationId: startPostmortem
       tags: [incidents]
       summary: "Start postmortem"
       x-permission: ops:respond
       responses:
         "201": { description: OK }
     get:
+      operationId: getPostmortem
       tags: [incidents]
       summary: "Get postmortem"
       x-permission: ops:read
       responses:
         "200": { description: OK }
     put:
+      operationId: editPostmortem
       tags: [incidents]
       summary: "Edit postmortem"
       x-permission: ops:respond
@@ -2186,6 +2406,7 @@ paths:
   /orgs/{org}/incidents/{id}/postmortem/submit:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     post:
+      operationId: submitPostmortem
       tags: [incidents]
       summary: "Submit postmortem"
       x-permission: ops:respond
@@ -2194,6 +2415,7 @@ paths:
   /orgs/{org}/incidents/{id}/postmortem/publish:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     post:
+      operationId: publishPostmortem
       tags: [incidents]
       summary: "Publish postmortem"
       x-permission: ops:respond
@@ -2202,6 +2424,7 @@ paths:
   /orgs/{org}/incidents/{id}/postmortem/actions:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     post:
+      operationId: addPostmortemAction
       tags: [incidents]
       summary: "Add postmortem action"
       x-permission: ops:respond
@@ -2211,12 +2434,14 @@ paths:
   /orgs/{org}/ops-tasks:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: listOpsTasks
       tags: [incidents]
       summary: "List ops tasks"
       x-permission: ops:read
       responses:
         "200": { description: OK }
     post:
+      operationId: createOpsTask
       tags: [incidents]
       summary: "Create ops task"
       x-permission: ops:respond
@@ -2226,6 +2451,7 @@ paths:
   /orgs/{org}/ops-tasks/{id}:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     patch:
+      operationId: updateOpsTask
       tags: [incidents]
       summary: "Update ops task"
       x-permission: ops:respond
@@ -2235,12 +2461,14 @@ paths:
   /orgs/{org}/runbooks:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: listRunbooks
       tags: [incidents]
       summary: "List runbooks"
       x-permission: ops:read
       responses:
         "200": { description: OK }
     post:
+      operationId: saveRunbook
       tags: [incidents]
       summary: "Save runbook"
       x-permission: ops:configure
@@ -2250,6 +2478,7 @@ paths:
   /orgs/{org}/runbooks/{id}:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     get:
+      operationId: getRunbook
       tags: [incidents]
       summary: "Get runbook"
       x-permission: ops:read
@@ -2258,12 +2487,14 @@ paths:
   /orgs/{org}/slos:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: listSLOs
       tags: [operations]
       summary: "List s l os"
       x-permission: ops:read
       responses:
         "200": { description: OK }
     post:
+      operationId: createSLO
       tags: [operations]
       summary: "Create s l o"
       x-permission: ops:configure
@@ -2273,6 +2504,7 @@ paths:
   /orgs/{org}/slos/{id}:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     get:
+      operationId: getSLO
       tags: [operations]
       summary: "Get s l o"
       x-permission: ops:read
@@ -2281,6 +2513,7 @@ paths:
   /orgs/{org}/slos/{id}/samples:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     post:
+      operationId: addSLOSamples
       tags: [operations]
       summary: "Add s l o samples"
       x-permission: ops:respond
@@ -2290,6 +2523,7 @@ paths:
   /orgs/{org}/audit/export:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: exportAudit
       tags: [compliance]
       summary: "Signed JSON-lines audit export (verify offline)"
       x-permission: audit:read
@@ -2298,12 +2532,14 @@ paths:
   /orgs/{org}/audit/anchors:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: listAnchors
       tags: [compliance]
       summary: "Signed audit chain anchors"
       x-permission: compliance:read
       responses:
         "200": { description: OK }
     post:
+      operationId: createAnchor
       tags: [compliance]
       summary: "Anchor the verified audit chain head with a signed statement"
       x-permission: compliance:manage
@@ -2313,6 +2549,7 @@ paths:
   /orgs/{org}/audit/anchors/verify:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: verifyAnchors
       tags: [compliance]
       summary: "Verify the chain and every anchor"
       x-permission: compliance:read
@@ -2321,12 +2558,14 @@ paths:
   /orgs/{org}/compliance/retention:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: getRetentionSettings
       tags: [compliance]
       summary: "Audit and evidence retention settings"
       x-permission: compliance:read
       responses:
         "200": { description: OK }
     put:
+      operationId: putRetentionSettings
       tags: [compliance]
       summary: "Set retention and legal hold"
       x-permission: compliance:manage
@@ -2336,6 +2575,7 @@ paths:
   /orgs/{org}/compliance/retention/apply:
     parameters: [{ $ref: "#/components/parameters/org" }]
     post:
+      operationId: applyComplianceRetention
       tags: [compliance]
       summary: "Apply retention (prunes behind an anchor, keeps referenced evidence)"
       x-permission: compliance:manage
@@ -2344,6 +2584,7 @@ paths:
   /orgs/{org}/compliance/posture:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: compliancePosture
       tags: [compliance]
       summary: "Live control checks (security posture)"
       x-permission: compliance:read
@@ -2352,6 +2593,7 @@ paths:
   /orgs/{org}/compliance/controls:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: complianceControls
       tags: [compliance]
       summary: "Controls and framework definitions"
       x-permission: compliance:read
@@ -2360,6 +2602,7 @@ paths:
   /orgs/{org}/compliance/frameworks:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: complianceFrameworks
       tags: [compliance]
       summary: "Framework requirements with control status"
       x-permission: compliance:read
@@ -2368,12 +2611,14 @@ paths:
   /orgs/{org}/compliance/assessments:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: listAssessments
       tags: [compliance]
       summary: "Compliance assessments"
       x-permission: compliance:read
       responses:
         "200": { description: OK }
     post:
+      operationId: createAssessment
       tags: [compliance]
       summary: "Run and evidence a compliance assessment"
       x-permission: compliance:manage
@@ -2382,6 +2627,7 @@ paths:
   /orgs/{org}/compliance/assessments/{id}:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     get:
+      operationId: getAssessment
       tags: [compliance]
       summary: "Assessment with control results"
       x-permission: compliance:read
@@ -2390,12 +2636,14 @@ paths:
   /orgs/{org}/dr/plans:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: listDRPlans
       tags: [dr]
       summary: "DR plans with last drill and next due date"
       x-permission: backup:read
       responses:
         "200": { description: OK }
     post:
+      operationId: createDRPlan
       tags: [dr]
       summary: "Create a DR plan (backup policies, RPO/RTO targets, recovery runbook)"
       x-permission: backup:write
@@ -2405,6 +2653,7 @@ paths:
   /orgs/{org}/dr/plans/{id}:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     get:
+      operationId: getDRPlan
       tags: [dr]
       summary: "A DR plan and its drills"
       x-permission: backup:read
@@ -2413,6 +2662,7 @@ paths:
   /orgs/{org}/dr/plans/{id}/drills:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     post:
+      operationId: startDRDrill
       tags: [dr]
       summary: "Start a DR drill: isolated restore tests with measured RPO/RTO"
       x-permission: backup:write
@@ -2421,6 +2671,7 @@ paths:
   /orgs/{org}/dr/drills/{id}:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     get:
+      operationId: getDRDrill
       tags: [dr]
       summary: "A DR drill with per-policy results and evidence"
       x-permission: backup:read
@@ -2429,12 +2680,14 @@ paths:
   /orgs/{org}/artifacts:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: listArtifacts
       tags: [supply-chain]
       summary: "Tracked artifacts"
       x-permission: supplychain:read
       responses:
         "200": { description: OK }
     post:
+      operationId: createArtifact
       tags: [supply-chain]
       summary: "Register an artifact by digest (idempotent)"
       x-permission: supplychain:write
@@ -2444,6 +2697,7 @@ paths:
   /orgs/{org}/artifacts/{id}:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     get:
+      operationId: getArtifact
       tags: [supply-chain]
       summary: "An artifact with its SBOM, signatures and attestations"
       x-permission: supplychain:read
@@ -2452,6 +2706,7 @@ paths:
   /orgs/{org}/artifacts/{id}/sbom:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     post:
+      operationId: uploadSBOM
       tags: [supply-chain]
       summary: "Upload a CycloneDX or SPDX JSON SBOM (diffed against the previous one)"
       x-permission: supplychain:write
@@ -2461,6 +2716,7 @@ paths:
   /orgs/{org}/artifacts/{id}/components:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     get:
+      operationId: artifactComponents
       tags: [supply-chain]
       summary: "Components of the latest SBOM"
       x-permission: supplychain:read
@@ -2469,6 +2725,7 @@ paths:
   /orgs/{org}/artifacts/{id}/vulnerabilities:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     get:
+      operationId: artifactVulnerabilities
       tags: [supply-chain]
       summary: "Components matched against imported OSV advisories"
       x-permission: supplychain:read
@@ -2477,6 +2734,7 @@ paths:
   /orgs/{org}/artifacts/{id}/licenses:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     get:
+      operationId: artifactLicenses
       tags: [supply-chain]
       summary: "Component licenses evaluated against the license policy"
       x-permission: supplychain:read
@@ -2485,6 +2743,7 @@ paths:
   /orgs/{org}/artifacts/{id}/signatures:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     post:
+      operationId: signArtifact
       tags: [supply-chain]
       summary: "Sign the artifact with the organization key"
       x-permission: supplychain:manage
@@ -2493,6 +2752,7 @@ paths:
   /orgs/{org}/artifacts/{id}/attestations:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     post:
+      operationId: attestArtifact
       tags: [supply-chain]
       summary: "Sign an in-toto attestation (DSSE), e.g. SLSA provenance"
       x-permission: supplychain:manage
@@ -2502,6 +2762,7 @@ paths:
   /orgs/{org}/artifacts/{id}/attestations/import:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     post:
+      operationId: importAttestation
       tags: [supply-chain]
       summary: "Import an external DSSE envelope naming this artifact"
       x-permission: supplychain:write
@@ -2511,6 +2772,7 @@ paths:
   /orgs/{org}/artifacts/{id}/attestations/{aid}:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }, { name: aid, in: path, required: true, schema: { type: string } }]
     get:
+      operationId: getAttestation
       tags: [supply-chain]
       summary: "An attestation with its DSSE envelope"
       x-permission: supplychain:read
@@ -2519,6 +2781,7 @@ paths:
   /orgs/{org}/artifacts/{id}/verify:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     get:
+      operationId: verifyArtifact
       tags: [supply-chain]
       summary: "Admission decision against the supply-chain policy"
       x-permission: supplychain:read
@@ -2527,6 +2790,7 @@ paths:
   /orgs/{org}/advisories:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: listAdvisories
       tags: [supply-chain]
       summary: "Imported vulnerability advisories"
       x-permission: supplychain:read
@@ -2535,6 +2799,7 @@ paths:
   /orgs/{org}/advisories/import:
     parameters: [{ $ref: "#/components/parameters/org" }]
     post:
+      operationId: importAdvisories
       tags: [supply-chain]
       summary: "Import OSV advisories (newer copies only)"
       x-permission: supplychain:write
@@ -2544,12 +2809,14 @@ paths:
   /orgs/{org}/vulnerability-exceptions:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: listVulnExceptions
       tags: [supply-chain]
       summary: "Time-boxed vulnerability risk acceptances"
       x-permission: supplychain:read
       responses:
         "200": { description: OK }
     post:
+      operationId: createVulnException
       tags: [supply-chain]
       summary: "Accept a vulnerability risk for up to 180 days"
       x-permission: supplychain:manage
@@ -2559,12 +2826,14 @@ paths:
   /orgs/{org}/supply-chain/policy:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: getSupplyChainPolicy
       tags: [supply-chain]
       summary: "Supply-chain admission and license policy"
       x-permission: supplychain:read
       responses:
         "200": { description: OK }
     put:
+      operationId: putSupplyChainPolicy
       tags: [supply-chain]
       summary: "Set the supply-chain admission and license policy"
       x-permission: supplychain:manage
@@ -2574,6 +2843,7 @@ paths:
   /orgs/{org}/supply-chain/where-used:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: whereUsed
       tags: [supply-chain]
       summary: "Artifacts whose latest SBOM contains a package"
       x-permission: supplychain:read
@@ -2582,12 +2852,14 @@ paths:
   /orgs/{org}/pipelines:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: listPipelines
       tags: [delivery]
       summary: "CI pipelines with last run and success rate"
       x-permission: delivery:read
       responses:
         "200": { description: OK }
     post:
+      operationId: createPipeline
       tags: [delivery]
       summary: "Register a CI pipeline (webhook secret by reference)"
       x-permission: delivery:write
@@ -2597,6 +2869,7 @@ paths:
   /orgs/{org}/pipelines/{id}:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     get:
+      operationId: getPipeline
       tags: [delivery]
       summary: "A pipeline"
       x-permission: delivery:read
@@ -2605,6 +2878,7 @@ paths:
   /orgs/{org}/pipelines/{id}/history:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     get:
+      operationId: pipelineHistory
       tags: [delivery]
       summary: "Build and test history with recurring failures"
       x-permission: delivery:read
@@ -2613,12 +2887,14 @@ paths:
   /orgs/{org}/pipelines/{id}/runs:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     get:
+      operationId: listPipelineRuns
       tags: [delivery]
       summary: "Runs of a pipeline"
       x-permission: delivery:read
       responses:
         "200": { description: OK }
     post:
+      operationId: recordPipelineRun
       tags: [delivery]
       summary: "Record or update a run by external id"
       x-permission: delivery:write
@@ -2628,6 +2904,7 @@ paths:
   /orgs/{org}/pipeline-runs/{id}:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     get:
+      operationId: getPipelineRun
       tags: [delivery]
       summary: "A run with stages, artifacts and test reports"
       x-permission: delivery:read
@@ -2636,6 +2913,7 @@ paths:
   /orgs/{org}/pipeline-runs/{id}/artifacts:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     post:
+      operationId: linkRunArtifact
       tags: [delivery]
       summary: "Link an artifact the run produced"
       x-permission: delivery:write
@@ -2645,6 +2923,7 @@ paths:
   /orgs/{org}/pipeline-runs/{id}/test-reports:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     post:
+      operationId: addTestReport
       tags: [delivery]
       summary: "Upload a JUnit XML test report"
       x-permission: delivery:write
@@ -2654,6 +2933,7 @@ paths:
   /orgs/{org}/pipeline-templates:
     parameters: [{ $ref: "#/components/parameters/org" }]
     post:
+      operationId: pipelineTemplate
       tags: [delivery]
       summary: "Generate a GitHub Actions or GitLab CI configuration"
       x-permission: delivery:read
@@ -2663,12 +2943,14 @@ paths:
   /orgs/{org}/releases:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: listReleases
       tags: [delivery]
       summary: "Releases"
       x-permission: delivery:read
       responses:
         "200": { description: OK }
     post:
+      operationId: createRelease
       tags: [delivery]
       summary: "Create a release from artifacts or a build run"
       x-permission: delivery:write
@@ -2678,6 +2960,7 @@ paths:
   /orgs/{org}/releases/{id}:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     get:
+      operationId: getRelease
       tags: [delivery]
       summary: "A release and where it is deployed"
       x-permission: delivery:read
@@ -2686,6 +2969,7 @@ paths:
   /orgs/{org}/releases/{id}/approve:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     post:
+      operationId: approveRelease
       tags: [delivery]
       summary: "Approve a release (not by its creator)"
       x-permission: delivery:approve
@@ -2694,12 +2978,14 @@ paths:
   /orgs/{org}/ops/services/{id}/promotion-path:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     get:
+      operationId: getPromotionPath
       tags: [delivery]
       summary: "A service's promotion stages"
       x-permission: delivery:read
       responses:
         "200": { description: OK }
     put:
+      operationId: putPromotionPath
       tags: [delivery]
       summary: "Set promotion stages and the migration backup policy"
       x-permission: delivery:approve
@@ -2709,6 +2995,7 @@ paths:
   /orgs/{org}/ops/services/{id}/context:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     get:
+      operationId: serviceContext
       tags: [delivery]
       summary: "Unified service context"
       x-permission: delivery:read
@@ -2717,12 +3004,14 @@ paths:
   /orgs/{org}/deployments:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: listDeployments
       tags: [delivery]
       summary: "Deployments"
       x-permission: delivery:read
       responses:
         "200": { description: OK }
     post:
+      operationId: createDeployment
       tags: [delivery]
       summary: "Start a gated deployment (rolling, blue-green, canary)"
       x-permission: delivery:deploy
@@ -2732,6 +3021,7 @@ paths:
   /orgs/{org}/deployments/gates:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: previewGates
       tags: [delivery]
       summary: "Preview deployment gates for a release and stage"
       x-permission: delivery:read
@@ -2740,6 +3030,7 @@ paths:
   /orgs/{org}/deployments/{id}:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     get:
+      operationId: getDeployment
       tags: [delivery]
       summary: "A deployment"
       x-permission: delivery:read
@@ -2748,6 +3039,7 @@ paths:
   /orgs/{org}/deployments/{id}/advance:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     post:
+      operationId: advanceDeployment
       tags: [delivery]
       summary: "Report the outcome of the current deployment step"
       x-permission: delivery:deploy
@@ -2757,6 +3049,7 @@ paths:
   /orgs/{org}/deployments/{id}/rollback:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     post:
+      operationId: rollbackDeployment
       tags: [delivery]
       summary: "Roll a stage back to the previous release"
       x-permission: delivery:deploy
@@ -2766,6 +3059,7 @@ paths:
   /orgs/{org}/lineage:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: lineage
       tags: [delivery]
       summary: "Commit or artifact lineage to deployments and runtime"
       x-permission: delivery:read
@@ -2774,6 +3068,7 @@ paths:
   /orgs/{org}/artifacts/{id}/reproducibility:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     get:
+      operationId: artifactReproducibility
       tags: [delivery]
       summary: "Reproducibility checks and guidance for an artifact"
       x-permission: supplychain:read
@@ -2782,6 +3077,7 @@ paths:
   /auth/oidc/{org}/start:
     parameters: [{ $ref: "#/components/parameters/org" }, { name: redirect, in: query, schema: { type: string } }]
     get:
+      operationId: oidcStart
       tags: [identity]
       summary: "Start single sign-on: redirects to the organization's identity provider (authorization code flow with PKCE)"
       security: []
@@ -2790,6 +3086,7 @@ paths:
         "404": { description: Single sign-on is not configured }
   /auth/oidc/callback:
     get:
+      operationId: oidcCallback
       tags: [identity]
       summary: "Identity provider callback: verifies the ID token and redirects to the console with a one-time code, or to /login?sso_error"
       security: []
@@ -2798,6 +3095,7 @@ paths:
         "302": { description: Redirect to the console }
   /auth/oidc/exchange:
     post:
+      operationId: oidcExchange
       tags: [identity]
       summary: "Exchange a one-time sign-in code for a session token"
       security: []
@@ -2808,6 +3106,7 @@ paths:
   /hooks/pipelines/{id}/{provider}:
     parameters: [{ $ref: "#/components/parameters/id" }, { name: provider, in: path, required: true, schema: { type: string, enum: [github, gitlab] } }]
     post:
+      operationId: pipelineWebhook
       tags: [delivery]
       summary: "GitHub workflow_run or GitLab pipeline webhook, authenticated by the pipeline's webhook secret (X-Hub-Signature-256 or X-Gitlab-Token)"
       security: []
@@ -2819,6 +3118,7 @@ paths:
   /hooks/work/{id}:
     parameters: [{ $ref: "#/components/parameters/id" }]
     post:
+      operationId: workInbound
       tags: [work]
       summary: "Inbound issue update from Jira, ServiceNow or a generic sender, authenticated by the connector's inbound secret (X-Hub-Signature-256)"
       security: []
@@ -2829,6 +3129,7 @@ paths:
   /hooks/extensions/{id}:
     parameters: [{ $ref: "#/components/parameters/id" }]
     post:
+      operationId: extensionWebhook
       tags: [extensions]
       summary: "Webhook for an extension install, authenticated by X-Aether-Signature (sha256=HMAC of the body with the install's webhook secret); X-Aether-Delivery de-duplicates"
       security: []
@@ -2840,6 +3141,7 @@ paths:
   /orgs/{org}/quality/scans:
     parameters: [{ $ref: "#/components/parameters/org" }]
     post:
+      operationId: uploadQualityScan
       tags: [quality]
       summary: "Upload a scan report (SARIF, SonarQube, clang-tidy, sanitizer, Valgrind or formatter list) for a repo and commit or a pipeline run"
       x-permission: quality:write
@@ -2847,6 +3149,7 @@ paths:
       responses:
         "201": { description: OK }
     get:
+      operationId: listQualityScans
       tags: [quality]
       summary: "List scans"
       x-permission: quality:read
@@ -2855,6 +3158,7 @@ paths:
   /orgs/{org}/quality/scans/{id}:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     get:
+      operationId: getQualityScan
       tags: [quality]
       summary: "Get a scan with its severity counts"
       x-permission: quality:read
@@ -2863,6 +3167,7 @@ paths:
   /orgs/{org}/quality/findings:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: listQualityFindings
       tags: [quality]
       summary: "List normalized findings with suppressions applied (filter by scan, repo, commit, severity, status, category, new)"
       x-permission: quality:read
@@ -2871,12 +3176,14 @@ paths:
   /orgs/{org}/quality/suppressions:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: listQualitySuppressions
       tags: [quality]
       summary: "List suppressions"
       x-permission: quality:read
       responses:
         "200": { description: OK }
     post:
+      operationId: createQualitySuppression
       tags: [quality]
       summary: "Suppress a finding by fingerprint or rule with a reason and an expiry"
       x-permission: quality:manage
@@ -2886,6 +3193,7 @@ paths:
   /orgs/{org}/quality/suppressions/{id}:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     delete:
+      operationId: revokeQualitySuppression
       tags: [quality]
       summary: "Revoke a suppression"
       x-permission: quality:manage
@@ -2894,6 +3202,7 @@ paths:
   /orgs/{org}/quality/coverage:
     parameters: [{ $ref: "#/components/parameters/org" }]
     post:
+      operationId: uploadCoverage
       tags: [quality]
       summary: "Upload a coverage report (Cobertura, LCOV or Go profile)"
       x-permission: quality:write
@@ -2901,6 +3210,7 @@ paths:
       responses:
         "201": { description: OK }
     get:
+      operationId: coverageTrend
       tags: [quality]
       summary: "Coverage trend for a repo"
       x-permission: quality:read
@@ -2909,12 +3219,14 @@ paths:
   /orgs/{org}/quality/gate:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: getQualityGate
       tags: [quality]
       summary: "Get the quality gate"
       x-permission: quality:read
       responses:
         "200": { description: OK }
     put:
+      operationId: putQualityGate
       tags: [quality]
       summary: "Set the quality gate"
       x-permission: quality:manage
@@ -2924,6 +3236,7 @@ paths:
   /orgs/{org}/quality/evaluate:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: evaluateQuality
       tags: [quality]
       summary: "Evaluate the quality gate for a repo and commit"
       x-permission: quality:read
@@ -2932,12 +3245,14 @@ paths:
   /orgs/{org}/remote/gateways:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: listGateways
       tags: [remote]
       summary: "List session gateways"
       x-permission: remote:read
       responses:
         "200": { description: OK }
     post:
+      operationId: createGateway
       tags: [remote]
       summary: "Register an Apache Guacamole gateway (shared key as a secret reference)"
       x-permission: remote:manage
@@ -2947,12 +3262,14 @@ paths:
   /orgs/{org}/remote/targets:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: listRemoteTargets
       tags: [remote]
       summary: "List remote targets (filter by protocol, tier, q)"
       x-permission: remote:read
       responses:
         "200": { description: OK }
     post:
+      operationId: createRemoteTarget
       tags: [remote]
       summary: "Add an SSH, RDP or VNC target"
       x-permission: remote:manage
@@ -2962,12 +3279,14 @@ paths:
   /orgs/{org}/remote/targets/{id}:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     get:
+      operationId: getRemoteTarget
       tags: [remote]
       summary: "Get a remote target"
       x-permission: remote:read
       responses:
         "200": { description: OK }
     delete:
+      operationId: deleteRemoteTarget
       tags: [remote]
       summary: "Delete a target without active sessions"
       x-permission: remote:manage
@@ -2976,12 +3295,14 @@ paths:
   /orgs/{org}/remote/access-requests:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: listAccessRequests
       tags: [remote]
       summary: "List just-in-time access requests (mine, status)"
       x-permission: remote:read
       responses:
         "200": { description: OK }
     post:
+      operationId: requestAccess
       tags: [remote]
       summary: "Request time-boxed access to a target with a reason"
       x-permission: remote:request
@@ -2991,6 +3312,7 @@ paths:
   /orgs/{org}/remote/access-requests/{id}/approve:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     post:
+      operationId: approveAccess
       tags: [remote]
       summary: "Approve someone else's access request"
       x-permission: remote:approve
@@ -3000,6 +3322,7 @@ paths:
   /orgs/{org}/remote/access-requests/{id}/deny:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     post:
+      operationId: denyAccess
       tags: [remote]
       summary: "Deny an access request"
       x-permission: remote:approve
@@ -3009,6 +3332,7 @@ paths:
   /orgs/{org}/remote/access-requests/{id}/revoke:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     post:
+      operationId: revokeAccess
       tags: [remote]
       summary: "Revoke a grant and end its sessions"
       x-permission: remote:approve
@@ -3018,12 +3342,14 @@ paths:
   /orgs/{org}/remote/sessions:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: listRemoteSessions
       tags: [remote]
       summary: "List sessions (mine, target, grant, status)"
       x-permission: remote:read
       responses:
         "200": { description: OK }
     post:
+      operationId: startRemoteSession
       tags: [remote]
       summary: "Start a session: an SSH certificate for your public key, or a Guacamole session URL"
       x-permission: remote:request
@@ -3033,6 +3359,7 @@ paths:
   /orgs/{org}/remote/sessions/{id}:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     get:
+      operationId: getRemoteSession
       tags: [remote]
       summary: "Get a session"
       x-permission: remote:read
@@ -3041,6 +3368,7 @@ paths:
   /orgs/{org}/remote/sessions/{id}/close:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     post:
+      operationId: closeRemoteSession
       tags: [remote]
       summary: "Close your own session"
       x-permission: remote:request
@@ -3049,6 +3377,7 @@ paths:
   /orgs/{org}/remote/sessions/{id}/revoke:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     post:
+      operationId: revokeRemoteSession
       tags: [remote]
       summary: "Revoke a session now"
       x-permission: remote:approve
@@ -3058,6 +3387,7 @@ paths:
   /orgs/{org}/remote/ssh-ca:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: sshCA
       tags: [remote]
       summary: "Organization SSH CA public key and sshd configuration"
       x-permission: remote:read
@@ -3066,6 +3396,7 @@ paths:
   /orgs/{org}/remote/ssh-ca/revoked-keys:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: sshRevokedKeys
       tags: [remote]
       summary: "RevokedKeys file for sshd (text/plain)"
       x-permission: remote:read
@@ -3074,12 +3405,14 @@ paths:
   /orgs/{org}/sso:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: getSSO
       tags: [identity]
       summary: "Get the OIDC single sign-on configuration and the callback URL to register"
       x-permission: org:admin
       responses:
         "200": { description: OK }
     put:
+      operationId: putSSO
       tags: [identity]
       summary: "Configure OIDC single sign-on (issuer, client, secret reference, group-to-role mapping, domains, JIT)"
       x-permission: org:admin
@@ -3089,12 +3422,14 @@ paths:
   /orgs/{org}/scim-tokens:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: listScimTokens
       tags: [identity]
       summary: "List SCIM provisioning tokens and the SCIM base URL"
       x-permission: org:admin
       responses:
         "200": { description: OK }
     post:
+      operationId: createScimToken
       tags: [identity]
       summary: "Create a SCIM provisioning token (shown once)"
       x-permission: org:admin
@@ -3104,6 +3439,7 @@ paths:
   /orgs/{org}/scim-tokens/{id}:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     delete:
+      operationId: revokeScimToken
       tags: [identity]
       summary: "Revoke a SCIM provisioning token"
       x-permission: org:admin
@@ -3112,12 +3448,14 @@ paths:
   /orgs/{org}/metrics/sources:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: listMetricSources
       tags: [forecasts]
       summary: "List metric sources (Prometheus / VictoriaMetrics query API)"
       x-permission: ops:read
       responses:
         "200": { description: OK }
     post:
+      operationId: createMetricSource
       tags: [forecasts]
       summary: "Register a metric source (credentials as a secret reference)"
       x-permission: ops:configure
@@ -3127,6 +3465,7 @@ paths:
   /orgs/{org}/metrics/sources/{id}/pull:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     post:
+      operationId: pullMetricSource
       tags: [forecasts]
       summary: "Pull a PromQL range query into a series"
       x-permission: ops:configure
@@ -3136,12 +3475,14 @@ paths:
   /orgs/{org}/metrics/series:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: listMetricSeries
       tags: [forecasts]
       summary: "List metric series"
       x-permission: ops:read
       responses:
         "200": { description: OK }
     post:
+      operationId: createMetricSeries
       tags: [forecasts]
       summary: "Create a metric series"
       x-permission: ops:configure
@@ -3151,6 +3492,7 @@ paths:
   /orgs/{org}/metrics/series/{id}:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     get:
+      operationId: getMetricSeries
       tags: [forecasts]
       summary: "Get a series with its latest forecast"
       x-permission: ops:read
@@ -3159,12 +3501,14 @@ paths:
   /orgs/{org}/metrics/series/{id}/samples:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     get:
+      operationId: metricSamples
       tags: [forecasts]
       summary: "Read samples of a series"
       x-permission: ops:read
       responses:
         "200": { description: OK }
     post:
+      operationId: pushMetricSamples
       tags: [forecasts]
       summary: "Push samples into a series (at most 50000 per call)"
       x-permission: ops:configure
@@ -3174,6 +3518,7 @@ paths:
   /orgs/{org}/metrics/series/{id}/regression:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     get:
+      operationId: metricRegression
       tags: [forecasts]
       summary: "Compare two windows of a series for a statistically significant regression"
       x-permission: ops:read
@@ -3182,12 +3527,14 @@ paths:
   /orgs/{org}/capacity:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: listCapacity
       tags: [forecasts]
       summary: "List tracked capacity items with exhaustion forecasts"
       x-permission: ops:read
       responses:
         "200": { description: OK }
     post:
+      operationId: createCapacity
       tags: [forecasts]
       summary: "Track a limited resource against a usage series"
       x-permission: ops:configure
@@ -3197,6 +3544,7 @@ paths:
   /orgs/{org}/capacity/rightsizing:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: capacityRightsizing
       tags: [forecasts]
       summary: "Rightsizing report from p95 usage"
       x-permission: cost:read
@@ -3205,6 +3553,7 @@ paths:
   /orgs/{org}/capacity/{id}:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     get:
+      operationId: getCapacity
       tags: [forecasts]
       summary: "Get a capacity item with forecast range and exhaustion window"
       x-permission: ops:read
@@ -3213,6 +3562,7 @@ paths:
   /orgs/{org}/forecasts/cost:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: costForecast
       tags: [forecasts]
       summary: "Monthly cost forecast with a 90% range"
       x-permission: cost:read
@@ -3221,6 +3571,7 @@ paths:
   /orgs/{org}/forecasts/deployment-risk:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: deploymentRisk
       tags: [forecasts]
       summary: "Deployment failure risk with Wilson intervals and evidence"
       x-permission: delivery:read
@@ -3229,6 +3580,7 @@ paths:
   /orgs/{org}/forecasts/calibration:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: forecastCalibration
       tags: [forecasts]
       summary: "Backtest calibration of recorded forecasts"
       x-permission: ops:read
@@ -3237,6 +3589,7 @@ paths:
   /orgs/{org}/forecasts/evaluate:
     parameters: [{ $ref: "#/components/parameters/org" }]
     post:
+      operationId: evaluateForecasts
       tags: [forecasts]
       summary: "Score forecasts whose target time has passed"
       x-permission: ops:configure
@@ -3245,12 +3598,14 @@ paths:
   /orgs/{org}/decisions:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: listDecisions
       tags: [memory]
       summary: "List architecture decisions (filter by status, tag, subject_kind/subject_id)"
       x-permission: memory:read
       responses:
         "200": { description: OK }
     post:
+      operationId: createDecision
       tags: [memory]
       summary: "Record a decision with alternatives, constraints and links"
       x-permission: memory:write
@@ -3260,12 +3615,14 @@ paths:
   /orgs/{org}/decisions/{id}:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     get:
+      operationId: getDecision
       tags: [memory]
       summary: "Decision with links and outcomes of linked services, projects and entities before and after it"
       x-permission: memory:read
       responses:
         "200": { description: OK }
     patch:
+      operationId: updateDecision
       tags: [memory]
       summary: "Update a decision (proposed decisions may be reworded; accepted ones only change status)"
       x-permission: memory:write
@@ -3275,6 +3632,7 @@ paths:
   /orgs/{org}/decisions/{id}/supersede:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     post:
+      operationId: supersedeDecision
       tags: [memory]
       summary: "Supersede an accepted decision with a new one, carrying its subject links"
       x-permission: memory:write
@@ -3284,12 +3642,14 @@ paths:
   /orgs/{org}/lessons:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: listLessons
       tags: [memory]
       summary: "List lessons (filter by tag or linked subject)"
       x-permission: memory:read
       responses:
         "200": { description: OK }
     post:
+      operationId: createLesson
       tags: [memory]
       summary: "Record a lesson"
       x-permission: memory:write
@@ -3299,6 +3659,7 @@ paths:
   /orgs/{org}/lessons/import-postmortems:
     parameters: [{ $ref: "#/components/parameters/org" }]
     post:
+      operationId: importPostmortemLessons
       tags: [memory]
       summary: "Turn lessons of published postmortems into linked lessons (idempotent)"
       x-permission: memory:write
@@ -3307,6 +3668,7 @@ paths:
   /orgs/{org}/memory/links:
     parameters: [{ $ref: "#/components/parameters/org" }]
     post:
+      operationId: createMemoryLink
       tags: [memory]
       summary: "Link two recorded things with a typed relation"
       x-permission: memory:write
@@ -3316,6 +3678,7 @@ paths:
   /orgs/{org}/memory/links/{id}:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     delete:
+      operationId: deleteMemoryLink
       tags: [memory]
       summary: "Remove a link"
       x-permission: memory:write
@@ -3324,6 +3687,7 @@ paths:
   /orgs/{org}/memory/graph:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: memoryGraph
       tags: [memory]
       summary: "Knowledge-graph neighbourhood of a node from memory links, topology and operations"
       x-permission: memory:read
@@ -3332,6 +3696,7 @@ paths:
   /orgs/{org}/timeline:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: timeline
       tags: [memory]
       summary: "Time machine: merged timeline of an entity or service (kind, id, from, to)"
       x-permission: inventory:read
@@ -3340,6 +3705,7 @@ paths:
   /orgs/{org}/entities/{id}/compare:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     get:
+      operationId: compareEntity
       tags: [memory]
       summary: "An entity at two times (at1, at2) with field-level differences and events between"
       x-permission: inventory:read
@@ -3348,6 +3714,7 @@ paths:
   /orgs/{org}/incidents/{id}/reconstruction:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     get:
+      operationId: reconstructIncident
       tags: [memory]
       summary: "Rebuild an incident from recorded facts with candidate causes and evidence-backed counterfactuals"
       x-permission: ops:read
@@ -3356,6 +3723,7 @@ paths:
   /orgs/{org}/search:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: search
       tags: [memory]
       summary: "Global search across services, entities, environments, changes, incidents, decisions, lessons, runbooks and projects the caller may read"
       x-permission: org:read
@@ -3364,6 +3732,7 @@ paths:
   /orgs/{org}/evolution/detect:
     parameters: [{ $ref: "#/components/parameters/org" }]
     post:
+      operationId: runDetectors
       tags: [memory]
       summary: "Run evolution detectors and refresh the known-unknowns register"
       x-permission: memory:manage
@@ -3372,6 +3741,7 @@ paths:
   /orgs/{org}/evolution/findings:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: listFindings
       tags: [memory]
       summary: "Evolution findings and SPOF register (filter by detector, status)"
       x-permission: memory:read
@@ -3380,6 +3750,7 @@ paths:
   /orgs/{org}/evolution/findings/{id}:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     patch:
+      operationId: updateFinding
       tags: [memory]
       summary: "Record failure mode, detection, degraded behaviour and recovery, or accept a finding (accept needs memory:manage)"
       x-permission: memory:write
@@ -3389,12 +3760,14 @@ paths:
   /orgs/{org}/unknowns:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: listUnknowns
       tags: [memory]
       summary: "Known-unknowns register"
       x-permission: memory:read
       responses:
         "200": { description: OK }
     post:
+      operationId: addUnknown
       tags: [memory]
       summary: "Record a known unknown by hand"
       x-permission: memory:write
@@ -3404,6 +3777,7 @@ paths:
   /orgs/{org}/unknowns/{id}/status:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     post:
+      operationId: setUnknownStatus
       tags: [memory]
       summary: "Acknowledge, reopen or resolve an unknown"
       x-permission: memory:write
@@ -3413,6 +3787,7 @@ paths:
   /orgs/{org}/integrations/health:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: integrationHealth
       tags: [memory]
       summary: "Freshness and error score for every connection, metric source and pipeline"
       x-permission: connection:read
@@ -3421,12 +3796,14 @@ paths:
   /orgs/{org}/apis:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: listAPIs
       tags: [devportal]
       summary: "API catalog (filter by service_id or q)"
       x-permission: devportal:read
       responses:
         "200": { description: OK }
     post:
+      operationId: createAPI
       tags: [devportal]
       summary: "Register an API, optionally owned by a service"
       x-permission: devportal:write
@@ -3436,6 +3813,7 @@ paths:
   /orgs/{org}/apis/{api}:
     parameters: [{ $ref: "#/components/parameters/org" }, { name: api, in: path, required: true, schema: { type: string } }]
     get:
+      operationId: exploreAPI
       tags: [devportal]
       summary: "Explore an API version: operations, schemas and the document (by id or name; ?version=)"
       x-permission: devportal:read
@@ -3444,12 +3822,14 @@ paths:
   /orgs/{org}/apis/{api}/versions:
     parameters: [{ $ref: "#/components/parameters/org" }, { name: api, in: path, required: true, schema: { type: string } }]
     get:
+      operationId: listAPIVersions
       tags: [devportal]
       summary: "Versions of an API with changes against the previous one"
       x-permission: devportal:read
       responses:
         "200": { description: OK }
     post:
+      operationId: importAPIVersion
       tags: [devportal]
       summary: "Import an OpenAPI 3.0/3.1 document (JSON or YAML body); ?fail_on_breaking=true rejects breaking changes"
       x-permission: devportal:write
@@ -3459,12 +3839,14 @@ paths:
   /orgs/{org}/apis/{api}/contract-checks:
     parameters: [{ $ref: "#/components/parameters/org" }, { name: api, in: path, required: true, schema: { type: string } }]
     get:
+      operationId: listContractRuns
       tags: [devportal]
       summary: "Recent contract checks"
       x-permission: devportal:read
       responses:
         "200": { description: OK }
     post:
+      operationId: checkContract
       tags: [devportal]
       summary: "Check recorded request/response interactions against a contract version"
       x-permission: devportal:write
@@ -3474,6 +3856,7 @@ paths:
   /orgs/{org}/commits:
     parameters: [{ $ref: "#/components/parameters/org" }]
     post:
+      operationId: recordCommits
       tags: [devportal]
       summary: "Record commits with issue keys parsed from their messages"
       x-permission: devportal:write
@@ -3483,6 +3866,7 @@ paths:
   /orgs/{org}/trace:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: traceIssue
       tags: [devportal]
       summary: "Follow an issue key (PROJ-123 or #123) to commits, runs, releases and deployments"
       x-permission: devportal:read
@@ -3491,6 +3875,7 @@ paths:
   /orgs/{org}/repos:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: listRepos
       tags: [devportal]
       summary: "Repositories seen in pipelines, scans, coverage and commits with their health"
       x-permission: devportal:read
@@ -3499,6 +3884,7 @@ paths:
   /orgs/{org}/dependencies:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: listDependencies
       tags: [devportal]
       summary: "Packages in the latest release of each service from SBOMs (q, drift=true)"
       x-permission: supplychain:read
@@ -3507,6 +3893,7 @@ paths:
   /orgs/{org}/me/dashboard:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: devDashboard
       tags: [devportal]
       summary: "The caller's services, changes, failing pipelines, deployments and environments"
       x-permission: devportal:read
@@ -3515,6 +3902,7 @@ paths:
   /orgs/{org}/architecture:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: architecture
       tags: [devportal]
       summary: "Layered architecture view of services, their dependencies, entities and APIs"
       x-permission: devportal:read
@@ -3523,6 +3911,7 @@ paths:
   /orgs/{org}/export:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: exportOrg
       tags: [devportal]
       summary: "Export the organization's configuration and records as JSON (secret material excluded)"
       x-permission: org:admin
@@ -3531,12 +3920,14 @@ paths:
   /orgs/{org}/data/profiles:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: listDataProfiles
       tags: [data]
       summary: "Data explorer connection profiles"
       x-permission: data:read
       responses:
         "200": { description: OK }
     post:
+      operationId: createDataProfile
       tags: [data]
       summary: "Create a profile over a connection (limits, write policy)"
       x-permission: data:manage
@@ -3546,12 +3937,14 @@ paths:
   /orgs/{org}/data/profiles/{id}:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     get:
+      operationId: getDataProfile
       tags: [data]
       summary: "Get a profile"
       x-permission: data:read
       responses:
         "200": { description: OK }
     patch:
+      operationId: updateDataProfile
       tags: [data]
       summary: "Update a profile's limits and write policy"
       x-permission: data:manage
@@ -3561,12 +3954,14 @@ paths:
   /orgs/{org}/data/profiles/{id}/schema:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     post:
+      operationId: refreshDataSnapshot
       tags: [data]
       summary: "Queue a schema snapshot (worker introspection + auto classification)"
       x-permission: data:read
       responses:
         "202": { description: OK }
     get:
+      operationId: latestDataSnapshot
       tags: [data]
       summary: "Latest schema snapshot with classifications"
       x-permission: data:read
@@ -3575,12 +3970,14 @@ paths:
   /orgs/{org}/data/profiles/{id}/health:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     post:
+      operationId: refreshDataSnapshotPost
       tags: [data]
       summary: "Queue a replication and health snapshot"
       x-permission: data:read
       responses:
         "202": { description: OK }
     get:
+      operationId: latestDataSnapshotGet
       tags: [data]
       summary: "Latest replication and health snapshot"
       x-permission: data:read
@@ -3589,6 +3986,7 @@ paths:
   /orgs/{org}/data/snapshots/{id}:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     get:
+      operationId: getDataSnapshot
       tags: [data]
       summary: "Get a schema or health snapshot"
       x-permission: data:read
@@ -3597,12 +3995,14 @@ paths:
   /orgs/{org}/data/profiles/{id}/classifications:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     get:
+      operationId: listDataClassifications
       tags: [data]
       summary: "Column data classifications"
       x-permission: data:read
       responses:
         "200": { description: OK }
     put:
+      operationId: setDataClassification
       tags: [data]
       summary: "Set a manual column classification (class none clears)"
       x-permission: data:manage
@@ -3612,6 +4012,7 @@ paths:
   /orgs/{org}/data/profiles/{id}/queries:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     post:
+      operationId: submitDataQuery
       tags: [data]
       summary: "Submit a statement: reads and explains run read-only; writes wait for a second person's approval"
       x-permission: data:query
@@ -3621,6 +4022,7 @@ paths:
   /orgs/{org}/data/profiles/{id}/imports:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     post:
+      operationId: importDataCSV
       tags: [data]
       summary: "Import CSV rows as one INSERT that goes through write approval"
       x-permission: data:write
@@ -3630,12 +4032,14 @@ paths:
   /orgs/{org}/data/profiles/{id}/saved:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     get:
+      operationId: listSavedDataQueries
       tags: [data]
       summary: "Saved statements"
       x-permission: data:read
       responses:
         "200": { description: OK }
     post:
+      operationId: saveDataQuery
       tags: [data]
       summary: "Save a named statement"
       x-permission: data:query
@@ -3645,6 +4049,7 @@ paths:
   /orgs/{org}/data/profiles/{id}/saved/{saved}:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }, { name: saved, in: path, required: true, schema: { type: string } }]
     delete:
+      operationId: deleteSavedDataQuery
       tags: [data]
       summary: "Delete a saved statement"
       x-permission: data:query
@@ -3653,6 +4058,7 @@ paths:
   /orgs/{org}/data/classify:
     parameters: [{ $ref: "#/components/parameters/org" }]
     post:
+      operationId: classifyDataSQL
       tags: [data]
       summary: "Classify a statement without running it (kind, destructive, warnings)"
       x-permission: data:read
@@ -3662,6 +4068,7 @@ paths:
   /orgs/{org}/data/queries:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: listDataQueries
       tags: [data]
       summary: "Query history (profile_id, status, kind, q, mine)"
       x-permission: data:read
@@ -3670,6 +4077,7 @@ paths:
   /orgs/{org}/data/queries/{id}:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     get:
+      operationId: getDataQuery
       tags: [data]
       summary: "Get a query with its result (unmasked results withheld without data:unmask)"
       x-permission: data:read
@@ -3678,6 +4086,7 @@ paths:
   /orgs/{org}/data/queries/{id}/approve:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     post:
+      operationId: decideDataQueryApprove
       tags: [data]
       summary: "Approve a pending write (not the requester)"
       x-permission: data:approve
@@ -3687,6 +4096,7 @@ paths:
   /orgs/{org}/data/queries/{id}/reject:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     post:
+      operationId: decideDataQueryReject
       tags: [data]
       summary: "Reject a pending write"
       x-permission: data:approve
@@ -3696,6 +4106,7 @@ paths:
   /orgs/{org}/data/queries/{id}/cancel:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     post:
+      operationId: decideDataQueryCancel
       tags: [data]
       summary: "Cancel a pending write (requester or approver)"
       x-permission: data:query
@@ -3705,6 +4116,7 @@ paths:
   /orgs/{org}/data/queries/{id}/export:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     get:
+      operationId: exportDataQuery
       tags: [data]
       summary: "Export a result as CSV (masked values stay masked)"
       x-permission: data:query
@@ -3713,12 +4125,14 @@ paths:
   /orgs/{org}/work/settings:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: getPMSettings
       tags: [work]
       summary: "Work item settings (key prefix)"
       x-permission: work:read
       responses:
         "200": { description: OK }
     put:
+      operationId: setPMSettings
       tags: [work]
       summary: "Set the work item key prefix"
       x-permission: work:manage
@@ -3728,12 +4142,14 @@ paths:
   /orgs/{org}/work/items:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: listItems
       tags: [work]
       summary: "Work items (status, type, assignee_id, sprint_id, milestone_id, parent_id, label, q, mine)"
       x-permission: work:read
       responses:
         "200": { description: OK }
     post:
+      operationId: createItem
       tags: [work]
       summary: "Create a work item (epic, story, task, bug, issue, change)"
       x-permission: work:write
@@ -3743,12 +4159,14 @@ paths:
   /orgs/{org}/work/items/{key}:
     parameters: [{ $ref: "#/components/parameters/org" }, { name: key, in: path, required: true, schema: { type: string } }]
     get:
+      operationId: getItem
       tags: [work]
       summary: "Get a work item by key or id"
       x-permission: work:read
       responses:
         "200": { description: OK }
     patch:
+      operationId: updateItem
       tags: [work]
       summary: "Update a work item (done is refused while blocked)"
       x-permission: work:write
@@ -3758,6 +4176,7 @@ paths:
   /orgs/{org}/work/items/{key}/move:
     parameters: [{ $ref: "#/components/parameters/org" }, { name: key, in: path, required: true, schema: { type: string } }]
     post:
+      operationId: moveItem
       tags: [work]
       summary: "Move an item on the board (status, after, before)"
       x-permission: work:write
@@ -3767,6 +4186,7 @@ paths:
   /orgs/{org}/work/items/{key}/dependencies/{dep}:
     parameters: [{ $ref: "#/components/parameters/org" }, { name: key, in: path, required: true, schema: { type: string } }, { name: dep, in: path, required: true, schema: { type: string } }]
     put:
+      operationId: addItemDependency
       tags: [work]
       summary: "Add a dependency (cycles refused)"
       x-permission: work:write
@@ -3774,6 +4194,7 @@ paths:
       responses:
         "200": { description: OK }
     delete:
+      operationId: removeItemDependency
       tags: [work]
       summary: "Remove a dependency"
       x-permission: work:write
@@ -3782,12 +4203,14 @@ paths:
   /orgs/{org}/work/items/{key}/comments:
     parameters: [{ $ref: "#/components/parameters/org" }, { name: key, in: path, required: true, schema: { type: string } }]
     get:
+      operationId: listComments
       tags: [work]
       summary: "Comments and decisions on an item"
       x-permission: work:read
       responses:
         "200": { description: OK }
     post:
+      operationId: addComment
       tags: [work]
       summary: "Comment or record a decision; @email mentions notify members"
       x-permission: work:write
@@ -3797,6 +4220,7 @@ paths:
   /orgs/{org}/work/comments/{id}:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     patch:
+      operationId: editComment
       tags: [work]
       summary: "Edit your own comment (decisions are immutable)"
       x-permission: work:write
@@ -3806,6 +4230,7 @@ paths:
   /orgs/{org}/work/items/{key}/activity:
     parameters: [{ $ref: "#/components/parameters/org" }, { name: key, in: path, required: true, schema: { type: string } }]
     get:
+      operationId: itemActivity
       tags: [work]
       summary: "Item history"
       x-permission: work:read
@@ -3814,12 +4239,14 @@ paths:
   /orgs/{org}/work/items/{key}/approvals:
     parameters: [{ $ref: "#/components/parameters/org" }, { name: key, in: path, required: true, schema: { type: string } }]
     get:
+      operationId: listItemApprovals
       tags: [work]
       summary: "Approvals on an item"
       x-permission: work:read
       responses:
         "200": { description: OK }
     post:
+      operationId: requestItemApproval
       tags: [work]
       summary: "Request approval from another member"
       x-permission: work:write
@@ -3829,6 +4256,7 @@ paths:
   /orgs/{org}/work/approvals:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: myApprovals
       tags: [work]
       summary: "Approvals waiting on you"
       x-permission: work:read
@@ -3837,6 +4265,7 @@ paths:
   /orgs/{org}/work/approvals/{id}/decision:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     post:
+      operationId: decideItemApproval
       tags: [work]
       summary: "Approve, reject (named approver) or withdraw (requester)"
       x-permission: work:read
@@ -3846,12 +4275,14 @@ paths:
   /orgs/{org}/work/items/{key}/attachments:
     parameters: [{ $ref: "#/components/parameters/org" }, { name: key, in: path, required: true, schema: { type: string } }]
     get:
+      operationId: listAttachments
       tags: [work]
       summary: "Attachments of an item"
       x-permission: work:read
       responses:
         "200": { description: OK }
     post:
+      operationId: uploadAttachment
       tags: [work]
       summary: "Attach a file (raw body, ?name=; 10 MiB; active content stored as octet-stream)"
       x-permission: work:write
@@ -3861,6 +4292,7 @@ paths:
   /orgs/{org}/work/attachments/{id}:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     get:
+      operationId: downloadAttachment
       tags: [work]
       summary: "Download an attachment"
       x-permission: work:read
@@ -3869,6 +4301,7 @@ paths:
   /orgs/{org}/work/items/{key}/links:
     parameters: [{ $ref: "#/components/parameters/org" }, { name: key, in: path, required: true, schema: { type: string } }]
     post:
+      operationId: addItemLink
       tags: [work]
       summary: "Link an item to a commit, run, artifact, release, deployment, incident, resource..."
       x-permission: work:write
@@ -3878,6 +4311,7 @@ paths:
   /orgs/{org}/work/items/{key}/trace:
     parameters: [{ $ref: "#/components/parameters/org" }, { name: key, in: path, required: true, schema: { type: string } }]
     get:
+      operationId: traceItem
       tags: [work]
       summary: "Links plus the commit-to-deployment trace of the item key"
       x-permission: work:read
@@ -3886,6 +4320,7 @@ paths:
   /orgs/{org}/work/board:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: workBoard
       tags: [work]
       summary: "Board columns with counts and points"
       x-permission: work:read
@@ -3894,6 +4329,7 @@ paths:
   /orgs/{org}/work/roadmap:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: workRoadmap
       tags: [work]
       summary: "Epics with dates and progress"
       x-permission: work:read
@@ -3902,6 +4338,7 @@ paths:
   /orgs/{org}/work/gantt:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: workGantt
       tags: [work]
       summary: "Gantt tasks with dependencies and the critical path"
       x-permission: work:read
@@ -3910,6 +4347,7 @@ paths:
   /orgs/{org}/work/velocity:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: workVelocity
       tags: [work]
       summary: "Completed points per closed sprint"
       x-permission: work:read
@@ -3918,6 +4356,7 @@ paths:
   /orgs/{org}/work/decisions:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: listWorkDecisions
       tags: [work]
       summary: "Organization decision log"
       x-permission: work:read
@@ -3926,12 +4365,14 @@ paths:
   /orgs/{org}/work/milestones:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: listMilestones
       tags: [work]
       summary: "Milestones with progress and risk"
       x-permission: work:read
       responses:
         "200": { description: OK }
     post:
+      operationId: createMilestone
       tags: [work]
       summary: "Create a milestone"
       x-permission: work:write
@@ -3941,12 +4382,14 @@ paths:
   /orgs/{org}/work/sprints:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: listSprints
       tags: [work]
       summary: "Sprints with committed and completed points"
       x-permission: work:read
       responses:
         "200": { description: OK }
     post:
+      operationId: createSprint
       tags: [work]
       summary: "Create a sprint"
       x-permission: work:write
@@ -3956,6 +4399,7 @@ paths:
   /orgs/{org}/work/sprints/{id}/start:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     post:
+      operationId: startSprint
       tags: [work]
       summary: "Start a sprint (one active per project)"
       x-permission: work:write
@@ -3964,6 +4408,7 @@ paths:
   /orgs/{org}/work/sprints/{id}/close:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     post:
+      operationId: closeSprint
       tags: [work]
       summary: "Close a sprint; unfinished items carry over"
       x-permission: work:write
@@ -3973,12 +4418,14 @@ paths:
   /orgs/{org}/work/connectors:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: listConnectors
       tags: [work]
       summary: "Ticketing, chat and on-call connectors with backlog"
       x-permission: work:read
       responses:
         "200": { description: OK }
     post:
+      operationId: createConnector
       tags: [work]
       summary: "Create a connector (jira, servicenow, generic, slack, teams, mattermost, pagerduty, opsgenie)"
       x-permission: work:manage
@@ -3988,6 +4435,7 @@ paths:
   /orgs/{org}/work/connectors/{id}/deliveries:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     get:
+      operationId: connectorDeliveries
       tags: [work]
       summary: "Connector delivery log"
       x-permission: work:read
@@ -3996,6 +4444,7 @@ paths:
   /orgs/{org}/work/connectors/{id}/enable:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     post:
+      operationId: connectorActionEnable
       tags: [work]
       summary: "Resume a connector"
       x-permission: work:manage
@@ -4004,6 +4453,7 @@ paths:
   /orgs/{org}/work/connectors/{id}/disable:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     post:
+      operationId: connectorActionDisable
       tags: [work]
       summary: "Pause a connector"
       x-permission: work:manage
@@ -4012,6 +4462,7 @@ paths:
   /orgs/{org}/work/connectors/{id}/retry:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     post:
+      operationId: connectorActionRetry
       tags: [work]
       summary: "Requeue dead deliveries"
       x-permission: work:manage
@@ -4020,12 +4471,14 @@ paths:
   /orgs/{org}/knowledge:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: listDocs
       tags: [work]
       summary: "Knowledge center: list or search documents you can read"
       x-permission: work:read
       responses:
         "200": { description: OK }
     post:
+      operationId: createDoc
       tags: [work]
       summary: "Create a document, runbook, ADR, procedure or postmortem"
       x-permission: work:write
@@ -4035,12 +4488,14 @@ paths:
   /orgs/{org}/knowledge/{slug}:
     parameters: [{ $ref: "#/components/parameters/org" }, { name: slug, in: path, required: true, schema: { type: string } }]
     get:
+      operationId: getDoc
       tags: [work]
       summary: "Read a document (?version= for history)"
       x-permission: work:read
       responses:
         "200": { description: OK }
     patch:
+      operationId: updateDoc
       tags: [work]
       summary: "Write a new version (base_version guards concurrent edits)"
       x-permission: work:write
@@ -4050,6 +4505,7 @@ paths:
   /orgs/{org}/knowledge/{slug}/versions:
     parameters: [{ $ref: "#/components/parameters/org" }, { name: slug, in: path, required: true, schema: { type: string } }]
     get:
+      operationId: docVersions
       tags: [work]
       summary: "Document versions"
       x-permission: work:read
@@ -4058,6 +4514,7 @@ paths:
   /orgs/{org}/knowledge-export/mkdocs:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: exportMkDocs
       tags: [work]
       summary: "Export published documents as an MkDocs project (zip)"
       x-permission: work:read
@@ -4066,6 +4523,7 @@ paths:
   /orgs/{org}/knowledge-import:
     parameters: [{ $ref: "#/components/parameters/org" }]
     post:
+      operationId: importDocs
       tags: [work]
       summary: "Import Markdown files (front matter optional) as documents"
       x-permission: work:write
@@ -4075,6 +4533,7 @@ paths:
   /orgs/{org}/extensions/registry:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: searchExtensions
       tags: [extensions]
       summary: "Search the marketplace and private registry (q, scope=public|private|mine)"
       x-permission: ext:read
@@ -4083,6 +4542,7 @@ paths:
   /orgs/{org}/extensions/registry/{ns}/{name}:
     parameters: [{ $ref: "#/components/parameters/org" }, { name: ns, in: path, required: true, schema: { type: string } }, { name: name, in: path, required: true, schema: { type: string } }]
     get:
+      operationId: getExtension
       tags: [extensions]
       summary: "Package with its versions"
       x-permission: ext:read
@@ -4091,6 +4551,7 @@ paths:
   /orgs/{org}/extensions/registry/{ns}/{name}/versions/{version}:
     parameters: [{ $ref: "#/components/parameters/org" }, { name: ns, in: path, required: true, schema: { type: string } }, { name: name, in: path, required: true, schema: { type: string } }, { name: version, in: path, required: true, schema: { type: string } }]
     get:
+      operationId: getExtensionVersion
       tags: [extensions]
       summary: "One published version"
       x-permission: ext:read
@@ -4099,6 +4560,7 @@ paths:
   /orgs/{org}/extensions/registry/{ns}/{name}/versions/{version}/trust:
     parameters: [{ $ref: "#/components/parameters/org" }, { name: ns, in: path, required: true, schema: { type: string } }, { name: name, in: path, required: true, schema: { type: string } }, { name: version, in: path, required: true, schema: { type: string } }]
     get:
+      operationId: extensionTrust
       tags: [extensions]
       summary: "Evidence-based trust score for a version"
       x-permission: ext:read
@@ -4107,6 +4569,7 @@ paths:
   /orgs/{org}/extensions/registry/{ns}/{name}/versions/{version}/yank:
     parameters: [{ $ref: "#/components/parameters/org" }, { name: ns, in: path, required: true, schema: { type: string } }, { name: name, in: path, required: true, schema: { type: string } }, { name: version, in: path, required: true, schema: { type: string } }]
     post:
+      operationId: yankExtension
       tags: [extensions]
       summary: "Yank a version (no new installs)"
       x-permission: ext:publish
@@ -4116,6 +4579,7 @@ paths:
   /orgs/{org}/extensions/registry/{ns}/{name}/versions/{version}/revoke:
     parameters: [{ $ref: "#/components/parameters/org" }, { name: ns, in: path, required: true, schema: { type: string } }, { name: name, in: path, required: true, schema: { type: string } }, { name: version, in: path, required: true, schema: { type: string } }]
     post:
+      operationId: revokeExtension
       tags: [extensions]
       summary: "Revoke a version; every install in every organization is revoked"
       x-permission: ext:publish
@@ -4125,6 +4589,7 @@ paths:
   /orgs/{org}/extensions/publish:
     parameters: [{ $ref: "#/components/parameters/org" }]
     post:
+      operationId: publishExtension
       tags: [extensions]
       summary: "Publish a signed, immutable version (manifest, base64 module, SBOM, Ed25519 signature)"
       x-permission: ext:publish
@@ -4134,12 +4599,14 @@ paths:
   /orgs/{org}/extensions/namespaces:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: listExtNamespaces
       tags: [extensions]
       summary: "Publisher namespaces"
       x-permission: ext:read
       responses:
         "200": { description: OK }
     post:
+      operationId: claimExtNamespace
       tags: [extensions]
       summary: "Claim a namespace (reserved and look-alike names are refused)"
       x-permission: ext:publish
@@ -4149,6 +4616,7 @@ paths:
   /orgs/{org}/extensions/namespaces/{name}:
     parameters: [{ $ref: "#/components/parameters/org" }, { name: name, in: path, required: true, schema: { type: string } }]
     get:
+      operationId: getExtNamespace
       tags: [extensions]
       summary: "Namespace with its keys (keys for the owner only)"
       x-permission: ext:read
@@ -4157,6 +4625,7 @@ paths:
   /orgs/{org}/extensions/namespaces/{name}/keys:
     parameters: [{ $ref: "#/components/parameters/org" }, { name: name, in: path, required: true, schema: { type: string } }]
     post:
+      operationId: addExtKey
       tags: [extensions]
       summary: "Add an Ed25519 publisher key"
       x-permission: ext:publish
@@ -4166,6 +4635,7 @@ paths:
   /orgs/{org}/extensions/namespaces/{name}/verify:
     parameters: [{ $ref: "#/components/parameters/org" }, { name: name, in: path, required: true, schema: { type: string } }]
     post:
+      operationId: verifyExtNamespace
       tags: [extensions]
       summary: "Mark a publisher verified (platform administrators)"
       x-permission: ext:read
@@ -4175,6 +4645,7 @@ paths:
   /orgs/{org}/extensions/keys/{id}/revoke:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     post:
+      operationId: revokeExtensionKey
       tags: [extensions]
       summary: "Revoke a publisher key and every version it signed"
       x-permission: ext:publish
@@ -4184,12 +4655,14 @@ paths:
   /orgs/{org}/extensions/installs:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: listExtInstalls
       tags: [extensions]
       summary: "Installed extensions"
       x-permission: ext:read
       responses:
         "200": { description: OK }
     post:
+      operationId: installExtension
       tags: [extensions]
       summary: "Install: resolve dependencies, admit through supply-chain policy, write the lockfile"
       x-permission: ext:install
@@ -4199,12 +4672,14 @@ paths:
   /orgs/{org}/extensions/installs/{id}:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     get:
+      operationId: getExtInstall
       tags: [extensions]
       summary: "One install"
       x-permission: ext:read
       responses:
         "200": { description: OK }
     delete:
+      operationId: uninstallExtension
       tags: [extensions]
       summary: "Uninstall (and dependencies installed only for it)"
       x-permission: ext:install
@@ -4213,6 +4688,7 @@ paths:
   /orgs/{org}/extensions/installs/{id}/upgrade:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     post:
+      operationId: upgradeExtension
       tags: [extensions]
       summary: "Upgrade, optionally as a canary (canary_percent)"
       x-permission: ext:install
@@ -4222,6 +4698,7 @@ paths:
   /orgs/{org}/extensions/installs/{id}/promote:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     post:
+      operationId: promoteExtension
       tags: [extensions]
       summary: "Promote the canary version"
       x-permission: ext:install
@@ -4230,6 +4707,7 @@ paths:
   /orgs/{org}/extensions/installs/{id}/rollback:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     post:
+      operationId: rollbackExtension
       tags: [extensions]
       summary: "Abort the canary or return to the previous version"
       x-permission: ext:install
@@ -4239,6 +4717,7 @@ paths:
   /orgs/{org}/extensions/installs/{id}/enable:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     post:
+      operationId: setExtStatus
       tags: [extensions]
       summary: "Enable (also releases a quarantine)"
       x-permission: ext:install
@@ -4248,6 +4727,7 @@ paths:
   /orgs/{org}/extensions/installs/{id}/disable:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     post:
+      operationId: setExtStatusPost
       tags: [extensions]
       summary: "Disable"
       x-permission: ext:install
@@ -4257,6 +4737,7 @@ paths:
   /orgs/{org}/extensions/installs/{id}/config:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     put:
+      operationId: configureExtension
       tags: [extensions]
       summary: "Replace configuration (secret fields take references)"
       x-permission: ext:install
@@ -4266,6 +4747,7 @@ paths:
   /orgs/{org}/extensions/installs/{id}/invoke:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     post:
+      operationId: invokeExtension
       tags: [extensions]
       summary: "Invoke in the WebAssembly sandbox"
       x-permission: ext:invoke
@@ -4275,6 +4757,7 @@ paths:
   /orgs/{org}/extensions/installs/{id}/invocations:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     get:
+      operationId: listExtInvocations
       tags: [extensions]
       summary: "Recent invocations"
       x-permission: ext:read
@@ -4283,6 +4766,7 @@ paths:
   /orgs/{org}/extensions/invocations/{id}:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     get:
+      operationId: getExtInvocation
       tags: [extensions]
       summary: "One invocation with output and log"
       x-permission: ext:read
@@ -4291,6 +4775,7 @@ paths:
   /orgs/{org}/ai/chat:
     parameters: [{ $ref: "#/components/parameters/org" }]
     post:
+      operationId: aiChat
       tags: [ai]
       summary: "Chat through the gateway: routing with fallback, circuit breaking, policy, redaction, injection fencing, quotas and cost; refusals return the trace in error.details.request"
       x-permission: ai:use
@@ -4300,6 +4785,7 @@ paths:
   /orgs/{org}/ai/scan:
     parameters: [{ $ref: "#/components/parameters/org" }]
     post:
+      operationId: aiScan
       tags: [ai]
       summary: "Scan text for prompt-injection signals"
       x-permission: ai:read
@@ -4309,6 +4795,7 @@ paths:
   /orgs/{org}/ai/requests:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: listAIRequests
       tags: [ai]
       summary: "Request traces (principal, model, status, agent_id); prompts and outputs are never stored"
       x-permission: ai:read
@@ -4317,6 +4804,7 @@ paths:
   /orgs/{org}/ai/requests/{id}:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     get:
+      operationId: getAIRequest
       tags: [ai]
       summary: "One request trace with every attempt"
       x-permission: ai:read
@@ -4325,6 +4813,7 @@ paths:
   /orgs/{org}/ai/usage:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: aiUsage
       tags: [ai]
       summary: "Requests, tokens and cost grouped by model, model_version, principal, endpoint, agent or day"
       x-permission: ai:read
@@ -4333,12 +4822,14 @@ paths:
   /orgs/{org}/ai/endpoints:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: listAIEndpoints
       tags: [ai]
       summary: "Model endpoints with health and circuit state"
       x-permission: ai:read
       responses:
         "200": { description: OK }
     post:
+      operationId: createAIEndpoint
       tags: [ai]
       summary: "Register an endpoint (openai, anthropic, google, vllm, ollama, openai_compatible)"
       x-permission: ai:manage
@@ -4348,6 +4839,7 @@ paths:
   /orgs/{org}/ai/endpoints/{id}/enable:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     post:
+      operationId: setAIEndpoint
       tags: [ai]
       summary: "Enable an endpoint and reset its circuit"
       x-permission: ai:manage
@@ -4356,6 +4848,7 @@ paths:
   /orgs/{org}/ai/endpoints/{id}/disable:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     post:
+      operationId: setAIEndpointPost
       tags: [ai]
       summary: "Disable an endpoint"
       x-permission: ai:manage
@@ -4364,6 +4857,7 @@ paths:
   /orgs/{org}/ai/endpoints/{id}/check:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     post:
+      operationId: checkAIEndpoint
       tags: [ai]
       summary: "Probe an endpoint"
       x-permission: ai:manage
@@ -4372,12 +4866,14 @@ paths:
   /orgs/{org}/ai/models:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: listAIModels
       tags: [ai]
       summary: "Registered model versions"
       x-permission: ai:read
       responses:
         "200": { description: OK }
     post:
+      operationId: createAIModel
       tags: [ai]
       summary: "Register an immutable model version with prices"
       x-permission: ai:manage
@@ -4387,6 +4883,7 @@ paths:
   /orgs/{org}/ai/models/{id}/deprecate:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     post:
+      operationId: deprecateAIModel
       tags: [ai]
       summary: "Deprecate a model version that no alias routes to"
       x-permission: ai:manage
@@ -4395,6 +4892,7 @@ paths:
   /orgs/{org}/ai/aliases:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: listAIAliases
       tags: [ai]
       summary: "Model aliases with fallback order and access rules"
       x-permission: ai:read
@@ -4403,12 +4901,14 @@ paths:
   /orgs/{org}/ai/aliases/{alias}:
     parameters: [{ $ref: "#/components/parameters/org" }, { name: alias, in: path, required: true, schema: { type: string } }]
     get:
+      operationId: getAIAlias
       tags: [ai]
       summary: "Alias with its change history"
       x-permission: ai:read
       responses:
         "200": { description: OK }
     put:
+      operationId: putAIAlias
       tags: [ai]
       summary: "Point an alias at model versions (fallback order, allowed roles, agents)"
       x-permission: ai:manage
@@ -4418,6 +4918,7 @@ paths:
   /orgs/{org}/ai/aliases/{alias}/rollback:
     parameters: [{ $ref: "#/components/parameters/org" }, { name: alias, in: path, required: true, schema: { type: string } }]
     post:
+      operationId: rollbackAIAlias
       tags: [ai]
       summary: "Return an alias to its previous targets"
       x-permission: ai:manage
@@ -4426,12 +4927,14 @@ paths:
   /orgs/{org}/ai/policy:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: getAIPolicy
       tags: [ai]
       summary: "Organization AI policy"
       x-permission: ai:read
       responses:
         "200": { description: OK }
     put:
+      operationId: putAIPolicy
       tags: [ai]
       summary: "Set regions, redaction, user budgets and the rate limit"
       x-permission: ai:manage
@@ -4441,6 +4944,7 @@ paths:
   /orgs/{org}/ai/kill-switch:
     parameters: [{ $ref: "#/components/parameters/org" }]
     put:
+      operationId: aiKillSwitch
       tags: [ai]
       summary: "Halt or resume all agent activity"
       x-permission: ai:agents
@@ -4450,12 +4954,14 @@ paths:
   /orgs/{org}/ai/agents:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: listAIAgents
       tags: [ai]
       summary: "Agents"
       x-permission: ai:read
       responses:
         "200": { description: OK }
     post:
+      operationId: createAIAgent
       tags: [ai]
       summary: "Create an agent (owner, purpose, mode, role, scopes, tools, budgets, egress, retention, expiry)"
       x-permission: ai:agents
@@ -4465,6 +4971,7 @@ paths:
   /orgs/{org}/ai/agents/{id}:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     get:
+      operationId: getAIAgent
       tags: [ai]
       summary: "One agent with today's usage"
       x-permission: ai:read
@@ -4473,6 +4980,7 @@ paths:
   /orgs/{org}/ai/agents/{id}/revoke:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     post:
+      operationId: revokeAIAgent
       tags: [ai]
       summary: "Revoke an agent: account disabled, tokens revoked, pending calls rejected"
       x-permission: ai:agents
@@ -4482,6 +4990,7 @@ paths:
   /orgs/{org}/ai/agents/{id}/tokens:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     post:
+      operationId: issueAIAgentToken
       tags: [ai]
       summary: "Issue a short-lived agent token (at most 24 hours)"
       x-permission: ai:agents
@@ -4491,12 +5000,14 @@ paths:
   /orgs/{org}/ai/tools:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: listAITools
       tags: [ai]
       summary: "Tool registry"
       x-permission: ai:read
       responses:
         "200": { description: OK }
     post:
+      operationId: createAITool
       tags: [ai]
       summary: "Register a tool (kind, risk, permission, target URL, input schema)"
       x-permission: ai:manage
@@ -4506,12 +5017,14 @@ paths:
   /orgs/{org}/ai/tool-calls:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: listAIToolCalls
       tags: [ai]
       summary: "Tool-call decisions (agent_id, status)"
       x-permission: ai:read
       responses:
         "200": { description: OK }
     post:
+      operationId: requestAIToolCall
       tags: [ai]
       summary: "An agent asks to call a tool; returns allow, needs_approval or deny with reasons"
       x-permission: ai:tool
@@ -4521,6 +5034,7 @@ paths:
   /orgs/{org}/ai/tool-calls/{id}:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     get:
+      operationId: getAIToolCall
       tags: [ai]
       summary: "One tool call"
       x-permission: ai:read
@@ -4529,6 +5043,7 @@ paths:
   /orgs/{org}/ai/tool-calls/{id}/approve:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     post:
+      operationId: decideAIToolCall
       tags: [ai]
       summary: "Approve a pending call (people only)"
       x-permission: ai:approve
@@ -4538,6 +5053,7 @@ paths:
   /orgs/{org}/ai/tool-calls/{id}/reject:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     post:
+      operationId: decideAIToolCallPost
       tags: [ai]
       summary: "Reject a pending call"
       x-permission: ai:approve
@@ -4547,6 +5063,7 @@ paths:
   /orgs/{org}/ai/tool-calls/{id}/result:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     post:
+      operationId: reportAIToolResult
       tags: [ai]
       summary: "The calling agent reports the result (scanned for injection)"
       x-permission: ai:tool
@@ -4556,12 +5073,14 @@ paths:
   /orgs/{org}/brokerage/offerings:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: listBrkOfferings
       tags: [brokerage]
       summary: "Offerings in the brokerage catalog (filter by category)"
       x-permission: brokerage:read
       responses:
         "200": { description: OK }
     put:
+      operationId: putBrkOffering
       tags: [brokerage]
       summary: "Create or replace an offering by name"
       x-permission: brokerage:write
@@ -4571,6 +5090,7 @@ paths:
   /orgs/{org}/brokerage/offerings/import:
     parameters: [{ $ref: "#/components/parameters/org" }]
     post:
+      operationId: importBrkOfferings
       tags: [brokerage]
       summary: "Import up to 1000 offerings"
       x-permission: brokerage:write
@@ -4580,6 +5100,7 @@ paths:
   /orgs/{org}/brokerage/offerings/{id}:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     get:
+      operationId: getBrkOffering
       tags: [brokerage]
       summary: "An offering"
       x-permission: brokerage:read
@@ -4588,6 +5109,7 @@ paths:
   /orgs/{org}/brokerage/offerings/{id}/retire:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     post:
+      operationId: retireBrkOffering
       tags: [brokerage]
       summary: "Retire an offering (kept for history)"
       x-permission: brokerage:write
@@ -4596,6 +5118,7 @@ paths:
   /orgs/{org}/brokerage/compare:
     parameters: [{ $ref: "#/components/parameters/org" }]
     post:
+      operationId: compareBrk
       tags: [brokerage]
       summary: "Compare offerings against requirements: eligibility, TCO, exit cost, explained scores (not a purchase)"
       x-permission: brokerage:read
@@ -4605,12 +5128,14 @@ paths:
   /orgs/{org}/brokerage/settings:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: getBrkSettings
       tags: [brokerage]
       summary: "Brokerage settings"
       x-permission: brokerage:read
       responses:
         "200": { description: OK }
     put:
+      operationId: putBrkSettings
       tags: [brokerage]
       summary: "Set the second-approval threshold and price staleness"
       x-permission: brokerage:write
@@ -4620,12 +5145,14 @@ paths:
   /orgs/{org}/brokerage/requests:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: listBrkRequests
       tags: [brokerage]
       summary: "Acquisition requests"
       x-permission: brokerage:read
       responses:
         "200": { description: OK }
     post:
+      operationId: createBrkRequest
       tags: [brokerage]
       summary: "Request an offering (internal allocation, customer account or contract; provider-API purchasing is refused)"
       x-permission: brokerage:request
@@ -4635,6 +5162,7 @@ paths:
   /orgs/{org}/brokerage/requests/{id}:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     get:
+      operationId: getBrkRequest
       tags: [brokerage]
       summary: "A request with approvals, history and who acts next"
       x-permission: brokerage:read
@@ -4643,6 +5171,7 @@ paths:
   /orgs/{org}/brokerage/requests/{id}/approve:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     post:
+      operationId: decideBrkRequest
       tags: [brokerage]
       summary: "Approve (not the requester; two approvals above the threshold)"
       x-permission: brokerage:approve
@@ -4652,6 +5181,7 @@ paths:
   /orgs/{org}/brokerage/requests/{id}/reject:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     post:
+      operationId: decideBrkRequestPost
       tags: [brokerage]
       summary: "Reject"
       x-permission: brokerage:approve
@@ -4661,6 +5191,7 @@ paths:
   /orgs/{org}/brokerage/requests/{id}/order:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     post:
+      operationId: orderBrkRequest
       tags: [brokerage]
       summary: "Record the purchase order your procurement team placed"
       x-permission: brokerage:write
@@ -4670,6 +5201,7 @@ paths:
   /orgs/{org}/brokerage/requests/{id}/fulfil:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     post:
+      operationId: fulfilBrkRequest
       tags: [brokerage]
       summary: "Record delivery with references and evidence"
       x-permission: brokerage:write
@@ -4679,6 +5211,7 @@ paths:
   /orgs/{org}/brokerage/requests/{id}/cancel:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     post:
+      operationId: cancelBrkRequest
       tags: [brokerage]
       summary: "Cancel an unfinished request"
       x-permission: brokerage:request
@@ -4688,12 +5221,14 @@ paths:
   /orgs/{org}/transfers:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: listTransfers
       tags: [transfers]
       summary: "Recent transfers with live progress and bytes moved in the last 24 hours"
       x-permission: transfer:read
       responses:
         "200": { description: OK }
     post:
+      operationId: startTransfer
       tags: [transfers]
       summary: "Start a worker-side transfer between two file-store connections (SFTP, SMB, WebDAV, S3)"
       x-permission: transfer:write
@@ -4703,6 +5238,7 @@ paths:
   /orgs/{org}/transfers/{id}:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     get:
+      operationId: getTransfer
       tags: [transfers]
       summary: "A transfer with progress, checksum, verification and evidence"
       x-permission: transfer:read
@@ -4711,6 +5247,7 @@ paths:
   /orgs/{org}/transfers/{id}/cancel:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     post:
+      operationId: cancelTransfer
       tags: [transfers]
       summary: "Cancel a running transfer"
       x-permission: transfer:write
@@ -4719,12 +5256,14 @@ paths:
   /orgs/{org}/transfer-settings:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
+      operationId: getTransferSettings
       tags: [transfers]
       summary: "Daily byte quota, bandwidth ceiling and encryption requirement"
       x-permission: transfer:read
       responses:
         "200": { description: OK }
     put:
+      operationId: putTransferSettings
       tags: [transfers]
       summary: "Replace the transfer settings"
       x-permission: transfer:manage

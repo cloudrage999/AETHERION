@@ -73,3 +73,42 @@ func TestOpenAPICoversRoutes(t *testing.T) {
 		t.Errorf("api/openapi.yaml documents routes the server does not serve:\n  %s", strings.Join(extra, "\n  "))
 	}
 }
+
+// TestOpenAPIOperationIDs keeps every operation named, uniquely, so the generated SDKs
+// (tools/sdkgen) have a stable method for each one.
+func TestOpenAPIOperationIDs(t *testing.T) {
+	raw, err := os.ReadFile("../../api/openapi.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var spec struct {
+		Paths map[string]map[string]yaml.Node `yaml:"paths"`
+	}
+	if err := yaml.Unmarshal(raw, &spec); err != nil {
+		t.Fatal(err)
+	}
+	seen := map[string]string{}
+	valid := regexp.MustCompile(`^[a-z][A-Za-z0-9]*$`)
+	for p, ops := range spec.Paths {
+		for m, node := range ops {
+			if m == "parameters" {
+				continue
+			}
+			where := strings.ToUpper(m) + " " + p
+			var op struct {
+				OperationID string `yaml:"operationId"`
+			}
+			if err := node.Decode(&op); err != nil {
+				t.Fatalf("%s: %v", where, err)
+			}
+			if !valid.MatchString(op.OperationID) {
+				t.Errorf("%s: operationId %q missing or not lowerCamelCase", where, op.OperationID)
+				continue
+			}
+			if prev, dup := seen[op.OperationID]; dup {
+				t.Errorf("operationId %q used by %s and %s", op.OperationID, prev, where)
+			}
+			seen[op.OperationID] = where
+		}
+	}
+}
