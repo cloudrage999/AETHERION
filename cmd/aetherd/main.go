@@ -21,8 +21,8 @@ import (
 	"github.com/aetherion/aetherion/internal/platform/config"
 	"github.com/aetherion/aetherion/internal/platform/db"
 	"github.com/aetherion/aetherion/internal/platform/logx"
-	"github.com/aetherion/aetherion/internal/platform/tracing"
 	"github.com/aetherion/aetherion/internal/pm"
+	"github.com/aetherion/aetherion/pkg/tracing"
 )
 
 func main() {

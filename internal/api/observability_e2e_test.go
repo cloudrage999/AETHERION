@@ -15,7 +15,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/aetherion/aetherion/internal/platform/tracing"
+	"github.com/aetherion/aetherion/pkg/tracing"
 )
 
 func TestLiveObservability(t *testing.T) {

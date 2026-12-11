@@ -12,9 +12,9 @@ import (
 
 	"github.com/aetherion/aetherion/internal/platform/ids"
 	"github.com/aetherion/aetherion/internal/platform/logx"
-	"github.com/aetherion/aetherion/internal/platform/tracing"
 	"github.com/aetherion/aetherion/internal/providers"
 	"github.com/aetherion/aetherion/internal/worker"
+	"github.com/aetherion/aetherion/pkg/tracing"
 )
 
 func env(k, def string) string {
