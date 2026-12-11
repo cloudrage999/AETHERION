@@ -2057,10 +2057,13 @@ domains:
         title: "code-server"
         mode: managed
         phase: 5
-        status: planned
+        status: prototype
         security: high
         airgap: full
         providers: ["code-server"]
+        evidence:
+          - "providers/docker/workspace_test.go#TestLiveCodeServer"
+        notes: "code-server 4.96 with password authentication (the sealed workspace token), run as a developer workspace on Docker with the same isolation as OpenVSCode Server."
       - id: CAP-INT-087
         title: "OpenVSCode Server"
         mode: managed
@@ -3137,7 +3140,7 @@ domains:
         evidence:
           - "internal/api/workspace_e2e_test.go#TestWorkspaces"
           - "providers/docker/workspace_test.go#TestLiveWorkspaces"
-        notes: "OpenVSCode Server (and code-server, implemented but not live-tested) workspaces on a Docker host connection, with owner-only token access through a forwarder. API only; Docker hosts only."
+        notes: "OpenVSCode Server and code-server workspaces on a Docker host connection, with owner-only token access through a forwarder. API only; Docker hosts only."
       - id: CAP-DEV-003
         title: "Dev Containers support"
         mode: connected

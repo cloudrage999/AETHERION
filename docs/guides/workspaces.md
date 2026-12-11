@@ -26,7 +26,7 @@ is the name users reach that address by.
 
 | Call | What it does |
 |---|---|
-| `POST /workspaces` `{"name", "ide", "cpus", "memory_mb", "ttl_hours", "from_snapshot"}` | creates and starts a workspace (`openvscode` by default; `code-server` is implemented but not yet covered by a live test) |
+| `POST /workspaces` `{"name", "ide", "cpus", "memory_mb", "ttl_hours", "from_snapshot"}` | creates and starts a workspace (`openvscode` by default, or `code-server`) |
 | `GET /workspaces/{id}/access` | the URL and token of your running workspace; only the owner can get it, and every call is audited |
 | `POST /workspaces/{id}/stop`, `/start`, `DELETE /workspaces/{id}` | lifecycle; delete removes the home volume, snapshots stay |
 | `POST /workspaces/{id}/extend` `{"hours"}` | a new expiry, within the organization's maximum |
@@ -76,7 +76,7 @@ snapshot's workspace can restore or delete it. Snapshots are not backed up off t
 Eclipse Theia, toolchain profiles, Dev Containers (`devcontainer.json`) and Kubernetes-hosted
 workspaces are not implemented. There is no console page yet; the API is the interface.
 
-Tests: `providers/docker/workspace_test.go#TestLiveWorkspaces` (token access, no default
+Tests: `providers/docker/workspace_test.go#TestLiveCodeServer` (password login), `#TestLiveWorkspaces` (token access, no default
 route, isolation between workspaces, snapshot and restore, persistence) and
 `internal/api/workspace_e2e_test.go#TestWorkspaces` (policy, quotas, owner-only access, the
 token absent from jobs, idle stop, TTL, snapshot restore). Run `scripts/test-targets.sh workspaces`.

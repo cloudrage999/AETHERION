@@ -37,9 +37,10 @@ var ides = map[string]ide{
 		args: func(t string) []string {
 			return []string{"--host", "0.0.0.0", "--port", "3000", "--connection-token", t, "--disable-telemetry"}
 		}},
-	"code-server": {port: 8080, home: "/home/coder",
+	// The image's entrypoint carries its own --bind-addr and folder, so it is replaced too.
+	"code-server": {port: 8080, home: "/home/coder", entrypoint: []string{"/usr/bin/entrypoint.sh"},
 		args: func(string) []string {
-			return []string{"--bind-addr", "0.0.0.0:8080", "--auth", "password", "--disable-telemetry", "--disable-update-check"}
+			return []string{"--bind-addr", "0.0.0.0:8080", "--auth", "password", "--disable-telemetry", "--disable-update-check", "/home/coder"}
 		},
 		env: func(t string) []string { return []string{"PASSWORD=" + t} }},
 }

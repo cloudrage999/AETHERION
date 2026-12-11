@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 420 |
-| ⚪ planned | 174 |
+| 🟡 prototype | 421 |
+| ⚪ planned | 173 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -20,7 +20,7 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [SEC — Security & Governance](#sec-security--governance) (30, 24 started)
 - [RES — Unified Resource Model & Inventory](#res-unified-resource-model--inventory) (13, 12 started)
 - [PRV — Provider Framework](#prv-provider-framework) (10, 6 started)
-- [INT — Integration Catalog](#int-integration-catalog) (104, 73 started)
+- [INT — Integration Catalog](#int-integration-catalog) (104, 74 started)
 - [CMD — Command Center](#cmd-command-center) (4, 3 started)
 - [UXW — Unified User Experience](#uxw-unified-user-experience) (6, 0 started)
 - [PRJ — Products & Projects](#prj-products--projects) (4, 4 started)
@@ -278,7 +278,7 @@ _Source: v6 §28; v7 §10_
 | `CAP-INT-083` | Sphinx | connected | 5 | ⚪ planned | low | Sphinx |
 | `CAP-INT-084` | MkDocs<br/><sub>MkDocs project export (mkdocs.yml navigation by kind plus Markdown with front matter); building the site is left to MkDocs.</sub> | connected | 5 | 🟡 prototype | low | MkDocs |
 | `CAP-INT-085` | Graphviz<br/><sub>Resource graph export as Graphviz DOT (clusters per provider, simulated and inferred elements marked, labels escaped) with the graph API's filters and time machine; SVG/PNG rendered with Graphviz dot when installed on the control plane (501 otherwise; the distroless image does not include it). Tested with Graphviz 2.43.</sub> | connected | 5 | 🟡 prototype | low | Graphviz |
-| `CAP-INT-086` | code-server | managed | 5 | ⚪ planned | high | code-server |
+| `CAP-INT-086` | code-server<br/><sub>code-server 4.96 with password authentication (the sealed workspace token), run as a developer workspace on Docker with the same isolation as OpenVSCode Server.</sub> | managed | 5 | 🟡 prototype | high | code-server |
 | `CAP-INT-087` | OpenVSCode Server<br/><sub>OpenVSCode Server 1.96 with a connection token, run as a developer workspace on Docker.</sub> | managed | 5 | 🟡 prototype | high | OpenVSCode Server |
 | `CAP-INT-088` | Eclipse Theia | managed | 5 | ⚪ planned | high | Eclipse Theia |
 | `CAP-INT-089` | DuckDB | native | 15 | ⚪ planned | low | DuckDB |
@@ -450,7 +450,7 @@ _Source: v6 §8; v7 §4.5_
 | ID | Capability | Mode | Phase | Status | Security | Providers |
 |---|---|---|---|---|---|---|
 | `CAP-DEV-001` | Project and repository explorer<br/><sub>Repositories derived from pipelines, scans, coverage and commits, each with its pipelines, services, last run, commit activity, open high findings at the latest scanned commit and coverage.</sub> | connected | 5 | 🟡 prototype | low |  |
-| `CAP-DEV-002` | Remote development workspaces<br/><sub>OpenVSCode Server (and code-server, implemented but not live-tested) workspaces on a Docker host connection, with owner-only token access through a forwarder. API only; Docker hosts only.</sub> | native | 5 | 🟡 prototype | high |  |
+| `CAP-DEV-002` | Remote development workspaces<br/><sub>OpenVSCode Server and code-server workspaces on a Docker host connection, with owner-only token access through a forwarder. API only; Docker hosts only.</sub> | native | 5 | 🟡 prototype | high |  |
 | `CAP-DEV-003` | Dev Containers support | connected | 5 | ⚪ planned | low |  |
 | `CAP-DEV-004` | Persistent developer home directories<br/><sub>Each workspace's home is a named volume that survives stop and start; deleted with the workspace (snapshots stay).</sub> | native | 5 | 🟡 prototype | medium |  |
 | `CAP-DEV-005` | Workspace snapshots<br/><sub>Snapshots copy a stopped workspace's home volume on the same host with a network-less helper; restore seeds a new workspace; owner-only. Not copied off the host.</sub> | native | 5 | 🟡 prototype | medium |  |

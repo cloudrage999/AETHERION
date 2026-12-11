@@ -173,3 +173,59 @@ func TestLiveWorkspaces(t *testing.T) {
 		t.Fatal(n)
 	}
 }
+
+// TestLiveCodeServer runs a code-server workspace: password login, no egress.
+func TestLiveCodeServer(t *testing.T) {
+	host := providertest.Env(t, "AETHER_TEST_DOCKER_HOST", "export AETHER_TEST_DOCKER_HOST=unix:///var/run/docker.sock")
+	fwdImage := providertest.Env(t, "AETHER_TEST_WS_FORWARDER_IMAGE", "scripts/test-targets.sh workspaces")
+	image := os.Getenv("AETHER_TEST_CODE_SERVER_IMAGE")
+	if image == "" {
+		t.Skip("AETHER_TEST_CODE_SERVER_IMAGE not set (codercom/code-server:4.96.4)")
+	}
+	conn := provider.Connection{ID: "docker", Config: map[string]any{"host": host, "allow_local_socket": true}}
+	p := New()
+	ctx := context.Background()
+	c, _ := newClient(conn)
+	name := "wscs-" + fmt.Sprint(time.Now().Unix()%100000)
+	token := "pw-0123456789abcdef0123456789"
+	req := provider.WorkspaceRequest{Action: provider.WSEnsure, Name: name, IDE: "code-server", Image: image, Token: token, CPUs: 1, MemoryMB: 1024,
+		ForwarderImage: fwdImage, HelperImage: "alpine:3.20"}
+	t.Cleanup(func() {
+		r := req
+		r.Action = provider.WSDelete
+		_, _ = p.Workspace(ctx, conn, r)
+	})
+	st, err := p.Workspace(ctx, conn, req)
+	if err != nil || st.State != "running" {
+		t.Fatalf("ensure: %+v %v", st, err)
+	}
+	base := fmt.Sprintf("http://127.0.0.1:%d", st.HostPort)
+	noRedirect := &http.Client{Timeout: 10 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	login := func(pw string) *http.Response {
+		res, err := noRedirect.PostForm(base+"/login", map[string][]string{"password": {pw}})
+		if err != nil {
+			return nil
+		}
+		res.Body.Close()
+		return res
+	}
+	var ok *http.Response
+	for i := 0; i < 60; i++ {
+		if ok = login(token); ok != nil && ok.StatusCode == 302 {
+			break
+		}
+		time.Sleep(500 * time.Millisecond)
+	}
+	if ok == nil || ok.StatusCode != 302 || len(ok.Cookies()) == 0 {
+		t.Fatalf("login with the password: %+v", ok)
+	}
+	if bad := login("wrong-password"); bad == nil || bad.StatusCode == 302 {
+		t.Fatal("a wrong password must not log in")
+	}
+	if res, err := noRedirect.Get(base + "/"); err != nil || res.StatusCode != 302 || !strings.Contains(res.Header.Get("Location"), "login") {
+		t.Fatalf("anonymous request must go to the login page: %v %v", res, err)
+	}
+	if run(t, c, "alpine:3.20", names(name).net, nil, "ip route | grep -q default") == 0 {
+		t.Fatal("no default route")
+	}
+}
