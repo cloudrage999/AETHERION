@@ -36,6 +36,22 @@ Results carry the same level, evidence, assumptions and unknowns as every NEXUS 
 example a failing host whose workloads have no placement edges yields no claimed impact and an
 explicit unknown. `internal/api/whatif_e2e_test.go#TestWhatIf` covers all four scenarios.
 
+## Resilience lab
+
+Scenarios worth keeping are saved under `/api/v1/orgs/{org}/resilience/scenarios` (CAP-NEX-028):
+
+- `POST` with `name` (lowercase, dashes), `description` and a what-if `request`. The request is
+  evaluated once, so an invalid scenario is refused with 400.
+- `POST .../{id}/run` evaluates it against the graph as it is now and stores the run. A run adds a
+  `cascade`: the failure in waves by hop count (step 0 is what failed, step 1 what depended on it
+  directly, and so on), with entities that are only degraded or at risk listed apart from those
+  that go down. `changes_since_previous` lists entities whose effect changed since the last run,
+  so a new dependency on a database shows up the next time its failure scenario runs.
+- `GET` lists scenarios with their latest run; `DELETE` removes one and its runs.
+
+This is analysis on the dependency graph. Nothing is injected; bounded fault injection is a
+separate capability (CAP-NEX-029) and is not implemented.
+
 ## Predicted vs actual
 
 When the verifier reports, the change records a `comparison` (CAP-NEX-013): the plan against the

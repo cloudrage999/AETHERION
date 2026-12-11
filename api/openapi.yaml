@@ -5398,6 +5398,41 @@ paths:
       requestBody: { content: { application/json: { schema: { type: object } } } }
       responses:
         "200": { description: OK }
+  /orgs/{org}/resilience/scenarios:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      operationId: listScenarios
+      tags: [graph]
+      summary: "List saved resilience scenarios with their latest run"
+      x-permission: inventory:read
+      responses:
+        "200": { description: OK }
+    post:
+      operationId: createScenario
+      tags: [graph]
+      summary: "Save a what-if scenario to the resilience lab; it is evaluated once to validate it"
+      x-permission: inventory:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "201": { description: OK }
+  /orgs/{org}/resilience/scenarios/{id}/run:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      operationId: runScenario
+      tags: [graph]
+      summary: "Re-run a saved scenario against the current graph: cascade waves and what changed since the previous run"
+      x-permission: inventory:read
+      responses:
+        "201": { description: OK }
+  /orgs/{org}/resilience/scenarios/{id}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    delete:
+      operationId: deleteScenario
+      tags: [graph]
+      summary: "Delete a saved scenario and its runs"
+      x-permission: inventory:write
+      responses:
+        "204": { description: OK }
 components:
   securitySchemes:
     bearer:

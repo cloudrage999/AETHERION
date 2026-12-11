@@ -622,6 +622,11 @@ export class AetherionClient {
     return this.request("POST", `/orgs/${enc(org)}/slos`, query, body);
   }
 
+  /** Save a what-if scenario to the resilience lab; it is evaluated once to validate it (POST /orgs/{org}/resilience/scenarios) */
+  createScenario(org: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/resilience/scenarios`, query, body);
+  }
+
   /** Create schedule (POST /orgs/{org}/oncall/schedules) */
   createSchedule(org: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/oncall/schedules`, query, body);
@@ -770,6 +775,11 @@ export class AetherionClient {
   /** Delete a saved statement (DELETE /orgs/{org}/data/profiles/{id}/saved/{saved}) */
   deleteSavedDataQuery(org: string, id: string, saved: string, query?: Query): Promise<any> {
     return this.request("DELETE", `/orgs/${enc(org)}/data/profiles/${enc(id)}/saved/${enc(saved)}`, query, undefined);
+  }
+
+  /** Delete a saved scenario and its runs (DELETE /orgs/{org}/resilience/scenarios/{id}) */
+  deleteScenario(org: string, id: string, query?: Query): Promise<any> {
+    return this.request("DELETE", `/orgs/${enc(org)}/resilience/scenarios/${enc(id)}`, query, undefined);
   }
 
   /** Deny an access request (POST /orgs/{org}/remote/access-requests/{id}/deny) */
@@ -1857,6 +1867,11 @@ export class AetherionClient {
     return this.request("GET", `/orgs/${enc(org)}/data/profiles/${enc(id)}/saved`, query, undefined);
   }
 
+  /** List saved resilience scenarios with their latest run (GET /orgs/{org}/resilience/scenarios) */
+  listScenarios(org: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/resilience/scenarios`, query, undefined);
+  }
+
   /** List schedules (GET /orgs/{org}/oncall/schedules) */
   listSchedules(org: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/oncall/schedules`, query, undefined);
@@ -2425,6 +2440,11 @@ export class AetherionClient {
   /** Run evolution detectors and refresh the known-unknowns register (POST /orgs/{org}/evolution/detect) */
   runDetectors(org: string, query?: Query): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/evolution/detect`, query, undefined);
+  }
+
+  /** Re-run a saved scenario against the current graph: cascade waves and what changed since the previous run (POST /orgs/{org}/resilience/scenarios/{id}/run) */
+  runScenario(org: string, id: string, query?: Query): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/resilience/scenarios/${enc(id)}/run`, query, undefined);
   }
 
   /** Save a named statement (POST /orgs/{org}/data/profiles/{id}/saved) */
