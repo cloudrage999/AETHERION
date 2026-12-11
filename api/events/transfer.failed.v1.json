@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["transfer_id", "source_connection_id", "target_connection_id", "error"],
+  "properties": {
+    "transfer_id": { "type": "string" },
+    "source_connection_id": { "type": "string" },
+    "target_connection_id": { "type": "string" },
+    "error": { "type": "string" }
+  },
+  "title": "transfer.failed",
+  "description": "Payload of the transfer.failed event (schema version 1)."
+}

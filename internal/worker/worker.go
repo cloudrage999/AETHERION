@@ -37,6 +37,7 @@ type Config struct {
 
 // Worker runs jobs.
 type Worker struct {
+	progress sync.Map // job id -> latest progress, sent with heartbeats
 	Cfg      Config
 	Registry *providers.Registry
 	Log      *slog.Logger
@@ -167,7 +168,11 @@ func (w *Worker) process(parent context.Context, job *jobs.Job, lease time.Durat
 			case <-ctx.Done():
 				return
 			case <-t.C:
-				if err := w.call(context.Background(), "/worker/v1/jobs/"+job.ID+"/heartbeat", map[string]any{}, nil); err != nil {
+				hb := map[string]any{}
+				if p, ok := w.progress.Load(job.ID); ok {
+					hb["progress"] = p
+				}
+				if err := w.call(context.Background(), "/worker/v1/jobs/"+job.ID+"/heartbeat", hb, nil); err != nil {
 					var ae *apiError
 					if errors.As(err, &ae) && ae.Status == 409 {
 						log.Warn("lease lost; abandoning job")
@@ -192,6 +197,7 @@ func (w *Worker) process(parent context.Context, job *jobs.Job, lease time.Durat
 	}
 	cancel()
 	<-hbDone
+	w.progress.Delete(job.ID)
 	select {
 	case <-lost:
 		return // another worker owns it now; reporting would be rejected anyway
@@ -307,6 +313,8 @@ func (w *Worker) executeJob(ctx context.Context, job *jobs.Job) (any, error) {
 		return w.runData(ctx, job)
 	case jobs.KindExtInvoke:
 		return w.runExtension(ctx, job)
+	case jobs.KindTransferRun:
+		return w.runTransfer(ctx, job)
 	}
 	return nil, provider.Permanent("unknown job kind "+job.Kind, nil)
 }

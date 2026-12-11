@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 371 |
-| ⚪ planned | 223 |
+| 🟡 prototype | 378 |
+| ⚪ planned | 216 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -20,7 +20,7 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [SEC — Security & Governance](#sec-security--governance) (30, 23 started)
 - [RES — Unified Resource Model & Inventory](#res-unified-resource-model--inventory) (13, 12 started)
 - [PRV — Provider Framework](#prv-provider-framework) (10, 6 started)
-- [INT — Integration Catalog](#int-integration-catalog) (104, 60 started)
+- [INT — Integration Catalog](#int-integration-catalog) (104, 63 started)
 - [CMD — Command Center](#cmd-command-center) (4, 3 started)
 - [UXW — Unified User Experience](#uxw-unified-user-experience) (6, 0 started)
 - [PRJ — Products & Projects](#prj-products--projects) (4, 4 started)
@@ -36,7 +36,7 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [ROC — Remote Operations Center](#roc-remote-operations-center) (6, 6 started)
 - [DAT — Data Services, Messaging, API & Data Studio](#dat-data-services-messaging-api--data-studio) (17, 12 started)
 - [MIG — Migration & Consolidation Center](#mig-migration--consolidation-center) (34, 17 started)
-- [TRF — Universal Transfer & Knowledge Center](#trf-universal-transfer--knowledge-center) (6, 2 started)
+- [TRF — Universal Transfer & Knowledge Center](#trf-universal-transfer--knowledge-center) (6, 6 started)
 - [BDR — Backup & Disaster Recovery](#bdr-backup--disaster-recovery) (16, 11 started)
 - [FIN — FinOps & Capacity Intelligence](#fin-finops--capacity-intelligence) (14, 9 started)
 - [PMC — Project Management, Collaboration & ITSM](#pmc-project-management-collaboration--itsm) (11, 11 started)
@@ -254,9 +254,9 @@ _Source: v6 §28; v7 §10_
 | `CAP-INT-059` | MinIO | connected | 6 | ⚪ planned | medium | MinIO |
 | `CAP-INT-060` | Amazon S3 and S3-compatible storage<br/><sub>S3 provider with its own SigV4 signer (key derivation checked against the AWS example): buckets with versioning and object counts; create bucket, set versioning, delete empty buckets only. Tested against the SeaweedFS S3 gateway; Amazon S3 itself is not tested here.</sub> | connected | 6 | 🟡 prototype | medium | S3 |
 | `CAP-INT-061` | NFS | connected | 6 | ⚪ planned | medium | NFS |
-| `CAP-INT-062` | SMB | connected | 6 | ⚪ planned | medium | SMB |
-| `CAP-INT-063` | SFTP | connected | 6 | ⚪ planned | medium | SFTP |
-| `CAP-INT-064` | WebDAV | connected | 6 | ⚪ planned | medium | WebDAV |
+| `CAP-INT-062` | SMB<br/><sub>SMB2/3 with NTLM: discovery of the base directory and file-store sessions for transfers. Tested against Samba 4; Kerberos and Windows Server untested; session encryption not verified.</sub> | connected | 6 | 🟡 prototype | medium | SMB |
+| `CAP-INT-063` | SFTP<br/><sub>SFTP with a pinned host key and key authentication, paths confined to a root; discovery and resumable transfer sessions. Tested against OpenSSH.</sub> | connected | 6 | 🟡 prototype | medium | SFTP |
+| `CAP-INT-064` | WebDAV<br/><sub>WebDAV (RFC 4918): PROPFIND discovery, range reads, streamed PUT, MKCOL, MOVE, DELETE. Tested against Apache httpd mod_dav; Nextcloud and ownCloud untested.</sub> | connected | 6 | 🟡 prototype | medium | WebDAV |
 | `CAP-INT-065` | SonarQube<br/><sub>SonarQube/SonarCloud api/issues/search JSON import.</sub> | connected | 5 | 🟡 prototype | low | SonarQube |
 | `CAP-INT-066` | Cppcheck<br/><sub>Cppcheck SARIF import.</sub> | connected | 5 | 🟡 prototype | low | Cppcheck |
 | `CAP-INT-067` | Clang-Tidy<br/><sub>clang-tidy diagnostics import from text output.</sub> | connected | 5 | 🟡 prototype | low | Clang-Tidy |
@@ -624,10 +624,10 @@ _Source: v6 §14_
 
 | ID | Capability | Mode | Phase | Status | Security | Providers |
 |---|---|---|---|---|---|---|
-| `CAP-TRF-001` | Worker-side server-to-server transfer (never through the browser) | native | 15 | ⚪ planned | high |  |
-| `CAP-TRF-002` | Transfer resume, retry, checksum and progress | native | 15 | ⚪ planned | medium |  |
-| `CAP-TRF-003` | Transfer audit, encryption, quotas and bandwidth controls | native | 15 | ⚪ planned | high |  |
-| `CAP-TRF-004` | Transfer endpoints: SFTP, S3, SMB, NFS, WebDAV, MinIO | connected | 15 | ⚪ planned | low |  |
+| `CAP-TRF-001` | Worker-side server-to-server transfer (never through the browser)<br/><sub>Transfers run in the worker between two file-store connections with brokered per-job credentials; bytes never pass through the control plane or a browser. Tested SFTP -> S3 -> WebDAV -> SMB -> SFTP against real servers.</sub> | native | 15 | 🟡 prototype | high |  |
+| `CAP-TRF-002` | Transfer resume, retry, checksum and progress<br/><sub>Resume into partial files keyed by source size and mtime (SFTP, SMB), restart where the target cannot append (WebDAV, S3), retries through the job engine, SHA-256 with read-back verification, progress with heartbeats. Resume tested on a real SFTP server and with injected interruptions.</sub> | native | 15 | 🟡 prototype | medium |  |
+| `CAP-TRF-003` | Transfer audit, encryption, quotas and bandwidth controls<br/><sub>Audit entries, evidence bundles and events per transfer; encryption-in-transit required by default (unencrypted transports need both an org setting and a per-transfer flag); daily byte quota and per-transfer bandwidth ceiling per organization. Data is not re-encrypted at rest by AETHERION; that is the target store's job.</sub> | native | 15 | 🟡 prototype | high |  |
+| `CAP-TRF-004` | Transfer endpoints: SFTP, S3, SMB, NFS, WebDAV, MinIO<br/><sub>SFTP, S3, SMB and WebDAV endpoints tested against OpenSSH, SeaweedFS S3, Samba 4 and Apache mod_dav. NFS is not supported and MinIO is untested (S3 API).</sub> | connected | 15 | 🟡 prototype | low |  |
 | `CAP-TRF-005` | Knowledge center: documentation, runbooks, ADRs, procedures with versioning<br/><sub>Versioned documents with history, read-at-version, optimistic concurrency (base_version), review dates and overdue listing.</sub> | native | 15 | 🟡 prototype | low |  |
 | `CAP-TRF-006` | Service-linked knowledge with access control and search<br/><sub>Service-linked documents with per-document access control (roles, users) enforced in reads, lists and full-text search with snippets.</sub> | native | 15 | 🟡 prototype | medium |  |
 

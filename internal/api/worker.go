@@ -52,7 +52,11 @@ func (s *Server) leaseErr(w http.ResponseWriter, r *http.Request, err error) {
 }
 
 func (s *Server) workerHeartbeat(w http.ResponseWriter, r *http.Request) {
-	if err := s.Engine.Heartbeat(r.Context(), r.PathValue("id"), workerID(r), workerLease); err != nil {
+	var body struct {
+		Progress json.RawMessage `json:"progress"`
+	}
+	_ = httpx.Decode(r, &body)
+	if err := s.Engine.Heartbeat(r.Context(), r.PathValue("id"), workerID(r), workerLease, body.Progress); err != nil {
 		s.leaseErr(w, r, err)
 		return
 	}
