@@ -5461,6 +5461,85 @@ paths:
       x-permission: data:read
       responses:
         "200": { description: OK }
+  /orgs/{org}/benchmarks/workloads:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      operationId: benchWorkloads
+      tags: [quality]
+      summary: "List benchmark workloads per provider (API, database, broker, network) and of the worker host (CPU, memory, storage)"
+      x-permission: quality:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/benchmarks:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      operationId: listBenchmarks
+      tags: [quality]
+      summary: "List benchmarks with their latest run"
+      x-permission: quality:read
+      responses:
+        "200": { description: OK }
+    post:
+      operationId: createBenchmark
+      tags: [quality]
+      summary: "Define a benchmark: connection (or none for the worker host), workload, duration, concurrency or rate, regression tolerance"
+      x-permission: quality:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "201": { description: OK }
+  /orgs/{org}/benchmarks/compare:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      operationId: compareBenchRuns
+      tags: [quality]
+      summary: "Compare two runs side by side (architecture comparison); says when conditions other than the target differ"
+      x-permission: quality:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/benchmarks/runs/{id}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      operationId: getBenchRun
+      tags: [quality]
+      summary: "Read a benchmark run: percentiles, throughput, errors, full conditions and the regression verdict"
+      x-permission: quality:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/benchmarks/runs/{id}/report:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      operationId: benchRunReport
+      tags: [quality]
+      summary: "Download a reproducible Markdown report of a run"
+      x-permission: quality:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/benchmarks/{id}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      operationId: getBenchmark
+      tags: [quality]
+      summary: "Read a benchmark with its recent runs"
+      x-permission: quality:read
+      responses:
+        "200": { description: OK }
+    delete:
+      operationId: deleteBenchmark
+      tags: [quality]
+      summary: "Delete a benchmark and its runs"
+      x-permission: quality:write
+      responses:
+        "204": { description: OK }
+  /orgs/{org}/benchmarks/{id}/runs:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      operationId: runBenchmark
+      tags: [quality]
+      summary: "Run a benchmark on a worker; production connections need confirm_production and change approval rights"
+      x-permission: quality:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "202": { description: OK }
 components:
   securitySchemes:
     bearer:

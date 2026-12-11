@@ -261,6 +261,20 @@ func (c *Client) BackupReport(ctx context.Context, org string, query url.Values)
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/backup-report", query, nil)
 }
 
+// BenchRunReport: Download a reproducible Markdown report of a run
+//
+// GET /orgs/{org}/benchmarks/runs/{id}/report
+func (c *Client) BenchRunReport(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/benchmarks/runs/"+url.PathEscape(id)+"/report", query, nil)
+}
+
+// BenchWorkloads: List benchmark workloads per provider (API, database, broker, network) and of the worker host (CPU, memory, storage)
+//
+// GET /orgs/{org}/benchmarks/workloads
+func (c *Client) BenchWorkloads(ctx context.Context, org string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/benchmarks/workloads", query, nil)
+}
+
 // CancelBrkRequest: Cancel an unfinished request
 //
 // POST /orgs/{org}/brokerage/requests/{id}/cancel
@@ -364,6 +378,13 @@ func (c *Client) CloseRemoteSession(ctx context.Context, org string, id string, 
 // POST /orgs/{org}/work/sprints/{id}/close
 func (c *Client) CloseSprint(ctx context.Context, org string, id string, query url.Values, body any) (*Response, error) {
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/work/sprints/"+url.PathEscape(id)+"/close", query, body)
+}
+
+// CompareBenchRuns: Compare two runs side by side (architecture comparison); says when conditions other than the target differ
+//
+// GET /orgs/{org}/benchmarks/compare
+func (c *Client) CompareBenchRuns(ctx context.Context, org string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/benchmarks/compare", query, nil)
 }
 
 // CompareBrk: Compare offerings against requirements: eligibility, TCO, exit cost, explained scores (not a purchase)
@@ -553,6 +574,13 @@ func (c *Client) CreateBackup(ctx context.Context, org string, query url.Values,
 // POST /orgs/{org}/backup-policies
 func (c *Client) CreateBackupPolicy(ctx context.Context, org string, query url.Values, body any) (*Response, error) {
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/backup-policies", query, body)
+}
+
+// CreateBenchmark: Define a benchmark: connection (or none for the worker host), workload, duration, concurrency or rate, regression tolerance
+//
+// POST /orgs/{org}/benchmarks
+func (c *Client) CreateBenchmark(ctx context.Context, org string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/benchmarks", query, body)
 }
 
 // CreateBlueprint: Create a draft blueprint version
@@ -961,6 +989,13 @@ func (c *Client) DelegateToken(ctx context.Context, org string, query url.Values
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/tokens/delegate", query, body)
 }
 
+// DeleteBenchmark: Delete a benchmark and its runs
+//
+// DELETE /orgs/{org}/benchmarks/{id}
+func (c *Client) DeleteBenchmark(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "DELETE", "/orgs/"+url.PathEscape(org)+"/benchmarks/"+url.PathEscape(id)+"", query, nil)
+}
+
 // DeleteChangePolicy: Delete a change policy (reason required, audited with its hash)
 //
 // DELETE /orgs/{org}/change-policies/{id}
@@ -1309,6 +1344,20 @@ func (c *Client) GetBackup(ctx context.Context, org string, id string, query url
 // GET /orgs/{org}/backup-policies/{id}
 func (c *Client) GetBackupPolicy(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/backup-policies/"+url.PathEscape(id)+"", query, nil)
+}
+
+// GetBenchRun: Read a benchmark run: percentiles, throughput, errors, full conditions and the regression verdict
+//
+// GET /orgs/{org}/benchmarks/runs/{id}
+func (c *Client) GetBenchRun(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/benchmarks/runs/"+url.PathEscape(id)+"", query, nil)
+}
+
+// GetBenchmark: Read a benchmark with its recent runs
+//
+// GET /orgs/{org}/benchmarks/{id}
+func (c *Client) GetBenchmark(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/benchmarks/"+url.PathEscape(id)+"", query, nil)
 }
 
 // GetBlueprint: Blueprint version with its canonical spec
@@ -2030,6 +2079,13 @@ func (c *Client) ListBackupPolicies(ctx context.Context, org string, query url.V
 // GET /orgs/{org}/backups
 func (c *Client) ListBackups(ctx context.Context, org string, query url.Values) (*Response, error) {
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/backups", query, nil)
+}
+
+// ListBenchmarks: List benchmarks with their latest run
+//
+// GET /orgs/{org}/benchmarks
+func (c *Client) ListBenchmarks(ctx context.Context, org string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/benchmarks", query, nil)
 }
 
 // ListBlueprintTests: Test runs for a blueprint version, newest first
@@ -3360,6 +3416,13 @@ func (c *Client) RollbackMigration(ctx context.Context, org string, id string, q
 // POST /orgs/{org}/backup-policies/{id}/run
 func (c *Client) RunBackupPolicy(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/backup-policies/"+url.PathEscape(id)+"/run", query, nil)
+}
+
+// RunBenchmark: Run a benchmark on a worker; production connections need confirm_production and change approval rights
+//
+// POST /orgs/{org}/benchmarks/{id}/runs
+func (c *Client) RunBenchmark(ctx context.Context, org string, id string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/benchmarks/"+url.PathEscape(id)+"/runs", query, body)
 }
 
 // RunDetectors: Run evolution detectors and refresh the known-unknowns register

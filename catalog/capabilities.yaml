@@ -5730,16 +5730,28 @@ domains:
         title: "ENGINEERING BENCHMARK: API, database, broker, network, CPU/memory/storage benchmarks with full conditions"
         mode: native
         phase: 10
-        status: planned
+        status: prototype
         security: medium
         airgap: full
+        evidence:
+          - "internal/api/benchmark_e2e_test.go#TestBenchmarks"
+          - "pkg/provider/bench/bench_test.go"
+          - "providers/kafka/bench_test.go#TestLiveBench"
+          - "providers/k6/bench_test.go#TestBench"
+          - "providers/ssh/bench_test.go#TestLiveBench"
+        notes: "Worker-run benchmarks with hard caps: API (k6 connections, fixed rate within max_rps), database (PostgreSQL select1 and read-only queries), broker (Kafka metadata and produce to bench-* topics), network (SSH round trip and rate-limited handshakes) and worker CPU/memory/storage. Open loop measures from the scheduled start. Single worker; MySQL, Redis and other targets have no workloads yet; no console page."
       - id: CAP-NEX-032
         title: "ENGINEERING BENCHMARK: performance regression detection and architecture comparison"
         mode: native
         phase: 10
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/benchmark/compare_test.go#TestCompare"
+          - "internal/benchmark/compare_test.go#TestCompareRuns"
+          - "internal/api/benchmark_e2e_test.go#TestBenchmarks"
+        notes: "Each run is compared with up to five comparable runs (identical load generator, target version, workload, parameters, load shape); threshold is the larger of the tolerance and the baseline's spread; three runs needed for a verdict; regressions are audited. Architecture comparison puts two runs side by side and refuses to call them comparable when more than the target differs."
       - id: CAP-NEX-033
         title: "DIGITAL TWIN: synchronized engineering model with simulation entry points"
         mode: native
@@ -6009,9 +6021,12 @@ domains:
         title: "Reproducible benchmark reports (hardware, versions, workload, p50/p95/p99, errors, resources)"
         mode: native
         phase: 10
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/api/benchmark_e2e_test.go#TestBenchmarks"
+        notes: "Every run records load-generator hardware and software, target and version, workload and parameters, load shape, p50/p90/p95/p99/mean/max, errors with samples, throughput and the worker's CPU and memory cost; downloadable as a Markdown report with the definition needed to rerun it."
       - id: CAP-REL-004
         title: "Authorization test matrix (deny on every endpoint)"
         mode: native

@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 411 |
-| ⚪ planned | 183 |
+| 🟡 prototype | 414 |
+| ⚪ planned | 180 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -44,10 +44,10 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [AIF — AI Engineering Fabric & Autopilot](#aif-ai-engineering-fabric--autopilot) (13, 9 started)
 - [EXT — Extensions & Marketplace](#ext-extensions--marketplace) (17, 14 started)
 - [ADM — Administration](#adm-administration) (6, 4 started)
-- [NEX — AETHERION NEXUS — Engineering Intelligence](#nex-aetherion-nexus--engineering-intelligence) (38, 30 started)
+- [NEX — AETHERION NEXUS — Engineering Intelligence](#nex-aetherion-nexus--engineering-intelligence) (38, 32 started)
 - [CHG — Change Pipeline](#chg-change-pipeline) (9, 9 started)
 - [DPL — Deployment Profiles](#dpl-deployment-profiles) (10, 1 started)
-- [REL — Reliability, Performance & Quality Engineering](#rel-reliability-performance--quality-engineering) (9, 7 started)
+- [REL — Reliability, Performance & Quality Engineering](#rel-reliability-performance--quality-engineering) (9, 8 started)
 - [XPR — Expert Recommendations](#xpr-expert-recommendations) (8, 5 started)
 
 ## KRN Platform Kernel
@@ -809,8 +809,8 @@ _Source: v6 §22; v7 §5_
 | `CAP-NEX-028` | RESILIENCE LAB: failure scenario design and cascading failure analysis<br/><sub>Scenarios (entity failure, connection removal, traffic multiplier, database migration) are saved by name, validated by evaluating them once, and re-run against the current graph. Each run stores a cascade in waves by hop count and a diff against the previous run. Analysis is graph-derived; no fault is injected (that is CAP-NEX-029).</sub> | native | 10 | 🟡 prototype | high |  |
 | `CAP-NEX-029` | RESILIENCE LAB: isolated, authorized, bounded fault injection with auto-abort | native | 10 | ⚪ planned | critical |  |
 | `CAP-NEX-030` | RESILIENCE LAB: failover rehearsal and RTO/RPO validation | native | 10 | ⚪ planned | critical |  |
-| `CAP-NEX-031` | ENGINEERING BENCHMARK: API, database, broker, network, CPU/memory/storage benchmarks with full conditions | native | 10 | ⚪ planned | medium |  |
-| `CAP-NEX-032` | ENGINEERING BENCHMARK: performance regression detection and architecture comparison | native | 10 | ⚪ planned | low |  |
+| `CAP-NEX-031` | ENGINEERING BENCHMARK: API, database, broker, network, CPU/memory/storage benchmarks with full conditions<br/><sub>Worker-run benchmarks with hard caps: API (k6 connections, fixed rate within max_rps), database (PostgreSQL select1 and read-only queries), broker (Kafka metadata and produce to bench-* topics), network (SSH round trip and rate-limited handshakes) and worker CPU/memory/storage. Open loop measures from the scheduled start. Single worker; MySQL, Redis and other targets have no workloads yet; no console page.</sub> | native | 10 | 🟡 prototype | medium |  |
+| `CAP-NEX-032` | ENGINEERING BENCHMARK: performance regression detection and architecture comparison<br/><sub>Each run is compared with up to five comparable runs (identical load generator, target version, workload, parameters, load shape); threshold is the larger of the tolerance and the baseline's spread; three runs needed for a verdict; regressions are audited. Architecture comparison puts two runs side by side and refuses to call them comparable when more than the target differs.</sub> | native | 10 | 🟡 prototype | low |  |
 | `CAP-NEX-033` | DIGITAL TWIN: synchronized engineering model with simulation entry points<br/><sub>The digital twin is the temporal resource graph kept in sync by discovery; simulation entry points are what-if scenarios, blast radius, the as-of graph and Change Intelligence on planned changes. No behavioural (load or latency) simulation.</sub> | native | 9 | 🟡 prototype | medium |  |
 | `CAP-NEX-034` | COMPLIANCE INTELLIGENCE: continuous policy evaluation and evidence<br/><sub>Controls are re-evaluated on a daily schedule and on demand, each assessment is stored with an evidence bundle, failing controls raise alerts that resolve when they pass, regressions are reported, and organization Rego policies evaluate every change. The scheduler loop itself is exercised through Assess, not a timed test.</sub> | native | 8 | 🟡 prototype | high |  |
 | `CAP-NEX-035` | COST INTELLIGENCE: architecture choices linked to actual and projected costs | native | 11 | ⚪ planned | low |  |
@@ -859,7 +859,7 @@ _Source: v6 §29; Blueprint ch.17_
 |---|---|---|---|---|---|---|
 | `CAP-REL-001` | Circuit breakers, bulkheads, load shedding, timeouts and retry budgets<br/><sub>Per-connection circuit breaker in the worker (3 availability failures open it for 30s, one half-open probe), HTTP load shedding, per-job timeouts, bounded retries with jittered backoff, worker pools as bulkheads. Per-tenant retry budgets are not implemented.</sub> | native | 3 | 🟡 prototype | medium |  |
 | `CAP-REL-002` | SPOF register with failure modes, detection, degraded behavior and recovery<br/><sub>SPOFs are detected from the service dependency graph (two or more dependents, or any tier-1 dependent, with no recorded redundancy) and kept as a register with failure mode, detection, degraded behaviour and recovery.</sub> | native | 6 | 🟡 prototype | medium |  |
-| `CAP-REL-003` | Reproducible benchmark reports (hardware, versions, workload, p50/p95/p99, errors, resources) | native | 10 | ⚪ planned | low |  |
+| `CAP-REL-003` | Reproducible benchmark reports (hardware, versions, workload, p50/p95/p99, errors, resources)<br/><sub>Every run records load-generator hardware and software, target and version, workload and parameters, load shape, p50/p90/p95/p99/mean/max, errors with samples, throughput and the worker's CPU and memory cost; downloadable as a Markdown report with the definition needed to rerun it.</sub> | native | 10 | 🟡 prototype | low |  |
 | `CAP-REL-004` | Authorization test matrix (deny on every endpoint)<br/><sub>Viewer denied on every mutation in e2e; denial audited.</sub> | native | 1 | 🟡 prototype | critical |  |
 | `CAP-REL-005` | Tenant isolation property tests<br/><sub>Example-based isolation tests across API, RLS and tokens. Property-based generation not yet.</sub> | native | 1 | 🟡 prototype | critical |  |
 | `CAP-REL-006` | Workflow crash-resume fault tests<br/><sub>Lease expiry and reclaim without duplicate side effects.</sub> | native | 1 | 🟡 prototype | high |  |

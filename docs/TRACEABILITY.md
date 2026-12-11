@@ -393,6 +393,8 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-NEX-026` | ORACLE: cost growth prediction | 🟡 prototype |  | `internal/api/oracle_e2e_test.go#TestCapacityOracle`<br/>`internal/oracle/capacity.go` |
 | `CAP-NEX-027` | ORACLE: prediction backtesting and calibration tracking | 🟡 prototype |  | `internal/api/oracle_e2e_test.go#TestCapacityOracle`<br/>`internal/oracle/capacity.go` |
 | `CAP-NEX-028` | RESILIENCE LAB: failure scenario design and cascading failure analysis | 🟡 prototype |  | `internal/api/resilience_e2e_test.go#TestResilienceLab`<br/>`internal/nexus/resilience_test.go#TestCascadeAndDiff` |
+| `CAP-NEX-031` | ENGINEERING BENCHMARK: API, database, broker, network, CPU/memory/storage benchmarks with full conditions | 🟡 prototype |  | `internal/api/benchmark_e2e_test.go#TestBenchmarks`<br/>`pkg/provider/bench/bench_test.go`<br/>`providers/kafka/bench_test.go#TestLiveBench`<br/>`providers/k6/bench_test.go#TestBench`<br/>`providers/ssh/bench_test.go#TestLiveBench` |
+| `CAP-NEX-032` | ENGINEERING BENCHMARK: performance regression detection and architecture comparison | 🟡 prototype |  | `internal/benchmark/compare_test.go#TestCompare`<br/>`internal/benchmark/compare_test.go#TestCompareRuns`<br/>`internal/api/benchmark_e2e_test.go#TestBenchmarks` |
 | `CAP-NEX-033` | DIGITAL TWIN: synchronized engineering model with simulation entry points | 🟡 prototype |  | `internal/api/whatif_e2e_test.go#TestWhatIf`<br/>`internal/api/e2e_test.go#TestVerticalSlice`<br/>`internal/api/intelligence_e2e_test.go#TestChangeIntelligence` |
 | `CAP-NEX-034` | COMPLIANCE INTELLIGENCE: continuous policy evaluation and evidence | 🟡 prototype |  | `internal/api/compliance_e2e_test.go#TestCompliance`<br/>`internal/api/policy_e2e_test.go#TestRegoChangePolicies` |
 | `CAP-NEX-036` | ENGINEERING KNOWLEDGE GRAPH: decisions, rationale, incidents, lessons, constraints, outcomes | 🟡 prototype |  | `internal/api/memory_e2e_test.go#TestEngineeringMemory`<br/>`internal/memory/memory.go` |
@@ -409,6 +411,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-DPL-001` | Local evaluation profile (single node / Compose, explicitly non-HA) | 🟡 prototype |  | `scripts/compose-smoke.sh`<br/>`deploy/compose/compose.yaml` |
 | `CAP-REL-001` | Circuit breakers, bulkheads, load shedding, timeouts and retry budgets | 🟡 prototype |  | `internal/worker/breaker.go`<br/>`internal/worker/breaker_test.go#TestBreaker`<br/>`internal/platform/httpx/shed_test.go#TestLoadShedder`<br/>`internal/workflow/workflow.go` |
 | `CAP-REL-002` | SPOF register with failure modes, detection, degraded behavior and recovery | 🟡 prototype |  | `internal/api/memory_e2e_test.go#TestEngineeringMemory`<br/>`internal/memory/detect.go` |
+| `CAP-REL-003` | Reproducible benchmark reports (hardware, versions, workload, p50/p95/p99, errors, resources) | 🟡 prototype |  | `internal/api/benchmark_e2e_test.go#TestBenchmarks` |
 | `CAP-REL-004` | Authorization test matrix (deny on every endpoint) | 🟡 prototype |  | `internal/authz/authz_test.go#TestDenyByDefault`<br/>`internal/api/e2e_test.go#TestVerticalSlice` |
 | `CAP-REL-005` | Tenant isolation property tests | 🟡 prototype |  | `internal/api/e2e_test.go#TestTenantIsolation` |
 | `CAP-REL-006` | Workflow crash-resume fault tests | 🟡 prototype |  | `internal/workflow/workflow_test.go#TestCrashResumeNoDuplicateSideEffects` |
@@ -432,7 +435,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 - **Phase 7** (8): CAP-SEC-015, CAP-SEC-019, CAP-INT-040, CAP-INT-041, CAP-INT-043, CAP-S2P-016, CAP-INF-013, CAP-OBS-002
 - **Phase 8** (9): CAP-TEN-009, CAP-INT-003, CAP-INT-100, CAP-MIG-032, CAP-BDR-003, CAP-BDR-004, CAP-BDR-007, CAP-BDR-014, CAP-XPR-008
 - **Phase 9** (4): CAP-DAT-012, CAP-NEX-012, CAP-NEX-016, CAP-XPR-001
-- **Phase 10** (7): CAP-INT-096, CAP-CQS-015, CAP-NEX-029, CAP-NEX-030, CAP-NEX-031, CAP-NEX-032, CAP-REL-003
+- **Phase 10** (4): CAP-INT-096, CAP-CQS-015, CAP-NEX-029, CAP-NEX-030
 - **Phase 11** (10): CAP-INT-101, CAP-UXW-003, CAP-S2P-017, CAP-BRK-008, CAP-FIN-005, CAP-FIN-010, CAP-FIN-011, CAP-FIN-012, CAP-FIN-014, CAP-NEX-035
 - **Phase 12** (22): CAP-INT-102, CAP-UXW-002, CAP-S2P-001, CAP-S2P-002, CAP-S2P-003, CAP-S2P-004, CAP-AIC-001, CAP-AIC-002, CAP-AIC-003, CAP-AIC-004, CAP-AIC-007, CAP-AIC-008, CAP-AIC-009, CAP-AIC-010, CAP-AIC-011, CAP-AIC-012, CAP-AIC-013, CAP-AIC-016, CAP-AIF-009, CAP-AIF-011, CAP-AIF-012, CAP-AIF-013
 - **Phase 13** (3): CAP-EXT-006, CAP-EXT-009, CAP-EXT-014

@@ -22,6 +22,7 @@ import (
 	"github.com/aetherion/aetherion/internal/audit"
 	"github.com/aetherion/aetherion/internal/authz"
 	"github.com/aetherion/aetherion/internal/backup"
+	"github.com/aetherion/aetherion/internal/benchmark"
 	"github.com/aetherion/aetherion/internal/blueprint"
 	"github.com/aetherion/aetherion/internal/brokerage"
 	"github.com/aetherion/aetherion/internal/catalog"
@@ -106,6 +107,7 @@ type Server struct {
 	AI           *ai.Service
 	Brokerage    *brokerage.Service
 	Transfers    *transfer.Service
+	Benchmarks   *benchmark.Service
 	Policies     *policy.Service
 	StartedAt    time.Time
 	Tracer       *tracing.Tracer // optional OTLP trace export
@@ -578,6 +580,15 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST "+o+"/connections/{id}/messaging/overview", s.authn(s.msgOverview))
 	mux.HandleFunc("POST "+o+"/connections/{id}/messaging/peek", s.authn(s.msgPeek))
 	mux.HandleFunc("GET "+o+"/messaging/requests/{id}", s.authn(s.getMsgRequest))
+	mux.HandleFunc("GET "+o+"/benchmarks/workloads", s.authn(s.benchWorkloads))
+	mux.HandleFunc("GET "+o+"/benchmarks", s.authn(s.listBenchmarks))
+	mux.HandleFunc("POST "+o+"/benchmarks", s.authn(s.createBenchmark))
+	mux.HandleFunc("GET "+o+"/benchmarks/compare", s.authn(s.compareBenchRuns))
+	mux.HandleFunc("GET "+o+"/benchmarks/runs/{id}", s.authn(s.getBenchRun))
+	mux.HandleFunc("GET "+o+"/benchmarks/runs/{id}/report", s.authn(s.benchRunReport))
+	mux.HandleFunc("GET "+o+"/benchmarks/{id}", s.authn(s.getBenchmark))
+	mux.HandleFunc("DELETE "+o+"/benchmarks/{id}", s.authn(s.deleteBenchmark))
+	mux.HandleFunc("POST "+o+"/benchmarks/{id}/runs", s.authn(s.runBenchmark))
 	mux.HandleFunc("GET "+o+"/data/profiles", s.authn(s.listDataProfiles))
 	mux.HandleFunc("POST "+o+"/data/profiles", s.authn(s.createDataProfile))
 	mux.HandleFunc("GET "+o+"/data/profiles/{id}", s.authn(s.getDataProfile))
@@ -839,6 +850,7 @@ func mapErr(err error) error {
 	var aierr *ai.Error
 	var brkerr *brokerage.Error
 	var trferr *transfer.Error
+	var bmerr *benchmark.Error
 	var polerr *policy.Error
 	var poltest *policy.TestFailure
 	switch {
@@ -850,6 +862,8 @@ func mapErr(err error) error {
 		return &httpx.Error{Status: 422, Code: "policy_tests_failed", Message: poltest.Error(), Details: map[string]any{"tests": poltest.Results}}
 	case errors.As(err, &polerr):
 		return httpx.Errorf(polerr.Code, errCode(polerr.Code), "%s", polerr.Msg)
+	case errors.As(err, &bmerr):
+		return httpx.Errorf(bmerr.Code, errCode(bmerr.Code), "%s", bmerr.Msg)
 	case errors.As(err, &trferr):
 		return httpx.Errorf(trferr.Code, errCode(trferr.Code), "%s", trferr.Msg)
 	case errors.As(err, &brkerr):

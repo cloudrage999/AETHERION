@@ -20,6 +20,7 @@ import (
 	"github.com/aetherion/aetherion/internal/jobs"
 	"github.com/aetherion/aetherion/internal/providers"
 	"github.com/aetherion/aetherion/pkg/provider"
+	"github.com/aetherion/aetherion/pkg/provider/bench"
 	"github.com/aetherion/aetherion/pkg/tracing"
 )
 
@@ -313,12 +314,38 @@ func (w *Worker) executeJob(ctx context.Context, job *jobs.Job) (any, error) {
 		return w.runData(ctx, job)
 	case jobs.KindMsgOverview, jobs.KindMsgPeek:
 		return w.runMessaging(ctx, job)
+	case jobs.KindBenchRun:
+		return w.runBench(ctx, job)
 	case jobs.KindExtInvoke:
 		return w.runExtension(ctx, job)
 	case jobs.KindTransferRun:
 		return w.runTransfer(ctx, job)
 	}
 	return nil, provider.Permanent("unknown job kind "+job.Kind, nil)
+}
+
+// runBench runs a benchmark against a connection, or of the worker host itself.
+func (w *Worker) runBench(ctx context.Context, job *jobs.Job) (any, error) {
+	var in jobs.BenchInput
+	if err := json.Unmarshal(job.Input, &in); err != nil {
+		return nil, provider.Permanent("bad input", err)
+	}
+	if in.Connection == nil {
+		res, err := bench.RunHost(ctx, in.Request, "")
+		if err != nil && ctx.Err() == nil {
+			return nil, provider.Business("%v", err)
+		}
+		return res, err
+	}
+	p, conn, err := w.connection(ctx, job, *in.Connection)
+	if err != nil {
+		return nil, err
+	}
+	b, ok := p.(provider.Benchmarker)
+	if !ok {
+		return nil, provider.Permanent("provider "+in.Connection.Provider+" has no benchmarks", nil)
+	}
+	return b.Bench(ctx, conn, in.Request)
 }
 
 // runMessaging browses a broker: an overview or a peek, both reads.
