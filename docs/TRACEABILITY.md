@@ -156,6 +156,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-INT-081` | Playwright | 🟡 prototype |  | `internal/delivery/junit.go`<br/>`internal/delivery/junit_test.go` |
 | `CAP-INT-084` | MkDocs | 🟡 prototype |  | `internal/api/pm_e2e_test.go#TestProjectManagement` |
 | `CAP-INT-085` | Graphviz | 🟡 prototype |  | `internal/api/graph_export_e2e_test.go#TestGraphExport`<br/>`internal/inventory/dot_test.go#TestDOTEscapesAndRenders`<br/>`internal/inventory/dot.go` |
+| `CAP-INT-087` | OpenVSCode Server | 🟡 prototype |  | `providers/docker/workspace_test.go#TestLiveWorkspaces`<br/>`internal/api/workspace_e2e_test.go#TestWorkspaces` |
 | `CAP-INT-090` | OpenAI | 🟡 prototype |  | `internal/ai/providers.go`<br/>`internal/api/ai_e2e_test.go#TestAIGateway` |
 | `CAP-INT-091` | Anthropic | 🟡 prototype |  | `internal/ai/providers.go`<br/>`internal/api/ai_e2e_test.go#TestAIGateway` |
 | `CAP-INT-092` | Google AI | 🟡 prototype |  | `internal/ai/providers.go`<br/>`internal/api/ai_e2e_test.go#TestAIGateway` |
@@ -214,6 +215,11 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-ENV-014` | Promotion rules between environments | 🟡 prototype |  | `internal/api/promotion_e2e_test.go#TestEnvironmentPromotionIsolationOrphans` |
 | `CAP-ENV-015` | Orphan detection | 🟡 prototype |  | `internal/api/promotion_e2e_test.go#TestEnvironmentPromotionIsolationOrphans` |
 | `CAP-DEV-001` | Project and repository explorer | 🟡 prototype |  | `internal/api/devportal_e2e_test.go#TestDeveloperPortal`<br/>`internal/devportal/trace.go` |
+| `CAP-DEV-002` | Remote development workspaces | 🟡 prototype |  | `internal/api/workspace_e2e_test.go#TestWorkspaces`<br/>`providers/docker/workspace_test.go#TestLiveWorkspaces` |
+| `CAP-DEV-004` | Persistent developer home directories | 🟡 prototype |  | `providers/docker/workspace_test.go#TestLiveWorkspaces` |
+| `CAP-DEV-005` | Workspace snapshots | 🟡 prototype |  | `providers/docker/workspace_test.go#TestLiveWorkspaces`<br/>`internal/api/workspace_e2e_test.go#TestWorkspaces` |
+| `CAP-DEV-006` | Workspace quotas, TTL and idle shutdown | 🟡 prototype |  | `internal/api/workspace_e2e_test.go#TestWorkspaces` |
+| `CAP-DEV-007` | Workspace isolation, egress controls and secret isolation | 🟡 prototype |  | `providers/docker/workspace_test.go#TestLiveWorkspaces`<br/>`internal/api/workspace_e2e_test.go#TestWorkspaces` |
 | `CAP-DEV-014` | Task-to-code traceability | 🟡 prototype |  | `internal/api/devportal_e2e_test.go#TestDeveloperPortal`<br/>`internal/devportal/openapi_test.go`<br/>`internal/devportal/trace.go` |
 | `CAP-DEV-015` | API catalog and schema explorer | 🟡 prototype |  | `internal/api/devportal_e2e_test.go#TestDeveloperPortal`<br/>`internal/devportal/openapi_test.go`<br/>`internal/devportal/openapi.go` |
 | `CAP-DEV-016` | Dependency intelligence | 🟡 prototype |  | `internal/api/devportal_e2e_test.go#TestDeveloperPortal`<br/>`internal/devportal/trace.go` |
@@ -430,7 +436,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 - **Phase 2** (4): CAP-KRN-003, CAP-PRV-006, CAP-INT-026, CAP-INF-016
 - **Phase 3** (9): CAP-SEC-017, CAP-SEC-018, CAP-PRV-005, CAP-PRV-007, CAP-INT-015, CAP-UXW-001, CAP-DEL-012, CAP-DEL-016, CAP-DPL-002
 - **Phase 4** (21): CAP-INT-007, CAP-INT-010, CAP-INT-017, CAP-RPF-001, CAP-RPF-005, CAP-RPF-006, CAP-RPF-010, CAP-RPF-011, CAP-S2P-005, CAP-S2P-008, CAP-S2P-009, CAP-INF-003, CAP-INF-009, CAP-INF-011, CAP-INF-012, CAP-INF-014, CAP-ENV-007, CAP-ENV-008, CAP-ENV-009, CAP-ENV-011, CAP-DEV-012
-- **Phase 5** (33): CAP-PRV-010, CAP-INT-028, CAP-INT-029, CAP-INT-030, CAP-INT-076, CAP-INT-082, CAP-INT-083, CAP-INT-086, CAP-INT-087, CAP-INT-088, CAP-S2P-006, CAP-S2P-007, CAP-S2P-011, CAP-S2P-013, CAP-S2P-014, CAP-S2P-015, CAP-DEV-002, CAP-DEV-003, CAP-DEV-004, CAP-DEV-005, CAP-DEV-006, CAP-DEV-007, CAP-DEV-008, CAP-DEV-009, CAP-DEV-010, CAP-DEV-011, CAP-DEV-013, CAP-DEV-020, CAP-CQS-014, CAP-CQS-017, CAP-DEL-003, CAP-DEL-005, CAP-DPL-009
+- **Phase 5** (27): CAP-PRV-010, CAP-INT-028, CAP-INT-029, CAP-INT-030, CAP-INT-076, CAP-INT-082, CAP-INT-083, CAP-INT-086, CAP-INT-088, CAP-S2P-006, CAP-S2P-007, CAP-S2P-011, CAP-S2P-013, CAP-S2P-014, CAP-S2P-015, CAP-DEV-003, CAP-DEV-008, CAP-DEV-009, CAP-DEV-010, CAP-DEV-011, CAP-DEV-013, CAP-DEV-020, CAP-CQS-014, CAP-CQS-017, CAP-DEL-003, CAP-DEL-005, CAP-DPL-009
 - **Phase 6** (11): CAP-INT-050, CAP-INT-059, CAP-INT-061, CAP-MIG-011, CAP-MIG-018, CAP-MIG-020, CAP-MIG-021, CAP-MIG-022, CAP-MIG-025, CAP-MIG-026, CAP-MIG-027
 - **Phase 7** (8): CAP-SEC-015, CAP-SEC-019, CAP-INT-040, CAP-INT-041, CAP-INT-043, CAP-S2P-016, CAP-INF-013, CAP-OBS-002
 - **Phase 8** (9): CAP-TEN-009, CAP-INT-003, CAP-INT-100, CAP-MIG-032, CAP-BDR-003, CAP-BDR-004, CAP-BDR-007, CAP-BDR-014, CAP-XPR-008

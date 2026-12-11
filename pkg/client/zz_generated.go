@@ -891,6 +891,13 @@ func (c *Client) CreateWave(ctx context.Context, org string, id string, query ur
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/migrations/"+url.PathEscape(id)+"/waves", query, body)
 }
 
+// CreateWorkspace: Create a browser-IDE workspace (OpenVSCode Server or code-server) within the quotas, optionally from a snapshot
+//
+// POST /orgs/{org}/workspaces
+func (c *Client) CreateWorkspace(ctx context.Context, org string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/workspaces", query, body)
+}
+
 // Decide: Approve (separation of duties - the requester cannot approve)
 //
 // POST /orgs/{org}/changes/{id}/approve
@@ -1057,6 +1064,20 @@ func (c *Client) DeleteSavedDataQuery(ctx context.Context, org string, id string
 // DELETE /orgs/{org}/resilience/scenarios/{id}
 func (c *Client) DeleteScenario(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
 	return c.Do(ctx, "DELETE", "/orgs/"+url.PathEscape(org)+"/resilience/scenarios/"+url.PathEscape(id)+"", query, nil)
+}
+
+// DeleteWorkspace: Delete a workspace and its home volume (snapshots are kept)
+//
+// DELETE /orgs/{org}/workspaces/{id}
+func (c *Client) DeleteWorkspace(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "DELETE", "/orgs/"+url.PathEscape(org)+"/workspaces/"+url.PathEscape(id)+"", query, nil)
+}
+
+// DeleteWorkspaceSnapshot: Delete a workspace snapshot (owner only)
+//
+// DELETE /orgs/{org}/workspaces/snapshots/{id}
+func (c *Client) DeleteWorkspaceSnapshot(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "DELETE", "/orgs/"+url.PathEscape(org)+"/workspaces/snapshots/"+url.PathEscape(id)+"", query, nil)
 }
 
 // DenyAccess: Deny an access request
@@ -1232,6 +1253,13 @@ func (c *Client) ExportOrg(ctx context.Context, org string, query url.Values) (*
 // POST /orgs/{org}/environments/{id}/extend
 func (c *Client) ExtendEnvironment(ctx context.Context, org string, id string, query url.Values, body any) (*Response, error) {
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/environments/"+url.PathEscape(id)+"/extend", query, body)
+}
+
+// ExtendWorkspace: Set a new expiry within the organization's maximum TTL
+//
+// POST /orgs/{org}/workspaces/{id}/extend
+func (c *Client) ExtendWorkspace(ctx context.Context, org string, id string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/workspaces/"+url.PathEscape(id)+"/extend", query, body)
 }
 
 // ExtensionTrust: Evidence-based trust score for a version
@@ -1771,6 +1799,20 @@ func (c *Client) GetTransfer(ctx context.Context, org string, id string, query u
 // GET /orgs/{org}/transfer-settings
 func (c *Client) GetTransferSettings(ctx context.Context, org string, query url.Values) (*Response, error) {
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/transfer-settings", query, nil)
+}
+
+// GetWorkspace: Read a workspace with its snapshots
+//
+// GET /orgs/{org}/workspaces/{id}
+func (c *Client) GetWorkspace(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/workspaces/"+url.PathEscape(id)+"", query, nil)
+}
+
+// GetWorkspaceSettings: Read the organization's workspace policy: Docker host, images, quotas, TTL, idle stop, egress
+//
+// GET /orgs/{org}/workspaces/settings
+func (c *Client) GetWorkspaceSettings(ctx context.Context, org string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/workspaces/settings", query, nil)
 }
 
 // GovernEntity: Govern an entity (owner, management mode, classification, project, location, desired state); governed values survive rediscovery
@@ -2683,6 +2725,13 @@ func (c *Client) ListWorkDecisions(ctx context.Context, org string, query url.Va
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/work/decisions", query, nil)
 }
 
+// ListWorkspaces: List your workspaces (all=true lists everyone's, admins only)
+//
+// GET /orgs/{org}/workspaces
+func (c *Client) ListWorkspaces(ctx context.Context, org string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/workspaces", query, nil)
+}
+
 // Login: Exchange email and password for a session token
 //
 // POST /auth/login
@@ -3080,6 +3129,13 @@ func (c *Client) PutSupplyChainPolicy(ctx context.Context, org string, query url
 // PUT /orgs/{org}/transfer-settings
 func (c *Client) PutTransferSettings(ctx context.Context, org string, query url.Values, body any) (*Response, error) {
 	return c.Do(ctx, "PUT", "/orgs/"+url.PathEscape(org)+"/transfer-settings", query, body)
+}
+
+// PutWorkspaceSettings: Set the organization's workspace policy
+//
+// PUT /orgs/{org}/workspaces/settings
+func (c *Client) PutWorkspaceSettings(ctx context.Context, org string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "PUT", "/orgs/"+url.PathEscape(org)+"/workspaces/settings", query, body)
 }
 
 // ReadNotification: Mark all notifications read
@@ -3558,6 +3614,13 @@ func (c *Client) SimulatePolicy(ctx context.Context, org string, query url.Value
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/policy/simulate", query, body)
 }
 
+// SnapshotWorkspace: Snapshot a stopped workspace's home volume
+//
+// POST /orgs/{org}/workspaces/{id}/snapshots
+func (c *Client) SnapshotWorkspace(ctx context.Context, org string, id string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/workspaces/"+url.PathEscape(id)+"/snapshots", query, body)
+}
+
 // SshCA: Organization SSH CA public key and sshd configuration
 //
 // GET /orgs/{org}/remote/ssh-ca
@@ -3635,6 +3698,20 @@ func (c *Client) StartTransfer(ctx context.Context, org string, query url.Values
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/transfers", query, body)
 }
 
+// StartWorkspace: Start a stopped workspace
+//
+// POST /orgs/{org}/workspaces/{id}/start
+func (c *Client) StartWorkspace(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/workspaces/"+url.PathEscape(id)+"/start", query, nil)
+}
+
+// StopWorkspace: Stop a workspace; its home volume is kept
+//
+// POST /orgs/{org}/workspaces/{id}/stop
+func (c *Client) StopWorkspace(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/workspaces/"+url.PathEscape(id)+"/stop", query, nil)
+}
+
 // SubmitDataQuery: Submit a statement: reads and explains run read-only; writes wait for a second person's approval
 //
 // POST /orgs/{org}/data/profiles/{id}/queries
@@ -3661,6 +3738,13 @@ func (c *Client) Summary(ctx context.Context, org string, query url.Values) (*Re
 // POST /orgs/{org}/decisions/{id}/supersede
 func (c *Client) SupersedeDecision(ctx context.Context, org string, id string, query url.Values, body any) (*Response, error) {
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/decisions/"+url.PathEscape(id)+"/supersede", query, body)
+}
+
+// SweepWorkspaces: Stop expired workspaces and check running ones for idleness now (also runs every minute)
+//
+// POST /orgs/{org}/workspaces/sweep
+func (c *Client) SweepWorkspaces(ctx context.Context, org string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/workspaces/sweep", query, nil)
 }
 
 // TeardownEnvironment: Start verified teardown in reverse dependency order
@@ -3976,6 +4060,13 @@ func (c *Client) WorkRoadmap(ctx context.Context, org string, query url.Values) 
 // GET /orgs/{org}/work/velocity
 func (c *Client) WorkVelocity(ctx context.Context, org string, query url.Values) (*Response, error) {
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/work/velocity", query, nil)
+}
+
+// WorkspaceAccess: Get the access URL and token of your running workspace (owner only, audited)
+//
+// GET /orgs/{org}/workspaces/{id}/access
+func (c *Client) WorkspaceAccess(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/workspaces/"+url.PathEscape(id)+"/access", query, nil)
 }
 
 // YankExtension: Yank a version (no new installs)

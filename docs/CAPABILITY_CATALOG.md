@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 414 |
-| ⚪ planned | 180 |
+| 🟡 prototype | 420 |
+| ⚪ planned | 174 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -20,7 +20,7 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [SEC — Security & Governance](#sec-security--governance) (30, 24 started)
 - [RES — Unified Resource Model & Inventory](#res-unified-resource-model--inventory) (13, 12 started)
 - [PRV — Provider Framework](#prv-provider-framework) (10, 6 started)
-- [INT — Integration Catalog](#int-integration-catalog) (104, 72 started)
+- [INT — Integration Catalog](#int-integration-catalog) (104, 73 started)
 - [CMD — Command Center](#cmd-command-center) (4, 3 started)
 - [UXW — Unified User Experience](#uxw-unified-user-experience) (6, 0 started)
 - [PRJ — Products & Projects](#prj-products--projects) (4, 4 started)
@@ -29,7 +29,7 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [BRK — Cloud Resource Brokerage & Marketplace](#brk-cloud-resource-brokerage--marketplace) (12, 10 started)
 - [INF — Infrastructure & Cloud Orchestration](#inf-infrastructure--cloud-orchestration) (18, 8 started)
 - [ENV — Blueprint Engine & Environment Factory](#env-blueprint-engine--environment-factory) (15, 11 started)
-- [DEV — Developer Experience & Workspaces](#dev-developer-experience--workspaces) (20, 7 started)
+- [DEV — Developer Experience & Workspaces](#dev-developer-experience--workspaces) (20, 12 started)
 - [CQS — Code Intelligence, Quality & DevSecOps](#cqs-code-intelligence-quality--devsecops) (18, 15 started)
 - [DEL — DevOps, CI/CD, Artifacts & Release](#del-devops-cicd-artifacts--release) (16, 12 started)
 - [OBS — Operate & Observe](#obs-operate--observe) (15, 14 started)
@@ -279,7 +279,7 @@ _Source: v6 §28; v7 §10_
 | `CAP-INT-084` | MkDocs<br/><sub>MkDocs project export (mkdocs.yml navigation by kind plus Markdown with front matter); building the site is left to MkDocs.</sub> | connected | 5 | 🟡 prototype | low | MkDocs |
 | `CAP-INT-085` | Graphviz<br/><sub>Resource graph export as Graphviz DOT (clusters per provider, simulated and inferred elements marked, labels escaped) with the graph API's filters and time machine; SVG/PNG rendered with Graphviz dot when installed on the control plane (501 otherwise; the distroless image does not include it). Tested with Graphviz 2.43.</sub> | connected | 5 | 🟡 prototype | low | Graphviz |
 | `CAP-INT-086` | code-server | managed | 5 | ⚪ planned | high | code-server |
-| `CAP-INT-087` | OpenVSCode Server | managed | 5 | ⚪ planned | high | OpenVSCode Server |
+| `CAP-INT-087` | OpenVSCode Server<br/><sub>OpenVSCode Server 1.96 with a connection token, run as a developer workspace on Docker.</sub> | managed | 5 | 🟡 prototype | high | OpenVSCode Server |
 | `CAP-INT-088` | Eclipse Theia | managed | 5 | ⚪ planned | high | Eclipse Theia |
 | `CAP-INT-089` | DuckDB | native | 15 | ⚪ planned | low | DuckDB |
 | `CAP-INT-090` | OpenAI<br/><sub>OpenAI chat completions adapter with bearer auth and usage parsing; verified against a local server speaking the wire format, not the live service.</sub> | connected | 12 | 🟡 prototype | high | OpenAI |
@@ -450,12 +450,12 @@ _Source: v6 §8; v7 §4.5_
 | ID | Capability | Mode | Phase | Status | Security | Providers |
 |---|---|---|---|---|---|---|
 | `CAP-DEV-001` | Project and repository explorer<br/><sub>Repositories derived from pipelines, scans, coverage and commits, each with its pipelines, services, last run, commit activity, open high findings at the latest scanned commit and coverage.</sub> | connected | 5 | 🟡 prototype | low |  |
-| `CAP-DEV-002` | Remote development workspaces | native | 5 | ⚪ planned | high |  |
+| `CAP-DEV-002` | Remote development workspaces<br/><sub>OpenVSCode Server (and code-server, implemented but not live-tested) workspaces on a Docker host connection, with owner-only token access through a forwarder. API only; Docker hosts only.</sub> | native | 5 | 🟡 prototype | high |  |
 | `CAP-DEV-003` | Dev Containers support | connected | 5 | ⚪ planned | low |  |
-| `CAP-DEV-004` | Persistent developer home directories | native | 5 | ⚪ planned | medium |  |
-| `CAP-DEV-005` | Workspace snapshots | native | 5 | ⚪ planned | medium |  |
-| `CAP-DEV-006` | Workspace quotas, TTL and idle shutdown | native | 5 | ⚪ planned | medium |  |
-| `CAP-DEV-007` | Workspace isolation, egress controls and secret isolation | native | 5 | ⚪ planned | critical |  |
+| `CAP-DEV-004` | Persistent developer home directories<br/><sub>Each workspace's home is a named volume that survives stop and start; deleted with the workspace (snapshots stay).</sub> | native | 5 | 🟡 prototype | medium |  |
+| `CAP-DEV-005` | Workspace snapshots<br/><sub>Snapshots copy a stopped workspace's home volume on the same host with a network-less helper; restore seeds a new workspace; owner-only. Not copied off the host.</sub> | native | 5 | 🟡 prototype | medium |  |
+| `CAP-DEV-006` | Workspace quotas, TTL and idle shutdown<br/><sub>Per-organization limits on workspaces per user, CPUs, memory and TTL checked before anything runs; expired workspaces are stopped and need an extension; idle stop from forwarder traffic counters, checked every minute (an open tab counts as activity).</sub> | native | 5 | 🟡 prototype | medium |  |
+| `CAP-DEV-007` | Workspace isolation, egress controls and secret isolation<br/><sub>Per-workspace Docker-internal network with no default route (egress only if the organization allows it), no reach between workspaces, no capabilities, no Docker socket or host paths, a forwarder as the only published port; the access token is sealed and brokered to the worker, never in a job.</sub> | native | 5 | 🟡 prototype | critical |  |
 | `CAP-DEV-008` | Toolchain profiles: C/C++, Java, .NET, Go, Python, JavaScript/TypeScript, Rust | native | 5 | ⚪ planned | low |  |
 | `CAP-DEV-009` | IDE integrations: VS Code, Visual Studio, JetBrains IDEs, CLion, Qt Creator, IntelliJ, terminal | extension | 5 | ⚪ planned | low |  |
 | `CAP-DEV-010` | Browser IDE providers (code-server, OpenVSCode Server, Eclipse Theia) | managed | 5 | ⚪ planned | low |  |

@@ -103,6 +103,7 @@ func main() {
 	if cfg.OpsTickSec > 0 {
 		go srv.Ops.RunTicker(ctx, time.Duration(cfg.OpsTickSec)*time.Second)
 	}
+	go srv.Workspaces.RunSweeper(ctx, time.Minute)
 	if cfg.ComplianceTickSec > 0 {
 		go srv.Compliance.RunScheduler(ctx, time.Duration(cfg.ComplianceTickSec)*time.Second)
 	}

@@ -63,6 +63,7 @@ import (
 	"github.com/aetherion/aetherion/internal/tenancy"
 	"github.com/aetherion/aetherion/internal/transfer"
 	"github.com/aetherion/aetherion/internal/workflow"
+	"github.com/aetherion/aetherion/internal/workspace"
 	"github.com/aetherion/aetherion/pkg/tracing"
 )
 
@@ -108,6 +109,7 @@ type Server struct {
 	Brokerage    *brokerage.Service
 	Transfers    *transfer.Service
 	Benchmarks   *benchmark.Service
+	Workspaces   *workspace.Service
 	Policies     *policy.Service
 	StartedAt    time.Time
 	Tracer       *tracing.Tracer // optional OTLP trace export
@@ -589,6 +591,19 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET "+o+"/benchmarks/{id}", s.authn(s.getBenchmark))
 	mux.HandleFunc("DELETE "+o+"/benchmarks/{id}", s.authn(s.deleteBenchmark))
 	mux.HandleFunc("POST "+o+"/benchmarks/{id}/runs", s.authn(s.runBenchmark))
+	mux.HandleFunc("GET "+o+"/workspaces/settings", s.authn(s.getWorkspaceSettings))
+	mux.HandleFunc("PUT "+o+"/workspaces/settings", s.authn(s.putWorkspaceSettings))
+	mux.HandleFunc("POST "+o+"/workspaces/sweep", s.authn(s.sweepWorkspaces))
+	mux.HandleFunc("DELETE "+o+"/workspaces/snapshots/{id}", s.authn(s.deleteWorkspaceSnapshot))
+	mux.HandleFunc("GET "+o+"/workspaces", s.authn(s.listWorkspaces))
+	mux.HandleFunc("POST "+o+"/workspaces", s.authn(s.createWorkspace))
+	mux.HandleFunc("GET "+o+"/workspaces/{id}", s.authn(s.getWorkspace))
+	mux.HandleFunc("DELETE "+o+"/workspaces/{id}", s.authn(s.workspaceAction("delete")))
+	mux.HandleFunc("POST "+o+"/workspaces/{id}/start", s.authn(s.workspaceAction("start")))
+	mux.HandleFunc("POST "+o+"/workspaces/{id}/stop", s.authn(s.workspaceAction("stop")))
+	mux.HandleFunc("POST "+o+"/workspaces/{id}/extend", s.authn(s.extendWorkspace))
+	mux.HandleFunc("GET "+o+"/workspaces/{id}/access", s.authn(s.workspaceAccess))
+	mux.HandleFunc("POST "+o+"/workspaces/{id}/snapshots", s.authn(s.snapshotWorkspace))
 	mux.HandleFunc("GET "+o+"/data/profiles", s.authn(s.listDataProfiles))
 	mux.HandleFunc("POST "+o+"/data/profiles", s.authn(s.createDataProfile))
 	mux.HandleFunc("GET "+o+"/data/profiles/{id}", s.authn(s.getDataProfile))
@@ -851,6 +866,7 @@ func mapErr(err error) error {
 	var brkerr *brokerage.Error
 	var trferr *transfer.Error
 	var bmerr *benchmark.Error
+	var wserr *workspace.Error
 	var polerr *policy.Error
 	var poltest *policy.TestFailure
 	switch {
@@ -862,6 +878,8 @@ func mapErr(err error) error {
 		return &httpx.Error{Status: 422, Code: "policy_tests_failed", Message: poltest.Error(), Details: map[string]any{"tests": poltest.Results}}
 	case errors.As(err, &polerr):
 		return httpx.Errorf(polerr.Code, errCode(polerr.Code), "%s", polerr.Msg)
+	case errors.As(err, &wserr):
+		return httpx.Errorf(wserr.Code, errCode(wserr.Code), "%s", wserr.Msg)
 	case errors.As(err, &bmerr):
 		return httpx.Errorf(bmerr.Code, errCode(bmerr.Code), "%s", bmerr.Msg)
 	case errors.As(err, &trferr):

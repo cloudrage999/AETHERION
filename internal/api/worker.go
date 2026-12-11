@@ -74,6 +74,10 @@ func (s *Server) workerCredentials(w http.ResponseWriter, r *http.Request) {
 		Role string `json:"role"`
 	}
 	_ = httpx.Decode(r, &req)
+	if req.Role == "workspace" {
+		s.workspaceToken(w, r, job)
+		return
+	}
 	var in struct {
 		Connection jobs.ConnectionRef `json:"connection"`
 		Target     jobs.ConnectionRef `json:"target"`
@@ -148,4 +152,25 @@ func (s *Server) workerFail(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.WriteHeader(204)
+}
+
+// workspaceToken brokers a developer workspace's access token to the worker running one of
+// its jobs (CAP-DEV-007): the token is never in the job's input or result.
+func (s *Server) workspaceToken(w http.ResponseWriter, r *http.Request, job *workflow.Job) {
+	if job.Kind != jobs.KindWorkspace {
+		httpx.Fail(w, r, httpx.Errorf(400, "invalid", "job has no workspace"))
+		return
+	}
+	tok, wsID, err := s.Workspaces.BrokerToken(r.Context(), job.TenantID, job.Input)
+	if err != nil {
+		httpx.Fail(w, r, httpx.Errorf(424, "credential_unavailable", "%v", err))
+		return
+	}
+	_ = s.DB.InTenant(r.Context(), job.TenantID, func(tx pgx.Tx) error {
+		_, err := audit.Append(r.Context(), tx, job.TenantID, job.CellID, audit.Entry{Actor: "worker:" + workerID(r), ActorKind: "worker",
+			Action: "credential.issued", Target: "workspace:" + wsID, Outcome: "success", Payload: map[string]any{"job_id": job.ID, "job_kind": job.Kind, "role": "workspace"}})
+		return err
+	})
+	w.Header().Set("Cache-Control", "no-store")
+	httpx.JSON(w, 200, map[string]any{"secret": tok})
 }

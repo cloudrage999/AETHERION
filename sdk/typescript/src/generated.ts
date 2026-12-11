@@ -687,6 +687,11 @@ export class AetherionClient {
     return this.request("POST", `/orgs/${enc(org)}/migrations/${enc(id)}/waves`, query, body);
   }
 
+  /** Create a browser-IDE workspace (OpenVSCode Server or code-server) within the quotas, optionally from a snapshot (POST /orgs/{org}/workspaces) */
+  createWorkspace(org: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/workspaces`, query, body);
+  }
+
   /** Approve (separation of duties - the requester cannot approve) (POST /orgs/{org}/changes/{id}/approve) */
   decide(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/changes/${enc(id)}/approve`, query, body);
@@ -805,6 +810,16 @@ export class AetherionClient {
   /** Delete a saved scenario and its runs (DELETE /orgs/{org}/resilience/scenarios/{id}) */
   deleteScenario(org: string, id: string, query?: Query): Promise<any> {
     return this.request("DELETE", `/orgs/${enc(org)}/resilience/scenarios/${enc(id)}`, query, undefined);
+  }
+
+  /** Delete a workspace and its home volume (snapshots are kept) (DELETE /orgs/{org}/workspaces/{id}) */
+  deleteWorkspace(org: string, id: string, query?: Query): Promise<any> {
+    return this.request("DELETE", `/orgs/${enc(org)}/workspaces/${enc(id)}`, query, undefined);
+  }
+
+  /** Delete a workspace snapshot (owner only) (DELETE /orgs/{org}/workspaces/snapshots/{id}) */
+  deleteWorkspaceSnapshot(org: string, id: string, query?: Query): Promise<any> {
+    return this.request("DELETE", `/orgs/${enc(org)}/workspaces/snapshots/${enc(id)}`, query, undefined);
   }
 
   /** Deny an access request (POST /orgs/{org}/remote/access-requests/{id}/deny) */
@@ -930,6 +945,11 @@ export class AetherionClient {
   /** Set a new TTL from now (within the blueprint maximum; 0 clears it unless the blueprint requires a TTL) (POST /orgs/{org}/environments/{id}/extend) */
   extendEnvironment(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/environments/${enc(id)}/extend`, query, body);
+  }
+
+  /** Set a new expiry within the organization's maximum TTL (POST /orgs/{org}/workspaces/{id}/extend) */
+  extendWorkspace(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/workspaces/${enc(id)}/extend`, query, body);
   }
 
   /** Evidence-based trust score for a version (GET /orgs/{org}/extensions/registry/{ns}/{name}/versions/{version}/trust) */
@@ -1315,6 +1335,16 @@ export class AetherionClient {
   /** Daily byte quota, bandwidth ceiling and encryption requirement (GET /orgs/{org}/transfer-settings) */
   getTransferSettings(org: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/transfer-settings`, query, undefined);
+  }
+
+  /** Read a workspace with its snapshots (GET /orgs/{org}/workspaces/{id}) */
+  getWorkspace(org: string, id: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/workspaces/${enc(id)}`, query, undefined);
+  }
+
+  /** Read the organization's workspace policy: Docker host, images, quotas, TTL, idle stop, egress (GET /orgs/{org}/workspaces/settings) */
+  getWorkspaceSettings(org: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/workspaces/settings`, query, undefined);
   }
 
   /** Govern an entity (owner, management mode, classification, project, location, desired state); governed values survive rediscovery (PATCH /orgs/{org}/entities/{id}) */
@@ -1967,6 +1997,11 @@ export class AetherionClient {
     return this.request("GET", `/orgs/${enc(org)}/work/decisions`, query, undefined);
   }
 
+  /** List your workspaces (all=true lists everyone's, admins only) (GET /orgs/{org}/workspaces) */
+  listWorkspaces(org: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/workspaces`, query, undefined);
+  }
+
   /** Exchange email and password for a session token (POST /auth/login) */
   login(query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/auth/login`, query, body);
@@ -2250,6 +2285,11 @@ export class AetherionClient {
   /** Replace the transfer settings (PUT /orgs/{org}/transfer-settings) */
   putTransferSettings(org: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("PUT", `/orgs/${enc(org)}/transfer-settings`, query, body);
+  }
+
+  /** Set the organization's workspace policy (PUT /orgs/{org}/workspaces/settings) */
+  putWorkspaceSettings(org: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("PUT", `/orgs/${enc(org)}/workspaces/settings`, query, body);
   }
 
   /** Mark all notifications read (POST /orgs/{org}/notifications/read-all) */
@@ -2592,6 +2632,11 @@ export class AetherionClient {
     return this.request("POST", `/orgs/${enc(org)}/policy/simulate`, query, body);
   }
 
+  /** Snapshot a stopped workspace's home volume (POST /orgs/{org}/workspaces/{id}/snapshots) */
+  snapshotWorkspace(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/workspaces/${enc(id)}/snapshots`, query, body);
+  }
+
   /** Organization SSH CA public key and sshd configuration (GET /orgs/{org}/remote/ssh-ca) */
   sshCA(org: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/remote/ssh-ca`, query, undefined);
@@ -2647,6 +2692,16 @@ export class AetherionClient {
     return this.request("POST", `/orgs/${enc(org)}/transfers`, query, body);
   }
 
+  /** Start a stopped workspace (POST /orgs/{org}/workspaces/{id}/start) */
+  startWorkspace(org: string, id: string, query?: Query): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/workspaces/${enc(id)}/start`, query, undefined);
+  }
+
+  /** Stop a workspace; its home volume is kept (POST /orgs/{org}/workspaces/{id}/stop) */
+  stopWorkspace(org: string, id: string, query?: Query): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/workspaces/${enc(id)}/stop`, query, undefined);
+  }
+
   /** Submit a statement: reads and explains run read-only; writes wait for a second person's approval (POST /orgs/{org}/data/profiles/{id}/queries) */
   submitDataQuery(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/data/profiles/${enc(id)}/queries`, query, body);
@@ -2665,6 +2720,11 @@ export class AetherionClient {
   /** Supersede an accepted decision with a new one, carrying its subject links (POST /orgs/{org}/decisions/{id}/supersede) */
   supersedeDecision(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/decisions/${enc(id)}/supersede`, query, body);
+  }
+
+  /** Stop expired workspaces and check running ones for idleness now (also runs every minute) (POST /orgs/{org}/workspaces/sweep) */
+  sweepWorkspaces(org: string, query?: Query): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/workspaces/sweep`, query, undefined);
   }
 
   /** Start verified teardown in reverse dependency order (POST /orgs/{org}/environments/{id}/teardown) */
@@ -2890,6 +2950,11 @@ export class AetherionClient {
   /** Completed points per closed sprint (GET /orgs/{org}/work/velocity) */
   workVelocity(org: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/work/velocity`, query, undefined);
+  }
+
+  /** Get the access URL and token of your running workspace (owner only, audited) (GET /orgs/{org}/workspaces/{id}/access) */
+  workspaceAccess(org: string, id: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/workspaces/${enc(id)}/access`, query, undefined);
   }
 
   /** Yank a version (no new installs) (POST /orgs/{org}/extensions/registry/{ns}/{name}/versions/{version}/yank) */
