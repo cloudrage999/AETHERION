@@ -2,10 +2,12 @@ package ssh
 
 import (
 	"context"
+	"fmt"
 	"os"
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/aetherion/aetherion/pkg/provider"
 )
@@ -49,7 +51,7 @@ func liveConn(t *testing.T, cfg map[string]any) provider.Connection {
 }
 
 func TestLiveHost(t *testing.T) {
-	dir := "/config/aeth-test"
+	dir := fmt.Sprintf("/config/aeth-test-%d", time.Now().UnixNano()) // unique: a target that outlives an interrupted run keeps old files
 	conn := liveConn(t, map[string]any{"allowed_paths": []any{dir}, "allowed_commands": []any{"mkdir -p " + dir, "test -f " + dir + "/app.conf", "false"}})
 	p := New()
 	ctx := context.Background()
