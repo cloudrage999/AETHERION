@@ -73,6 +73,7 @@ type Change struct {
 	Risk           json.RawMessage `json:"risk,omitempty"`
 	Plan           json.RawMessage `json:"plan,omitempty"`
 	Impact         json.RawMessage `json:"impact,omitempty"`
+	Intelligence   json.RawMessage `json:"intelligence,omitempty"`
 	Policy         json.RawMessage `json:"policy,omitempty"`
 	Verification   json.RawMessage `json:"verification,omitempty"`
 	Outcome        *string         `json:"outcome,omitempty"`
@@ -339,8 +340,23 @@ func (s *Service) onPlanned(ctx context.Context, tx pgx.Tx, job *workflow.Job, r
 		Destructive: op.Destructive, RiskLevel: risk.Level, Environment: env, PlanExact: plan.Exact, ImpactCount: impactCount,
 		ImpactUnknown: !impactKnown, Simulated: caps.Simulated, RestrictedTargets: restricted, EnvironmentOwnedTeardown: origin == "environment_teardown"})
 
-	if _, err := tx.Exec(ctx, `UPDATE change_requests SET plan=$2, impact=$3, risk=$4, risk_level=$5, policy=$6, target_entity_id=$7, updated_at=now() WHERE id=$1`,
-		in.ChangeID, plan, impact, risk, risk.Level, decision, targetID); err != nil {
+	tid := ""
+	if targetID != nil {
+		tid = *targetID
+	}
+	// Read-only analyses run in a savepoint so a failed read cannot abort the transaction.
+	var intel *nexus.Intelligence
+	sp, err := tx.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	intel = nexus.Analyze(ctx, sp, nexus.IntelInput{TenantID: job.TenantID, ConnectionID: in.Connection.ID, Provider: in.Connection.Provider, Op: op, Plan: plan,
+		Params: in.Request.Params, Environment: env, TargetID: tid, Impact: impact, Restricted: restricted})
+	if err := sp.Rollback(ctx); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(ctx, `UPDATE change_requests SET plan=$2, impact=$3, risk=$4, risk_level=$5, policy=$6, target_entity_id=$7, intelligence=$8, updated_at=now() WHERE id=$1`,
+		in.ChangeID, plan, impact, risk, risk.Level, decision, targetID, intel); err != nil {
 		return err
 	}
 	if _, err := audit.Append(ctx, tx, job.TenantID, job.CellID, audit.Entry{Actor: "system", ActorKind: "system", Action: "change.policy_evaluated",
@@ -671,12 +687,12 @@ func (s *Service) terminalHooks(ctx context.Context, tx pgx.Tx, tenantID, cellID
 }
 
 const changeCols = `c.id,c.project_id,c.connection_id,cn.name,cn.provider,c.title,c.operation,c.params,c.environment,c.target_entity_id,c.status,
-	c.risk_level,c.risk,c.plan,c.impact,c.policy,c.verification,c.outcome,c.requested_by,u.email,c.run_id,c.evidence_id,c.origin,c.environment_id,c.created_at,c.updated_at`
+	c.risk_level,c.risk,c.plan,c.impact,c.intelligence,c.policy,c.verification,c.outcome,c.requested_by,u.email,c.run_id,c.evidence_id,c.origin,c.environment_id,c.created_at,c.updated_at`
 
 func (s *Service) scan(r pgx.Row) (*Change, error) {
 	c := &Change{}
 	err := r.Scan(&c.ID, &c.ProjectID, &c.ConnectionID, &c.ConnectionName, &c.Provider, &c.Title, &c.Operation, &c.Params, &c.Environment, &c.TargetEntityID,
-		&c.Status, &c.RiskLevel, &c.Risk, &c.Plan, &c.Impact, &c.Policy, &c.Verification, &c.Outcome, &c.RequestedBy, &c.RequesterEmail, &c.RunID,
+		&c.Status, &c.RiskLevel, &c.Risk, &c.Plan, &c.Impact, &c.Intelligence, &c.Policy, &c.Verification, &c.Outcome, &c.RequestedBy, &c.RequesterEmail, &c.RunID,
 		&c.EvidenceID, &c.Origin, &c.EnvironmentID, &c.CreatedAt, &c.UpdatedAt)
 	if err != nil {
 		return nil, err

@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 399 |
-| ⚪ planned | 195 |
+| 🟡 prototype | 404 |
+| ⚪ planned | 190 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -44,7 +44,7 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [AIF — AI Engineering Fabric & Autopilot](#aif-ai-engineering-fabric--autopilot) (13, 9 started)
 - [EXT — Extensions & Marketplace](#ext-extensions--marketplace) (17, 14 started)
 - [ADM — Administration](#adm-administration) (6, 4 started)
-- [NEX — AETHERION NEXUS — Engineering Intelligence](#nex-aetherion-nexus--engineering-intelligence) (38, 20 started)
+- [NEX — AETHERION NEXUS — Engineering Intelligence](#nex-aetherion-nexus--engineering-intelligence) (38, 25 started)
 - [CHG — Change Pipeline](#chg-change-pipeline) (9, 9 started)
 - [DPL — Deployment Profiles](#dpl-deployment-profiles) (10, 1 started)
 - [REL — Reliability, Performance & Quality Engineering](#rel-reliability-performance--quality-engineering) (9, 7 started)
@@ -783,11 +783,11 @@ _Source: v6 §22; v7 §5_
 | `CAP-NEX-002` | Living System Model: graph freshness and coverage indicators<br/><sub>GET /graph/health: deterministic score from connection freshness and governance coverage (owner, project, classification), relationship confidence, unconnected entities, with evidence, assumptions and unknowns.</sub> | native | 2 | 🟡 prototype | low |  |
 | `CAP-NEX-003` | Change Intelligence: dependency and impact analysis<br/><sub>Reverse depends_on / contains traversal with recursive CTEs.</sub> | native | 3 | 🟡 prototype | medium |  |
 | `CAP-NEX-004` | Change Intelligence: blast-radius estimation with confidence weighting<br/><sub>Path confidence is the product of edge confidences; low-confidence paths flagged.</sub> | native | 3 | 🟡 prototype | medium |  |
-| `CAP-NEX-005` | Change Intelligence: compatibility analysis | native | 9 | ⚪ planned | medium |  |
-| `CAP-NEX-006` | Change Intelligence: security impact | native | 9 | ⚪ planned | high |  |
-| `CAP-NEX-007` | Change Intelligence: cost and capacity impact | native | 9 | ⚪ planned | low |  |
-| `CAP-NEX-008` | Change Intelligence: downtime estimation with ranges | native | 9 | ⚪ planned | medium |  |
-| `CAP-NEX-009` | Change Intelligence: recovery feasibility | native | 9 | ⚪ planned | high |  |
+| `CAP-NEX-005` | Change Intelligence: compatibility analysis<br/><sub>Version rules over plan facts and the target's recorded version: downgrade, skipped majors, major upgrades (PostgreSQL specifics), Kubernetes minor skew, pre-1.0 minors; unknown raised for dependents. No vendor compatibility matrices yet.</sub> | native | 9 | 🟡 prototype | medium |  |
+| `CAP-NEX-006` | Change Intelligence: security impact<br/><sub>Rule-based screen of operation, plan and parameters (access, network controls, exposure, secrets, encryption, data loss) plus restricted entities in the blast radius. Not a security review.</sub> | native | 9 | 🟡 prototype | high |  |
+| `CAP-NEX-007` | Change Intelligence: cost and capacity impact<br/><sub>Monthly cost now and estimated change from actual cost records attributed to the target (linear in replicas; delete stops the cost) or the rate card for creates; capacity as replica change. Quota headroom is not evaluated yet.</sub> | native | 9 | 🟡 prototype | low |  |
+| `CAP-NEX-008` | Change Intelligence: downtime estimation with ranges<br/><sub>Expected interruption (none, partial, brief, full, permanent) with a seconds range by operation kind, tightened by p50/p90 of earlier successful applies of the same operation on the same connection.</sub> | native | 9 | 🟡 prototype | medium |  |
+| `CAP-NEX-009` | Change Intelligence: recovery feasibility<br/><sub>Trivial, reversible, from backup (completed or verified backup of the connection in the last 24 hours), not recoverable or unknown, from the provider's declared rollback, destructiveness and backups.</sub> | native | 9 | 🟡 prototype | high |  |
 | `CAP-NEX-010` | Change Intelligence: transparent, versioned risk scoring rules<br/><sub>aether.risk.v1 rules with factor-level explanations.</sub> | native | 3 | 🟡 prototype | medium |  |
 | `CAP-NEX-011` | Change Rehearsal: plan and dry run before execution<br/><sub>Every change is planned in the execution plane before any apply.</sub> | native | 3 | 🟡 prototype | high |  |
 | `CAP-NEX-012` | Change Rehearsal: ephemeral environment rehearsal where blueprints support it | native | 9 | ⚪ planned | high |  |
