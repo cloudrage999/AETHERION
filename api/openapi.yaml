@@ -34,7 +34,7 @@ tags:
   - { name: platform, description: Providers, catalog and policy }
   - { name: blueprints, description: Signed blueprint registry }
   - { name: environments, description: Environments installed from blueprints, TTL and verified teardown }
-  - { name: identity, description: Sessions, service accounts, token exchange, OIDC single sign-on and SCIM provisioning }
+  - { name: identity, description: Sessions, service accounts, token exchange, OIDC single sign-on, LDAP directories and SCIM provisioning }
   - { name: admin, description: Organisation settings, member administration, notifications and activity }
   - { name: projects, description: Projects and products with membership }
   - { name: security, description: Access reviews and offboarding }
@@ -5348,6 +5348,46 @@ paths:
       x-permission: quality:read
       responses:
         "200": { description: OK }
+  /orgs/{org}/ldap:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      operationId: getLDAP
+      tags: [identity]
+      summary: "The organization's LDAP directory configuration (bind password only as a secret reference)"
+      x-permission: org:admin
+      responses:
+        "200": { description: OK }
+    put:
+      operationId: putLDAP
+      tags: [identity]
+      summary: "Configure sign-in with an LDAP directory and group-to-role mapping (LDAPS or StartTLS; plain LDAP only to loopback)"
+      x-permission: org:admin
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/ldap/test:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    post:
+      operationId: testLDAP
+      tags: [identity]
+      summary: "Look a login up with the service account and show its groups and mapped role (no password)"
+      x-permission: org:admin
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /auth/ldap/{org}/login:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    post:
+      operationId: ldapLogin
+      tags: [identity]
+      summary: "Sign in with directory credentials; returns a session token"
+      security: []
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [username, password], properties: { username: { type: string }, password: { type: string, format: password } } } } } }
+      responses:
+        "200": { description: OK }
+        "401": { description: Unknown login or wrong password (indistinguishable) }
+        "403": { description: Authenticated, but no directory group grants access }
+        "429": { description: Too many failed attempts for this login }
 components:
   securitySchemes:
     bearer:

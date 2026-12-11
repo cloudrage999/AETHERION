@@ -217,7 +217,7 @@ control plane. See the [SDK guide](docs/guides/sdks.md).
 
 AETHERION is **pre-alpha**. The [vision](docs/PRODUCT_VISION.md) is very large: it runs from idea to production
 and continuous evolution. This repository implements a deep, tested vertical slice of it, and tracks everything
-else in the [capability catalog](docs/CAPABILITY_CATALOG.md). **392 of 594** capabilities are at `prototype`, and
+else in the [capability catalog](docs/CAPABILITY_CATALOG.md). **394 of 594** capabilities are at `prototype`, and
 each one cites the tests that prove it. The rest are `planned`, and none are hidden.
 
 ### Implemented and tested
@@ -228,7 +228,7 @@ each one cites the tests that prove it. The rest are `planned`, and none are hid
 | Execution plane | `aeth-worker` claims jobs over a worker API, gets per-job credentials, and links **no** control-plane DB code | e2e, archlint |
 | Workflows | Durable runs and jobs on PostgreSQL: `SKIP LOCKED` leases, crash-resume, error classes, jittered backoff, idempotent enqueue | `workflow_test.go` |
 | Identity and tenancy | Argon2id passwords, revocable sessions, scoped API tokens; organisations with forced PostgreSQL row-level security | unit, `TestTenantIsolation` |
-| Single sign-on and provisioning | OpenID Connect sign-in (PKCE, RS256/ES256 tokens checked against the provider's keys) with group-to-role mapping; SCIM 2.0 users and groups; deactivating someone revokes their access at once | `TestIdentityFederation` against a Keycloak-shaped provider |
+| Single sign-on and provisioning | OpenID Connect sign-in (PKCE, RS256/ES256 tokens checked against the provider's keys) with group-to-role mapping; LDAP directory sign-in (LDAPS/StartTLS, group-to-role mapping, lockout); SCIM 2.0 users and groups; deactivating someone revokes their access at once | `TestIdentityFederation` against a Keycloak-shaped provider, `TestLDAPLogin` against OpenLDAP |
 | Authorization | Deny-by-default RBAC (7 roles), token scopes, built-in change policy with per-rule reasons, policy simulation | `authz_test.go`, e2e |
 | Audit and evidence | Per-org SHA-256 hash chain (tampering detected); content-addressed bundles verified server-side, in the browser and offline | unit, e2e, web test |
 | Events | Transactional outbox, dispatcher, inbox dedup, live SSE to the console; optional Kafka/Redpanda or NATS JetStream bus for integration and multi-node live fan-out | e2e, `TestKafkaBus`, `TestNATSBus` |
@@ -363,7 +363,7 @@ docs/           vision, ADRs, architecture, security, guides, generated catalog
 
 ## Guides
 
-- [Single sign-on (OIDC) and SCIM provisioning](docs/guides/identity-federation.md)
+- [Single sign-on (OIDC), LDAP and SCIM provisioning](docs/guides/identity-federation.md)
 - [Pipelines, releases and progressive deployment](docs/guides/delivery.md)
 - [Code quality and security scan ingestion, quality gates](docs/guides/code-quality.md)
 - [Just-in-time SSH, RDP and VNC access](docs/guides/remote-access.md)
