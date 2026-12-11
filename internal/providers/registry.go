@@ -12,6 +12,7 @@ import (
 	"github.com/aetherion/aetherion/providers/docker"
 	"github.com/aetherion/aetherion/providers/grafana"
 	"github.com/aetherion/aetherion/providers/jaeger"
+	"github.com/aetherion/aetherion/providers/k6"
 	"github.com/aetherion/aetherion/providers/kafka"
 	"github.com/aetherion/aetherion/providers/kubernetes"
 	"github.com/aetherion/aetherion/providers/loki"
@@ -23,6 +24,7 @@ import (
 	"github.com/aetherion/aetherion/providers/postgres"
 	"github.com/aetherion/aetherion/providers/rabbitmq"
 	"github.com/aetherion/aetherion/providers/redis"
+	"github.com/aetherion/aetherion/providers/restic"
 	"github.com/aetherion/aetherion/providers/s3"
 	"github.com/aetherion/aetherion/providers/sftp"
 	"github.com/aetherion/aetherion/providers/simulated"
@@ -43,6 +45,7 @@ func Default() *Registry {
 	r := &Registry{m: map[string]provider.Provider{}}
 	r.Register(clickhouse.New())
 	r.Register(kafka.New())
+	r.Register(k6.New())
 	r.Register(kubernetes.New())
 	r.Register(mongodb.New())
 	r.Register(mysql.New())
@@ -55,6 +58,7 @@ func Default() *Registry {
 	r.Register(ociregistry.New())
 	r.Register(rabbitmq.New())
 	r.Register(redis.New())
+	r.Register(restic.New())
 	r.Register(s3.New())
 	r.Register(webdav.New())
 	r.Register(smb.New())

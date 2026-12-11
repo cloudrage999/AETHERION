@@ -2270,6 +2270,13 @@ func (c *Client) ListLessons(ctx context.Context, org string, query url.Values) 
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/lessons", query, nil)
 }
 
+// ListLoadTests: Load test history for a repository with p95 change against the baseline
+//
+// GET /orgs/{org}/quality/load-tests
+func (c *Client) ListLoadTests(ctx context.Context, org string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/quality/load-tests", query, nil)
+}
+
 // ListMappings: Every mapping version, newest first
 //
 // GET /orgs/{org}/migrations/{id}/mappings
@@ -3703,6 +3710,13 @@ func (c *Client) UploadAttachment(ctx context.Context, org string, key string, q
 // POST /orgs/{org}/quality/coverage
 func (c *Client) UploadCoverage(ctx context.Context, org string, query url.Values, body any) (*Response, error) {
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/quality/coverage", query, body)
+}
+
+// UploadLoadTest: Upload a k6 --summary-export for a repository, commit and test name; compared with the previous run of the same test
+//
+// POST /orgs/{org}/quality/load-tests
+func (c *Client) UploadLoadTest(ctx context.Context, org string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/quality/load-tests", query, body)
 }
 
 // UploadQualityScan: Upload a scan report (SARIF, SonarQube, clang-tidy, sanitizer, Valgrind or formatter list) for a repo and commit or a pipeline run
