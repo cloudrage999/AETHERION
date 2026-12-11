@@ -74,7 +74,7 @@ JSON
     -e KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR=1 -e KAFKA_TRANSACTION_STATE_LOG_MIN_ISR=1 apache/kafka:3.9.0 >/dev/null
   docker run -d --name aeth-rabbitmq "${NET_ARGS[@]}" -e RABBITMQ_DEFAULT_USER=aeth -e RABBITMQ_DEFAULT_PASS=aeth-test-pw rabbitmq:3-management-alpine >/dev/null
   docker run -d --name aeth-clickhouse "${NET_ARGS[@]}" -e CLICKHOUSE_USER=aeth -e CLICKHOUSE_PASSWORD=aeth-test-pw clickhouse/clickhouse-server:24.8-alpine >/dev/null
-  docker run -d --name aeth-s3 "${NET_ARGS[@]}" -v "$DIR/s3:/etc/aeth" chrislusf/seaweedfs:latest server -ip=127.0.0.1 -s3 -s3.port=8333 -s3.config=/etc/aeth/s3.json -dir=/data >/dev/null
+  docker run -d --name aeth-s3 "${NET_ARGS[@]}" -v "$DIR/s3:/etc/aeth" chrislusf/seaweedfs:latest server -ip=127.0.0.1 -s3 -s3.port=8333 -s3.config=/etc/aeth/s3.json -dir=/data -volume.max=0 >/dev/null
   for p in 3306 6379 27017 9092 9094 15672 8123 8333 1433 80 445 4222; do
     for _ in $(seq 1 120); do nc -z 127.0.0.1 $p 2>/dev/null && break; sleep 1; done
   done
