@@ -57,6 +57,7 @@ tags:
   - { name: work, description: "Work items, sprints, boards, approvals, knowledge center and ticketing, chat and on-call connectors" }
   - { name: extensions, description: "Extension registry, marketplace, installs, canaries and sandboxed invocations" }
   - { name: ai, description: "AI gateway, model registry, policy, agents and tool authorization (optional)" }
+  - { name: brokerage, description: "Offering catalog, provider comparison and honest acquisition workflows" }
 
 paths:
   /meta:
@@ -4548,6 +4549,138 @@ paths:
       tags: [ai]
       summary: "The calling agent reports the result (scanned for injection)"
       x-permission: ai:tool
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/brokerage/offerings:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [brokerage]
+      summary: "Offerings in the brokerage catalog (filter by category)"
+      x-permission: brokerage:read
+      responses:
+        "200": { description: OK }
+    put:
+      tags: [brokerage]
+      summary: "Create or replace an offering by name"
+      x-permission: brokerage:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/brokerage/offerings/import:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    post:
+      tags: [brokerage]
+      summary: "Import up to 1000 offerings"
+      x-permission: brokerage:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/brokerage/offerings/{id}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      tags: [brokerage]
+      summary: "An offering"
+      x-permission: brokerage:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/brokerage/offerings/{id}/retire:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      tags: [brokerage]
+      summary: "Retire an offering (kept for history)"
+      x-permission: brokerage:write
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/brokerage/compare:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    post:
+      tags: [brokerage]
+      summary: "Compare offerings against requirements: eligibility, TCO, exit cost, explained scores (not a purchase)"
+      x-permission: brokerage:read
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/brokerage/settings:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [brokerage]
+      summary: "Brokerage settings"
+      x-permission: brokerage:read
+      responses:
+        "200": { description: OK }
+    put:
+      tags: [brokerage]
+      summary: "Set the second-approval threshold and price staleness"
+      x-permission: brokerage:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/brokerage/requests:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [brokerage]
+      summary: "Acquisition requests"
+      x-permission: brokerage:read
+      responses:
+        "200": { description: OK }
+    post:
+      tags: [brokerage]
+      summary: "Request an offering (internal allocation, customer account or contract; provider-API purchasing is refused)"
+      x-permission: brokerage:request
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "201": { description: OK }
+  /orgs/{org}/brokerage/requests/{id}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      tags: [brokerage]
+      summary: "A request with approvals, history and who acts next"
+      x-permission: brokerage:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/brokerage/requests/{id}/approve:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      tags: [brokerage]
+      summary: "Approve (not the requester; two approvals above the threshold)"
+      x-permission: brokerage:approve
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/brokerage/requests/{id}/reject:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      tags: [brokerage]
+      summary: "Reject"
+      x-permission: brokerage:approve
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/brokerage/requests/{id}/order:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      tags: [brokerage]
+      summary: "Record the purchase order your procurement team placed"
+      x-permission: brokerage:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/brokerage/requests/{id}/fulfil:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      tags: [brokerage]
+      summary: "Record delivery with references and evidence"
+      x-permission: brokerage:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/brokerage/requests/{id}/cancel:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      tags: [brokerage]
+      summary: "Cancel an unfinished request"
+      x-permission: brokerage:request
       requestBody: { content: { application/json: { schema: { type: object } } } }
       responses:
         "200": { description: OK }

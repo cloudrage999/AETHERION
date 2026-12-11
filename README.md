@@ -211,7 +211,7 @@ export AETH_URL=http://localhost:8080
 
 AETHERION is **pre-alpha**. The [vision](docs/PRODUCT_VISION.md) is very large: it runs from idea to production
 and continuous evolution. This repository implements a deep, tested vertical slice of it, and tracks everything
-else in the [capability catalog](docs/CAPABILITY_CATALOG.md). **332 of 594** capabilities are at `prototype`, and
+else in the [capability catalog](docs/CAPABILITY_CATALOG.md). **342 of 594** capabilities are at `prototype`, and
 each one cites the tests that prove it. The rest are `planned`, and none are hidden.
 
 ### Implemented and tested
@@ -249,6 +249,7 @@ each one cites the tests that prove it. The rest are `planned`, and none are hid
 | Work and knowledge | Work items with epics, sprints, milestones and dependencies; board, roadmap, Gantt with critical path, velocity; comments with mentions, immutable decisions, approvals, sandboxed attachments; traceability from items to commits and deployments; versioned knowledge center with per-document access control, full-text search, MkDocs export and Markdown import; signed two-way sync with Jira and ServiceNow, plus Slack, Teams, Mattermost, PagerDuty and Opsgenie delivery with retries | `TestProjectManagement` |
 | Extensions and marketplace | Ed25519-signed immutable packages (WebAssembly module, manifest, SBOM); namespaces with reserved and look-alike protection; public marketplace and private registry; semver resolver with lockfiles and dependency installs; admission through supply-chain policy; sandboxed WASI runtime in the worker (memory, time and output caps, no file system or network); event and signed webhook triggers; canary upgrades with automatic rollback, quarantine, cross-organization revocation; evidence-based trust scores; Go SDK and `aeth ext` | `TestExtensions`, `TestRun`, `TestNoHostAccess` |
 | AI gateway and agents (optional) | Gateway to OpenAI, Anthropic, Google, vLLM, Ollama and OpenAI-compatible endpoints with ordered fallback, circuit breaking, per-principal rate limits and token/cost budgets, redaction, residency and data-classification ceilings, cost and per-attempt traces (content never stored); versioned model registry with aliases and rollback; agents as expiring service accounts with modes (assisted, supervised, autonomous), tool registry, per-call authorization with egress and schema checks, prompt-injection fencing and taint tracking, approvals by people only, revocation and an organization kill switch | `TestAIGateway`, `TestScanAndFence`, `TestRedact` |
+| Resource brokerage | Catalog of internal, customer-account and contracted offerings with price source and age; comparison with hard requirements (residency, certifications, encryption, SLA, terms), TCO, exit cost and explained weighted scores; approval workflows (two approvers above a threshold) that record what people did; provider-API purchasing refused, never implied | `TestBrokerage`, `TestCompare` |
 | API and operations | Versioned REST API with [OpenAPI 3.1](api/openapi.yaml) and a drift test; idempotency keys, rate limiting, redacted structured logs, Prometheus metrics, health checks | e2e, unit |
 
 ### Built, awaiting automated tests
@@ -359,6 +360,7 @@ docs/           vision, ADRs, architecture, security, guides, generated catalog
 - [Work items, sprints, knowledge center and connectors](docs/guides/work-and-knowledge.md)
 - [Extensions and marketplace](docs/guides/extensions.md) · [manifest](docs/extensions/manifest.md)
 - [AI gateway and agent controls](docs/guides/ai-gateway.md)
+- [Resource brokerage](docs/guides/brokerage.md)
 - [Incidents, on-call, SLOs and postmortems](docs/guides/incidents-and-reliability.md)
 - [Disaster recovery plans and drills](docs/guides/disaster-recovery.md)
 - [Data migrations](docs/guides/data-migrations.md)

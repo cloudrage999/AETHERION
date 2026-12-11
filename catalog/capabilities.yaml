@@ -2460,52 +2460,91 @@ domains:
         title: "Internal resource catalog (compute, bare metal, GPU, Kubernetes, DBs, storage, backup, networking, models, inference)"
         mode: native
         phase: 4
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/api/brokerage_e2e_test.go#TestBrokerage"
+          - "internal/brokerage/brokerage.go"
+        notes: "Offerings in categories compute, bare metal, GPU, Kubernetes, database, storage, backup, network, model and inference; internal offerings point at an onboarded resource and become allocation requests to its owner. Upsert by name, bulk import (1-1000) and retirement that keeps history."
       - id: CAP-BRK-002
         title: "Provider comparison: price and billing model"
         mode: native
         phase: 11
-        status: planned
+        status: prototype
         security: low
         airgap: full
-        notes: "Architecture blueprint removed commercial brokerage; kept in vision per v7.0, requires reliable pricing sources"
+        evidence:
+          - "internal/api/brokerage_e2e_test.go#TestBrokerage"
+          - "internal/brokerage/brokerage.go"
+          - "internal/brokerage/compare_test.go#TestCompare"
+          - "internal/brokerage/compare.go"
+        notes: "Price per hour, month, GB-month, million tokens or unit with billing model (on demand, committed, reserved, spot, internal chargeback), monthly estimate and TCO over a horizon. Prices are recorded with source and date; stale or manual prices are flagged. No live price feeds and no currency conversion."
       - id: CAP-BRK-003
         title: "Provider comparison: capacity, region and availability"
         mode: native
         phase: 11
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/api/brokerage_e2e_test.go#TestBrokerage"
+          - "internal/brokerage/brokerage.go"
+          - "internal/brokerage/compare_test.go#TestCompare"
+          - "internal/brokerage/compare.go"
+        notes: "Recorded capacity, regions and availability (available, limited, waitlist, unavailable) filter eligibility; requests beyond recorded capacity are refused."
       - id: CAP-BRK-004
         title: "Provider comparison: performance and SLA"
         mode: native
         phase: 11
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/api/brokerage_e2e_test.go#TestBrokerage"
+          - "internal/brokerage/brokerage.go"
+          - "internal/brokerage/compare_test.go#TestCompare"
+          - "internal/brokerage/compare.go"
+        notes: "Performance scored from a named benchmark relative to the best offering; reliability from stated SLA (discounted when not measured) and measured 90-day uptime and incidents when recorded."
       - id: CAP-BRK-005
         title: "Provider comparison: data residency and security capabilities"
         mode: native
         phase: 11
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/api/brokerage_e2e_test.go#TestBrokerage"
+          - "internal/brokerage/brokerage.go"
+          - "internal/brokerage/compare_test.go#TestCompare"
+          - "internal/brokerage/compare.go"
+        notes: "Residency, certifications, encryption at rest, customer-managed keys and dedicated tenancy are hard requirements; violations make an offering ineligible with the reason shown."
       - id: CAP-BRK-006
         title: "Provider comparison: reliability, quotas and limits"
         mode: native
         phase: 11
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/api/brokerage_e2e_test.go#TestBrokerage"
+          - "internal/brokerage/brokerage.go"
+          - "internal/brokerage/compare_test.go#TestCompare"
+          - "internal/brokerage/compare.go"
+        notes: "Quotas, minimum SLA and 90-day reliability data are compared and explained; no measured data is called out as a warning rather than invented."
       - id: CAP-BRK-007
         title: "Provider comparison: contractual restrictions, portability and exit costs"
         mode: native
         phase: 11
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/api/brokerage_e2e_test.go#TestBrokerage"
+          - "internal/brokerage/brokerage.go"
+          - "internal/brokerage/compare_test.go#TestCompare"
+          - "internal/brokerage/compare.go"
+        notes: "Minimum term, notice period, commitment, egress per GB, export formats, open standards and free-text restrictions feed a portability score and an exit cost for the data to move out, with each penalty explained."
       - id: CAP-BRK-008
         title: "Resource acquisition through provider APIs"
         mode: native
@@ -2517,23 +2556,35 @@ domains:
         title: "Resource acquisition through customer-owned accounts"
         mode: native
         phase: 11
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/api/brokerage_e2e_test.go#TestBrokerage"
+          - "internal/brokerage/brokerage.go"
+        notes: "Customer-account requests are approved by someone other than the requester (two approvers above a configurable monthly threshold); then the team creates the resource in its own account and records account reference, provider reference and evidence. AETHERION never creates or buys it."
       - id: CAP-BRK-010
         title: "Contracted services and manually approved procurement workflows"
         mode: native
         phase: 11
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/api/brokerage_e2e_test.go#TestBrokerage"
+          - "internal/brokerage/brokerage.go"
+        notes: "Contracted services: approvals, then procurement records the PO and vendor reference, then delivery with evidence; every step is in the request history and the audit log."
       - id: CAP-BRK-011
         title: "Truthful acquisition labeling (never imply automatic purchase)"
         mode: native
         phase: 11
-        status: planned
+        status: prototype
         security: medium
         airgap: full
+        evidence:
+          - "internal/api/brokerage_e2e_test.go#TestBrokerage"
+          - "internal/brokerage/brokerage.go"
+        notes: "Every request carries automatic=false, who acts next and what happens in plain words; provider-API purchasing is refused with a truthful message, and comparisons state that nothing is a purchase."
       - id: CAP-BRK-012
         title: "Public resource-provider marketplace"
         mode: native

@@ -246,6 +246,7 @@ Usage:
   aeth work [list|add|set|block|comment|trace|board|roadmap|gantt|sprints]   work items and planning
   aeth ext [search|install|upgrade|promote|rollback|invoke|publish|keygen]   extensions and marketplace
   aeth ai [chat|endpoints|models|aliases|usage|agents|tool-calls|approve|kill-switch|scan]   AI gateway and agents
+  aeth broker [offerings|compare|ask|requests|approve|order|fulfil|cancel]          compare offerings; honest acquisition
   aeth kb [list|show|export]                     knowledge center
   aeth data [profiles|schema|health|query|history|approve|export|import|classify|check]   data explorer
   aeth quality [upload|coverage|findings|suppress|suppressions|revoke|gate|check]   scans, findings, gates
@@ -517,6 +518,8 @@ func main() {
 		cmdExt(rest)
 	case "ai":
 		cmdAI(rest)
+	case "broker":
+		cmdBroker(rest)
 	case "kb":
 		cmdKB(rest)
 	case "commits":
