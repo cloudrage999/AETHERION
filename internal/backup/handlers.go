@@ -21,6 +21,8 @@ import (
 func (s *Service) Register() {
 	s.Engine.Register(jobs.KindBackupRun, workflow.Handler{OnSuccess: s.onBackupSuccess, OnFailure: s.onBackupFailure})
 	s.Engine.Register(jobs.KindRestoreRun, workflow.Handler{OnSuccess: s.onRestoreSuccess, OnFailure: s.onRestoreFailure})
+	s.Engine.Register(jobs.KindBackupCopy, workflow.Handler{OnSuccess: s.onCopySuccess, OnFailure: s.onCopyFailure})
+	s.Engine.Register(jobs.KindBackupRecover, workflow.Handler{OnSuccess: s.onRecoverSuccess, OnFailure: s.onRecoverFailure})
 }
 
 func withPolicy(p map[string]any, policyID *string) map[string]any {
@@ -106,6 +108,21 @@ func (s *Service) onBackupSuccess(ctx context.Context, tx pgx.Tx, job *workflow.
 		"backup_id": in.BackupID, "connection_id": in.Connection.ID, "schemas": in.Request.Schemas, "consistency": m.Consistency,
 		"size_bytes": *size, "tables": len(m.Tables), "evidence_id": ev.ID}, policyID)); err != nil {
 		return err
+	}
+	if policyID != nil {
+		var offsite bool
+		if err := tx.QueryRow(ctx, `SELECT offsite_connection_id IS NOT NULL FROM backup_policies WHERE id=$1`, *policyID).Scan(&offsite); err != nil {
+			return err
+		}
+		if offsite {
+			if _, err := s.StartCopy(ctx, tx, job.TenantID, job.CellID, "system:backup-offsite", in.BackupID, nil); err != nil {
+				// The backup itself succeeded; a target that became invalid is reported, not fatal.
+				if _, aerr := audit.Append(ctx, tx, job.TenantID, job.CellID, audit.Entry{Actor: "system:backup-offsite", ActorKind: "system",
+					Action: "backup.copy_failed", Target: "backup:" + in.BackupID, Outcome: "failure", Payload: map[string]any{"error": err.Error()}}); aerr != nil {
+					return aerr
+				}
+			}
+		}
 	}
 	if !verify {
 		return nil

@@ -298,6 +298,8 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET "+o+"/backups/{id}", s.authn(s.getBackup))
 	mux.HandleFunc("POST "+o+"/backups/{id}/verify", s.authn(s.verifyBackup))
 	mux.HandleFunc("POST "+o+"/backups/{id}/restore", s.authn(s.restoreBackup))
+	mux.HandleFunc("POST "+o+"/backups/{id}/copies", s.authn(s.copyBackup))
+	mux.HandleFunc("POST "+o+"/backups/{id}/copies/{copy}/recover", s.authn(s.recoverBackupCopy))
 	mux.HandleFunc("GET "+o+"/restores", s.authn(s.listRestores))
 	mux.HandleFunc("GET "+o+"/restores/{id}", s.authn(s.getRestore))
 	mux.HandleFunc("GET "+o+"/backup-report", s.authn(s.backupReport))

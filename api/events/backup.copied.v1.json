@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "backup_id",
+    "copy_id",
+    "path",
+    "version_id",
+    "lock_mode"
+  ],
+  "properties": {
+    "backup_id": {
+      "type": "string"
+    },
+    "copy_id": {
+      "type": "string"
+    },
+    "path": {
+      "type": "string"
+    },
+    "version_id": {
+      "type": "string"
+    },
+    "lock_mode": {
+      "type": "string"
+    },
+    "retain_until": {
+      "type": "string"
+    },
+    "note": {
+      "type": "string"
+    }
+  },
+  "title": "backup.copied",
+  "description": "Payload of the backup.copied event (schema version 1). An encrypted backup artifact was written offsite and read back; lock_mode and retain_until are what the store reported."
+}
