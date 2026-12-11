@@ -50,6 +50,7 @@ import (
 	"github.com/aetherion/aetherion/internal/platform/logx"
 	"github.com/aetherion/aetherion/internal/platform/metrics"
 	"github.com/aetherion/aetherion/internal/pm"
+	"github.com/aetherion/aetherion/internal/policy"
 	"github.com/aetherion/aetherion/internal/providers"
 	"github.com/aetherion/aetherion/internal/quality"
 	"github.com/aetherion/aetherion/internal/reconcile"
@@ -104,6 +105,7 @@ type Server struct {
 	AI           *ai.Service
 	Brokerage    *brokerage.Service
 	Transfers    *transfer.Service
+	Policies     *policy.Service
 	StartedAt    time.Time
 	Tracer       *tracing.Tracer // optional OTLP trace export
 }
@@ -216,6 +218,12 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET "+o+"/evidence/{id}", s.authn(s.getEvidence))
 	mux.HandleFunc("GET "+o+"/evidence/{id}/download", s.authn(s.downloadEvidence))
 	mux.HandleFunc("POST "+o+"/policy/simulate", s.authn(s.simulatePolicy))
+	mux.HandleFunc("GET "+o+"/change-policies", s.authn(s.listChangePolicies))
+	mux.HandleFunc("POST "+o+"/change-policies", s.authn(s.createChangePolicy))
+	mux.HandleFunc("POST "+o+"/change-policies/check", s.authn(s.checkChangePolicy))
+	mux.HandleFunc("GET "+o+"/change-policies/{id}", s.authn(s.getChangePolicy))
+	mux.HandleFunc("PUT "+o+"/change-policies/{id}", s.authn(s.updateChangePolicy))
+	mux.HandleFunc("DELETE "+o+"/change-policies/{id}", s.authn(s.deleteChangePolicy))
 	mux.HandleFunc("GET "+o+"/blueprints", s.authn(s.listBlueprints))
 	mux.HandleFunc("POST "+o+"/blueprints", s.authn(s.createBlueprint))
 	mux.HandleFunc("POST "+o+"/blueprints/validate", s.authn(s.validateBlueprint))
@@ -816,7 +824,13 @@ func mapErr(err error) error {
 	var aierr *ai.Error
 	var brkerr *brokerage.Error
 	var trferr *transfer.Error
+	var polerr *policy.Error
+	var poltest *policy.TestFailure
 	switch {
+	case errors.As(err, &poltest):
+		return &httpx.Error{Status: 422, Code: "policy_tests_failed", Message: poltest.Error(), Details: map[string]any{"tests": poltest.Results}}
+	case errors.As(err, &polerr):
+		return httpx.Errorf(polerr.Code, errCode(polerr.Code), "%s", polerr.Msg)
 	case errors.As(err, &trferr):
 		return httpx.Errorf(trferr.Code, errCode(trferr.Code), "%s", trferr.Msg)
 	case errors.As(err, &brkerr):

@@ -114,10 +114,27 @@ type Service struct {
 	Evidence  *evidence.Service
 	Discovery *discovery.Service
 	Policy    authz.PolicyEngine
+	// Custom, when set, layers organization-defined policies (Rego) on the built-in decision.
+	// It may only tighten the decision.
+	Custom CustomPolicies
 	// OnTerminal hooks run in the same transaction after a change reaches a terminal status (and its
 	// evidence is written),
 	// so dependent orchestration (environments) advances atomically with the change.
 	OnTerminal []func(ctx context.Context, tx pgx.Tx, tenantID, cellID, changeID, status string) error
+}
+
+// CustomPolicies applies organization-defined change policies.
+type CustomPolicies interface {
+	Apply(ctx context.Context, tx pgx.Tx, tenantID string, in authz.ChangeInput, d authz.ChangeDecision) authz.ChangeDecision
+}
+
+// EvaluatePolicy evaluates the built-in rules and then the organization's own policies.
+func (s *Service) EvaluatePolicy(ctx context.Context, tx pgx.Tx, tenantID string, in authz.ChangeInput) authz.ChangeDecision {
+	d := s.Policy.EvaluateChange(in)
+	if s.Custom != nil {
+		d = s.Custom.Apply(ctx, tx, tenantID, in, d)
+	}
+	return d
 }
 
 // Register installs job handlers.
@@ -318,7 +335,7 @@ func (s *Service) onPlanned(ctx context.Context, tx pgx.Tx, job *workflow.Job, r
 		}
 	}
 	risk := Assess(op, &plan, env, impactCount, impactKnown)
-	decision := s.Policy.EvaluateChange(authz.ChangeInput{Operation: in.Request.Operation, OperationSupported: supported && op.Support != provider.Unsupported,
+	decision := s.EvaluatePolicy(ctx, tx, job.TenantID, authz.ChangeInput{Operation: in.Request.Operation, OperationSupported: supported && op.Support != provider.Unsupported,
 		Destructive: op.Destructive, RiskLevel: risk.Level, Environment: env, PlanExact: plan.Exact, ImpactCount: impactCount,
 		ImpactUnknown: !impactKnown, Simulated: caps.Simulated, RestrictedTargets: restricted, EnvironmentOwnedTeardown: origin == "environment_teardown"})
 
