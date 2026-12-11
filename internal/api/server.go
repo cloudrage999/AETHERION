@@ -23,6 +23,7 @@ import (
 	"github.com/aetherion/aetherion/internal/authz"
 	"github.com/aetherion/aetherion/internal/backup"
 	"github.com/aetherion/aetherion/internal/blueprint"
+	"github.com/aetherion/aetherion/internal/brokerage"
 	"github.com/aetherion/aetherion/internal/catalog"
 	"github.com/aetherion/aetherion/internal/change"
 	"github.com/aetherion/aetherion/internal/compliance"
@@ -99,6 +100,7 @@ type Server struct {
 	PM           *pm.Service
 	Extensions   *extensions.Service
 	AI           *ai.Service
+	Brokerage    *brokerage.Service
 	StartedAt    time.Time
 }
 
@@ -527,6 +529,22 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST "+o+"/ai/tool-calls/{id}/approve", s.authn(s.decideAIToolCall(true)))
 	mux.HandleFunc("POST "+o+"/ai/tool-calls/{id}/reject", s.authn(s.decideAIToolCall(false)))
 	mux.HandleFunc("POST "+o+"/ai/tool-calls/{id}/result", s.authn(s.reportAIToolResult))
+	mux.HandleFunc("GET "+o+"/brokerage/offerings", s.authn(s.listBrkOfferings))
+	mux.HandleFunc("PUT "+o+"/brokerage/offerings", s.authn(s.putBrkOffering))
+	mux.HandleFunc("POST "+o+"/brokerage/offerings/import", s.authn(s.importBrkOfferings))
+	mux.HandleFunc("GET "+o+"/brokerage/offerings/{id}", s.authn(s.getBrkOffering))
+	mux.HandleFunc("POST "+o+"/brokerage/offerings/{id}/retire", s.authn(s.retireBrkOffering))
+	mux.HandleFunc("POST "+o+"/brokerage/compare", s.authn(s.compareBrk))
+	mux.HandleFunc("GET "+o+"/brokerage/settings", s.authn(s.getBrkSettings))
+	mux.HandleFunc("PUT "+o+"/brokerage/settings", s.authn(s.putBrkSettings))
+	mux.HandleFunc("GET "+o+"/brokerage/requests", s.authn(s.listBrkRequests))
+	mux.HandleFunc("POST "+o+"/brokerage/requests", s.authn(s.createBrkRequest))
+	mux.HandleFunc("GET "+o+"/brokerage/requests/{id}", s.authn(s.getBrkRequest))
+	mux.HandleFunc("POST "+o+"/brokerage/requests/{id}/approve", s.authn(s.decideBrkRequest(true)))
+	mux.HandleFunc("POST "+o+"/brokerage/requests/{id}/reject", s.authn(s.decideBrkRequest(false)))
+	mux.HandleFunc("POST "+o+"/brokerage/requests/{id}/order", s.authn(s.orderBrkRequest))
+	mux.HandleFunc("POST "+o+"/brokerage/requests/{id}/fulfil", s.authn(s.fulfilBrkRequest))
+	mux.HandleFunc("POST "+o+"/brokerage/requests/{id}/cancel", s.authn(s.cancelBrkRequest))
 	mux.HandleFunc("GET "+o+"/data/profiles", s.authn(s.listDataProfiles))
 	mux.HandleFunc("POST "+o+"/data/profiles", s.authn(s.createDataProfile))
 	mux.HandleFunc("GET "+o+"/data/profiles/{id}", s.authn(s.getDataProfile))
@@ -786,7 +804,10 @@ func mapErr(err error) error {
 	var pmerr *pm.Error
 	var exterr *extensions.Error
 	var aierr *ai.Error
+	var brkerr *brokerage.Error
 	switch {
+	case errors.As(err, &brkerr):
+		return httpx.Errorf(brkerr.Code, errCode(brkerr.Code), "%s", brkerr.Msg)
 	case errors.As(err, &aierr):
 		return httpx.Errorf(aierr.Code, aiErrCode(aierr.Code), "%s", aierr.Msg)
 	case errors.As(err, &exterr):
