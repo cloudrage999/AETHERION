@@ -62,6 +62,8 @@ func init() {
 	reg("host.filesystem", "Filesystem", "storage", "A mounted filesystem on a host.", obj(map[string]string{"device": "string", "mount": "string", "size_kb": "integer"}))
 	reg("host.interface", "Network interface", "network", "A network interface on a host.", obj(map[string]string{"mac": "string", "mtu": "integer"}))
 	reg("host.listener", "Listening port", "network", "A TCP port a host listens on.", obj(map[string]string{"address": "string", "port": "integer", "protocol": "string"}))
+	reg("tofu.workspace", "OpenTofu workspace", "infrastructure", "A workspace whose state AETHERION manages.", obj(map[string]string{"workspace": "string"}))
+	reg("tofu.resource", "OpenTofu resource", "infrastructure", "A resource recorded in a workspace state.", obj(map[string]string{"resource_type": "string", "provider": "string"}))
 	reg("host", "Host", "compute", "A physical or virtual machine.", obj(map[string]string{"cpu": "integer", "memory_gb": "integer", "simulated": "boolean"}))
 	reg("cache", "Cache", "data", "An in-memory cache or key-value store.", obj(map[string]string{"simulated": "boolean"}))
 	reg("topic", "Message topic", "messaging", "A topic or queue on a broker.", obj(map[string]string{"simulated": "boolean"}))

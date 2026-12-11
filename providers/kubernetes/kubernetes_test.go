@@ -199,6 +199,31 @@ spec:
 	if _, err := c.do(ctx, "PATCH", appPath+"/status", status, "application/merge-patch+json"); err != nil {
 		t.Fatalf("status: %v", err)
 	}
+	// Flux: a Kustomization with a Ready condition.
+	fcrd := []byte(`{"apiVersion":"apiextensions.k8s.io/v1","kind":"CustomResourceDefinition","metadata":{"name":"kustomizations.kustomize.toolkit.fluxcd.io"},
+	 "spec":{"group":"kustomize.toolkit.fluxcd.io","scope":"Namespaced","names":{"plural":"kustomizations","singular":"kustomization","kind":"Kustomization"},
+	 "versions":[{"name":"v1","served":true,"storage":true,"subresources":{"status":{}},
+	  "schema":{"openAPIV3Schema":{"type":"object","x-kubernetes-preserve-unknown-fields":true}}}]}}`)
+	if _, err := c.do(ctx, "PATCH", "/apis/apiextensions.k8s.io/v1/customresourcedefinitions/kustomizations.kustomize.toolkit.fluxcd.io?fieldManager=test&force=true", fcrd, "application/apply-patch+yaml"); err != nil {
+		t.Fatalf("flux crd: %v", err)
+	}
+	ks := []byte(`{"apiVersion":"kustomize.toolkit.fluxcd.io/v1","kind":"Kustomization","metadata":{"name":"infra","namespace":"` + ns + `"},
+	 "spec":{"sourceRef":{"kind":"GitRepository","name":"infra"},"path":"./clusters/prod","interval":"10m"}}`)
+	ksPath := "/apis/kustomize.toolkit.fluxcd.io/v1/namespaces/" + ns + "/kustomizations/infra"
+	for i := 0; ; i++ {
+		_, err := c.do(ctx, "PATCH", ksPath+"?fieldManager=test", ks, "application/apply-patch+yaml")
+		if err == nil {
+			break
+		}
+		if i > 30 {
+			t.Fatalf("kustomization: %v", err)
+		}
+		time.Sleep(time.Second)
+	}
+	kst := []byte(`{"status":{"lastAppliedRevision":"main@sha1:def456","conditions":[{"type":"Ready","status":"False","reason":"BuildFailed","message":"kustomize build failed","lastTransitionTime":"2026-12-01T00:00:00Z"}]}}`)
+	if _, err := c.do(ctx, "PATCH", ksPath+"/status", kst, "application/merge-patch+json"); err != nil {
+		t.Fatalf("kustomization status: %v", err)
+	}
 
 	// Discovery sees what was created, with relationships, and never secrets.
 	obs, err := p.Discover(ctx, conn)
@@ -222,11 +247,14 @@ spec:
 		rels[rl.Type+" "+rl.SrcRef[strings.LastIndex(rl.SrcRef, "/")+1:]+"->"+rl.DstRef[strings.LastIndex(rl.DstRef, "/")+1:]] = true
 	}
 	for _, e := range obs.Entities {
-		if e.Type == "gitops.application" && (e.ObservedState["sync"] != "Synced" || e.ObservedState["health"] != "Healthy" || e.Attrs["repo"] != "https://git.example/shop.git") {
+		if e.Type == "gitops.application" && e.Attrs["tool"] == "argocd" && (e.ObservedState["sync"] != "Synced" || e.ObservedState["health"] != "Healthy" || e.Attrs["repo"] != "https://git.example/shop.git") {
 			t.Fatalf("argo application: %+v", e)
 		}
+		if e.Type == "gitops.application" && e.Attrs["tool"] == "flux-kustomization" && (e.ObservedState["ready"] != false || e.ObservedState["last_applied_revision"] != "main@sha1:def456") {
+			t.Fatalf("flux kustomization: %+v", e)
+		}
 	}
-	if g := obs.Coverage["gitops"].(map[string]any); g["argocd"] != 1 || g["flux-kustomization"] != "not installed" {
+	if g := obs.Coverage["gitops"].(map[string]any); g["argocd"] != 1 || g["flux-kustomization"] != 1 || g["flux-helmrelease"] != "not installed" {
 		t.Fatalf("gitops coverage: %v", g)
 	}
 	if !rels["routes_to web->web"] || !rels["uses web->web-config"] || !rels["deploys_to shop->"+ns] {
