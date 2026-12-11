@@ -132,7 +132,7 @@ func (e *env) changeStatus(tok, org, id string) string {
 }
 
 func (e *env) waitTerminal(tok, org, id string) map[string]any {
-	terminal := map[string]bool{"succeeded": true, "verification_failed": true, "inconclusive": true, "failed": true, "policy_denied": true, "rejected": true, "cancelled": true, "awaiting_approval": true}
+	terminal := map[string]bool{"succeeded": true, "verification_failed": true, "inconclusive": true, "failed": true, "policy_denied": true, "rejected": true, "cancelled": true, "awaiting_approval": true, "partially_applied": true}
 	e.drive(func() bool { return terminal[e.changeStatus(tok, org, id)] })
 	return e.do("GET", "/api/v1/orgs/"+org+"/changes/"+id, tok, nil, 200)
 }

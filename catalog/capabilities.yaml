@@ -1159,10 +1159,15 @@ domains:
         title: "Bare-metal inventory"
         mode: connected
         phase: 4
-        status: planned
+        status: prototype
         security: high
         airgap: full
         providers: ["bare-metal"]
+        evidence:
+          - "providers/ssh/ssh_test.go#TestLiveHost"
+          - "internal/api/infra_e2e_test.go#TestLiveInfrastructure"
+          - "providers/ssh/ssh.go"
+        notes: "Bare-metal and VM inventory through the SSH provider (host facts, filesystems, interfaces, listeners). Hardware details come only from DMI files readable by the user; no IPMI/Redfish."
       - id: CAP-INT-012
         title: "IPMI"
         mode: connected
@@ -1183,10 +1188,15 @@ domains:
         title: "OpenTofu"
         mode: managed
         phase: 3
-        status: planned
+        status: prototype
         security: high
         airgap: full
         providers: ["OpenTofu"]
+        evidence:
+          - "providers/opentofu/opentofu_test.go#TestApplyWithRealTofu"
+          - "internal/api/infra_e2e_test.go#TestLiveInfrastructure"
+          - "providers/opentofu/opentofu.go"
+        notes: "OpenTofu 1.9 binary driven by the worker; tested with the real binary and the builtin terraform provider. State is local to the worker."
       - id: CAP-INT-015
         title: "Terraform-compatible providers"
         mode: managed
@@ -1233,10 +1243,15 @@ domains:
         title: "Kubernetes"
         mode: connected
         phase: 2
-        status: planned
+        status: prototype
         security: high
         airgap: full
         providers: ["Kubernetes"]
+        evidence:
+          - "providers/kubernetes/kubernetes_test.go#TestLiveCluster"
+          - "internal/api/infra_e2e_test.go#TestLiveInfrastructure"
+          - "providers/kubernetes/kubernetes.go"
+        notes: "Direct Kubernetes API integration (bearer token, pinned CA, namespace allowlist); no kubectl. Tested against k3s v1.31."
       - id: CAP-INT-021
         title: "Helm"
         mode: managed
@@ -1249,18 +1264,28 @@ domains:
         title: "Argo CD"
         mode: connected
         phase: 5
-        status: planned
+        status: prototype
         security: high
         airgap: full
         providers: ["Argo CD"]
+        evidence:
+          - "providers/kubernetes/kubernetes_test.go#TestLiveCluster"
+          - "internal/api/infra_e2e_test.go#TestLiveInfrastructure"
+          - "providers/kubernetes/kubernetes.go"
+        notes: "Argo CD Applications are discovered (repo, path, revision, sync and health status, destination). No sync or rollback through the Argo CD API yet."
       - id: CAP-INT-023
         title: "Flux CD"
         mode: connected
         phase: 5
-        status: planned
+        status: prototype
         security: high
         airgap: full
         providers: ["Flux CD"]
+        evidence:
+          - "providers/kubernetes/kubernetes_test.go#TestLiveCluster"
+          - "internal/api/infra_e2e_test.go#TestLiveInfrastructure"
+          - "providers/kubernetes/kubernetes.go"
+        notes: "Flux Kustomizations and HelmReleases are discovered (source, last applied revision, Ready condition). Reconciliation is not triggered yet."
       - id: CAP-INT-024
         title: "GitHub"
         mode: connected
@@ -2601,9 +2626,14 @@ domains:
         title: "Bare-metal inventory and lifecycle"
         mode: connected
         phase: 4
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "providers/ssh/ssh_test.go#TestLiveHost"
+          - "internal/api/infra_e2e_test.go#TestLiveInfrastructure"
+          - "providers/ssh/ssh.go"
+        notes: "Hosts are discovered over SSH with pinned host keys: OS, kernel, CPUs, memory, uptime, machine kind from DMI data, filesystems, interfaces and listening ports. Lifecycle is limited to file changes with backup and allowlisted commands; no power or BMC control (see CAP-INF-002). Tested against a live OpenSSH server."
       - id: CAP-INF-002
         title: "BMC management via IPMI and Redfish where supported and safe"
         mode: connected
@@ -2636,23 +2666,38 @@ domains:
         title: "Kubernetes clusters, nodes, namespaces and workloads"
         mode: connected
         phase: 2
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "providers/kubernetes/kubernetes_test.go#TestLiveCluster"
+          - "internal/api/infra_e2e_test.go#TestLiveInfrastructure"
+          - "providers/kubernetes/kubernetes.go"
+        notes: "Clusters, nodes, namespaces and workloads discovered from the API with relationships; server-side apply (dry-run planned), scale and delete with verification that includes rollout readiness and a partially_applied outcome. Tested against a live k3s cluster in CI."
       - id: CAP-INF-007
         title: "GitOps (Argo CD, Flux CD)"
         mode: connected
         phase: 5
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "providers/kubernetes/kubernetes_test.go#TestLiveCluster"
+          - "internal/api/infra_e2e_test.go#TestLiveInfrastructure"
+          - "providers/kubernetes/kubernetes.go"
+        notes: "Argo CD Applications and Flux Kustomizations/HelmReleases are discovered with source, revision, sync, health and readiness when their CRDs exist. Syncs are not triggered from AETHERION yet. Tested with the CRDs installed in k3s (controllers not running)."
       - id: CAP-INF-008
         title: "Infrastructure as code plan/apply in sandboxed runners"
         mode: connected
         phase: 3
-        status: planned
+        status: prototype
         security: critical
         airgap: full
+        evidence:
+          - "providers/opentofu/opentofu_test.go#TestApplyWithRealTofu"
+          - "internal/api/infra_e2e_test.go#TestLiveInfrastructure"
+          - "providers/opentofu/opentofu.go"
+        notes: "OpenTofu modules run in a per-workspace sandbox directory with a minimal environment; init, provider allowlist check before any plugin runs, saved plan applied exactly, fresh-plan verification, destroy verified by empty state. local-exec, remote-exec, file provisioners and external data sources are refused."
       - id: CAP-INF-009
         title: "Networking: networks, subnets and segmentation"
         mode: connected
@@ -2699,9 +2744,14 @@ domains:
         title: "Capacity and quota management"
         mode: connected
         phase: 4
-        status: planned
+        status: prototype
         security: medium
         airgap: full
+        evidence:
+          - "providers/kubernetes/kubernetes_test.go#TestLiveCluster"
+          - "internal/api/infra_e2e_test.go#TestLiveInfrastructure"
+          - "providers/kubernetes/kubernetes.go"
+        notes: "Node capacity and ResourceQuota limits with current usage are discovered; quotas and limit ranges are applied as planned, verified changes."
       - id: CAP-INF-016
         title: "Topology and inventory views"
         mode: connected
@@ -2725,9 +2775,14 @@ domains:
         title: "Never execute privileged changes from untrusted pull requests"
         mode: native
         phase: 3
-        status: planned
+        status: prototype
         security: critical
         airgap: full
+        evidence:
+          - "providers/opentofu/opentofu_test.go#TestApplyWithRealTofu"
+          - "internal/api/infra_e2e_test.go#TestLiveInfrastructure"
+          - "providers/opentofu/opentofu.go"
+        notes: "Changes whose origin is an untrusted pull request are planned but never applied (refused in the provider, so no approval can override it); the change ends failed with the reason."
   - code: ENV
     name: "Blueprint Engine & Environment Factory"
     source: "v6 §5-6"

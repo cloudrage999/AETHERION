@@ -520,7 +520,7 @@ func (s *Service) onVerified(ctx context.Context, tx pgx.Tx, job *workflow.Job, 
 	if err := json.Unmarshal(result, &vr); err != nil {
 		return err
 	}
-	to := map[string]string{provider.Verified: StatusSucceeded, provider.VerifyFailed: StatusVerificationFailed}[vr.Outcome]
+	to := map[string]string{provider.Verified: StatusSucceeded, provider.VerifyFailed: StatusVerificationFailed, provider.PartiallyApplied: StatusPartiallyApplied}[vr.Outcome]
 	if to == "" {
 		to = StatusInconclusive
 	}

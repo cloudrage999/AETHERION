@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 342 |
-| ⚪ planned | 252 |
+| 🟡 prototype | 353 |
+| ⚪ planned | 241 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -20,14 +20,14 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [SEC — Security & Governance](#sec-security--governance) (30, 23 started)
 - [RES — Unified Resource Model & Inventory](#res-unified-resource-model--inventory) (13, 12 started)
 - [PRV — Provider Framework](#prv-provider-framework) (10, 6 started)
-- [INT — Integration Catalog](#int-integration-catalog) (104, 38 started)
+- [INT — Integration Catalog](#int-integration-catalog) (104, 43 started)
 - [CMD — Command Center](#cmd-command-center) (4, 3 started)
 - [UXW — Unified User Experience](#uxw-unified-user-experience) (6, 0 started)
 - [PRJ — Products & Projects](#prj-products--projects) (4, 4 started)
 - [RPF — Resource & Product Factory](#rpf-resource--product-factory) (13, 8 started)
 - [S2P — Startup-to-Production Factory](#s2p-startup-to-production-factory) (17, 2 started)
 - [BRK — Cloud Resource Brokerage & Marketplace](#brk-cloud-resource-brokerage--marketplace) (12, 10 started)
-- [INF — Infrastructure & Cloud Orchestration](#inf-infrastructure--cloud-orchestration) (18, 1 started)
+- [INF — Infrastructure & Cloud Orchestration](#inf-infrastructure--cloud-orchestration) (18, 7 started)
 - [ENV — Blueprint Engine & Environment Factory](#env-blueprint-engine--environment-factory) (15, 11 started)
 - [DEV — Developer Experience & Workspaces](#dev-developer-experience--workspaces) (20, 7 started)
 - [CQS — Code Intelligence, Quality & DevSecOps](#cqs-code-intelligence-quality--devsecops) (18, 14 started)
@@ -203,19 +203,19 @@ _Source: v6 §28; v7 §10_
 | `CAP-INT-008` | VMware vSphere | connected | 15 | ⚪ planned | high | VMware |
 | `CAP-INT-009` | OpenStack | connected | 15 | ⚪ planned | high | OpenStack |
 | `CAP-INT-010` | libvirt / KVM | connected | 4 | ⚪ planned | high | libvirt |
-| `CAP-INT-011` | Bare-metal inventory | connected | 4 | ⚪ planned | high | bare-metal |
+| `CAP-INT-011` | Bare-metal inventory<br/><sub>Bare-metal and VM inventory through the SSH provider (host facts, filesystems, interfaces, listeners). Hardware details come only from DMI files readable by the user; no IPMI/Redfish.</sub> | connected | 4 | 🟡 prototype | high | bare-metal |
 | `CAP-INT-012` | IPMI | connected | 15 | ⚪ planned | critical | IPMI |
 | `CAP-INT-013` | Redfish | connected | 15 | ⚪ planned | critical | Redfish |
-| `CAP-INT-014` | OpenTofu | managed | 3 | ⚪ planned | high | OpenTofu |
+| `CAP-INT-014` | OpenTofu<br/><sub>OpenTofu 1.9 binary driven by the worker; tested with the real binary and the builtin terraform provider. State is local to the worker.</sub> | managed | 3 | 🟡 prototype | high | OpenTofu |
 | `CAP-INT-015` | Terraform-compatible providers<br/><sub>License review required for Terraform BSL; OpenTofu preferred</sub> | managed | 3 | ⚪ planned | high | Terraform |
 | `CAP-INT-016` | Ansible | managed | 4 | ⚪ planned | high | Ansible |
 | `CAP-INT-017` | Packer<br/><sub>BSL license review</sub> | managed | 4 | ⚪ planned | medium | Packer |
 | `CAP-INT-018` | Crossplane | connected | 15 | ⚪ planned | high | Crossplane |
 | `CAP-INT-019` | Docker / container runtimes | connected | 3 | ⚪ planned | high | Docker |
-| `CAP-INT-020` | Kubernetes | connected | 2 | ⚪ planned | high | Kubernetes |
+| `CAP-INT-020` | Kubernetes<br/><sub>Direct Kubernetes API integration (bearer token, pinned CA, namespace allowlist); no kubectl. Tested against k3s v1.31.</sub> | connected | 2 | 🟡 prototype | high | Kubernetes |
 | `CAP-INT-021` | Helm | managed | 3 | ⚪ planned | high | Helm |
-| `CAP-INT-022` | Argo CD | connected | 5 | ⚪ planned | high | Argo CD |
-| `CAP-INT-023` | Flux CD | connected | 5 | ⚪ planned | high | Flux CD |
+| `CAP-INT-022` | Argo CD<br/><sub>Argo CD Applications are discovered (repo, path, revision, sync and health status, destination). No sync or rollback through the Argo CD API yet.</sub> | connected | 5 | 🟡 prototype | high | Argo CD |
+| `CAP-INT-023` | Flux CD<br/><sub>Flux Kustomizations and HelmReleases are discovered (source, last applied revision, Ready condition). Reconciliation is not triggered yet.</sub> | connected | 5 | 🟡 prototype | high | Flux CD |
 | `CAP-INT-024` | GitHub<br/><sub>GitHub Actions workflow_run webhooks with HMAC-SHA256 signature verification record pipeline runs; generated workflows report tests and artifacts. Repository discovery and checks API are not built.</sub> | connected | 2 | 🟡 prototype | medium | GitHub |
 | `CAP-INT-025` | GitLab<br/><sub>GitLab pipeline webhooks (X-Gitlab-Token) record runs with per-job stages; generated .gitlab-ci.yml reports tests and artifacts. Repository discovery is not built.</sub> | connected | 2 | 🟡 prototype | medium | GitLab |
 | `CAP-INT-026` | Forgejo | connected | 2 | ⚪ planned | medium | Forgejo |
@@ -402,24 +402,24 @@ _Source: v6 §7; v7 §4.3_
 
 | ID | Capability | Mode | Phase | Status | Security | Providers |
 |---|---|---|---|---|---|---|
-| `CAP-INF-001` | Bare-metal inventory and lifecycle | connected | 4 | ⚪ planned | high |  |
+| `CAP-INF-001` | Bare-metal inventory and lifecycle<br/><sub>Hosts are discovered over SSH with pinned host keys: OS, kernel, CPUs, memory, uptime, machine kind from DMI data, filesystems, interfaces and listening ports. Lifecycle is limited to file changes with backup and allowlisted commands; no power or BMC control (see CAP-INF-002). Tested against a live OpenSSH server.</sub> | connected | 4 | 🟡 prototype | high |  |
 | `CAP-INF-002` | BMC management via IPMI and Redfish where supported and safe | connected | 15 | ⚪ planned | critical |  |
 | `CAP-INF-003` | Virtual machine provisioning and lifecycle | connected | 4 | ⚪ planned | high |  |
 | `CAP-INF-004` | Public cloud account integration | connected | 15 | ⚪ planned | high |  |
 | `CAP-INF-005` | Private and hybrid cloud orchestration | connected | 14 | ⚪ planned | high |  |
-| `CAP-INF-006` | Kubernetes clusters, nodes, namespaces and workloads | connected | 2 | ⚪ planned | high |  |
-| `CAP-INF-007` | GitOps (Argo CD, Flux CD) | connected | 5 | ⚪ planned | low |  |
-| `CAP-INF-008` | Infrastructure as code plan/apply in sandboxed runners | connected | 3 | ⚪ planned | critical |  |
+| `CAP-INF-006` | Kubernetes clusters, nodes, namespaces and workloads<br/><sub>Clusters, nodes, namespaces and workloads discovered from the API with relationships; server-side apply (dry-run planned), scale and delete with verification that includes rollout readiness and a partially_applied outcome. Tested against a live k3s cluster in CI.</sub> | connected | 2 | 🟡 prototype | high |  |
+| `CAP-INF-007` | GitOps (Argo CD, Flux CD)<br/><sub>Argo CD Applications and Flux Kustomizations/HelmReleases are discovered with source, revision, sync, health and readiness when their CRDs exist. Syncs are not triggered from AETHERION yet. Tested with the CRDs installed in k3s (controllers not running).</sub> | connected | 5 | 🟡 prototype | low |  |
+| `CAP-INF-008` | Infrastructure as code plan/apply in sandboxed runners<br/><sub>OpenTofu modules run in a per-workspace sandbox directory with a minimal environment; init, provider allowlist check before any plugin runs, saved plan applied exactly, fresh-plan verification, destroy verified by empty state. local-exec, remote-exec, file provisioners and external data sources are refused.</sub> | connected | 3 | 🟡 prototype | critical |  |
 | `CAP-INF-009` | Networking: networks, subnets and segmentation | connected | 4 | ⚪ planned | high |  |
 | `CAP-INF-010` | DNS management | connected | 4 | ⚪ planned | high |  |
 | `CAP-INF-011` | Load balancers and ingress/egress | connected | 4 | ⚪ planned | high |  |
 | `CAP-INF-012` | Firewall policies | connected | 4 | ⚪ planned | critical |  |
 | `CAP-INF-013` | Certificates lifecycle | connected | 7 | ⚪ planned | high |  |
 | `CAP-INF-014` | Storage, volumes and object stores | connected | 4 | ⚪ planned | medium |  |
-| `CAP-INF-015` | Capacity and quota management | connected | 4 | ⚪ planned | medium |  |
+| `CAP-INF-015` | Capacity and quota management<br/><sub>Node capacity and ResourceQuota limits with current usage are discovered; quotas and limit ranges are applied as planned, verified changes.</sub> | connected | 4 | 🟡 prototype | medium |  |
 | `CAP-INF-016` | Topology and inventory views | connected | 2 | ⚪ planned | low |  |
 | `CAP-INF-017` | Distinguish discover, connect, provision, manage and replace<br/><sub>Discover (connections + discovery), connect (resource onboarding), provision (environments), manage (management_mode managed + desired state) and replace (environment upgrade replace actions) are separate, explicit steps.</sub> | native | 2 | 🟡 prototype | medium |  |
-| `CAP-INF-018` | Never execute privileged changes from untrusted pull requests | native | 3 | ⚪ planned | critical |  |
+| `CAP-INF-018` | Never execute privileged changes from untrusted pull requests<br/><sub>Changes whose origin is an untrusted pull request are planned but never applied (refused in the provider, so no approval can override it); the change ends failed with the reason.</sub> | native | 3 | 🟡 prototype | critical |  |
 
 ## ENV Blueprint Engine & Environment Factory
 
