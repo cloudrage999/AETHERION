@@ -29,6 +29,7 @@ const (
 	AuditRead         = "audit:read"
 	EvidenceRead      = "evidence:read"
 	PolicySimulate    = "policy:simulate"
+	PolicyManage      = "policy:manage"
 	BlueprintRead     = "blueprint:read"
 	BlueprintWrite    = "blueprint:write"
 	BlueprintPublish  = "blueprint:publish"
@@ -103,7 +104,7 @@ var AllPermissions = []string{OrgRead, OrgAdmin, MembersManage, ProjectRead, Pro
 	ConnectionRead, ConnectionWrite, DiscoveryRun, InventoryRead, InventoryWrite, ChangeRead, ChangeCreate,
 	ChangeApprove, ChangeCancel, WorkflowRead, WorkflowOperate, AuditRead, EvidenceRead, PolicySimulate,
 	BlueprintRead, BlueprintWrite, BlueprintPublish, EnvironmentRead, EnvironmentWrite,
-	ResourceRead, ResourceWrite, ResourceRequest, ResourceApprove, CostRead, CostWrite, BackupRead, BackupWrite, BackupRestore, MigrationRead, MigrationWrite, MigrationApprove, OpsRead, OpsRespond, OpsConfigure, ComplianceRead, ComplianceManage, SupplyChainRead, SupplyChainWrite, SupplyChainManage, DeliveryRead, DeliveryWrite, DeliveryApprove, DeliveryDeploy, QualityRead, QualityWrite, QualityManage, RemoteRead, RemoteRequest, RemoteApprove, RemoteManage, MemoryRead, MemoryWrite, MemoryManage, DevPortalRead, DevPortalWrite, DataRead, DataQuery, DataWrite, DataApprove, DataUnmask, DataManage, WorkRead, WorkWrite, WorkManage, ExtRead, ExtInstall, ExtInvoke, ExtPublish, AIRead, AIUse, AITool, AIManage, AIAgents, AIApprove, BrokerRead, BrokerWrite, BrokerRequest, BrokerApprove, TransferRead, TransferWrite, TransferManage}
+	ResourceRead, ResourceWrite, ResourceRequest, ResourceApprove, CostRead, CostWrite, BackupRead, BackupWrite, BackupRestore, MigrationRead, MigrationWrite, MigrationApprove, OpsRead, OpsRespond, OpsConfigure, ComplianceRead, ComplianceManage, SupplyChainRead, SupplyChainWrite, SupplyChainManage, DeliveryRead, DeliveryWrite, DeliveryApprove, DeliveryDeploy, QualityRead, QualityWrite, QualityManage, RemoteRead, RemoteRequest, RemoteApprove, RemoteManage, MemoryRead, MemoryWrite, MemoryManage, DevPortalRead, DevPortalWrite, DataRead, DataQuery, DataWrite, DataApprove, DataUnmask, DataManage, WorkRead, WorkWrite, WorkManage, ExtRead, ExtInstall, ExtInvoke, ExtPublish, AIRead, AIUse, AITool, AIManage, AIAgents, AIApprove, BrokerRead, BrokerWrite, BrokerRequest, BrokerApprove, TransferRead, TransferWrite, TransferManage, PolicyManage}
 
 var readOnly = []string{OrgRead, ProjectRead, ConnectionRead, InventoryRead, ChangeRead, WorkflowRead, PolicySimulate, BlueprintRead, EnvironmentRead, ResourceRead, CostRead, BackupRead, MigrationRead, OpsRead, SupplyChainRead, DeliveryRead, QualityRead, RemoteRead, MemoryRead, DevPortalRead, DataRead, WorkRead, ExtRead, AIRead, AIUse, AITool, BrokerRead, TransferRead}
 

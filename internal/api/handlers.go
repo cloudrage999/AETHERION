@@ -1094,16 +1094,13 @@ func (s *Server) downloadEvidence(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) simulatePolicy(w http.ResponseWriter, r *http.Request) {
-	t := s.org(w, r, authz.PolicySimulate)
-	if t == nil {
+	in, ok := decodeInto[authz.ChangeInput](w, r)
+	if !ok {
 		return
 	}
-	var in authz.ChangeInput
-	if err := httpx.Decode(r, &in); err != nil {
-		httpx.Fail(w, r, err)
-		return
-	}
-	httpx.JSON(w, 200, map[string]any{"input": in, "decision": s.Changes.Policy.EvaluateChange(in), "simulated": true})
+	s.opsTx(w, r, authz.PolicySimulate, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
+		return map[string]any{"input": in, "decision": s.Changes.EvaluatePolicy(r.Context(), tx, t.Org.ID, in), "simulated": true}, nil
+	})
 }
 
 // eventStream streams live tenant events as Server-Sent Events.

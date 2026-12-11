@@ -567,10 +567,16 @@ domains:
         title: "Policy-as-code with embedded OPA/Rego engine"
         mode: native
         phase: 3
-        status: planned
+        status: prototype
         security: critical
         airgap: full
         providers: ["OPA"]
+        evidence:
+          - "internal/api/policy_e2e_test.go#TestRegoChangePolicies"
+          - "internal/policy/policy_test.go#TestCompileRefuses"
+          - "internal/policy/policy.go"
+          - "internal/change/change.go"
+        notes: "Organization change policies in Rego on embedded OPA v1 (package aetherion.change; deny, require_approval, info), layered on the built-in rules and only able to tighten them. Restricted built-ins (no network, clock or randomness), 500 ms deadline, mandatory test cases run before every save, audit mode, versioning and audited changes with SHA-256; failures hold the change for admin approval. Change policy only: other domains (data access, delivery) still use their native rules."
       - id: CAP-SEC-004
         title: "Policy simulation and decision explanation"
         mode: native

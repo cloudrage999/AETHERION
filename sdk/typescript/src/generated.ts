@@ -277,6 +277,11 @@ export class AetherionClient {
     return this.request("POST", `/orgs/${enc(org)}/ai/endpoints/${enc(id)}/check`, query, undefined);
   }
 
+  /** Compile a Rego change policy and run its tests without saving it (POST /orgs/{org}/change-policies/check) */
+  checkChangePolicy(org: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/change-policies/check`, query, body);
+  }
+
   /** Check recorded request/response interactions against a contract version (POST /orgs/{org}/apis/{api}/contract-checks) */
   checkContract(org: string, api: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/apis/${enc(api)}/contract-checks`, query, body);
@@ -465,6 +470,11 @@ export class AetherionClient {
   /** Request a change (POST /orgs/{org}/changes) */
   createChange(org: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/changes`, query, body);
+  }
+
+  /** Create a Rego change policy; it is compiled and its tests must pass before it is saved (POST /orgs/{org}/change-policies) */
+  createChangePolicy(org: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/change-policies`, query, body);
   }
 
   /** Create a connection (optionally start discovery) (POST /orgs/{org}/connections) */
@@ -720,6 +730,11 @@ export class AetherionClient {
   /** Token exchange: mint a short-lived token no broader than the caller (POST /orgs/{org}/tokens/delegate) */
   delegateToken(org: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/tokens/delegate`, query, body);
+  }
+
+  /** Delete a change policy (reason required, audited with its hash) (DELETE /orgs/{org}/change-policies/{id}) */
+  deleteChangePolicy(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("DELETE", `/orgs/${enc(org)}/change-policies/${enc(id)}`, query, body);
   }
 
   /** Remove a link (DELETE /orgs/{org}/memory/links/{id}) */
@@ -995,6 +1010,11 @@ export class AetherionClient {
   /** Change with plan, impact, risk, policy, verification, timeline and approvals (GET /orgs/{org}/changes/{id}) */
   getChange(org: string, id: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/changes/${enc(id)}`, query, undefined);
+  }
+
+  /** A change policy with its module, tests, mode and version (GET /orgs/{org}/change-policies/{id}) */
+  getChangePolicy(org: string, id: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/change-policies/${enc(id)}`, query, undefined);
   }
 
   /** Get a connection (GET /orgs/{org}/connections/{id}) */
@@ -1490,6 +1510,11 @@ export class AetherionClient {
   /** List tracked capacity items with exhaustion forecasts (GET /orgs/{org}/capacity) */
   listCapacity(org: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/capacity`, query, undefined);
+  }
+
+  /** Organization change policies written in Rego (GET /orgs/{org}/change-policies) */
+  listChangePolicies(org: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/change-policies`, query, undefined);
   }
 
   /** List changes (GET /orgs/{org}/changes) */
@@ -2585,6 +2610,11 @@ export class AetherionClient {
   /** Update a budget (PUT /orgs/{org}/budgets/{id}) */
   updateBudget(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("PUT", `/orgs/${enc(org)}/budgets/${enc(id)}`, query, body);
+  }
+
+  /** Replace a change policy (new version, tests must pass) (PUT /orgs/{org}/change-policies/{id}) */
+  updateChangePolicy(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("PUT", `/orgs/${enc(org)}/change-policies/${enc(id)}`, query, body);
   }
 
   /** Rename, re-tier, re-scope or change management mode (PATCH /orgs/{org}/connections/{id}) */
