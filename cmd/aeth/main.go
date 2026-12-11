@@ -330,11 +330,11 @@ func main() {
 				sim = "  [SIMULATED]"
 			}
 			fmt.Printf("%s — %s v%s%s\n  discover: %s\n", s(m["name"]), s(m["display_name"]), s(m["version"]), sim, s(m["discover"]))
-			for _, o := range m["operations"].([]any) {
+			for _, o := range list(m["operations"]) {
 				op := o.(map[string]any)
 				fmt.Printf("  op %-28s %-22s risk=%s destructive=%v\n", s(op["name"]), s(op["support"]), s(op["base_risk"]), op["destructive"])
 			}
-			for _, l := range m["limitations"].([]any) {
+			for _, l := range list(m["limitations"]) {
 				fmt.Printf("  limitation: %s\n", s(l))
 			}
 		}
@@ -915,4 +915,10 @@ func verifyFile(path string) {
 		os.Exit(3)
 	}
 	fmt.Println("all items verified")
+}
+
+// list reads a JSON array that may be absent.
+func list(v any) []any {
+	l, _ := v.([]any)
+	return l
 }
