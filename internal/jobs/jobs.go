@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 
 	"github.com/aetherion/aetherion/pkg/provider"
+	"github.com/aetherion/aetherion/pkg/provider/bench"
 )
 
 // Job kinds and pools.
@@ -26,6 +27,7 @@ const (
 	KindDataHealth   = "data.health"
 	KindMsgOverview  = "messaging.overview"
 	KindMsgPeek      = "messaging.peek"
+	KindBenchRun     = "bench.run"
 	KindExtInvoke    = "extension.invoke"
 
 	PoolDiscovery = "discovery"
@@ -131,6 +133,13 @@ type MsgInput struct {
 	RequestID  string                `json:"request_id"`
 	Connection ConnectionRef         `json:"connection"`
 	Peek       *provider.PeekRequest `json:"peek,omitempty"`
+}
+
+// BenchInput is the input of bench.run. Without a connection the worker benchmarks itself.
+type BenchInput struct {
+	RunID      string         `json:"run_id"`
+	Connection *ConnectionRef `json:"connection,omitempty"`
+	Request    bench.Request  `json:"request"`
 }
 
 // ExtensionInput is the input of extension.invoke. The module itself is fetched from the

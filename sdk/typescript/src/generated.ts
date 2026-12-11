@@ -237,6 +237,16 @@ export class AetherionClient {
     return this.request("GET", `/orgs/${enc(org)}/backup-report`, query, undefined);
   }
 
+  /** Download a reproducible Markdown report of a run (GET /orgs/{org}/benchmarks/runs/{id}/report) */
+  benchRunReport(org: string, id: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/benchmarks/runs/${enc(id)}/report`, query, undefined);
+  }
+
+  /** List benchmark workloads per provider (API, database, broker, network) and of the worker host (CPU, memory, storage) (GET /orgs/{org}/benchmarks/workloads) */
+  benchWorkloads(org: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/benchmarks/workloads`, query, undefined);
+  }
+
   /** Cancel an unfinished request (POST /orgs/{org}/brokerage/requests/{id}/cancel) */
   cancelBrkRequest(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/brokerage/requests/${enc(id)}/cancel`, query, body);
@@ -310,6 +320,11 @@ export class AetherionClient {
   /** Close a sprint; unfinished items carry over (POST /orgs/{org}/work/sprints/{id}/close) */
   closeSprint(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/work/sprints/${enc(id)}/close`, query, body);
+  }
+
+  /** Compare two runs side by side (architecture comparison); says when conditions other than the target differ (GET /orgs/{org}/benchmarks/compare) */
+  compareBenchRuns(org: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/benchmarks/compare`, query, undefined);
   }
 
   /** Compare offerings against requirements: eligibility, TCO, exit cost, explained scores (not a purchase) (POST /orgs/{org}/brokerage/compare) */
@@ -445,6 +460,11 @@ export class AetherionClient {
   /** Create a backup policy (schedule, retention, keep_last, restore-test verification, RPO/RTO targets); the first backup is due immediately (POST /orgs/{org}/backup-policies) */
   createBackupPolicy(org: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/backup-policies`, query, body);
+  }
+
+  /** Define a benchmark: connection (or none for the worker host), workload, duration, concurrency or rate, regression tolerance (POST /orgs/{org}/benchmarks) */
+  createBenchmark(org: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/benchmarks`, query, body);
   }
 
   /** Create a draft blueprint version (POST /orgs/{org}/blueprints) */
@@ -737,6 +757,11 @@ export class AetherionClient {
     return this.request("POST", `/orgs/${enc(org)}/tokens/delegate`, query, body);
   }
 
+  /** Delete a benchmark and its runs (DELETE /orgs/{org}/benchmarks/{id}) */
+  deleteBenchmark(org: string, id: string, query?: Query): Promise<any> {
+    return this.request("DELETE", `/orgs/${enc(org)}/benchmarks/${enc(id)}`, query, undefined);
+  }
+
   /** Delete a change policy (reason required, audited with its hash) (DELETE /orgs/{org}/change-policies/{id}) */
   deleteChangePolicy(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("DELETE", `/orgs/${enc(org)}/change-policies/${enc(id)}`, query, body);
@@ -985,6 +1010,16 @@ export class AetherionClient {
   /** A backup policy with its recent backups (GET /orgs/{org}/backup-policies/{id}) */
   getBackupPolicy(org: string, id: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/backup-policies/${enc(id)}`, query, undefined);
+  }
+
+  /** Read a benchmark run: percentiles, throughput, errors, full conditions and the regression verdict (GET /orgs/{org}/benchmarks/runs/{id}) */
+  getBenchRun(org: string, id: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/benchmarks/runs/${enc(id)}`, query, undefined);
+  }
+
+  /** Read a benchmark with its recent runs (GET /orgs/{org}/benchmarks/{id}) */
+  getBenchmark(org: string, id: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/benchmarks/${enc(id)}`, query, undefined);
   }
 
   /** Blueprint version with its canonical spec (GET /orgs/{org}/blueprints/{id}) */
@@ -1500,6 +1535,11 @@ export class AetherionClient {
   /** Backups, newest first (filter by policy_id, connection_id, status) (GET /orgs/{org}/backups) */
   listBackups(org: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/backups`, query, undefined);
+  }
+
+  /** List benchmarks with their latest run (GET /orgs/{org}/benchmarks) */
+  listBenchmarks(org: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/benchmarks`, query, undefined);
   }
 
   /** Test runs for a blueprint version, newest first (GET /orgs/{org}/blueprints/{id}/tests) */
@@ -2450,6 +2490,11 @@ export class AetherionClient {
   /** Start a backup of the policy now (returns the running one if any) (POST /orgs/{org}/backup-policies/{id}/run) */
   runBackupPolicy(org: string, id: string, query?: Query): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/backup-policies/${enc(id)}/run`, query, undefined);
+  }
+
+  /** Run a benchmark on a worker; production connections need confirm_production and change approval rights (POST /orgs/{org}/benchmarks/{id}/runs) */
+  runBenchmark(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/benchmarks/${enc(id)}/runs`, query, body);
   }
 
   /** Run evolution detectors and refresh the known-unknowns register (POST /orgs/{org}/evolution/detect) */

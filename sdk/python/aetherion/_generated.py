@@ -152,6 +152,14 @@ class _Operations:
         """RPO exposure and measured RTO per policy against targets (GET /orgs/{org}/backup-report)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/backup-report", query, None)
 
+    def bench_run_report(self, org, id, query=None):
+        """Download a reproducible Markdown report of a run (GET /orgs/{org}/benchmarks/runs/{id}/report)"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/benchmarks/runs/{_q(id, safe='')}/report", query, None)
+
+    def bench_workloads(self, org, query=None):
+        """List benchmark workloads per provider (API, database, broker, network) and of the worker host (CPU, memory, storage) (GET /orgs/{org}/benchmarks/workloads)"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/benchmarks/workloads", query, None)
+
     def cancel_brk_request(self, org, id, query=None, body=None):
         """Cancel an unfinished request (POST /orgs/{org}/brokerage/requests/{id}/cancel)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/brokerage/requests/{_q(id, safe='')}/cancel", query, body)
@@ -211,6 +219,10 @@ class _Operations:
     def close_sprint(self, org, id, query=None, body=None):
         """Close a sprint; unfinished items carry over (POST /orgs/{org}/work/sprints/{id}/close)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/work/sprints/{_q(id, safe='')}/close", query, body)
+
+    def compare_bench_runs(self, org, query=None):
+        """Compare two runs side by side (architecture comparison); says when conditions other than the target differ (GET /orgs/{org}/benchmarks/compare)"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/benchmarks/compare", query, None)
 
     def compare_brk(self, org, query=None, body=None):
         """Compare offerings against requirements: eligibility, TCO, exit cost, explained scores (not a purchase) (POST /orgs/{org}/brokerage/compare)"""
@@ -319,6 +331,10 @@ class _Operations:
     def create_backup_policy(self, org, query=None, body=None):
         """Create a backup policy (schedule, retention, keep_last, restore-test verification, RPO/RTO targets); the first backup is due immediately (POST /orgs/{org}/backup-policies)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/backup-policies", query, body)
+
+    def create_benchmark(self, org, query=None, body=None):
+        """Define a benchmark: connection (or none for the worker host), workload, duration, concurrency or rate, regression tolerance (POST /orgs/{org}/benchmarks)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/benchmarks", query, body)
 
     def create_blueprint(self, org, query=None, body=None):
         """Create a draft blueprint version (POST /orgs/{org}/blueprints)"""
@@ -552,6 +568,10 @@ class _Operations:
         """Token exchange: mint a short-lived token no broader than the caller (POST /orgs/{org}/tokens/delegate)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/tokens/delegate", query, body)
 
+    def delete_benchmark(self, org, id, query=None):
+        """Delete a benchmark and its runs (DELETE /orgs/{org}/benchmarks/{id})"""
+        return self.request("DELETE", f"/orgs/{_q(org, safe='')}/benchmarks/{_q(id, safe='')}", query, None)
+
     def delete_change_policy(self, org, id, query=None, body=None):
         """Delete a change policy (reason required, audited with its hash) (DELETE /orgs/{org}/change-policies/{id})"""
         return self.request("DELETE", f"/orgs/{_q(org, safe='')}/change-policies/{_q(id, safe='')}", query, body)
@@ -751,6 +771,14 @@ class _Operations:
     def get_backup_policy(self, org, id, query=None):
         """A backup policy with its recent backups (GET /orgs/{org}/backup-policies/{id})"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/backup-policies/{_q(id, safe='')}", query, None)
+
+    def get_bench_run(self, org, id, query=None):
+        """Read a benchmark run: percentiles, throughput, errors, full conditions and the regression verdict (GET /orgs/{org}/benchmarks/runs/{id})"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/benchmarks/runs/{_q(id, safe='')}", query, None)
+
+    def get_benchmark(self, org, id, query=None):
+        """Read a benchmark with its recent runs (GET /orgs/{org}/benchmarks/{id})"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/benchmarks/{_q(id, safe='')}", query, None)
 
     def get_blueprint(self, org, id, query=None):
         """Blueprint version with its canonical spec (GET /orgs/{org}/blueprints/{id})"""
@@ -1163,6 +1191,10 @@ class _Operations:
     def list_backups(self, org, query=None):
         """Backups, newest first (filter by policy_id, connection_id, status) (GET /orgs/{org}/backups)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/backups", query, None)
+
+    def list_benchmarks(self, org, query=None):
+        """List benchmarks with their latest run (GET /orgs/{org}/benchmarks)"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/benchmarks", query, None)
 
     def list_blueprint_tests(self, org, id, query=None):
         """Test runs for a blueprint version, newest first (GET /orgs/{org}/blueprints/{id}/tests)"""
@@ -1923,6 +1955,10 @@ class _Operations:
     def run_backup_policy(self, org, id, query=None):
         """Start a backup of the policy now (returns the running one if any) (POST /orgs/{org}/backup-policies/{id}/run)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/backup-policies/{_q(id, safe='')}/run", query, None)
+
+    def run_benchmark(self, org, id, query=None, body=None):
+        """Run a benchmark on a worker; production connections need confirm_production and change approval rights (POST /orgs/{org}/benchmarks/{id}/runs)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/benchmarks/{_q(id, safe='')}/runs", query, body)
 
     def run_detectors(self, org, query=None):
         """Run evolution detectors and refresh the known-unknowns register (POST /orgs/{org}/evolution/detect)"""
