@@ -137,6 +137,19 @@ up_ansible() {
   echo "export AETHER_TEST_ANSIBLE_ADDR=127.0.0.1:2223 AETHER_TEST_ANSIBLE_HOST_KEY=$DIR/ssh/ansible_host_key.pub AETHER_TEST_ANSIBLE_KEY=$DIR/ssh/id_ed25519"
 }
 
+up_pgbackrest() {
+  # PostgreSQL 16 archiving into a pgBackRest repository, reached over OpenSSH on 127.0.0.1:2224 by a
+  # user that may only run pgbackrest as postgres. Uses the same fresh client key as the other SSH targets.
+  mkdir -p "$DIR/ssh"
+  [ -s "$DIR/ssh/id_ed25519" ] || ssh-keygen -q -t ed25519 -N '' -f "$DIR/ssh/id_ed25519"
+  docker rm -f aeth-pg-host >/dev/null 2>&1 || true
+  docker build -q -t aetherion/pg-host:test "$(dirname "$0")/targets/pg-host" >/dev/null
+  docker run -d --name aeth-pg-host "${NET_ARGS[@]}" -e PUBLIC_KEY="$(cat "$DIR/ssh/id_ed25519.pub")" aetherion/pg-host:test >/dev/null
+  for _ in $(seq 1 90); do nc -z 127.0.0.1 2224 2>/dev/null && break; sleep 1; done
+  docker exec aeth-pg-host cat /etc/ssh/ssh_host_ed25519_key.pub >"$DIR/ssh/pg_host_key.pub"
+  echo "export AETHER_TEST_PGBACKREST_ADDR=127.0.0.1:2224 AETHER_TEST_PGBACKREST_HOST_KEY=$DIR/ssh/pg_host_key.pub AETHER_TEST_SSH_CLIENT_KEY=$DIR/ssh/id_ed25519"
+}
+
 up_dns() {
   # PowerDNS Authoritative (SQLite backend) with its API on 127.0.0.1:8091 and DNS on 127.0.0.1:5354.
   docker rm -f aeth-pdns >/dev/null 2>&1 || true
@@ -180,7 +193,8 @@ GROOVY
 }
 
 case "${1:-up}" in
-  up) up_k3s; up_sshd; up_data; up_observability; up_delivery; up_ansible; up_dns ;;
+  up) up_k3s; up_sshd; up_data; up_observability; up_delivery; up_ansible; up_dns; up_pgbackrest ;;
+  pgbackrest) up_pgbackrest ;;
   ansible) up_ansible ;;
   dns) up_dns ;;
   delivery) up_delivery ;;
@@ -188,6 +202,6 @@ case "${1:-up}" in
   data) up_data ;;
   k3s) up_k3s ;;
   sshd) up_sshd ;;
-  down) docker rm -f aeth-k3s aeth-sshd aeth-mysql aeth-valkey aeth-mongo aeth-redpanda aeth-kafka aeth-rabbitmq aeth-clickhouse aeth-s3 aeth-mssql aeth-webdav aeth-smb aeth-nats aeth-registry aeth-jaeger aeth-grafana aeth-loki aeth-alertmanager aeth-tempo aeth-jenkins aeth-pulsar aeth-ansible-host aeth-pdns >/dev/null 2>&1 || true ;;
-  *) echo "usage: $0 up|k3s|sshd|data|observability|delivery|ansible|dns|down" >&2; exit 2 ;;
+  down) docker rm -f aeth-k3s aeth-sshd aeth-mysql aeth-valkey aeth-mongo aeth-redpanda aeth-kafka aeth-rabbitmq aeth-clickhouse aeth-s3 aeth-mssql aeth-webdav aeth-smb aeth-nats aeth-registry aeth-jaeger aeth-grafana aeth-loki aeth-alertmanager aeth-tempo aeth-jenkins aeth-pulsar aeth-ansible-host aeth-pdns aeth-pg-host >/dev/null 2>&1 || true ;;
+  *) echo "usage: $0 up|k3s|sshd|data|observability|delivery|ansible|dns|pgbackrest|down" >&2; exit 2 ;;
 esac

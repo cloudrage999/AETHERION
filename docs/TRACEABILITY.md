@@ -164,6 +164,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-INT-095` | OpenAI-compatible enterprise endpoints | 🟡 prototype |  | `internal/ai/providers.go`<br/>`internal/api/ai_e2e_test.go#TestAIGateway` |
 | `CAP-INT-097` | k6 load testing | 🟡 prototype |  | `internal/api/loadtest_e2e_test.go#TestLoadTests`<br/>`providers/k6/k6_test.go#TestLiveK6`<br/>`providers/k6/k6.go` |
 | `CAP-INT-098` | restic / Kopia | 🟡 prototype |  | `providers/restic/restic_test.go#TestLiveResticLocal`<br/>`providers/restic/restic_test.go#TestLiveResticS3`<br/>`providers/restic/restic.go` |
+| `CAP-INT-099` | pgBackRest | 🟡 prototype |  | `providers/pgbackrest/pgbackrest_test.go#TestLivePgBackRest`<br/>`providers/pgbackrest/pgbackrest_test.go#TestConfig` |
 | `CAP-INT-103` | Jira / ServiceNow and ticketing systems | 🟡 prototype |  | `internal/api/pm_e2e_test.go#TestProjectManagement` |
 | `CAP-INT-104` | Chat platforms (Slack, Microsoft Teams, Mattermost) | 🟡 prototype |  | `internal/api/pm_e2e_test.go#TestProjectManagement` |
 | `CAP-CMD-002` | Role-aware contextual navigation | 🟡 prototype |  | `web/src/components/navFilter.test.ts`<br/>`web/src/components/navFilter.ts`<br/>`web/src/components/Layout.tsx` |
@@ -302,6 +303,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-TRF-005` | Knowledge center: documentation, runbooks, ADRs, procedures with versioning | 🟡 prototype |  | `internal/api/pm_e2e_test.go#TestProjectManagement` |
 | `CAP-TRF-006` | Service-linked knowledge with access control and search | 🟡 prototype |  | `internal/api/pm_e2e_test.go#TestProjectManagement` |
 | `CAP-BDR-001` | Backup policy management and scheduling | 🟡 prototype |  | `internal/backup/backup.go`<br/>`internal/backup/schedule.go`<br/>`internal/api/backups_e2e_test.go` |
+| `CAP-BDR-002` | Full, incremental and differential backups where supported | 🟡 prototype |  | `providers/pgbackrest/pgbackrest_test.go#TestLivePgBackRest` |
 | `CAP-BDR-005` | Application-consistent vs crash-consistent labeling | 🟡 prototype |  | `pkg/provider/backup.go`<br/>`providers/postgres/backup.go`<br/>`internal/api/backups_e2e_test.go` |
 | `CAP-BDR-006` | Database-aware backups | 🟡 prototype |  | `providers/postgres/backup.go`<br/>`providers/postgres/backup_test.go`<br/>`internal/worker/backup.go` |
 | `CAP-BDR-008` | Encryption and retention policies | 🟡 prototype |  | `internal/backup/crypt.go`<br/>`internal/backup/crypt_test.go`<br/>`internal/api/backups_e2e_test.go` |
@@ -415,7 +417,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 - **Phase 5** (33): CAP-PRV-010, CAP-INT-028, CAP-INT-029, CAP-INT-030, CAP-INT-076, CAP-INT-082, CAP-INT-083, CAP-INT-086, CAP-INT-087, CAP-INT-088, CAP-S2P-006, CAP-S2P-007, CAP-S2P-011, CAP-S2P-013, CAP-S2P-014, CAP-S2P-015, CAP-DEV-002, CAP-DEV-003, CAP-DEV-004, CAP-DEV-005, CAP-DEV-006, CAP-DEV-007, CAP-DEV-008, CAP-DEV-009, CAP-DEV-010, CAP-DEV-011, CAP-DEV-013, CAP-DEV-020, CAP-CQS-014, CAP-CQS-017, CAP-DEL-003, CAP-DEL-005, CAP-DPL-009
 - **Phase 6** (11): CAP-INT-050, CAP-INT-059, CAP-INT-061, CAP-MIG-011, CAP-MIG-018, CAP-MIG-020, CAP-MIG-021, CAP-MIG-022, CAP-MIG-025, CAP-MIG-026, CAP-MIG-027
 - **Phase 7** (8): CAP-SEC-015, CAP-SEC-019, CAP-INT-040, CAP-INT-041, CAP-INT-043, CAP-S2P-016, CAP-INF-013, CAP-OBS-002
-- **Phase 8** (12): CAP-TEN-009, CAP-INT-003, CAP-INT-099, CAP-INT-100, CAP-MIG-032, CAP-BDR-002, CAP-BDR-003, CAP-BDR-004, CAP-BDR-007, CAP-BDR-014, CAP-NEX-034, CAP-XPR-008
+- **Phase 8** (10): CAP-TEN-009, CAP-INT-003, CAP-INT-100, CAP-MIG-032, CAP-BDR-003, CAP-BDR-004, CAP-BDR-007, CAP-BDR-014, CAP-NEX-034, CAP-XPR-008
 - **Phase 9** (12): CAP-DAT-012, CAP-NEX-005, CAP-NEX-006, CAP-NEX-007, CAP-NEX-008, CAP-NEX-009, CAP-NEX-012, CAP-NEX-013, CAP-NEX-014, CAP-NEX-016, CAP-NEX-033, CAP-XPR-001
 - **Phase 10** (8): CAP-INT-096, CAP-CQS-015, CAP-NEX-028, CAP-NEX-029, CAP-NEX-030, CAP-NEX-031, CAP-NEX-032, CAP-REL-003
 - **Phase 11** (10): CAP-INT-101, CAP-UXW-003, CAP-S2P-017, CAP-BRK-008, CAP-FIN-005, CAP-FIN-010, CAP-FIN-011, CAP-FIN-012, CAP-FIN-014, CAP-NEX-035
