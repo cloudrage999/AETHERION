@@ -57,7 +57,8 @@ up_data() {
   cat >"$DIR/s3/s3.json" <<'JSON'
 {"identities":[{"name":"aeth","credentials":[{"accessKey":"aethtestkey","secretKey":"aeth-test-secret-key"}],"actions":["Admin","Read","Write","List","Tagging"]}]}
 JSON
-  docker rm -f aeth-mysql aeth-valkey aeth-mongo aeth-redpanda aeth-kafka aeth-rabbitmq aeth-clickhouse aeth-s3 aeth-mssql aeth-webdav aeth-smb >/dev/null 2>&1 || true
+  docker rm -f aeth-mysql aeth-valkey aeth-mongo aeth-redpanda aeth-kafka aeth-rabbitmq aeth-clickhouse aeth-s3 aeth-mssql aeth-webdav aeth-smb aeth-nats >/dev/null 2>&1 || true
+  docker run -d --name aeth-nats "${NET_ARGS[@]}" nats:2.10-alpine -js -a 127.0.0.1 -p 4222 >/dev/null
   docker run -d --name aeth-webdav "${NET_ARGS[@]}" -e AUTH_TYPE=Basic -e USERNAME=aeth -e PASSWORD=aeth-test-pw bytemark/webdav:2.4 >/dev/null
   docker run -d --name aeth-smb "${NET_ARGS[@]}" dperson/samba:latest -p -u "aeth;aeth-test-pw" -s "share;/share;yes;no;no;aeth;aeth" >/dev/null
   docker run -d --name aeth-mssql "${NET_ARGS[@]}" -e ACCEPT_EULA=Y -e 'MSSQL_SA_PASSWORD=Aeth-test-pw1!' -e MSSQL_PID=Developer mcr.microsoft.com/mssql/server:2022-latest >/dev/null
@@ -74,7 +75,7 @@ JSON
   docker run -d --name aeth-rabbitmq "${NET_ARGS[@]}" -e RABBITMQ_DEFAULT_USER=aeth -e RABBITMQ_DEFAULT_PASS=aeth-test-pw rabbitmq:3-management-alpine >/dev/null
   docker run -d --name aeth-clickhouse "${NET_ARGS[@]}" -e CLICKHOUSE_USER=aeth -e CLICKHOUSE_PASSWORD=aeth-test-pw clickhouse/clickhouse-server:24.8-alpine >/dev/null
   docker run -d --name aeth-s3 "${NET_ARGS[@]}" -v "$DIR/s3:/etc/aeth" chrislusf/seaweedfs:latest server -ip=127.0.0.1 -s3 -s3.port=8333 -s3.config=/etc/aeth/s3.json -dir=/data >/dev/null
-  for p in 3306 6379 27017 9092 9094 15672 8123 8333 1433 80 445; do
+  for p in 3306 6379 27017 9092 9094 15672 8123 8333 1433 80 445 4222; do
     for _ in $(seq 1 120); do nc -z 127.0.0.1 $p 2>/dev/null && break; sleep 1; done
   done
   sleep 5
@@ -87,6 +88,7 @@ JSON
   echo "export AETHER_TEST_S3=http://127.0.0.1:8333 AETHER_TEST_S3_KEY=aethtestkey AETHER_TEST_S3_SECRET=aeth-test-secret-key"
   echo "export AETHER_TEST_WEBDAV=http://127.0.0.1:80 AETHER_TEST_WEBDAV_PASSWORD=aeth-test-pw"
   echo "export AETHER_TEST_SMB=127.0.0.1:445 AETHER_TEST_SMB_PASSWORD=aeth-test-pw"
+  echo "export AETHER_TEST_NATS=nats://127.0.0.1:4222"
   echo "export AETHER_TEST_DOCKER_HOST=unix:///var/run/docker.sock"
   echo "export AETHER_TEST_MSSQL=127.0.0.1:1433 AETHER_TEST_MSSQL_PASSWORD=Aeth-test-pw1!"
 }
@@ -128,6 +130,6 @@ case "${1:-up}" in
   data) up_data ;;
   k3s) up_k3s ;;
   sshd) up_sshd ;;
-  down) docker rm -f aeth-k3s aeth-sshd aeth-mysql aeth-valkey aeth-mongo aeth-redpanda aeth-kafka aeth-rabbitmq aeth-clickhouse aeth-s3 aeth-mssql aeth-webdav aeth-smb aeth-registry aeth-jaeger aeth-grafana aeth-loki aeth-alertmanager aeth-tempo >/dev/null 2>&1 || true ;;
+  down) docker rm -f aeth-k3s aeth-sshd aeth-mysql aeth-valkey aeth-mongo aeth-redpanda aeth-kafka aeth-rabbitmq aeth-clickhouse aeth-s3 aeth-mssql aeth-webdav aeth-smb aeth-nats aeth-registry aeth-jaeger aeth-grafana aeth-loki aeth-alertmanager aeth-tempo >/dev/null 2>&1 || true ;;
   *) echo "usage: $0 up|k3s|sshd|data|observability|down" >&2; exit 2 ;;
 esac

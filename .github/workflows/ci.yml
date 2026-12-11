@@ -90,7 +90,7 @@ jobs:
       - name: Provider tests (live)
         run: go test -count=1 -v ./providers/...
       - name: End-to-end through the change engine (live)
-        run: go test -count=1 -v -run 'TestLiveInfrastructure|TestLiveObservability|TestLiveJaegerExport|TestLiveTransfers' ./internal/api ./pkg/tracing
+        run: go test -count=1 -v -run 'TestLiveInfrastructure|TestLiveObservability|TestLiveJaegerExport|TestLiveTransfers|TestKafkaBus|TestNATSBus' ./internal/api ./pkg/tracing ./internal/events/bus
       - name: Stop targets
         if: always()
         run: scripts/test-targets.sh down
