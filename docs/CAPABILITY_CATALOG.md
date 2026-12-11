@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 391 |
-| ⚪ planned | 203 |
+| 🟡 prototype | 392 |
+| ⚪ planned | 202 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -20,7 +20,7 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [SEC — Security & Governance](#sec-security--governance) (30, 24 started)
 - [RES — Unified Resource Model & Inventory](#res-unified-resource-model--inventory) (13, 12 started)
 - [PRV — Provider Framework](#prv-provider-framework) (10, 6 started)
-- [INT — Integration Catalog](#int-integration-catalog) (104, 68 started)
+- [INT — Integration Catalog](#int-integration-catalog) (104, 69 started)
 - [CMD — Command Center](#cmd-command-center) (4, 3 started)
 - [UXW — Unified User Experience](#uxw-unified-user-experience) (6, 0 started)
 - [PRJ — Products & Projects](#prj-products--projects) (4, 4 started)
@@ -213,7 +213,7 @@ _Source: v6 §28; v7 §10_
 | `CAP-INT-018` | Crossplane | connected | 15 | ⚪ planned | high | Crossplane |
 | `CAP-INT-019` | Docker / container runtimes<br/><sub>Docker Engine API over the local socket (explicit acknowledgement) or mutual TLS: discovery of engine, containers, images, networks and volumes with relationships; run (mandatory limits; privileged, host namespaces, host binds and added capabilities refused), stop, start, restart and remove (AETHERION-created only). Tested against Docker Engine 29. Other runtimes (containerd, Podman) are untested.</sub> | connected | 3 | 🟡 prototype | high | Docker |
 | `CAP-INT-020` | Kubernetes<br/><sub>Direct Kubernetes API integration (bearer token, pinned CA, namespace allowlist); no kubectl. Tested against k3s v1.31.</sub> | connected | 2 | 🟡 prototype | high | Kubernetes |
-| `CAP-INT-021` | Helm | managed | 3 | ⚪ planned | high | Helm |
+| `CAP-INT-021` | Helm<br/><sub>Helm SDK 3.22: install/upgrade from one configured OCI registry at exact versions with optional digest pinning, server-side dry-run plans listing created/updated/deleted resources, namespace and cluster-scope enforcement, atomic apply with wait, rollback and uninstall planned from stored manifests, verification of release status and every rendered resource. Tested on k3s 1.31 with a registry:2 OCI registry. Anonymous registry access only; no classic chart repositories.</sub> | managed | 3 | 🟡 prototype | high | Helm |
 | `CAP-INT-022` | Argo CD<br/><sub>Argo CD Applications are discovered (repo, path, revision, sync and health status, destination). No sync or rollback through the Argo CD API yet.</sub> | connected | 5 | 🟡 prototype | high | Argo CD |
 | `CAP-INT-023` | Flux CD<br/><sub>Flux Kustomizations and HelmReleases are discovered (source, last applied revision, Ready condition). Reconciliation is not triggered yet.</sub> | connected | 5 | 🟡 prototype | high | Flux CD |
 | `CAP-INT-024` | GitHub<br/><sub>GitHub Actions workflow_run webhooks with HMAC-SHA256 signature verification record pipeline runs; generated workflows report tests and artifacts. Repository discovery and checks API are not built.</sub> | connected | 2 | 🟡 prototype | medium | GitHub |
