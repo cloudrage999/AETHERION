@@ -6,15 +6,10 @@
 package docker
 
 import (
-	"bytes"
 	"context"
-	"crypto/tls"
-	"crypto/x509"
 	"encoding/json"
 	"fmt"
-	"io"
 	"net"
-	"net/http"
 	"net/url"
 	"regexp"
 	"sort"
@@ -23,13 +18,14 @@ import (
 	"time"
 
 	"github.com/aetherion/aetherion/pkg/provider"
+	"github.com/aetherion/aetherion/pkg/provider/dockerapi"
 )
 
 // Name is the provider identifier.
 const Name = "docker"
 
-// APIVersion is the Engine API version requested (Docker 25+ supports it).
-const APIVersion = "v1.44"
+// APIVersion is the Engine API version requested.
+const APIVersion = dockerapi.APIVersion
 
 // Provider implements provider.Provider for the Docker Engine.
 type Provider struct{}
@@ -46,115 +42,14 @@ var (
 // ManagedLabel marks containers AETHERION created; only those can be removed.
 const ManagedLabel = "io.aetherion.managed"
 
-type client struct {
-	base string
-	http *http.Client
-}
-
-// secret holds TLS client material for tcp endpoints.
-type secret struct {
-	CA   string `json:"ca"`
-	Cert string `json:"cert"`
-	Key  string `json:"key"`
-}
+type client struct{ *dockerapi.Client }
 
 func newClient(cn provider.Connection) (*client, error) {
-	host := provider.StringParam(cn.Config, "host")
-	switch {
-	case strings.HasPrefix(host, "unix://"):
-		path := strings.TrimPrefix(host, "unix://")
-		if !strings.HasPrefix(path, "/") {
-			return nil, provider.Permanent("unix socket path must be absolute", nil)
-		}
-		if !provider.BoolParam(cn.Config, "allow_local_socket", false) {
-			return nil, provider.Permanent("the Docker socket grants root on its host; set allow_local_socket to use it", nil)
-		}
-		tr := &http.Transport{DialContext: func(ctx context.Context, _, _ string) (net.Conn, error) {
-			return (&net.Dialer{Timeout: 5 * time.Second}).DialContext(ctx, "unix", path)
-		}}
-		return &client{base: "http://docker/" + APIVersion, http: &http.Client{Timeout: 120 * time.Second, Transport: tr}}, nil
-	case strings.HasPrefix(host, "tcp://"):
-		u, err := url.Parse(host)
-		if err != nil || u.Host == "" {
-			return nil, provider.Permanent("host must be tcp://host:2376", err)
-		}
-		var s secret
-		if err := json.Unmarshal([]byte(cn.Secret), &s); err != nil && cn.Secret != "" {
-			return nil, provider.Permanent("secret must be JSON {ca, cert, key}", nil)
-		}
-		if cn.Secret == "" && cn.Config != nil && !validating(cn) {
-			return nil, provider.Permanent("tcp endpoints require mutual TLS ({ca, cert, key} secret); plain tcp is never used", nil)
-		}
-		cfg := &tls.Config{MinVersion: tls.VersionTLS12}
-		if s.CA != "" {
-			pool := x509.NewCertPool()
-			if !pool.AppendCertsFromPEM([]byte(s.CA)) {
-				return nil, provider.Permanent("ca is not PEM", nil)
-			}
-			cfg.RootCAs = pool
-		}
-		if s.Cert != "" {
-			kp, err := tls.X509KeyPair([]byte(s.Cert), []byte(s.Key))
-			if err != nil {
-				return nil, provider.Permanent("cert/key invalid", err)
-			}
-			cfg.Certificates = []tls.Certificate{kp}
-		}
-		return &client{base: "https://" + u.Host + "/" + APIVersion, http: &http.Client{Timeout: 120 * time.Second, Transport: &http.Transport{TLSClientConfig: cfg}}}, nil
-	}
-	return nil, provider.Permanent("host must be unix:///var/run/docker.sock or tcp://host:2376", nil)
-}
-
-// validating is true for ValidateConfig calls, which carry no secret.
-func validating(cn provider.Connection) bool { return cn.ID == "" }
-
-func (c *client) do(ctx context.Context, method, path string, body any, out any) (int, error) {
-	var rd io.Reader
-	if body != nil {
-		b, _ := json.Marshal(body)
-		rd = bytes.NewReader(b)
-	}
-	req, err := http.NewRequestWithContext(ctx, method, c.base+path, rd)
+	c, err := dockerapi.New(cn)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
-	if body != nil {
-		req.Header.Set("Content-Type", "application/json")
-	}
-	resp, err := c.http.Do(req)
-	if err != nil {
-		return 0, provider.WithCode(provider.Transient("docker engine unreachable", err), provider.CodeUnavailable)
-	}
-	defer resp.Body.Close()
-	b, _ := io.ReadAll(io.LimitReader(resp.Body, 32<<20))
-	switch {
-	case resp.StatusCode == 401 || resp.StatusCode == 403:
-		return resp.StatusCode, provider.WithCode(provider.Permanent("not authorized", nil), provider.CodeAuth)
-	case resp.StatusCode == 404:
-		return 404, nil
-	case resp.StatusCode == 409:
-		return 409, provider.WithCode(provider.Business("conflict: %s", msg(b)), provider.CodeConflict)
-	case resp.StatusCode >= 500:
-		return resp.StatusCode, provider.Transient("docker engine error: "+msg(b), nil)
-	case resp.StatusCode >= 400:
-		return resp.StatusCode, provider.Business("docker engine %d: %s", resp.StatusCode, msg(b))
-	}
-	if out != nil && len(b) > 0 {
-		if err := json.Unmarshal(b, out); err != nil {
-			return resp.StatusCode, provider.Transient("unreadable response", err)
-		}
-	}
-	return resp.StatusCode, nil
-}
-
-func msg(b []byte) string {
-	var e struct {
-		Message string `json:"message"`
-	}
-	if json.Unmarshal(b, &e) == nil && e.Message != "" {
-		return e.Message
-	}
-	return strings.TrimSpace(string(b))
+	return &client{c}, nil
 }
 
 // Describe declares capabilities honestly.
@@ -205,7 +100,7 @@ func (p *Provider) Health(ctx context.Context, cn provider.Connection) error {
 	if err != nil {
 		return err
 	}
-	_, err = c.do(ctx, "GET", "/_ping", nil, nil)
+	_, err = c.Do(ctx, "GET", "/_ping", nil, nil)
 	return err
 }
 
@@ -249,7 +144,7 @@ func (p *Provider) Discover(ctx context.Context, cn provider.Connection) (*provi
 		SecurityOptions   []string
 		CgroupVersion     string `json:"CgroupVersion"`
 	}
-	if _, err := c.do(ctx, "GET", "/info", nil, &info); err != nil {
+	if _, err := c.Do(ctx, "GET", "/info", nil, &info); err != nil {
 		return nil, err
 	}
 	root := "docker://" + info.Name
@@ -265,7 +160,7 @@ func (p *Provider) Discover(ctx context.Context, cn provider.Connection) (*provi
 		Name, Driver, Scope string
 		Internal            bool
 	}
-	if _, err := c.do(ctx, "GET", "/networks", nil, &nets); err != nil {
+	if _, err := c.Do(ctx, "GET", "/networks", nil, &nets); err != nil {
 		return nil, err
 	}
 	for _, n := range nets {
@@ -279,7 +174,7 @@ func (p *Provider) Discover(ctx context.Context, cn provider.Connection) (*provi
 			Labels       map[string]string
 		}
 	}
-	if _, err := c.do(ctx, "GET", "/volumes", nil, &vols); err != nil {
+	if _, err := c.Do(ctx, "GET", "/volumes", nil, &vols); err != nil {
 		return nil, err
 	}
 	for _, v := range vols.Volumes {
@@ -294,7 +189,7 @@ func (p *Provider) Discover(ctx context.Context, cn provider.Connection) (*provi
 		Size        int64    `json:"Size"`
 		Created     int64    `json:"Created"`
 	}
-	if _, err := c.do(ctx, "GET", "/images/json", nil, &imgs); err != nil {
+	if _, err := c.Do(ctx, "GET", "/images/json", nil, &imgs); err != nil {
 		return nil, err
 	}
 	for _, im := range imgs {
@@ -308,7 +203,7 @@ func (p *Provider) Discover(ctx context.Context, cn provider.Connection) (*provi
 		rel(root, ref, "contains", provider.MethodObservedConfig)
 	}
 	var cs []containerSummary
-	if _, err := c.do(ctx, "GET", "/containers/json?all=1", nil, &cs); err != nil {
+	if _, err := c.Do(ctx, "GET", "/containers/json?all=1", nil, &cs); err != nil {
 		return nil, err
 	}
 	for _, ct := range cs {
@@ -385,7 +280,7 @@ type inspect struct {
 
 func (c *client) inspect(ctx context.Context, name string) (*inspect, error) {
 	var in inspect
-	code, err := c.do(ctx, "GET", "/containers/"+url.PathEscape(name)+"/json", nil, &in)
+	code, err := c.Do(ctx, "GET", "/containers/"+url.PathEscape(name)+"/json", nil, &in)
 	if err != nil || code == 404 {
 		return nil, err
 	}
@@ -512,24 +407,6 @@ func (s *runSpec) body() map[string]any {
 	return b
 }
 
-func (c *client) hasImage(ctx context.Context, image string) (bool, error) {
-	code, err := c.do(ctx, "GET", "/images/"+url.PathEscape(image)+"/json", nil, nil)
-	return code == 200, err
-}
-
-func (c *client) pull(ctx context.Context, image string) error {
-	from, tag := image, ""
-	if i := strings.LastIndex(image, ":"); i > strings.LastIndex(image, "/") && !strings.Contains(image, "@") {
-		from, tag = image[:i], image[i+1:]
-	}
-	q := url.Values{"fromImage": {from}}
-	if tag != "" {
-		q.Set("tag", tag)
-	}
-	_, err := c.do(ctx, "POST", "/images/create?"+q.Encode(), nil, nil)
-	return err
-}
-
 func target(name string) string { return "docker:container/" + name }
 
 // Plan inspects the container and states the effect.
@@ -572,7 +449,7 @@ func (p *Provider) Plan(ctx context.Context, cn provider.Connection, r provider.
 			pl.Warnings = append(pl.Warnings, "the container exists but is "+cur.State.Status+"; it will be started")
 			return change("update", "start existing container")
 		}
-		has, err := c.hasImage(ctx, s.image)
+		has, err := c.HasImage(ctx, s.image)
 		if err != nil {
 			return nil, err
 		}
@@ -639,18 +516,18 @@ func (p *Provider) Apply(ctx context.Context, cn provider.Connection, r provider
 		if pl.Changes[0].Action == "create" {
 			s, _ := parseRun(r)
 			if pl.Facts["image_present"] == false {
-				if err := c.pull(ctx, s.image); err != nil {
+				if err := c.Pull(ctx, s.image); err != nil {
 					return nil, err
 				}
 			}
 			var created struct {
 				ID string `json:"Id"`
 			}
-			if _, err := c.do(ctx, "POST", "/containers/create?name="+url.QueryEscape(name), s.body(), &created); err != nil {
+			if _, err := c.Do(ctx, "POST", "/containers/create?name="+url.QueryEscape(name), s.body(), &created); err != nil {
 				return nil, err
 			}
 		}
-		if _, err := c.do(ctx, "POST", "/containers/"+esc+"/start", nil, nil); err != nil {
+		if _, err := c.Do(ctx, "POST", "/containers/"+esc+"/start", nil, nil); err != nil {
 			return &provider.ApplyResult{Applied: true, Output: []string{"created " + name}}, err
 		}
 		return &provider.ApplyResult{Applied: true, Output: []string{"running " + name}}, nil
@@ -659,13 +536,13 @@ func (p *Provider) Apply(ctx context.Context, cn provider.Connection, r provider
 		if t < 0 || t > 600 {
 			return nil, provider.Business("timeout_seconds must be 0..600")
 		}
-		_, err = c.do(ctx, "POST", "/containers/"+esc+"/stop?t="+strconv.Itoa(t), nil, nil)
+		_, err = c.Do(ctx, "POST", "/containers/"+esc+"/stop?t="+strconv.Itoa(t), nil, nil)
 	case "docker.start_container":
-		_, err = c.do(ctx, "POST", "/containers/"+esc+"/start", nil, nil)
+		_, err = c.Do(ctx, "POST", "/containers/"+esc+"/start", nil, nil)
 	case "docker.restart_container":
-		_, err = c.do(ctx, "POST", "/containers/"+esc+"/restart?t=10", nil, nil)
+		_, err = c.Do(ctx, "POST", "/containers/"+esc+"/restart?t=10", nil, nil)
 	case "docker.remove_container":
-		_, err = c.do(ctx, "DELETE", "/containers/"+esc+"?force="+strconv.FormatBool(provider.BoolParam(r.Params, "force", false)), nil, nil)
+		_, err = c.Do(ctx, "DELETE", "/containers/"+esc+"?force="+strconv.FormatBool(provider.BoolParam(r.Params, "force", false)), nil, nil)
 	}
 	if err != nil {
 		return nil, err
