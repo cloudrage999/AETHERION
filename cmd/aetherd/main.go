@@ -21,6 +21,7 @@ import (
 	"github.com/aetherion/aetherion/internal/platform/config"
 	"github.com/aetherion/aetherion/internal/platform/db"
 	"github.com/aetherion/aetherion/internal/platform/logx"
+	"github.com/aetherion/aetherion/internal/platform/tracing"
 	"github.com/aetherion/aetherion/internal/pm"
 )
 
@@ -65,6 +66,13 @@ func main() {
 		log.Error("bootstrap failed", "err", err)
 		os.Exit(1)
 	}
+	tr, err := tracing.FromEnv(os.Getenv, "aetherd", api.Version, map[string]string{"aetherion.cell": cfg.CellID})
+	if err != nil {
+		log.Error("tracing config", "err", err)
+		os.Exit(1)
+	}
+	defer tr.Shutdown()
+	srv.Tracer = tr
 	go srv.Dispatcher.Run(ctx, 500*time.Millisecond)
 	pm.AllowPrivateURLs = os.Getenv("AETHER_PM_ALLOW_PRIVATE_URLS") == "true"
 	go srv.PM.RunDelivery(ctx, 10*time.Second)
