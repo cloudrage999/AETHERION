@@ -28,6 +28,7 @@ const (
 	KindMsgOverview  = "messaging.overview"
 	KindMsgPeek      = "messaging.peek"
 	KindBenchRun     = "bench.run"
+	KindWorkspace    = "workspace.op"
 	KindExtInvoke    = "extension.invoke"
 
 	PoolDiscovery = "discovery"
@@ -140,6 +141,16 @@ type BenchInput struct {
 	RunID      string         `json:"run_id"`
 	Connection *ConnectionRef `json:"connection,omitempty"`
 	Request    bench.Request  `json:"request"`
+}
+
+// WorkspaceInput is the input of workspace.op. The access token is not in it: the worker asks
+// the credential broker (role "workspace") when an action needs it.
+type WorkspaceInput struct {
+	WorkspaceID string                    `json:"workspace_id"`
+	SnapshotID  string                    `json:"snapshot_id,omitempty"`
+	Reason      string                    `json:"reason,omitempty"`
+	Connection  ConnectionRef             `json:"connection"`
+	Request     provider.WorkspaceRequest `json:"request"`
 }
 
 // ExtensionInput is the input of extension.invoke. The module itself is fetched from the

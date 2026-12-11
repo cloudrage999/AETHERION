@@ -2065,10 +2065,14 @@ domains:
         title: "OpenVSCode Server"
         mode: managed
         phase: 5
-        status: planned
+        status: prototype
         security: high
         airgap: full
         providers: ["OpenVSCode Server"]
+        evidence:
+          - "providers/docker/workspace_test.go#TestLiveWorkspaces"
+          - "internal/api/workspace_e2e_test.go#TestWorkspaces"
+        notes: "OpenVSCode Server 1.96 with a connection token, run as a developer workspace on Docker."
       - id: CAP-INT-088
         title: "Eclipse Theia"
         mode: managed
@@ -3127,9 +3131,13 @@ domains:
         title: "Remote development workspaces"
         mode: native
         phase: 5
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/api/workspace_e2e_test.go#TestWorkspaces"
+          - "providers/docker/workspace_test.go#TestLiveWorkspaces"
+        notes: "OpenVSCode Server (and code-server, implemented but not live-tested) workspaces on a Docker host connection, with owner-only token access through a forwarder. API only; Docker hosts only."
       - id: CAP-DEV-003
         title: "Dev Containers support"
         mode: connected
@@ -3141,30 +3149,44 @@ domains:
         title: "Persistent developer home directories"
         mode: native
         phase: 5
-        status: planned
+        status: prototype
         security: medium
         airgap: full
+        evidence:
+          - "providers/docker/workspace_test.go#TestLiveWorkspaces"
+        notes: "Each workspace's home is a named volume that survives stop and start; deleted with the workspace (snapshots stay)."
       - id: CAP-DEV-005
         title: "Workspace snapshots"
         mode: native
         phase: 5
-        status: planned
+        status: prototype
         security: medium
         airgap: full
+        evidence:
+          - "providers/docker/workspace_test.go#TestLiveWorkspaces"
+          - "internal/api/workspace_e2e_test.go#TestWorkspaces"
+        notes: "Snapshots copy a stopped workspace's home volume on the same host with a network-less helper; restore seeds a new workspace; owner-only. Not copied off the host."
       - id: CAP-DEV-006
         title: "Workspace quotas, TTL and idle shutdown"
         mode: native
         phase: 5
-        status: planned
+        status: prototype
         security: medium
         airgap: full
+        evidence:
+          - "internal/api/workspace_e2e_test.go#TestWorkspaces"
+        notes: "Per-organization limits on workspaces per user, CPUs, memory and TTL checked before anything runs; expired workspaces are stopped and need an extension; idle stop from forwarder traffic counters, checked every minute (an open tab counts as activity)."
       - id: CAP-DEV-007
         title: "Workspace isolation, egress controls and secret isolation"
         mode: native
         phase: 5
-        status: planned
+        status: prototype
         security: critical
         airgap: full
+        evidence:
+          - "providers/docker/workspace_test.go#TestLiveWorkspaces"
+          - "internal/api/workspace_e2e_test.go#TestWorkspaces"
+        notes: "Per-workspace Docker-internal network with no default route (egress only if the organization allows it), no reach between workspaces, no capabilities, no Docker socket or host paths, a forwarder as the only published port; the access token is sealed and brokered to the worker, never in a job."
       - id: CAP-DEV-008
         title: "Toolchain profiles: C/C++, Java, .NET, Go, Python, JavaScript/TypeScript, Rust"
         mode: native

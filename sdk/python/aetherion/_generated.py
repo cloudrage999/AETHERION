@@ -512,6 +512,10 @@ class _Operations:
         """Plan a wave with tables, owner, window and acceptance criteria (POST /orgs/{org}/migrations/{id}/waves)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/migrations/{_q(id, safe='')}/waves", query, body)
 
+    def create_workspace(self, org, query=None, body=None):
+        """Create a browser-IDE workspace (OpenVSCode Server or code-server) within the quotas, optionally from a snapshot (POST /orgs/{org}/workspaces)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/workspaces", query, body)
+
     def decide(self, org, id, query=None, body=None):
         """Approve (separation of duties - the requester cannot approve) (POST /orgs/{org}/changes/{id}/approve)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/changes/{_q(id, safe='')}/approve", query, body)
@@ -607,6 +611,14 @@ class _Operations:
     def delete_scenario(self, org, id, query=None):
         """Delete a saved scenario and its runs (DELETE /orgs/{org}/resilience/scenarios/{id})"""
         return self.request("DELETE", f"/orgs/{_q(org, safe='')}/resilience/scenarios/{_q(id, safe='')}", query, None)
+
+    def delete_workspace(self, org, id, query=None):
+        """Delete a workspace and its home volume (snapshots are kept) (DELETE /orgs/{org}/workspaces/{id})"""
+        return self.request("DELETE", f"/orgs/{_q(org, safe='')}/workspaces/{_q(id, safe='')}", query, None)
+
+    def delete_workspace_snapshot(self, org, id, query=None):
+        """Delete a workspace snapshot (owner only) (DELETE /orgs/{org}/workspaces/snapshots/{id})"""
+        return self.request("DELETE", f"/orgs/{_q(org, safe='')}/workspaces/snapshots/{_q(id, safe='')}", query, None)
 
     def deny_access(self, org, id, query=None, body=None):
         """Deny an access request (POST /orgs/{org}/remote/access-requests/{id}/deny)"""
@@ -707,6 +719,10 @@ class _Operations:
     def extend_environment(self, org, id, query=None, body=None):
         """Set a new TTL from now (within the blueprint maximum; 0 clears it unless the blueprint requires a TTL) (POST /orgs/{org}/environments/{id}/extend)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/environments/{_q(id, safe='')}/extend", query, body)
+
+    def extend_workspace(self, org, id, query=None, body=None):
+        """Set a new expiry within the organization's maximum TTL (POST /orgs/{org}/workspaces/{id}/extend)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/workspaces/{_q(id, safe='')}/extend", query, body)
 
     def extension_trust(self, org, ns, name, version, query=None):
         """Evidence-based trust score for a version (GET /orgs/{org}/extensions/registry/{ns}/{name}/versions/{version}/trust)"""
@@ -1015,6 +1031,14 @@ class _Operations:
     def get_transfer_settings(self, org, query=None):
         """Daily byte quota, bandwidth ceiling and encryption requirement (GET /orgs/{org}/transfer-settings)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/transfer-settings", query, None)
+
+    def get_workspace(self, org, id, query=None):
+        """Read a workspace with its snapshots (GET /orgs/{org}/workspaces/{id})"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/workspaces/{_q(id, safe='')}", query, None)
+
+    def get_workspace_settings(self, org, query=None):
+        """Read the organization's workspace policy: Docker host, images, quotas, TTL, idle stop, egress (GET /orgs/{org}/workspaces/settings)"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/workspaces/settings", query, None)
 
     def govern_entity(self, org, id, query=None, body=None):
         """Govern an entity (owner, management mode, classification, project, location, desired state); governed values survive rediscovery (PATCH /orgs/{org}/entities/{id})"""
@@ -1536,6 +1560,10 @@ class _Operations:
         """Organization decision log (GET /orgs/{org}/work/decisions)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/work/decisions", query, None)
 
+    def list_workspaces(self, org, query=None):
+        """List your workspaces (all=true lists everyone's, admins only) (GET /orgs/{org}/workspaces)"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/workspaces", query, None)
+
     def login(self, query=None, body=None):
         """Exchange email and password for a session token (POST /auth/login)"""
         return self.request("POST", f"/auth/login", query, body)
@@ -1763,6 +1791,10 @@ class _Operations:
     def put_transfer_settings(self, org, query=None, body=None):
         """Replace the transfer settings (PUT /orgs/{org}/transfer-settings)"""
         return self.request("PUT", f"/orgs/{_q(org, safe='')}/transfer-settings", query, body)
+
+    def put_workspace_settings(self, org, query=None, body=None):
+        """Set the organization's workspace policy (PUT /orgs/{org}/workspaces/settings)"""
+        return self.request("PUT", f"/orgs/{_q(org, safe='')}/workspaces/settings", query, body)
 
     def read_notification(self, org, query=None):
         """Mark all notifications read (POST /orgs/{org}/notifications/read-all)"""
@@ -2036,6 +2068,10 @@ class _Operations:
         """Evaluate the change policy against hypothetical input (POST /orgs/{org}/policy/simulate)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/policy/simulate", query, body)
 
+    def snapshot_workspace(self, org, id, query=None, body=None):
+        """Snapshot a stopped workspace's home volume (POST /orgs/{org}/workspaces/{id}/snapshots)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/workspaces/{_q(id, safe='')}/snapshots", query, body)
+
     def ssh_c_a(self, org, query=None):
         """Organization SSH CA public key and sshd configuration (GET /orgs/{org}/remote/ssh-ca)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/remote/ssh-ca", query, None)
@@ -2080,6 +2116,14 @@ class _Operations:
         """Start a worker-side transfer between two file-store connections (SFTP, SMB, WebDAV, S3) (POST /orgs/{org}/transfers)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/transfers", query, body)
 
+    def start_workspace(self, org, id, query=None):
+        """Start a stopped workspace (POST /orgs/{org}/workspaces/{id}/start)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/workspaces/{_q(id, safe='')}/start", query, None)
+
+    def stop_workspace(self, org, id, query=None):
+        """Stop a workspace; its home volume is kept (POST /orgs/{org}/workspaces/{id}/stop)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/workspaces/{_q(id, safe='')}/stop", query, None)
+
     def submit_data_query(self, org, id, query=None, body=None):
         """Submit a statement: reads and explains run read-only; writes wait for a second person's approval (POST /orgs/{org}/data/profiles/{id}/queries)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/data/profiles/{_q(id, safe='')}/queries", query, body)
@@ -2095,6 +2139,10 @@ class _Operations:
     def supersede_decision(self, org, id, query=None, body=None):
         """Supersede an accepted decision with a new one, carrying its subject links (POST /orgs/{org}/decisions/{id}/supersede)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/decisions/{_q(id, safe='')}/supersede", query, body)
+
+    def sweep_workspaces(self, org, query=None):
+        """Stop expired workspaces and check running ones for idleness now (also runs every minute) (POST /orgs/{org}/workspaces/sweep)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/workspaces/sweep", query, None)
 
     def teardown_environment(self, org, id, query=None, body=None):
         """Start verified teardown in reverse dependency order (POST /orgs/{org}/environments/{id}/teardown)"""
@@ -2275,6 +2323,10 @@ class _Operations:
     def work_velocity(self, org, query=None):
         """Completed points per closed sprint (GET /orgs/{org}/work/velocity)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/work/velocity", query, None)
+
+    def workspace_access(self, org, id, query=None):
+        """Get the access URL and token of your running workspace (owner only, audited) (GET /orgs/{org}/workspaces/{id}/access)"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/workspaces/{_q(id, safe='')}/access", query, None)
 
     def yank_extension(self, org, ns, name, version, query=None, body=None):
         """Yank a version (no new installs) (POST /orgs/{org}/extensions/registry/{ns}/{name}/versions/{version}/yank)"""

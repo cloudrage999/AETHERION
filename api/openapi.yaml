@@ -5540,6 +5540,121 @@ paths:
       requestBody: { content: { application/json: { schema: { type: object } } } }
       responses:
         "202": { description: OK }
+  /orgs/{org}/workspaces/settings:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      operationId: getWorkspaceSettings
+      tags: [developer]
+      summary: "Read the organization's workspace policy: Docker host, images, quotas, TTL, idle stop, egress"
+      x-permission: devportal:read
+      responses:
+        "200": { description: OK }
+    put:
+      operationId: putWorkspaceSettings
+      tags: [developer]
+      summary: "Set the organization's workspace policy"
+      x-permission: org:admin
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/workspaces/sweep:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    post:
+      operationId: sweepWorkspaces
+      tags: [developer]
+      summary: "Stop expired workspaces and check running ones for idleness now (also runs every minute)"
+      x-permission: org:admin
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/workspaces/snapshots/{id}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    delete:
+      operationId: deleteWorkspaceSnapshot
+      tags: [developer]
+      summary: "Delete a workspace snapshot (owner only)"
+      x-permission: devportal:write
+      responses:
+        "202": { description: OK }
+  /orgs/{org}/workspaces:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      operationId: listWorkspaces
+      tags: [developer]
+      summary: "List your workspaces (all=true lists everyone's, admins only)"
+      x-permission: devportal:read
+      responses:
+        "200": { description: OK }
+    post:
+      operationId: createWorkspace
+      tags: [developer]
+      summary: "Create a browser-IDE workspace (OpenVSCode Server or code-server) within the quotas, optionally from a snapshot"
+      x-permission: devportal:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "202": { description: OK }
+  /orgs/{org}/workspaces/{id}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      operationId: getWorkspace
+      tags: [developer]
+      summary: "Read a workspace with its snapshots"
+      x-permission: devportal:read
+      responses:
+        "200": { description: OK }
+    delete:
+      operationId: deleteWorkspace
+      tags: [developer]
+      summary: "Delete a workspace and its home volume (snapshots are kept)"
+      x-permission: devportal:write
+      responses:
+        "202": { description: OK }
+  /orgs/{org}/workspaces/{id}/start:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      operationId: startWorkspace
+      tags: [developer]
+      summary: "Start a stopped workspace"
+      x-permission: devportal:write
+      responses:
+        "202": { description: OK }
+  /orgs/{org}/workspaces/{id}/stop:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      operationId: stopWorkspace
+      tags: [developer]
+      summary: "Stop a workspace; its home volume is kept"
+      x-permission: devportal:write
+      responses:
+        "202": { description: OK }
+  /orgs/{org}/workspaces/{id}/extend:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      operationId: extendWorkspace
+      tags: [developer]
+      summary: "Set a new expiry within the organization's maximum TTL"
+      x-permission: devportal:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/workspaces/{id}/access:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      operationId: workspaceAccess
+      tags: [developer]
+      summary: "Get the access URL and token of your running workspace (owner only, audited)"
+      x-permission: devportal:write
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/workspaces/{id}/snapshots:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      operationId: snapshotWorkspace
+      tags: [developer]
+      summary: "Snapshot a stopped workspace's home volume"
+      x-permission: devportal:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "202": { description: OK }
 components:
   securitySchemes:
     bearer:

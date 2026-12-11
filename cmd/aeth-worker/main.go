@@ -4,6 +4,7 @@ package main
 import (
 	"context"
 	"fmt"
+	"net"
 	"os"
 	"os/signal"
 	"strconv"
@@ -14,6 +15,7 @@ import (
 	"github.com/aetherion/aetherion/internal/platform/logx"
 	"github.com/aetherion/aetherion/internal/providers"
 	"github.com/aetherion/aetherion/internal/worker"
+	"github.com/aetherion/aetherion/pkg/forward"
 	"github.com/aetherion/aetherion/pkg/tracing"
 )
 
@@ -25,6 +27,20 @@ func env(k, def string) string {
 }
 
 func main() {
+	// aeth-worker forward LISTEN TARGET: the workspace port forwarder (CAP-DEV-007).
+	if len(os.Args) == 4 && os.Args[1] == "forward" {
+		ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+		defer stop()
+		ln, err := net.Listen("tcp", os.Args[2])
+		if err == nil {
+			err = forward.Serve(ctx, ln, os.Args[3])
+		}
+		if err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		return
+	}
 	token := os.Getenv("AETHER_WORKER_TOKEN")
 	if len(token) < 32 {
 		fmt.Fprintln(os.Stderr, "AETHER_WORKER_TOKEN must be set (>= 32 chars)")

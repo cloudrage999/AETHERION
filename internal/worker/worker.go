@@ -316,12 +316,40 @@ func (w *Worker) executeJob(ctx context.Context, job *jobs.Job) (any, error) {
 		return w.runMessaging(ctx, job)
 	case jobs.KindBenchRun:
 		return w.runBench(ctx, job)
+	case jobs.KindWorkspace:
+		return w.runWorkspace(ctx, job)
 	case jobs.KindExtInvoke:
 		return w.runExtension(ctx, job)
 	case jobs.KindTransferRun:
 		return w.runTransfer(ctx, job)
 	}
 	return nil, provider.Permanent("unknown job kind "+job.Kind, nil)
+}
+
+// runWorkspace executes one developer-workspace action on its host.
+func (w *Worker) runWorkspace(ctx context.Context, job *jobs.Job) (any, error) {
+	var in jobs.WorkspaceInput
+	if err := json.Unmarshal(job.Input, &in); err != nil {
+		return nil, provider.Permanent("bad input", err)
+	}
+	p, conn, err := w.connection(ctx, job, in.Connection)
+	if err != nil {
+		return nil, err
+	}
+	wh, ok := p.(provider.WorkspaceHost)
+	if !ok {
+		return nil, provider.Permanent("provider "+in.Connection.Provider+" cannot host workspaces", nil)
+	}
+	if in.Request.Action == provider.WSEnsure {
+		var cred struct {
+			Secret string `json:"secret"`
+		}
+		if err := w.call(ctx, "/worker/v1/jobs/"+job.ID+"/credentials", map[string]any{"role": "workspace"}, &cred); err != nil {
+			return nil, provider.Transient("credential broker", err)
+		}
+		in.Request.Token = cred.Secret
+	}
+	return wh.Workspace(ctx, conn, in.Request)
 }
 
 // runBench runs a benchmark against a connection, or of the worker host itself.
