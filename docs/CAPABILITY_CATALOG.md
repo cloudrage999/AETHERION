@@ -8,14 +8,14 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 378 |
-| ⚪ planned | 216 |
+| 🟡 prototype | 381 |
+| ⚪ planned | 213 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
 ## Domains
 
-- [KRN — Platform Kernel](#krn-platform-kernel) (32, 25 started)
+- [KRN — Platform Kernel](#krn-platform-kernel) (32, 27 started)
 - [TEN — Identity, Tenancy & Access](#ten-identity-tenancy--access) (17, 14 started)
 - [SEC — Security & Governance](#sec-security--governance) (30, 23 started)
 - [RES — Unified Resource Model & Inventory](#res-unified-resource-model--inventory) (13, 12 started)
@@ -32,7 +32,7 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [DEV — Developer Experience & Workspaces](#dev-developer-experience--workspaces) (20, 7 started)
 - [CQS — Code Intelligence, Quality & DevSecOps](#cqs-code-intelligence-quality--devsecops) (18, 14 started)
 - [DEL — DevOps, CI/CD, Artifacts & Release](#del-devops-cicd-artifacts--release) (16, 12 started)
-- [OBS — Operate & Observe](#obs-operate--observe) (15, 13 started)
+- [OBS — Operate & Observe](#obs-operate--observe) (15, 14 started)
 - [ROC — Remote Operations Center](#roc-remote-operations-center) (6, 6 started)
 - [DAT — Data Services, Messaging, API & Data Studio](#dat-data-services-messaging-api--data-studio) (17, 12 started)
 - [MIG — Migration & Consolidation Center](#mig-migration--consolidation-center) (34, 17 started)
@@ -65,8 +65,8 @@ _Source: v6 §24-25,§30; Blueprint ch.5-8_
 | `CAP-KRN-007` | Event envelope with correlation, causation, schema version, tenant and cell<br/><sub>Envelope carries id, type, schema_version, tenant, cell, correlation and causation.</sub> | native | 1 | 🟡 prototype | medium |  |
 | `CAP-KRN-008` | Event schema registry with compatibility checks in CI<br/><sub>Every event type has a versioned JSON Schema in api/events; Publish validates the payload and refuses unregistered types; outbox rows carry the schema version. CI runs tools/eventcompat against the base branch: removed versions or properties, type changes and new required fields fail the build.</sub> | native | 1 | 🟡 prototype | low |  |
 | `CAP-KRN-009` | Dead-letter queue and controlled replay<br/><sub>Failed jobs are dead letters (GET /dead-letters). Replay needs workflow:operate and a reason, runs once in a new run with a fresh attempt budget, links back to the original and is audited. Only kinds registered as replayable (idempotent: discovery) can be replayed; change steps cannot.</sub> | native | 2 | 🟡 prototype | high |  |
-| `CAP-KRN-010` | NATS JetStream event adapter for multi-node fan-out | managed | 14 | ⚪ planned | low | NATS |
-| `CAP-KRN-011` | Kafka / Redpanda event adapter | connected | 14 | ⚪ planned | low | Kafka, Redpanda |
+| `CAP-KRN-010` | NATS JetStream event adapter for multi-node fan-out<br/><sub>Outbox events published to a JetStream stream with the event id as Nats-Msg-Id (server-side dedup) and fanned out to live listeners on every node. Tested with two dispatchers on one database against NATS 2.10.</sub> | managed | 14 | 🟡 prototype | low | NATS |
+| `CAP-KRN-011` | Kafka / Redpanda event adapter<br/><sub>Outbox events produced to a Kafka topic keyed by tenant with event-id/type/schema headers, read back group-less by every node for live fan-out. Tested against Apache Kafka 3.9 (KRaft); Redpanda shares the protocol (used by the provider tests) but this adapter's test runs on Kafka.</sub> | connected | 14 | 🟡 prototype | low | Kafka, Redpanda |
 | `CAP-KRN-012` | Saga and compensation support in workflows<br/><sub>Runs record completed steps with an optional compensation job; Compensate undoes them newest-first, one at a time, marks steps that cannot be undone as not_compensable and settles the run as compensated or compensation_failed. Not yet used by environment installs, which still use their own teardown.</sub> | native | 3 | 🟡 prototype | high |  |
 | `CAP-KRN-013` | Workflow versioning (instances finish on their start version)<br/><sub>Runs record the definition version they started on; jobs inherit it; handlers are registered per version and resolved to the highest version not newer than the run's, so in-flight runs finish on their start version after an upgrade.</sub> | native | 3 | 🟡 prototype | low |  |
 | `CAP-KRN-014` | Backpressure, admission control and per-tenant fair scheduling<br/><sub>Admission control (per-tenant in-flight cap), fair claiming (fewest in-flight first), backpressure (Enqueue refuses beyond the tenant queue limit; API answers 429) and HTTP load shedding (503 with Retry-After).</sub> | native | 3 | 🟡 prototype | medium |  |
@@ -538,7 +538,7 @@ _Source: v6 §11; v7 §4.10_
 | `CAP-OBS-012` | Runbooks<br/><sub>Content-versioned runbooks, auto-started by rules, step completion (skips need a reason) recorded on the incident timeline.</sub> | native | 7 | 🟡 prototype | low |  |
 | `CAP-OBS-013` | Evidence-based root-cause investigation with uncertainty<br/><sub>Deterministic hypotheses (changes, upstream incidents/alerts) with confidence, evidence, counter-evidence and explicit unknowns; never names a root cause. No AI.</sub> | native | 7 | 🟡 prototype | low |  |
 | `CAP-OBS-014` | Operational evidence<br/><sub>Closing stores a hashed incident_record evidence bundle (incident, timeline, alerts, actions, runbooks, postmortem, correlation).</sub> | native | 7 | 🟡 prototype | low |  |
-| `CAP-OBS-015` | Provider failure isolation (observability outage does not affect control plane) | native | 7 | ⚪ planned | high |  |
+| `CAP-OBS-015` | Provider failure isolation (observability outage does not affect control plane)<br/><sub>Trace export never blocks requests: a bounded in-memory queue drops and counts overflow when the collector hangs (6000 requests stay fast). Observability providers run in workers behind per-connection circuit breakers, so a Grafana/Loki/Jaeger outage fails those jobs, not the control plane. The event bus keeps events in the outbox while a broker is down.</sub> | native | 7 | 🟡 prototype | high |  |
 
 ## ROC Remote Operations Center
 

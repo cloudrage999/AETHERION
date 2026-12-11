@@ -211,7 +211,7 @@ export AETH_URL=http://localhost:8080
 
 AETHERION is **pre-alpha**. The [vision](docs/PRODUCT_VISION.md) is very large: it runs from idea to production
 and continuous evolution. This repository implements a deep, tested vertical slice of it, and tracks everything
-else in the [capability catalog](docs/CAPABILITY_CATALOG.md). **378 of 594** capabilities are at `prototype`, and
+else in the [capability catalog](docs/CAPABILITY_CATALOG.md). **381 of 594** capabilities are at `prototype`, and
 each one cites the tests that prove it. The rest are `planned`, and none are hidden.
 
 ### Implemented and tested
@@ -225,7 +225,7 @@ each one cites the tests that prove it. The rest are `planned`, and none are hid
 | Single sign-on and provisioning | OpenID Connect sign-in (PKCE, RS256/ES256 tokens checked against the provider's keys) with group-to-role mapping; SCIM 2.0 users and groups; deactivating someone revokes their access at once | `TestIdentityFederation` against a Keycloak-shaped provider |
 | Authorization | Deny-by-default RBAC (7 roles), token scopes, built-in change policy with per-rule reasons, policy simulation | `authz_test.go`, e2e |
 | Audit and evidence | Per-org SHA-256 hash chain (tampering detected); content-addressed bundles verified server-side, in the browser and offline | unit, e2e, web test |
-| Events | Transactional outbox, dispatcher, inbox dedup, live SSE to the console | e2e |
+| Events | Transactional outbox, dispatcher, inbox dedup, live SSE to the console; optional Kafka/Redpanda or NATS JetStream bus for integration and multi-node live fan-out | e2e, `TestKafkaBus`, `TestNATSBus` |
 | Providers | Contract: Describe, ValidateConfig, Health, Discover, Plan, Apply, Verify. **PostgreSQL**, **Kubernetes**, **Linux hosts over SSH**, **OpenTofu**, **MySQL**, **MongoDB**, **Redis/Valkey**, **ClickHouse**, **Kafka/Redpanda**, **RabbitMQ**, **S3**, **SQL Server**, **Docker**, **OCI registries**, **Grafana**, **Alertmanager**, **Loki**, **Tempo** and **Jaeger** (real), **Simulated** (labelled). Verification outcomes include `partially_applied` (configuration landed, rollout not ready) | e2e against real PostgreSQL; CI job *live-targets* against k3s, OpenSSH, tofu, MySQL, MongoDB, Valkey, ClickHouse, Kafka, Redpanda, RabbitMQ, an S3 gateway, registry:2, Grafana, Alertmanager, Loki, Tempo, Jaeger, SQL Server and Docker |
 | Inventory and NEXUS | Idempotent discovery, bitemporal history, relationship method and confidence, as-of graph, blast radius with unknowns | e2e |
 | Change pipeline | Full state machine, risk rules, policy, approvals, cancel, independent verification | e2e |
@@ -369,6 +369,7 @@ docs/           vision, ADRs, architecture, security, guides, generated catalog
 - [Data store and messaging providers](docs/guides/data-store-providers.md)
 - [Observability and delivery integrations](docs/guides/observability-providers.md)
 - [Server-to-server transfers](docs/guides/transfers.md)
+- [External event bus (Kafka, NATS)](docs/guides/event-bus.md)
 - [Incidents, on-call, SLOs and postmortems](docs/guides/incidents-and-reliability.md)
 - [Disaster recovery plans and drills](docs/guides/disaster-recovery.md)
 - [Data migrations](docs/guides/data-migrations.md)

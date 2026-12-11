@@ -104,18 +104,28 @@ domains:
         title: "NATS JetStream event adapter for multi-node fan-out"
         mode: managed
         phase: 14
-        status: planned
+        status: prototype
         security: low
         airgap: full
         providers: ["NATS"]
+        evidence:
+          - "internal/events/bus/bus_test.go#TestNATSBus"
+          - "internal/events/bus/bus.go"
+          - "internal/events/events.go"
+        notes: "Outbox events published to a JetStream stream with the event id as Nats-Msg-Id (server-side dedup) and fanned out to live listeners on every node. Tested with two dispatchers on one database against NATS 2.10."
       - id: CAP-KRN-011
         title: "Kafka / Redpanda event adapter"
         mode: connected
         phase: 14
-        status: planned
+        status: prototype
         security: low
         airgap: full
         providers: ["Kafka", "Redpanda"]
+        evidence:
+          - "internal/events/bus/bus_test.go#TestKafkaBus"
+          - "internal/events/bus/bus.go"
+          - "internal/events/events.go"
+        notes: "Outbox events produced to a Kafka topic keyed by tenant with event-id/type/schema headers, read back group-less by every node for live fan-out. Tested against Apache Kafka 3.9 (KRaft); Redpanda shares the protocol (used by the provider tests) but this adapter's test runs on Kafka."
       - id: CAP-KRN-012
         title: "Saga and compensation support in workflows"
         mode: native
@@ -3727,9 +3737,14 @@ domains:
         title: "Provider failure isolation (observability outage does not affect control plane)"
         mode: native
         phase: 7
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "pkg/tracing/tracing_test.go#TestCollectorOutageDoesNotBlock"
+          - "internal/worker/breaker_test.go#TestBreaker"
+          - "pkg/tracing/tracing.go"
+        notes: "Trace export never blocks requests: a bounded in-memory queue drops and counts overflow when the collector hangs (6000 requests stay fast). Observability providers run in workers behind per-connection circuit breakers, so a Grafana/Loki/Jaeger outage fails those jobs, not the control plane. The event bus keeps events in the outbox while a broker is down."
   - code: ROC
     name: "Remote Operations Center"
     source: "v6 §12; v7 §4.10"

@@ -140,3 +140,35 @@ func TestLiveJaegerExport(t *testing.T) {
 	}
 	t.Fatal("trace not found in Jaeger")
 }
+
+// TestCollectorOutageDoesNotBlock: a tracing backend that accepts connections and never
+// answers must not slow requests down; spans beyond the bounded queue are dropped and counted
+// (CAP-OBS-015).
+func TestCollectorOutageDoesNotBlock(t *testing.T) {
+	release := make(chan struct{})
+	hang := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		select {
+		case <-r.Context().Done():
+		case <-release:
+		}
+	}))
+	defer func() { close(release); hang.CloseClientConnections() }()
+	tr, err := New(Config{Endpoint: hang.URL, FlushEvery: 10 * time.Millisecond, BatchSize: 64})
+	if err != nil {
+		t.Fatal(err)
+	}
+	h := tr.Middleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(204) }))
+	start := time.Now()
+	for i := 0; i < 6000; i++ {
+		h.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest("GET", "/api/v1/meta", nil))
+	}
+	if el := time.Since(start); el > 3*time.Second {
+		t.Fatalf("6000 requests took %s with a hanging collector", el)
+	}
+	if _, _, dropped := tr.Stats(); dropped == 0 {
+		t.Fatal("overflow must be dropped and counted, not queued without bound")
+	}
+	if len(tr.queue) > cap(tr.queue) {
+		t.Fatal("queue exceeded its bound")
+	}
+}
