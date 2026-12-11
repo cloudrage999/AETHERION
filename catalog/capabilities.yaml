@@ -1256,10 +1256,14 @@ domains:
         title: "Ansible"
         mode: managed
         phase: 4
-        status: planned
+        status: prototype
         security: high
         airgap: full
         providers: ["Ansible"]
+        evidence:
+          - "providers/ansible/ansible_test.go#TestLiveAnsible"
+          - "providers/ansible/ansible_test.go#TestConfig"
+        notes: "Inline playbooks over OpenSSH with pinned host keys; plan is check mode with diffs (approximate when modules skip check mode), verify re-runs check mode; worker-side actions (delegate_to, local_action, lookups, roles, includes, src) refused. No WinRM. Tested with ansible-core 2.17 against Ubuntu 24.04."
       - id: CAP-INT-017
         title: "Packer"
         mode: managed
