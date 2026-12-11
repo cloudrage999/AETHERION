@@ -11,6 +11,7 @@ started by `scripts/test-targets.sh observability` (CI job *live-targets*).
 | `grafana` | Grafana 11.3 | instance and version, folders, dashboards, data sources | create or update a dashboard from a JSON model (plan compares content, so an unchanged model is a noop); delete a dashboard (the plan keeps the model) |
 | `alertmanager` | Alertmanager 0.27 | instance and cluster state, receivers, alerts (with `suppressed` state), active silences | create a silence for equality matchers, at most 7 days, comment required, plan lists the firing alerts it will mute; expire a silence |
 | `loki` | Loki 3.2 | log streams grouped by service (`service_name`, `job`, `app`) with their label names; read-only | none (a bounded LogQL query helper returns at most 100 lines for evidence) |
+| `tempo` | Tempo 2.6 | traced services and their span names from the tag search API; single-trace lookup for evidence; read-only | none |
 | `jaeger` | Jaeger 1.62 | traced services with their operations, and the service call graph as runtime-observed `calls` relationships; read-only | none |
 
 Common rules:
@@ -49,5 +50,8 @@ Limits: the exporter is AETHERION's own (no OpenTelemetry SDK dependency). Worke
 start a new trace rather than continuing the API request that queued the job. Metrics stay on
 the Prometheus `/metrics` endpoint; logs stay on stdout.
 
+The exporter is tested against two OTLP receivers: Jaeger and Tempo.
+
 Not tested here: Harbor, GHCR and other registries behind token services (the Bearer challenge
-flow is implemented but only exercised against an open registry), Tempo, Grafana alerting.
+flow is implemented but only exercised against an open registry), Tempo's service graph (it
+needs the metrics-generator and Prometheus), Grafana alerting.

@@ -57,7 +57,8 @@ up_data() {
   cat >"$DIR/s3/s3.json" <<'JSON'
 {"identities":[{"name":"aeth","credentials":[{"accessKey":"aethtestkey","secretKey":"aeth-test-secret-key"}],"actions":["Admin","Read","Write","List","Tagging"]}]}
 JSON
-  docker rm -f aeth-mysql aeth-valkey aeth-mongo aeth-redpanda aeth-kafka aeth-rabbitmq aeth-clickhouse aeth-s3 >/dev/null 2>&1 || true
+  docker rm -f aeth-mysql aeth-valkey aeth-mongo aeth-redpanda aeth-kafka aeth-rabbitmq aeth-clickhouse aeth-s3 aeth-mssql >/dev/null 2>&1 || true
+  docker run -d --name aeth-mssql "${NET_ARGS[@]}" -e ACCEPT_EULA=Y -e 'MSSQL_SA_PASSWORD=Aeth-test-pw1!' -e MSSQL_PID=Developer mcr.microsoft.com/mssql/server:2022-latest >/dev/null
   docker run -d --name aeth-mysql "${NET_ARGS[@]}" -e MYSQL_ROOT_PASSWORD=aeth-test-pw mysql:8.4 >/dev/null
   docker run -d --name aeth-valkey "${NET_ARGS[@]}" valkey/valkey:8-alpine valkey-server --bind 127.0.0.1 --requirepass aeth-test-pw >/dev/null
   docker run -d --name aeth-mongo "${NET_ARGS[@]}" -e MONGO_INITDB_ROOT_USERNAME=aeth -e MONGO_INITDB_ROOT_PASSWORD=aeth-test-pw mongo:7 --bind_ip 127.0.0.1 >/dev/null
@@ -71,7 +72,7 @@ JSON
   docker run -d --name aeth-rabbitmq "${NET_ARGS[@]}" -e RABBITMQ_DEFAULT_USER=aeth -e RABBITMQ_DEFAULT_PASS=aeth-test-pw rabbitmq:3-management-alpine >/dev/null
   docker run -d --name aeth-clickhouse "${NET_ARGS[@]}" -e CLICKHOUSE_USER=aeth -e CLICKHOUSE_PASSWORD=aeth-test-pw clickhouse/clickhouse-server:24.8-alpine >/dev/null
   docker run -d --name aeth-s3 "${NET_ARGS[@]}" -v "$DIR/s3:/etc/aeth" chrislusf/seaweedfs:latest server -ip=127.0.0.1 -s3 -s3.port=8333 -s3.config=/etc/aeth/s3.json -dir=/data >/dev/null
-  for p in 3306 6379 27017 9092 9094 15672 8123 8333; do
+  for p in 3306 6379 27017 9092 9094 15672 8123 8333 1433; do
     for _ in $(seq 1 120); do nc -z 127.0.0.1 $p 2>/dev/null && break; sleep 1; done
   done
   sleep 5
@@ -82,11 +83,23 @@ JSON
   echo "export AETHER_TEST_RABBITMQ=http://127.0.0.1:15672 AETHER_TEST_RABBITMQ_PASSWORD=aeth-test-pw"
   echo "export AETHER_TEST_CLICKHOUSE=http://127.0.0.1:8123 AETHER_TEST_CLICKHOUSE_PASSWORD=aeth-test-pw"
   echo "export AETHER_TEST_S3=http://127.0.0.1:8333 AETHER_TEST_S3_KEY=aethtestkey AETHER_TEST_S3_SECRET=aeth-test-secret-key"
+  echo "export AETHER_TEST_DOCKER_HOST=unix:///var/run/docker.sock"
+  echo "export AETHER_TEST_MSSQL=127.0.0.1:1433 AETHER_TEST_MSSQL_PASSWORD=Aeth-test-pw1!"
 }
 
 up_observability() {
   # Observability and delivery tools on 127.0.0.1 (host network).
-  docker rm -f aeth-registry aeth-jaeger aeth-grafana aeth-loki aeth-alertmanager >/dev/null 2>&1 || true
+  docker rm -f aeth-registry aeth-jaeger aeth-grafana aeth-loki aeth-alertmanager aeth-tempo >/dev/null 2>&1 || true
+  mkdir -p "$DIR/tempo"
+  cat > "$DIR/tempo/tempo.yaml" <<'YAML'
+server: {http_listen_port: 3200, grpc_listen_port: 9098}
+distributor:
+  receivers: {otlp: {protocols: {http: {endpoint: "0.0.0.0:4328"}}}}
+ingester: {max_block_duration: 1m}
+storage:
+  trace: {backend: local, wal: {path: /tmp/tempo/wal}, local: {path: /tmp/tempo/blocks}}
+YAML
+  docker run -d --name aeth-tempo "${NET_ARGS[@]}" -v "$DIR/tempo/tempo.yaml:/etc/tempo.yaml:ro" grafana/tempo:2.6.1 -config.file=/etc/tempo.yaml >/dev/null
   docker run -d --name aeth-registry "${NET_ARGS[@]}" -e REGISTRY_HTTP_ADDR=127.0.0.1:5000 -e REGISTRY_STORAGE_DELETE_ENABLED=true registry:2 >/dev/null
   docker run -d --name aeth-jaeger "${NET_ARGS[@]}" -e COLLECTOR_OTLP_ENABLED=true jaegertracing/all-in-one:1.62.0 >/dev/null
   docker run -d --name aeth-grafana "${NET_ARGS[@]}" -e GF_SECURITY_ADMIN_PASSWORD=aeth-test-pw -e GF_SERVER_HTTP_ADDR=127.0.0.1 \
@@ -94,7 +107,7 @@ up_observability() {
   docker run -d --name aeth-loki "${NET_ARGS[@]}" grafana/loki:3.2.1 -config.file=/etc/loki/local-config.yaml -server.grpc-listen-port=9097 >/dev/null
   docker run -d --name aeth-alertmanager "${NET_ARGS[@]}" prom/alertmanager:v0.27.0 --config.file=/etc/alertmanager/alertmanager.yml \
     --web.listen-address=127.0.0.1:9093 --cluster.listen-address= >/dev/null
-  for p in 5000 16686 4318 3000 3100 9093; do
+  for p in 5000 16686 4318 3000 3100 9093 3200 4328; do
     for _ in $(seq 1 120); do nc -z 127.0.0.1 $p 2>/dev/null && break; sleep 1; done
   done
   echo "export AETHER_TEST_REGISTRY=http://127.0.0.1:5000"
@@ -102,6 +115,7 @@ up_observability() {
   echo "export AETHER_TEST_GRAFANA=http://127.0.0.1:3000 AETHER_TEST_GRAFANA_PASSWORD=aeth-test-pw"
   echo "export AETHER_TEST_LOKI=http://127.0.0.1:3100"
   echo "export AETHER_TEST_ALERTMANAGER=http://127.0.0.1:9093"
+  echo "export AETHER_TEST_TEMPO=http://127.0.0.1:3200 AETHER_TEST_TEMPO_OTLP=http://127.0.0.1:4328"
 }
 
 case "${1:-up}" in
@@ -110,6 +124,6 @@ case "${1:-up}" in
   data) up_data ;;
   k3s) up_k3s ;;
   sshd) up_sshd ;;
-  down) docker rm -f aeth-k3s aeth-sshd aeth-mysql aeth-valkey aeth-mongo aeth-redpanda aeth-kafka aeth-rabbitmq aeth-clickhouse aeth-s3 aeth-registry aeth-jaeger aeth-grafana aeth-loki aeth-alertmanager >/dev/null 2>&1 || true ;;
+  down) docker rm -f aeth-k3s aeth-sshd aeth-mysql aeth-valkey aeth-mongo aeth-redpanda aeth-kafka aeth-rabbitmq aeth-clickhouse aeth-s3 aeth-mssql aeth-registry aeth-jaeger aeth-grafana aeth-loki aeth-alertmanager aeth-tempo >/dev/null 2>&1 || true ;;
   *) echo "usage: $0 up|k3s|sshd|data|observability|down" >&2; exit 2 ;;
 esac

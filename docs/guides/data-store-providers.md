@@ -7,6 +7,7 @@ against real servers started by `scripts/test-targets.sh data` (CI job *live-tar
 | Provider | Tested against | Discovery | Operations |
 | --- | --- | --- | --- |
 | `mysql` | MySQL 8.4 | server, databases (size, table count), tables and views (engine, row estimate), accounts (no credentials) | create database; drop database (refused while it holds tables unless `force`) |
+| `mssql` | SQL Server 2022 (Linux) | server (version, edition), databases (state, recovery model, size), user tables with row counts, logins (no credentials), availability groups | create database with a recovery model; set recovery model (warns when leaving FULL breaks the log chain); drop database (refused while it holds tables or sessions unless `force`, which disconnects them) |
 | `redis` | Valkey 8 | version, role, memory, persistence, replicas, evictions, keyspaces (key counts only) | `CONFIG SET` of allowlisted settings (`maxmemory`, `maxmemory-policy`, `timeout`, slowlog, keyspace events, `appendonly`), verified with `CONFIG GET` |
 | `mongodb` | MongoDB 7 | server, replica set members, databases, collections (estimated counts, indexes) | create index (ascending/descending, unique), drop index (never `_id_`) |
 | `kafka` | Apache Kafka 3.9 (KRaft), Redpanda | cluster, brokers, topics (partitions, replication, under-replicated and offline partitions), consumer groups with lag and the topics they consume | create topic, add partitions, set allowlisted topic configs, delete topic (refused while groups hold offsets unless `force`) |
