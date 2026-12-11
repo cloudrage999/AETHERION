@@ -24,7 +24,9 @@ func TestWhatIf(t *testing.T) {
 		}
 		return out
 	}
-	wi := func(body map[string]any, want int) map[string]any { return e.do("POST", o+"/graph/what-if", tok, body, want) }
+	wi := func(body map[string]any, want int) map[string]any {
+		return e.do("POST", o+"/graph/what-if", tok, body, want)
+	}
 
 	// The orders database fails: everything that depends on it, directly or not, goes down.
 	db := wi(map[string]any{"scenario": "entity_failure", "entity_ids": []any{byName["orders-primary"]}}, 200)
