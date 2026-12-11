@@ -101,6 +101,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-INT-005` | SCIM provisioning | 🟡 prototype |  | `internal/federation/scim.go`<br/>`internal/api/federation_e2e_test.go#TestIdentityFederation` |
 | `CAP-INT-011` | Bare-metal inventory | 🟡 prototype |  | `providers/ssh/ssh_test.go#TestLiveHost`<br/>`internal/api/infra_e2e_test.go#TestLiveInfrastructure`<br/>`providers/ssh/ssh.go` |
 | `CAP-INT-014` | OpenTofu | 🟡 prototype |  | `providers/opentofu/opentofu_test.go#TestApplyWithRealTofu`<br/>`internal/api/infra_e2e_test.go#TestLiveInfrastructure`<br/>`providers/opentofu/opentofu.go` |
+| `CAP-INT-016` | Ansible | 🟡 prototype |  | `providers/ansible/ansible_test.go#TestLiveAnsible`<br/>`providers/ansible/ansible_test.go#TestConfig` |
 | `CAP-INT-019` | Docker / container runtimes | 🟡 prototype |  | `providers/docker/docker_test.go#TestLiveDocker`<br/>`providers/docker/docker_test.go#TestConfig`<br/>`providers/docker/docker.go` |
 | `CAP-INT-020` | Kubernetes | 🟡 prototype |  | `providers/kubernetes/kubernetes_test.go#TestLiveCluster`<br/>`internal/api/infra_e2e_test.go#TestLiveInfrastructure`<br/>`providers/kubernetes/kubernetes.go` |
 | `CAP-INT-021` | Helm | 🟡 prototype |  | `providers/helm/helm_test.go#TestLiveHelm`<br/>`providers/helm/helm.go` |
@@ -409,7 +410,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 - **Phase 1** (1): CAP-CMD-001
 - **Phase 2** (4): CAP-KRN-003, CAP-PRV-006, CAP-INT-026, CAP-INF-016
 - **Phase 3** (9): CAP-SEC-017, CAP-SEC-018, CAP-PRV-005, CAP-PRV-007, CAP-INT-015, CAP-UXW-001, CAP-DEL-012, CAP-DEL-016, CAP-DPL-002
-- **Phase 4** (23): CAP-INT-007, CAP-INT-010, CAP-INT-016, CAP-INT-017, CAP-RPF-001, CAP-RPF-005, CAP-RPF-006, CAP-RPF-010, CAP-RPF-011, CAP-S2P-005, CAP-S2P-008, CAP-S2P-009, CAP-INF-003, CAP-INF-009, CAP-INF-010, CAP-INF-011, CAP-INF-012, CAP-INF-014, CAP-ENV-007, CAP-ENV-008, CAP-ENV-009, CAP-ENV-011, CAP-DEV-012
+- **Phase 4** (22): CAP-INT-007, CAP-INT-010, CAP-INT-017, CAP-RPF-001, CAP-RPF-005, CAP-RPF-006, CAP-RPF-010, CAP-RPF-011, CAP-S2P-005, CAP-S2P-008, CAP-S2P-009, CAP-INF-003, CAP-INF-009, CAP-INF-010, CAP-INF-011, CAP-INF-012, CAP-INF-014, CAP-ENV-007, CAP-ENV-008, CAP-ENV-009, CAP-ENV-011, CAP-DEV-012
 - **Phase 5** (33): CAP-PRV-010, CAP-INT-028, CAP-INT-029, CAP-INT-030, CAP-INT-076, CAP-INT-082, CAP-INT-083, CAP-INT-086, CAP-INT-087, CAP-INT-088, CAP-S2P-006, CAP-S2P-007, CAP-S2P-011, CAP-S2P-013, CAP-S2P-014, CAP-S2P-015, CAP-DEV-002, CAP-DEV-003, CAP-DEV-004, CAP-DEV-005, CAP-DEV-006, CAP-DEV-007, CAP-DEV-008, CAP-DEV-009, CAP-DEV-010, CAP-DEV-011, CAP-DEV-013, CAP-DEV-020, CAP-CQS-014, CAP-CQS-017, CAP-DEL-003, CAP-DEL-005, CAP-DPL-009
 - **Phase 6** (11): CAP-INT-050, CAP-INT-059, CAP-INT-061, CAP-MIG-011, CAP-MIG-018, CAP-MIG-020, CAP-MIG-021, CAP-MIG-022, CAP-MIG-025, CAP-MIG-026, CAP-MIG-027
 - **Phase 7** (8): CAP-SEC-015, CAP-SEC-019, CAP-INT-040, CAP-INT-041, CAP-INT-043, CAP-S2P-016, CAP-INF-013, CAP-OBS-002
