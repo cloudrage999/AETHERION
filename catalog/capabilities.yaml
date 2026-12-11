@@ -1299,10 +1299,14 @@ domains:
         title: "Helm"
         mode: managed
         phase: 3
-        status: planned
+        status: prototype
         security: high
         airgap: full
         providers: ["Helm"]
+        evidence:
+          - "providers/helm/helm_test.go#TestLiveHelm"
+          - "providers/helm/helm.go"
+        notes: "Helm SDK 3.22: install/upgrade from one configured OCI registry at exact versions with optional digest pinning, server-side dry-run plans listing created/updated/deleted resources, namespace and cluster-scope enforcement, atomic apply with wait, rollback and uninstall planned from stored manifests, verification of release status and every rendered resource. Tested on k3s 1.31 with a registry:2 OCI registry. Anonymous registry access only; no classic chart repositories."
       - id: CAP-INT-022
         title: "Argo CD"
         mode: connected
