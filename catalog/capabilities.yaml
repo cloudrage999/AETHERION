@@ -1165,10 +1165,13 @@ domains:
         title: "OpenFGA authorization"
         mode: connected
         phase: 14
-        status: planned
+        status: prototype
         security: high
         airgap: full
         providers: ["OpenFGA"]
+        evidence:
+          - "providers/openfga/openfga_test.go#TestLiveOpenFGA"
+        notes: "Stores, authorization models (diffed by types and relations, verified by reading the latest model back) and relationship tuples (read back one by one), with decisions checked through the Check API. Tested against OpenFGA 1.23 (in-memory)."
       - id: CAP-INT-007
         title: "Proxmox VE"
         mode: connected

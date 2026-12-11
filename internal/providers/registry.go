@@ -23,6 +23,7 @@ import (
 	"github.com/aetherion/aetherion/providers/mssql"
 	"github.com/aetherion/aetherion/providers/mysql"
 	"github.com/aetherion/aetherion/providers/ociregistry"
+	"github.com/aetherion/aetherion/providers/openfga"
 	"github.com/aetherion/aetherion/providers/opentofu"
 	"github.com/aetherion/aetherion/providers/pgbackrest"
 	"github.com/aetherion/aetherion/providers/postgres"
@@ -73,6 +74,7 @@ func Default() *Registry {
 	r.Register(restic.New())
 	r.Register(s3.New())
 	r.Register(redfish.New())
+	r.Register(openfga.New())
 	r.Register(webdav.New())
 	r.Register(smb.New())
 	r.Register(sftp.New())

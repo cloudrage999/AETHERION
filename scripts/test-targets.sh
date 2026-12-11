@@ -215,13 +215,19 @@ up_workspaces() {
   echo "export AETHER_TEST_DOCKER_HOST=unix:///var/run/docker.sock AETHER_TEST_WS_FORWARDER_IMAGE=aetherion/aeth-worker:ws-test AETHER_TEST_CODE_SERVER_IMAGE=codercom/code-server:4.96.4"
 }
 
-# Infrastructure management targets: the DMTF Redfish mockup server (a BMC stand-in).
+# Infrastructure and security targets: the DMTF Redfish mockup server (a BMC stand-in) and OpenFGA.
 up_infra() {
   docker rm -f aeth-redfish >/dev/null 2>&1 || true
   docker run -d --name aeth-redfish "${NET_ARGS[@]}" --entrypoint python dmtf/redfish-mockup-server:latest \
     /usr/src/app/redfishMockupServer.py -H 127.0.0.1 -p 8008 >/dev/null
   for _ in $(seq 1 30); do curl -sf http://127.0.0.1:8008/redfish/v1/ >/dev/null 2>&1 && break; sleep 1; done
   echo "export AETHER_TEST_REDFISH=http://127.0.0.1:8008"
+  # OpenFGA with a pre-shared key (in-memory datastore).
+  docker rm -f aeth-openfga >/dev/null 2>&1 || true
+  docker run -d --name aeth-openfga "${NET_ARGS[@]}" openfga/openfga:v1.23.1 run --http-addr 127.0.0.1:8095 --grpc-addr 127.0.0.1:8096 \
+    --playground-enabled=false --metrics-enabled=false --authn-method preshared --authn-preshared-keys aeth-fga-key >/dev/null
+  for _ in $(seq 1 30); do curl -sf http://127.0.0.1:8095/healthz >/dev/null 2>&1 && break; sleep 1; done
+  echo "export AETHER_TEST_OPENFGA=http://127.0.0.1:8095 AETHER_TEST_OPENFGA_KEY=aeth-fga-key"
 }
 
 case "${1:-up}" in
@@ -237,6 +243,6 @@ case "${1:-up}" in
   data) up_data ;;
   k3s) up_k3s ;;
   sshd) up_sshd ;;
-  down) docker rm -f aeth-k3s aeth-sshd aeth-mysql aeth-valkey aeth-mongo aeth-redpanda aeth-kafka aeth-rabbitmq aeth-clickhouse aeth-s3 aeth-mssql aeth-webdav aeth-smb aeth-nats aeth-registry aeth-jaeger aeth-grafana aeth-loki aeth-alertmanager aeth-tempo aeth-jenkins aeth-pulsar aeth-ansible-host aeth-pdns aeth-pg-host aeth-redfish >/dev/null 2>&1 || true ;;
+  down) docker rm -f aeth-k3s aeth-sshd aeth-mysql aeth-valkey aeth-mongo aeth-redpanda aeth-kafka aeth-rabbitmq aeth-clickhouse aeth-s3 aeth-mssql aeth-webdav aeth-smb aeth-nats aeth-registry aeth-jaeger aeth-grafana aeth-loki aeth-alertmanager aeth-tempo aeth-jenkins aeth-pulsar aeth-ansible-host aeth-pdns aeth-pg-host aeth-redfish aeth-openfga >/dev/null 2>&1 || true ;;
   *) echo "usage: $0 up|k3s|sshd|data|observability|delivery|ansible|dns|pgbackrest|workspaces|infra|chart-images|down" >&2; exit 2 ;;
 esac
