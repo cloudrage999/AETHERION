@@ -1122,6 +1122,11 @@ export class AetherionClient {
     return this.request("GET", `/orgs/${enc(org)}/work/items/${enc(key)}`, query, undefined);
   }
 
+  /** The organization's LDAP directory configuration (bind password only as a secret reference) (GET /orgs/{org}/ldap) */
+  getLDAP(org: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/ldap`, query, undefined);
+  }
+
   /** Get a series with its latest forecast (GET /orgs/{org}/metrics/series/{id}) */
   getMetricSeries(org: string, id: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/metrics/series/${enc(id)}`, query, undefined);
@@ -1355,6 +1360,11 @@ export class AetherionClient {
   /** Latest replication and health snapshot (GET /orgs/{org}/data/profiles/{id}/health) */
   latestDataSnapshotGet(org: string, id: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/data/profiles/${enc(id)}/health`, query, undefined);
+  }
+
+  /** Sign in with directory credentials; returns a session token (POST /auth/ldap/{org}/login) */
+  ldapLogin(org: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/auth/ldap/${enc(org)}/login`, query, body);
   }
 
   /** Commit or artifact lineage to deployments and runtime (GET /orgs/{org}/lineage) */
@@ -2107,6 +2117,11 @@ export class AetherionClient {
     return this.request("PUT", `/orgs/${enc(org)}/brokerage/settings`, query, body);
   }
 
+  /** Configure sign-in with an LDAP directory and group-to-role mapping (LDAPS or StartTLS; plain LDAP only to loopback) (PUT /orgs/{org}/ldap) */
+  putLDAP(org: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("PUT", `/orgs/${enc(org)}/ldap`, query, body);
+  }
+
   /** Save a new mapping version (tables, key, columns and transforms); validated against the assessment (PUT /orgs/{org}/migrations/{id}/mapping) */
   putMapping(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("PUT", `/orgs/${enc(org)}/migrations/${enc(id)}/mapping`, query, body);
@@ -2575,6 +2590,11 @@ export class AetherionClient {
   /** Start verified teardown in reverse dependency order (POST /orgs/{org}/environments/{id}/teardown) */
   teardownEnvironment(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/environments/${enc(id)}/teardown`, query, body);
+  }
+
+  /** Look a login up with the service account and show its groups and mapped role (no password) (POST /orgs/{org}/ldap/test) */
+  testLDAP(org: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/ldap/test`, query, body);
   }
 
   /** Time machine: merged timeline of an entity or service (kind, id, from, to) (GET /orgs/{org}/timeline) */
