@@ -55,6 +55,11 @@ jobs:
         run: |
           go run ./cmd/catalogctl generate
           git diff --exit-code -- docs/CAPABILITY_CATALOG.md docs/TRACEABILITY.md
+      - name: Test tools (OpenLDAP slapd for directory sign-in, Graphviz for graph export)
+        run: |
+          sudo systemctl disable --now apparmor 2>/dev/null || true
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends slapd ldap-utils graphviz
+          sudo systemctl stop slapd 2>/dev/null || true
       - name: Tests (unit + end-to-end, race detector)
         run: go test -count=1 -race -coverprofile=coverage.out ./...
       - name: Build binaries

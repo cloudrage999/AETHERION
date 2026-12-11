@@ -91,3 +91,36 @@ their groups give.
 - SAML
 - LDAP
 - Enforcing single sign-on only, which would block password sign-in for members.
+
+## LDAP directories (CAP-TEN-010, CAP-INT-004)
+
+People can also sign in with their directory credentials:
+
+```bash
+curl -X PUT $AETH_URL/api/v1/orgs/acme/ldap -H "Authorization: Bearer $ADMIN" -d '{
+  "url": "ldaps://ldap.example.com", "bind_dn": "cn=aetherion,ou=system,dc=example,dc=com",
+  "bind_password_ref": "vault:kv/ldap#password", "user_base_dn": "ou=people,dc=example,dc=com",
+  "group_base_dn": "ou=groups,dc=example,dc=com",
+  "group_roles": {"platform-ops": "operator", "developers": "developer"}}'
+curl -X POST $AETH_URL/api/v1/auth/ldap/acme/login -d '{"username": "alice", "password": "…"}'
+```
+
+- **Transport:** `ldaps://`, or `ldap://` with `start_tls`; plain LDAP is accepted only to a
+  loopback address. A custom `ca_cert` can be given.
+- **Lookup:** a read-only service account searches `user_base_dn` with `user_filter` (default
+  matches `uid` or `mail`; `{login}` is escaped). Exactly one entry must match; ambiguous logins
+  are refused. AETHERION then binds as that entry with the password; empty passwords never reach
+  the directory, so an anonymous bind cannot pass for a login.
+- **Groups and roles:** groups come from `memberOf` and from a search under `group_base_dn`
+  (`groupOfNames`, `groupOfUniqueNames`, `posixGroup` by default). Both the group DN and its `cn`
+  can be mapped. The most privileged mapped role wins; `owner` can never be granted by a
+  directory, and an existing owner is never demoted. Without a mapped group or `default_role`,
+  sign-in is refused. The role is re-evaluated on every sign-in.
+- **Accounts:** users are created just in time unless `jit` is false.
+- **Abuse:** five failed attempts for one login within 15 minutes lock that login for the rest
+  of the window (per control-plane node). Every success and refusal is audited without passwords.
+- `POST /orgs/{org}/ldap/test {"login": "alice"}` shows the entry, its groups and the mapped role
+  without a password.
+
+Tested against OpenLDAP slapd (`internal/api/ldap_e2e_test.go#TestLDAPLogin`). Users who never
+sign in are not synchronised from the directory; use SCIM for provisioning.

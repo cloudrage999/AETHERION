@@ -8,19 +8,19 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 392 |
-| ⚪ planned | 202 |
+| 🟡 prototype | 394 |
+| ⚪ planned | 200 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
 ## Domains
 
 - [KRN — Platform Kernel](#krn-platform-kernel) (32, 30 started)
-- [TEN — Identity, Tenancy & Access](#ten-identity-tenancy--access) (17, 14 started)
+- [TEN — Identity, Tenancy & Access](#ten-identity-tenancy--access) (17, 15 started)
 - [SEC — Security & Governance](#sec-security--governance) (30, 24 started)
 - [RES — Unified Resource Model & Inventory](#res-unified-resource-model--inventory) (13, 12 started)
 - [PRV — Provider Framework](#prv-provider-framework) (10, 6 started)
-- [INT — Integration Catalog](#int-integration-catalog) (104, 69 started)
+- [INT — Integration Catalog](#int-integration-catalog) (104, 70 started)
 - [CMD — Command Center](#cmd-command-center) (4, 3 started)
 - [UXW — Unified User Experience](#uxw-unified-user-experience) (6, 0 started)
 - [PRJ — Products & Projects](#prj-products--projects) (4, 4 started)
@@ -104,7 +104,7 @@ _Source: v6 §19; v7 §4.9_
 | `CAP-TEN-007` | Service accounts and workload identities<br/><sub>Service accounts are non-human users bound to one org: no login, role via membership, scoped tokens capped by org TTL, disable revokes all tokens; audit names service:<name>.</sub> | native | 2 | 🟡 prototype | high |  |
 | `CAP-TEN-008` | OIDC single sign-on<br/><sub>OIDC authorization code flow with PKCE, state and nonce; RS256/ES256 ID tokens verified against JWKS with rotation; group-to-role mapping, domain and email-verification checks, JIT provisioning, owner protection, one-time code instead of tokens in URLs; console sign-in page. Password sign-in is not blocked for SSO organizations.</sub> | connected | 2 | 🟡 prototype | high | Keycloak, OIDC |
 | `CAP-TEN-009` | SAML federation | connected | 8 | ⚪ planned | high | SAML, Keycloak |
-| `CAP-TEN-010` | LDAP integration | connected | 8 | ⚪ planned | high | LDAP |
+| `CAP-TEN-010` | LDAP integration<br/><sub>Per-organization LDAP sign-in: service-account search for exactly one entry, bind as the user (empty passwords refused), groups from memberOf and/or a group search mapped to roles (most privileged wins, owner never granted), just-in-time provisioning, role re-evaluated on every sign-in, per-login failure lockout, audited success and refusal. LDAPS or StartTLS; plain LDAP only to loopback. Tested against OpenLDAP slapd 2.6. No directory sync of users who never sign in (use SCIM).</sub> | connected | 8 | 🟡 prototype | high | LDAP |
 | `CAP-TEN-011` | SCIM provisioning and deprovisioning<br/><sub>SCIM 2.0 Users and Groups with filters, PATCH (Okta and Entra styles), PUT, DELETE; groups drive roles through the SSO mapping; deactivation removes membership and revokes sessions and tokens; per-organization revocable SCIM tokens.</sub> | connected | 8 | 🟡 prototype | high | SCIM |
 | `CAP-TEN-012` | Session revocation and forced logout<br/><sub>Users list and revoke their sessions or sign out all others; admins force sign-out of a member; offboarding revokes sessions; revocation is audited and effective on the next request.</sub> | native | 1 | 🟡 prototype | high |  |
 | `CAP-TEN-013` | PostgreSQL row-level security by tenant<br/><sub>Forced RLS on every tenant table; superuser connections drop to aether_app.</sub> | native | 1 | 🟡 prototype | critical |  |
@@ -196,7 +196,7 @@ _Source: v6 §28; v7 §10_
 | `CAP-INT-001` | Keycloak identity provider<br/><sub>Keycloak realms as OIDC issuers, including group path claims (/a/b matches b); tested against a stand-in implementing Keycloak's endpoints, not a live Keycloak.</sub> | connected | 2 | 🟡 prototype | high | Keycloak |
 | `CAP-INT-002` | Generic OIDC providers<br/><sub>Any OIDC provider with discovery, JWKS and the authorization code flow (client_secret_basic).</sub> | connected | 2 | 🟡 prototype | high | OIDC |
 | `CAP-INT-003` | SAML identity providers | connected | 8 | ⚪ planned | high | SAML |
-| `CAP-INT-004` | LDAP directories | connected | 8 | ⚪ planned | high | LDAP |
+| `CAP-INT-004` | LDAP directories<br/><sub>LDAP v3 directories via go-ldap: configurable user and group filters with escaped substitution, groupOfNames, groupOfUniqueNames, posixGroup and memberOf, custom CA, admin lookup tool. Tested against OpenLDAP slapd; Active Directory specifics (nested groups via LDAP_MATCHING_RULE_IN_CHAIN, sAMAccountName filters) are configurable but untested.</sub> | connected | 8 | 🟡 prototype | high | LDAP |
 | `CAP-INT-005` | SCIM provisioning<br/><sub>SCIM 2.0 service provider endpoints (ServiceProviderConfig, ResourceTypes, Users, Groups) for IdP-driven provisioning.</sub> | connected | 8 | 🟡 prototype | high | SCIM |
 | `CAP-INT-006` | OpenFGA authorization | connected | 14 | ⚪ planned | high | OpenFGA |
 | `CAP-INT-007` | Proxmox VE | connected | 4 | ⚪ planned | high | Proxmox |
