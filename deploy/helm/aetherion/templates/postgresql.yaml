@@ -1,0 +1,53 @@
+{{- if .Values.postgresql.enabled }}
+{{- $fn := include "aetherion.fullname" . }}
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ $fn }}-postgresql
+  labels: {{- include "aetherion.labels" . | nindent 4 }}
+    app.kubernetes.io/component: postgresql
+spec:
+  serviceName: {{ $fn }}-postgresql
+  replicas: 1
+  selector:
+    matchLabels: {{- include "aetherion.selector" (dict "root" . "component" "postgresql") | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "aetherion.selector" (dict "root" . "component" "postgresql") | nindent 8 }}
+    spec:
+      automountServiceAccountToken: false
+      # The image's entrypoint starts as root to own the data directory, then drops to the postgres user.
+      securityContext: {seccompProfile: {type: RuntimeDefault}}
+      containers:
+        - name: postgresql
+          image: {{ .Values.postgresql.image }}
+          securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL], add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]}}
+          env:
+            - {name: POSTGRES_USER, value: aether}
+            - {name: POSTGRES_DB, value: aetherion}
+            - {name: POSTGRES_PASSWORD, value: {{ required "postgresql.password is required" .Values.postgresql.password | quote }}}
+            - {name: PGDATA, value: /var/lib/postgresql/data/pgdata}
+          ports: [{name: pg, containerPort: 5432}]
+          readinessProbe: {exec: {command: [pg_isready, -U, aether, -d, aetherion]}, periodSeconds: 3}
+          volumeMounts:
+            - {name: data, mountPath: /var/lib/postgresql/data}
+            - {name: run, mountPath: /var/run/postgresql}
+      volumes: [{name: run, emptyDir: {}}]
+  volumeClaimTemplates:
+    - metadata: {name: data}
+      spec:
+        accessModes: [ReadWriteOnce]
+        {{- with .Values.postgresql.storageClass }}
+        storageClassName: {{ . }}
+        {{- end }}
+        resources: {requests: {storage: {{ .Values.postgresql.size }}}}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $fn }}-postgresql
+  labels: {{- include "aetherion.labels" . | nindent 4 }}
+spec:
+  selector: {{- include "aetherion.selector" (dict "root" . "component" "postgresql") | nindent 4 }}
+  ports: [{name: pg, port: 5432, targetPort: pg}]
+{{- end }}

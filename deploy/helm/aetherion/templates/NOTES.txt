@@ -1,0 +1,9 @@
+AETHERION {{ .Chart.AppVersion }} is installed as {{ include "aetherion.fullname" . }}.
+
+  kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "aetherion.fullname" . }} 8080:{{ .Values.service.port }}
+  open http://localhost:8080 and sign in as {{ .Values.config.bootstrapAdminEmail }}
+
+One control-plane replica and {{ .Values.worker.replicas }} worker(s). This installation is not highly available.
+{{- if .Values.postgresql.enabled }}
+The bundled PostgreSQL is for evaluation only: it is a single pod and is not backed up.
+{{- end }}

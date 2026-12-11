@@ -1,0 +1,8 @@
+apiVersion: v2
+name: aetherion
+description: AETHERION control plane (aetherd) and execution-plane workers on Kubernetes.
+type: application
+version: 0.1.0
+appVersion: "0.1.0-dev"
+home: https://github.com/cloudrage999/AETHERION
+keywords: [platform-engineering, infrastructure, change-management]

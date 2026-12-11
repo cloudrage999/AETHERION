@@ -393,6 +393,7 @@ docs/           vision, ADRs, architecture, security, guides, generated catalog
 - [Ansible playbooks](docs/guides/ansible.md)
 - [DNS management (PowerDNS)](docs/guides/dns.md)
 - [PostgreSQL backups with pgBackRest](docs/guides/pgbackrest.md)
+- [Installing on Kubernetes (Helm chart)](docs/guides/kubernetes.md)
 - [Incidents, on-call, SLOs and postmortems](docs/guides/incidents-and-reliability.md)
 - [Disaster recovery plans and drills](docs/guides/disaster-recovery.md)
 - [Data migrations](docs/guides/data-migrations.md)

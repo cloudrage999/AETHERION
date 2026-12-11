@@ -111,8 +111,14 @@ jobs:
       - name: Start k3s, OpenSSH, data store, broker and observability targets
         # one VAR=value per line for GITHUB_ENV (the script prints several per export line)
         run: scripts/test-targets.sh up > /tmp/targets.sh && sed "s/^export //" /tmp/targets.sh | tr ' ' '\n' | grep = >> "$GITHUB_ENV"
+      - name: Build the images and load them into k3s for the Helm chart test
+        run: |
+          docker build -q --target aetherd -t aetherion/aetherd:dev . && docker build -q --target aeth-worker -t aetherion/aeth-worker:dev .
+          scripts/test-targets.sh chart-images | sed "s/^export //" | tr ' ' '\n' | grep = >> "$GITHUB_ENV"
       - name: Provider tests (live)
         run: go test -count=1 -v ./providers/...
+      - name: Helm chart installed into k3s with AETHERION's Helm provider (live)
+        run: go test -count=1 -v -timeout 20m ./deploy/helm/
       - name: End-to-end through the change engine (live)
         run: go test -count=1 -v -run 'TestLiveInfrastructure|TestLiveObservability|TestLiveJaegerExport|TestLiveTransfers|TestKafkaBus|TestNATSBus|TestLoadTests' ./internal/api ./pkg/tracing ./internal/events/bus
       - name: Stop targets

@@ -1,0 +1,72 @@
+# AETHERION on Kubernetes. One control-plane replica (the blob store is a ReadWriteOnce volume),
+# any number of workers. This chart does not claim high availability: see docs/guides/kubernetes.md.
+
+image:
+  aetherd: {repository: aetherion/aetherd, tag: "", pullPolicy: IfNotPresent}
+  worker: {repository: aetherion/aeth-worker, tag: "", pullPolicy: IfNotPresent}
+imagePullSecrets: []
+
+# Secrets. Production: create a Secret yourself and name it here, with the keys
+# database-url, master-key (64 hex chars), worker-token (32+ chars), bootstrap-admin-password.
+existingSecret: ""
+# Evaluation only: values for a Secret the chart creates when existingSecret is empty.
+secrets:
+  databaseUrl: ""
+  masterKey: ""
+  workerToken: ""
+  bootstrapAdminPassword: ""
+
+config:
+  publicUrl: ""
+  bootstrapAdminEmail: admin@aetherion.local
+  bootstrapOrg: acme
+  demoSeed: false
+  logLevel: info
+  extraEnv: []   # [{name: AETHER_RATE_LIMIT_PER_MIN, value: "600"}]
+
+aetherd:
+  resources:
+    requests: {cpu: 100m, memory: 256Mi}
+    limits: {memory: 1Gi}
+  persistence:
+    enabled: true
+    size: 10Gi
+    storageClass: ""
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+
+worker:
+  replicas: 2
+  concurrency: 4
+  pools: discovery,changes,backups,migrations,data,extensions,transfers
+  resources:
+    requests: {cpu: 100m, memory: 128Mi}
+    limits: {memory: 1Gi}
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+
+service:
+  type: ClusterIP
+  port: 8080
+
+ingress:
+  enabled: false
+  className: ""
+  host: aetherion.example.com
+  annotations: {}
+  tls: []   # [{secretName: aetherion-tls, hosts: [aetherion.example.com]}]
+
+networkPolicy:
+  # Only workers (and the ingress controller namespace, if set) may reach aetherd.
+  enabled: true
+  ingressNamespace: ""
+
+# Evaluation database: a single PostgreSQL pod. Not backed up, not highly available.
+postgresql:
+  enabled: false
+  image: postgres:17-alpine
+  password: ""
+  size: 8Gi
+  storageClass: ""
