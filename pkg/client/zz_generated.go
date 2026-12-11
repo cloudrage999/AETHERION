@@ -800,6 +800,13 @@ func (c *Client) CreateSLO(ctx context.Context, org string, query url.Values, bo
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/slos", query, body)
 }
 
+// CreateScenario: Save a what-if scenario to the resilience lab; it is evaluated once to validate it
+//
+// POST /orgs/{org}/resilience/scenarios
+func (c *Client) CreateScenario(ctx context.Context, org string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/resilience/scenarios", query, body)
+}
+
 // CreateSchedule: Create schedule
 //
 // POST /orgs/{org}/oncall/schedules
@@ -1008,6 +1015,13 @@ func (c *Client) DeleteRemoteTarget(ctx context.Context, org string, id string, 
 // DELETE /orgs/{org}/data/profiles/{id}/saved/{saved}
 func (c *Client) DeleteSavedDataQuery(ctx context.Context, org string, id string, saved string, query url.Values) (*Response, error) {
 	return c.Do(ctx, "DELETE", "/orgs/"+url.PathEscape(org)+"/data/profiles/"+url.PathEscape(id)+"/saved/"+url.PathEscape(saved)+"", query, nil)
+}
+
+// DeleteScenario: Delete a saved scenario and its runs
+//
+// DELETE /orgs/{org}/resilience/scenarios/{id}
+func (c *Client) DeleteScenario(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "DELETE", "/orgs/"+url.PathEscape(org)+"/resilience/scenarios/"+url.PathEscape(id)+"", query, nil)
 }
 
 // DenyAccess: Deny an access request
@@ -2529,6 +2543,13 @@ func (c *Client) ListSavedDataQueries(ctx context.Context, org string, id string
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/data/profiles/"+url.PathEscape(id)+"/saved", query, nil)
 }
 
+// ListScenarios: List saved resilience scenarios with their latest run
+//
+// GET /orgs/{org}/resilience/scenarios
+func (c *Client) ListScenarios(ctx context.Context, org string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/resilience/scenarios", query, nil)
+}
+
 // ListSchedules: List schedules
 //
 // GET /orgs/{org}/oncall/schedules
@@ -3325,6 +3346,13 @@ func (c *Client) RunBackupPolicy(ctx context.Context, org string, id string, que
 // POST /orgs/{org}/evolution/detect
 func (c *Client) RunDetectors(ctx context.Context, org string, query url.Values) (*Response, error) {
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/evolution/detect", query, nil)
+}
+
+// RunScenario: Re-run a saved scenario against the current graph: cascade waves and what changed since the previous run
+//
+// POST /orgs/{org}/resilience/scenarios/{id}/run
+func (c *Client) RunScenario(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/resilience/scenarios/"+url.PathEscape(id)+"/run", query, nil)
 }
 
 // SaveDataQuery: Save a named statement

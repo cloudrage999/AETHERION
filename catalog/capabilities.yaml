@@ -5695,9 +5695,13 @@ domains:
         title: "RESILIENCE LAB: failure scenario design and cascading failure analysis"
         mode: native
         phase: 10
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/api/resilience_e2e_test.go#TestResilienceLab"
+          - "internal/nexus/resilience_test.go#TestCascadeAndDiff"
+        notes: "Scenarios (entity failure, connection removal, traffic multiplier, database migration) are saved by name, validated by evaluating them once, and re-run against the current graph. Each run stores a cascade in waves by hop count and a diff against the previous run. Analysis is graph-derived; no fault is injected (that is CAP-NEX-029)."
       - id: CAP-NEX-029
         title: "RESILIENCE LAB: isolated, authorized, bounded fault injection with auto-abort"
         mode: native

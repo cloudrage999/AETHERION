@@ -460,6 +460,10 @@ class _Operations:
         """Create s l o (POST /orgs/{org}/slos)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/slos", query, body)
 
+    def create_scenario(self, org, query=None, body=None):
+        """Save a what-if scenario to the resilience lab; it is evaluated once to validate it (POST /orgs/{org}/resilience/scenarios)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/resilience/scenarios", query, body)
+
     def create_schedule(self, org, query=None, body=None):
         """Create schedule (POST /orgs/{org}/oncall/schedules)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/oncall/schedules", query, body)
@@ -579,6 +583,10 @@ class _Operations:
     def delete_saved_data_query(self, org, id, saved, query=None):
         """Delete a saved statement (DELETE /orgs/{org}/data/profiles/{id}/saved/{saved})"""
         return self.request("DELETE", f"/orgs/{_q(org, safe='')}/data/profiles/{_q(id, safe='')}/saved/{_q(saved, safe='')}", query, None)
+
+    def delete_scenario(self, org, id, query=None):
+        """Delete a saved scenario and its runs (DELETE /orgs/{org}/resilience/scenarios/{id})"""
+        return self.request("DELETE", f"/orgs/{_q(org, safe='')}/resilience/scenarios/{_q(id, safe='')}", query, None)
 
     def deny_access(self, org, id, query=None, body=None):
         """Deny an access request (POST /orgs/{org}/remote/access-requests/{id}/deny)"""
@@ -1448,6 +1456,10 @@ class _Operations:
         """Saved statements (GET /orgs/{org}/data/profiles/{id}/saved)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/data/profiles/{_q(id, safe='')}/saved", query, None)
 
+    def list_scenarios(self, org, query=None):
+        """List saved resilience scenarios with their latest run (GET /orgs/{org}/resilience/scenarios)"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/resilience/scenarios", query, None)
+
     def list_schedules(self, org, query=None):
         """List schedules (GET /orgs/{org}/oncall/schedules)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/oncall/schedules", query, None)
@@ -1903,6 +1915,10 @@ class _Operations:
     def run_detectors(self, org, query=None):
         """Run evolution detectors and refresh the known-unknowns register (POST /orgs/{org}/evolution/detect)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/evolution/detect", query, None)
+
+    def run_scenario(self, org, id, query=None):
+        """Re-run a saved scenario against the current graph: cascade waves and what changed since the previous run (POST /orgs/{org}/resilience/scenarios/{id}/run)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/resilience/scenarios/{_q(id, safe='')}/run", query, None)
 
     def save_data_query(self, org, id, query=None, body=None):
         """Save a named statement (POST /orgs/{org}/data/profiles/{id}/saved)"""

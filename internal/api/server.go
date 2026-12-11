@@ -194,6 +194,10 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET "+o+"/graph", s.authn(s.graph))
 	mux.HandleFunc("GET "+o+"/graph/health", s.authn(s.graphHealth))
 	mux.HandleFunc("POST "+o+"/graph/what-if", s.authn(s.whatIf))
+	mux.HandleFunc("GET "+o+"/resilience/scenarios", s.authn(s.listScenarios))
+	mux.HandleFunc("POST "+o+"/resilience/scenarios", s.authn(s.createScenario))
+	mux.HandleFunc("POST "+o+"/resilience/scenarios/{id}/run", s.authn(s.runScenario))
+	mux.HandleFunc("DELETE "+o+"/resilience/scenarios/{id}", s.authn(s.deleteScenario))
 	mux.HandleFunc("GET "+o+"/entities/{id}/governance", s.authn(s.getGovernance))
 	mux.HandleFunc("PATCH "+o+"/entities/{id}", s.authn(s.governEntity))
 	mux.HandleFunc("POST "+o+"/entities/{id}/remediate", s.authn(s.remediateEntity))
@@ -835,6 +839,8 @@ func mapErr(err error) error {
 	var polerr *policy.Error
 	var poltest *policy.TestFailure
 	switch {
+	case errors.Is(err, nexus.ErrNotFound):
+		return httpx.ErrNotFound
 	case errors.Is(err, nexus.ErrScenario):
 		return httpx.Errorf(400, "invalid_request", "%s", err.Error())
 	case errors.As(err, &poltest):

@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 408 |
-| ⚪ planned | 186 |
+| 🟡 prototype | 409 |
+| ⚪ planned | 185 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -44,7 +44,7 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [AIF — AI Engineering Fabric & Autopilot](#aif-ai-engineering-fabric--autopilot) (13, 9 started)
 - [EXT — Extensions & Marketplace](#ext-extensions--marketplace) (17, 14 started)
 - [ADM — Administration](#adm-administration) (6, 4 started)
-- [NEX — AETHERION NEXUS — Engineering Intelligence](#nex-aetherion-nexus--engineering-intelligence) (38, 29 started)
+- [NEX — AETHERION NEXUS — Engineering Intelligence](#nex-aetherion-nexus--engineering-intelligence) (38, 30 started)
 - [CHG — Change Pipeline](#chg-change-pipeline) (9, 9 started)
 - [DPL — Deployment Profiles](#dpl-deployment-profiles) (10, 1 started)
 - [REL — Reliability, Performance & Quality Engineering](#rel-reliability-performance--quality-engineering) (9, 7 started)
@@ -806,7 +806,7 @@ _Source: v6 §22; v7 §5_
 | `CAP-NEX-025` | ORACLE: deployment and migration risk with confidence, evidence, model version, limitations<br/><sub>Deployment risk from recorded outcomes with Wilson 90% intervals, confidence, failed-deployment evidence ids, model version and stated limitations; compares with the rest of the organization only when intervals do not overlap. Migration risk is not modelled yet.</sub> | native | 9 | 🟡 prototype | medium |  |
 | `CAP-NEX-026` | ORACLE: cost growth prediction<br/><sub>Monthly cost forecast from daily actuals of the last 120 days, with a 90% range per month.</sub> | native | 9 | 🟡 prototype | low |  |
 | `CAP-NEX-027` | ORACLE: prediction backtesting and calibration tracking<br/><sub>Every forecast is recorded with model and version; a scheduler scores it against actuals once due (inside range, absolute percentage error) and the calibration report gives coverage and MAPE per kind and model.</sub> | native | 9 | 🟡 prototype | low |  |
-| `CAP-NEX-028` | RESILIENCE LAB: failure scenario design and cascading failure analysis | native | 10 | ⚪ planned | high |  |
+| `CAP-NEX-028` | RESILIENCE LAB: failure scenario design and cascading failure analysis<br/><sub>Scenarios (entity failure, connection removal, traffic multiplier, database migration) are saved by name, validated by evaluating them once, and re-run against the current graph. Each run stores a cascade in waves by hop count and a diff against the previous run. Analysis is graph-derived; no fault is injected (that is CAP-NEX-029).</sub> | native | 10 | 🟡 prototype | high |  |
 | `CAP-NEX-029` | RESILIENCE LAB: isolated, authorized, bounded fault injection with auto-abort | native | 10 | ⚪ planned | critical |  |
 | `CAP-NEX-030` | RESILIENCE LAB: failover rehearsal and RTO/RPO validation | native | 10 | ⚪ planned | critical |  |
 | `CAP-NEX-031` | ENGINEERING BENCHMARK: API, database, broker, network, CPU/memory/storage benchmarks with full conditions | native | 10 | ⚪ planned | medium |  |
