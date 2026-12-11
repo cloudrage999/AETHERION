@@ -227,23 +227,39 @@ domains:
         title: "Go SDK for automation and extension authors"
         mode: native
         phase: 5
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/api/sdk_e2e_test.go#TestSDKGo"
+          - "pkg/client/client.go"
+          - "pkg/client/zz_generated.go"
+          - "tools/sdkgen/main.go"
+        notes: "Go client generated from api/openapi.yaml: one method per operationId (539), path parameters escaped, typed *Error with status, code and request id. Standard library only. Response bodies are untyped JSON because most responses have no named schema yet. CI fails when the generated code drifts from the spec."
       - id: CAP-KRN-022
         title: "Python SDK"
         mode: native
         phase: 5
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/api/sdk_e2e_test.go#TestSDKScripts"
+          - "sdk/python/aetherion/__init__.py"
+          - "sdk/python/aetherion/_generated.py"
+        notes: "Python client (standard library only) with a snake_case method per operation and AetherionError; tested with python3 -I against a real control plane. Not published to PyPI; no async variant."
       - id: CAP-KRN-023
         title: "TypeScript SDK generated from OpenAPI"
         mode: native
         phase: 5
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/api/sdk_e2e_test.go#TestSDKScripts"
+          - "sdk/typescript/src/generated.ts"
+          - "tools/sdkgen/main.go"
+        notes: "TypeScript client generated from the spec with a method per operationId, AetherionError and interfaces for the component schemas; erasable syntax only, type-checked by tsc in CI and run under Node 22 with type stripping in the test. Not published to npm."
       - id: CAP-KRN-024
         title: "Self-observability: structured logs with correlation IDs"
         mode: native

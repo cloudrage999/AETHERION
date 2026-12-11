@@ -1,0 +1,11 @@
+{
+  "name": "@aetherion/sdk",
+  "version": "0.1.0",
+  "description": "TypeScript client for the AETHERION API, generated from its OpenAPI document",
+  "license": "Apache-2.0",
+  "type": "module",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "files": ["src"],
+  "engines": { "node": ">=22.6" }
+}

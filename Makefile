@@ -6,7 +6,7 @@ BIN := bin
 TEST_DB ?= postgres://postgres:postgres@localhost:5432/aether_test?sslmode=disable
 
 .DEFAULT_GOAL := help
-.PHONY: help build web test test-e2e lint vet fmt archlint eventcompat disclosure catalog catalog-docs check dev dev-web compose-up compose-down clean
+.PHONY: help build web test test-e2e lint vet fmt archlint eventcompat disclosure catalog catalog-docs sdk check dev dev-web compose-up compose-down clean
 
 help: ## Show this help
 	@grep -hE '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN{FS=":.*?## "}{printf "  \033[36m%-14s\033[0m %s\n",$$1,$$2}'
@@ -53,6 +53,9 @@ catalog: ## Validate the capability catalog; fails if any capability was deleted
 
 catalog-docs: ## Regenerate docs/CAPABILITY_CATALOG.md and docs/TRACEABILITY.md
 	go run ./cmd/catalogctl generate
+
+sdk: ## Regenerate the Go, TypeScript and Python SDKs from api/openapi.yaml
+	go run ./tools/sdkgen
 
 lint: fmt vet archlint catalog ## All static checks
 	cd web && npm run typecheck

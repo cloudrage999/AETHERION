@@ -45,6 +45,8 @@ jobs:
         run: make archlint
       - name: Test disclosure is current
         run: go run ./tools/testdisclosure -check
+      - name: Generated SDKs match the OpenAPI spec
+        run: go run ./tools/sdkgen -check
       - name: Event schema compatibility vs base
         run: make eventcompat BASE_REF=origin/${{ github.base_ref || 'main' }}
       - name: Capability catalog (no deletions vs base)
@@ -111,6 +113,8 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+      - name: TypeScript SDK type-checks
+        run: npx tsc -p ../sdk/typescript/tsconfig.json
 
   images:
     name: Container images
