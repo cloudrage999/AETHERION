@@ -155,6 +155,8 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-INT-093` | vLLM | 🟡 prototype |  | `internal/ai/providers.go`<br/>`internal/api/ai_e2e_test.go#TestAIGateway` |
 | `CAP-INT-094` | Ollama | 🟡 prototype |  | `internal/ai/providers.go`<br/>`internal/api/ai_e2e_test.go#TestAIGateway` |
 | `CAP-INT-095` | OpenAI-compatible enterprise endpoints | 🟡 prototype |  | `internal/ai/providers.go`<br/>`internal/api/ai_e2e_test.go#TestAIGateway` |
+| `CAP-INT-097` | k6 load testing | 🟡 prototype |  | `internal/api/loadtest_e2e_test.go#TestLoadTests`<br/>`providers/k6/k6_test.go#TestLiveK6`<br/>`providers/k6/k6.go` |
+| `CAP-INT-098` | restic / Kopia | 🟡 prototype |  | `providers/restic/restic_test.go#TestLiveResticLocal`<br/>`providers/restic/restic_test.go#TestLiveResticS3`<br/>`providers/restic/restic.go` |
 | `CAP-INT-103` | Jira / ServiceNow and ticketing systems | 🟡 prototype |  | `internal/api/pm_e2e_test.go#TestProjectManagement` |
 | `CAP-INT-104` | Chat platforms (Slack, Microsoft Teams, Mattermost) | 🟡 prototype |  | `internal/api/pm_e2e_test.go#TestProjectManagement` |
 | `CAP-CMD-002` | Role-aware contextual navigation | 🟡 prototype |  | `web/src/components/navFilter.test.ts`<br/>`web/src/components/navFilter.ts`<br/>`web/src/components/Layout.tsx` |
@@ -222,6 +224,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-CQS-011` | Container scanning (Trivy, Grype) | 🟡 prototype |  | `internal/quality/parse.go`<br/>`internal/quality/parse_test.go#TestSARIFTools` |
 | `CAP-CQS-012` | IaC scanning | 🟡 prototype |  | `internal/quality/parse.go`<br/>`internal/quality/parse_test.go#TestSARIFTools` |
 | `CAP-CQS-013` | Testing integrations: GoogleTest, Catch2, pytest, JUnit, Playwright | 🟡 prototype |  | `internal/delivery/junit.go`<br/>`internal/delivery/junit_test.go#TestParseJUnitTools`<br/>`internal/api/delivery_e2e_test.go#TestDelivery` |
+| `CAP-CQS-016` | Performance and load testing | 🟡 prototype |  | `internal/api/loadtest_e2e_test.go#TestLoadTests`<br/>`internal/quality/loadtest.go` |
 | `CAP-CQS-018` | Metrics: coverage, complexity, duplication, coupling/cohesion, dependency freshness, architecture boundaries, technical debt | 🟡 prototype |  | `internal/quality/coverage.go`<br/>`internal/quality/parse_test.go#TestCoverage`<br/>`internal/api/quality_e2e_test.go#TestQuality` |
 | `CAP-DEL-001` | Pipeline visualization and run history | 🟡 prototype |  | `internal/delivery/delivery.go`<br/>`internal/delivery/webhooks.go`<br/>`internal/api/delivery_e2e_test.go#TestDelivery` |
 | `CAP-DEL-002` | CI/CD orchestration and pipeline templates | 🟡 prototype |  | `internal/delivery/lineage.go`<br/>`internal/api/delivery_e2e_test.go#TestDelivery` |
@@ -404,9 +407,9 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 - **Phase 5** (35): CAP-PRV-010, CAP-INT-027, CAP-INT-028, CAP-INT-029, CAP-INT-030, CAP-INT-076, CAP-INT-082, CAP-INT-083, CAP-INT-085, CAP-INT-086, CAP-INT-087, CAP-INT-088, CAP-S2P-006, CAP-S2P-007, CAP-S2P-011, CAP-S2P-013, CAP-S2P-014, CAP-S2P-015, CAP-DEV-002, CAP-DEV-003, CAP-DEV-004, CAP-DEV-005, CAP-DEV-006, CAP-DEV-007, CAP-DEV-008, CAP-DEV-009, CAP-DEV-010, CAP-DEV-011, CAP-DEV-013, CAP-DEV-020, CAP-CQS-014, CAP-CQS-017, CAP-DEL-003, CAP-DEL-005, CAP-DPL-009
 - **Phase 6** (11): CAP-INT-050, CAP-INT-059, CAP-INT-061, CAP-MIG-011, CAP-MIG-018, CAP-MIG-020, CAP-MIG-021, CAP-MIG-022, CAP-MIG-025, CAP-MIG-026, CAP-MIG-027
 - **Phase 7** (8): CAP-SEC-015, CAP-SEC-019, CAP-INT-040, CAP-INT-041, CAP-INT-043, CAP-S2P-016, CAP-INF-013, CAP-OBS-002
-- **Phase 8** (15): CAP-TEN-009, CAP-TEN-010, CAP-INT-003, CAP-INT-004, CAP-INT-098, CAP-INT-099, CAP-INT-100, CAP-MIG-032, CAP-BDR-002, CAP-BDR-003, CAP-BDR-004, CAP-BDR-007, CAP-BDR-014, CAP-NEX-034, CAP-XPR-008
+- **Phase 8** (14): CAP-TEN-009, CAP-TEN-010, CAP-INT-003, CAP-INT-004, CAP-INT-099, CAP-INT-100, CAP-MIG-032, CAP-BDR-002, CAP-BDR-003, CAP-BDR-004, CAP-BDR-007, CAP-BDR-014, CAP-NEX-034, CAP-XPR-008
 - **Phase 9** (12): CAP-DAT-012, CAP-NEX-005, CAP-NEX-006, CAP-NEX-007, CAP-NEX-008, CAP-NEX-009, CAP-NEX-012, CAP-NEX-013, CAP-NEX-014, CAP-NEX-016, CAP-NEX-033, CAP-XPR-001
-- **Phase 10** (10): CAP-INT-096, CAP-INT-097, CAP-CQS-015, CAP-CQS-016, CAP-NEX-028, CAP-NEX-029, CAP-NEX-030, CAP-NEX-031, CAP-NEX-032, CAP-REL-003
+- **Phase 10** (8): CAP-INT-096, CAP-CQS-015, CAP-NEX-028, CAP-NEX-029, CAP-NEX-030, CAP-NEX-031, CAP-NEX-032, CAP-REL-003
 - **Phase 11** (10): CAP-INT-101, CAP-UXW-003, CAP-S2P-017, CAP-BRK-008, CAP-FIN-005, CAP-FIN-010, CAP-FIN-011, CAP-FIN-012, CAP-FIN-014, CAP-NEX-035
 - **Phase 12** (22): CAP-INT-102, CAP-UXW-002, CAP-S2P-001, CAP-S2P-002, CAP-S2P-003, CAP-S2P-004, CAP-AIC-001, CAP-AIC-002, CAP-AIC-003, CAP-AIC-004, CAP-AIC-007, CAP-AIC-008, CAP-AIC-009, CAP-AIC-010, CAP-AIC-011, CAP-AIC-012, CAP-AIC-013, CAP-AIC-016, CAP-AIF-009, CAP-AIF-011, CAP-AIF-012, CAP-AIF-013
 - **Phase 13** (3): CAP-EXT-006, CAP-EXT-009, CAP-EXT-014

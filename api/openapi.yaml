@@ -5323,6 +5323,23 @@ paths:
       requestBody: { content: { application/json: { schema: { type: object } } } }
       responses:
         "200": { description: OK }
+  /orgs/{org}/quality/load-tests:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    post:
+      operationId: uploadLoadTest
+      tags: [quality]
+      summary: "Upload a k6 --summary-export for a repository, commit and test name; compared with the previous run of the same test"
+      x-permission: quality:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "201": { description: OK }
+    get:
+      operationId: listLoadTests
+      tags: [quality]
+      summary: "Load test history for a repository with p95 change against the baseline"
+      x-permission: quality:read
+      responses:
+        "200": { description: OK }
 components:
   securitySchemes:
     bearer:
