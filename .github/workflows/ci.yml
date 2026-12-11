@@ -58,6 +58,42 @@ jobs:
       - name: Build binaries
         run: make build
 
+  live-targets:
+    name: Providers against real targets (k3s, OpenSSH, OpenTofu)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 3s --health-timeout 3s --health-retries 20
+    env:
+      AETHER_TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/aether_test?sslmode=disable
+      TOFU_VERSION: 1.9.1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version-file: go.mod }
+      - name: Create test database
+        run: PGPASSWORD=postgres psql -h localhost -U postgres -c "CREATE DATABASE aether_test"
+      - name: Install OpenTofu
+        run: |
+          curl -sSfL -o /tmp/tofu.zip "https://github.com/opentofu/opentofu/releases/download/v${TOFU_VERSION}/tofu_${TOFU_VERSION}_linux_amd64.zip"
+          unzip -q /tmp/tofu.zip tofu -d /usr/local/bin/ || sudo unzip -q /tmp/tofu.zip tofu -d /usr/local/bin/
+          tofu version
+      - name: Start k3s and OpenSSH targets
+        run: scripts/test-targets.sh up > /tmp/targets.sh && sed "s/^export //" /tmp/targets.sh >> "$GITHUB_ENV"
+      - name: Provider tests (live)
+        run: go test -count=1 -v ./providers/kubernetes ./providers/ssh ./providers/opentofu
+      - name: End-to-end through the change engine (live)
+        run: go test -count=1 -v -run TestLiveInfrastructure ./internal/api
+      - name: Stop targets
+        if: always()
+        run: scripts/test-targets.sh down
+
   web:
     name: Web console
     runs-on: ubuntu-latest

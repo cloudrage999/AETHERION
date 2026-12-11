@@ -7,8 +7,11 @@ import (
 	"sync"
 
 	"github.com/aetherion/aetherion/pkg/provider"
+	"github.com/aetherion/aetherion/providers/kubernetes"
+	"github.com/aetherion/aetherion/providers/opentofu"
 	"github.com/aetherion/aetherion/providers/postgres"
 	"github.com/aetherion/aetherion/providers/simulated"
+	sshprov "github.com/aetherion/aetherion/providers/ssh"
 )
 
 // Registry holds provider implementations by name.
@@ -20,8 +23,11 @@ type Registry struct {
 // Default returns a registry with the first-party providers.
 func Default() *Registry {
 	r := &Registry{m: map[string]provider.Provider{}}
+	r.Register(kubernetes.New())
+	r.Register(opentofu.New())
 	r.Register(postgres.New())
 	r.Register(simulated.New())
+	r.Register(sshprov.New())
 	return r
 }
 

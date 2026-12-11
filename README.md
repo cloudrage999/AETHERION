@@ -211,7 +211,7 @@ export AETH_URL=http://localhost:8080
 
 AETHERION is **pre-alpha**. The [vision](docs/PRODUCT_VISION.md) is very large: it runs from idea to production
 and continuous evolution. This repository implements a deep, tested vertical slice of it, and tracks everything
-else in the [capability catalog](docs/CAPABILITY_CATALOG.md). **342 of 594** capabilities are at `prototype`, and
+else in the [capability catalog](docs/CAPABILITY_CATALOG.md). **353 of 594** capabilities are at `prototype`, and
 each one cites the tests that prove it. The rest are `planned`, and none are hidden.
 
 ### Implemented and tested
@@ -226,7 +226,7 @@ each one cites the tests that prove it. The rest are `planned`, and none are hid
 | Authorization | Deny-by-default RBAC (7 roles), token scopes, built-in change policy with per-rule reasons, policy simulation | `authz_test.go`, e2e |
 | Audit and evidence | Per-org SHA-256 hash chain (tampering detected); content-addressed bundles verified server-side, in the browser and offline | unit, e2e, web test |
 | Events | Transactional outbox, dispatcher, inbox dedup, live SSE to the console | e2e |
-| Providers | Contract: Describe, ValidateConfig, Health, Discover, Plan, Apply, Verify. **PostgreSQL** (real) and **Simulated** (labelled) | e2e against real PostgreSQL |
+| Providers | Contract: Describe, ValidateConfig, Health, Discover, Plan, Apply, Verify. **PostgreSQL**, **Kubernetes**, **Linux hosts over SSH** and **OpenTofu** (real), **Simulated** (labelled). Verification outcomes include `partially_applied` (configuration landed, rollout not ready) | e2e against real PostgreSQL; CI job *live-targets* against k3s, OpenSSH and the tofu binary |
 | Inventory and NEXUS | Idempotent discovery, bitemporal history, relationship method and confidence, as-of graph, blast radius with unknowns | e2e |
 | Change pipeline | Full state machine, risk rules, policy, approvals, cancel, independent verification | e2e |
 | Blueprints | `aetherion.io/v1` specs, validation against providers, Ed25519 signing, immutable published versions, provenance check on install, test harness in ephemeral environments | `spec_test.go`, environments e2e |
@@ -250,6 +250,7 @@ each one cites the tests that prove it. The rest are `planned`, and none are hid
 | Extensions and marketplace | Ed25519-signed immutable packages (WebAssembly module, manifest, SBOM); namespaces with reserved and look-alike protection; public marketplace and private registry; semver resolver with lockfiles and dependency installs; admission through supply-chain policy; sandboxed WASI runtime in the worker (memory, time and output caps, no file system or network); event and signed webhook triggers; canary upgrades with automatic rollback, quarantine, cross-organization revocation; evidence-based trust scores; Go SDK and `aeth ext` | `TestExtensions`, `TestRun`, `TestNoHostAccess` |
 | AI gateway and agents (optional) | Gateway to OpenAI, Anthropic, Google, vLLM, Ollama and OpenAI-compatible endpoints with ordered fallback, circuit breaking, per-principal rate limits and token/cost budgets, redaction, residency and data-classification ceilings, cost and per-attempt traces (content never stored); versioned model registry with aliases and rollback; agents as expiring service accounts with modes (assisted, supervised, autonomous), tool registry, per-call authorization with egress and schema checks, prompt-injection fencing and taint tracking, approvals by people only, revocation and an organization kill switch | `TestAIGateway`, `TestScanAndFence`, `TestRedact` |
 | Resource brokerage | Catalog of internal, customer-account and contracted offerings with price source and age; comparison with hard requirements (residency, certifications, encryption, SLA, terms), TCO, exit cost and explained weighted scores; approval workflows (two approvers above a threshold) that record what people did; provider-API purchasing refused, never implied | `TestBrokerage`, `TestCompare` |
+| Infrastructure | Kubernetes discovery of nodes, workloads, networking, storage, quotas and Argo CD/Flux objects (never secrets); server-side apply planned with a server dry run, scale, delete, rollout-aware verification. Hosts over SSH with pinned host keys: facts, filesystems, interfaces, ports; atomic file writes with backup and checksum verification; allowlisted commands. OpenTofu modules in a sandboxed workspace: provider allowlist checked before plugins run, saved plans applied exactly, fresh-plan verification, no local-exec, never applied from untrusted pull requests | `TestLiveCluster`, `TestLiveHost`, `TestApplyWithRealTofu`, `TestLiveInfrastructure` |
 | API and operations | Versioned REST API with [OpenAPI 3.1](api/openapi.yaml) and a drift test; idempotency keys, rate limiting, redacted structured logs, Prometheus metrics, health checks | e2e, unit |
 
 ### Built, awaiting automated tests
@@ -327,7 +328,7 @@ These are enforced by code, tests or CI, not just written down:
 cmd/            aetherd (control plane), aeth-worker, aeth (CLI), catalogctl
 internal/       control-plane modules (see docs/architecture/MODULES.md)
 pkg/provider    public provider contract (SDK)
-providers/      postgres (real), simulated (labelled)
+providers/      postgres, kubernetes, ssh, opentofu (real), simulated (labelled)
 blueprints/     example blueprints (embedded, seeded in demo mode)
 web/            React console
 api/            OpenAPI 3.1 spec
@@ -361,6 +362,7 @@ docs/           vision, ADRs, architecture, security, guides, generated catalog
 - [Extensions and marketplace](docs/guides/extensions.md) · [manifest](docs/extensions/manifest.md)
 - [AI gateway and agent controls](docs/guides/ai-gateway.md)
 - [Resource brokerage](docs/guides/brokerage.md)
+- [Infrastructure providers: Kubernetes, SSH and OpenTofu](docs/guides/infrastructure-providers.md)
 - [Incidents, on-call, SLOs and postmortems](docs/guides/incidents-and-reliability.md)
 - [Disaster recovery plans and drills](docs/guides/disaster-recovery.md)
 - [Data migrations](docs/guides/data-migrations.md)
