@@ -65,6 +65,41 @@ type Dispatcher struct {
 	mu   sync.RWMutex
 	subs []subscription
 	live map[chan Event]string // channel -> tenant filter
+	// Bus, when set, carries every delivered event to an external broker (Kafka/Redpanda or
+	// NATS JetStream) and back: live listeners on every node are fed from the bus, so a
+	// browser connected to node B sees events delivered by node A (CAP-KRN-010/011).
+	bus Bus
+}
+
+// Bus is an external event broker.
+type Bus interface {
+	// Publish sends one event; it must be safe to call again for the same event id.
+	Publish(ctx context.Context, e Event) error
+	// Run receives events published by any node and calls fn until ctx ends.
+	Run(ctx context.Context, fn func(Event)) error
+	Name() string
+	Close() error
+}
+
+// UseBus attaches an external broker: delivered events are published through a durable
+// consumer (so a failed publish is retried with the outbox) and live fan-out comes from the
+// broker instead of from local delivery.
+func (d *Dispatcher) UseBus(ctx context.Context, b Bus) {
+	d.mu.Lock()
+	d.bus = b
+	d.mu.Unlock()
+	d.Subscribe("bus:"+b.Name(), "", func(ctx context.Context, e Event) error { return b.Publish(ctx, e) })
+	go func() {
+		for ctx.Err() == nil {
+			if err := b.Run(ctx, func(e Event) { d.fanout([]Event{e}) }); err != nil && ctx.Err() == nil {
+				d.Log.Warn("event bus receive failed; retrying", "bus", b.Name(), "err", err)
+				select {
+				case <-ctx.Done():
+				case <-time.After(2 * time.Second):
+				}
+			}
+		}
+	}()
 }
 
 // Subscribe registers a durable consumer (deduplicated through the inbox table).
@@ -144,7 +179,12 @@ func (d *Dispatcher) DeliverBatch(ctx context.Context, limit int) (int, error) {
 		return nil
 	})
 	if err == nil {
-		d.fanoutLive(batch)
+		d.mu.RLock()
+		viaBus := d.bus != nil
+		d.mu.RUnlock()
+		if !viaBus {
+			d.fanout(batch)
+		}
 	}
 	return len(batch), err
 }
@@ -171,7 +211,7 @@ func (d *Dispatcher) deliver(ctx context.Context, tx pgx.Tx, e Event) error {
 	return nil
 }
 
-func (d *Dispatcher) fanoutLive(batch []Event) {
+func (d *Dispatcher) fanout(batch []Event) {
 	d.mu.RLock()
 	defer d.mu.RUnlock()
 	for _, e := range batch {
