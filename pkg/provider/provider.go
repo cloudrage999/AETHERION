@@ -159,6 +159,9 @@ const (
 	Verified     = "verified"
 	VerifyFailed = "failed"
 	Inconclusive = "inconclusive"
+	// PartiallyApplied: the desired configuration is in place but the target has not
+	// converged (for example a rollout that is not ready), or only part of the change landed.
+	PartiallyApplied = "partially_applied"
 )
 
 // Check is one independent verification check.
