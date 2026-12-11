@@ -1300,6 +1300,10 @@ class _Operations:
         """List lessons (filter by tag or linked subject) (GET /orgs/{org}/lessons)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/lessons", query, None)
 
+    def list_load_tests(self, org, query=None):
+        """Load test history for a repository with p95 change against the baseline (GET /orgs/{org}/quality/load-tests)"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/quality/load-tests", query, None)
+
     def list_mappings(self, org, id, query=None):
         """Every mapping version, newest first (GET /orgs/{org}/migrations/{id}/mappings)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/migrations/{_q(id, safe='')}/mappings", query, None)
@@ -2119,6 +2123,10 @@ class _Operations:
     def upload_coverage(self, org, query=None, body=None):
         """Upload a coverage report (Cobertura, LCOV or Go profile) (POST /orgs/{org}/quality/coverage)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/quality/coverage", query, body)
+
+    def upload_load_test(self, org, query=None, body=None):
+        """Upload a k6 --summary-export for a repository, commit and test name; compared with the previous run of the same test (POST /orgs/{org}/quality/load-tests)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/quality/load-tests", query, body)
 
     def upload_quality_scan(self, org, query=None, body=None):
         """Upload a scan report (SARIF, SonarQube, clang-tidy, sanitizer, Valgrind or formatter list) for a repo and commit or a pipeline run (POST /orgs/{org}/quality/scans)"""
