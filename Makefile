@@ -6,7 +6,7 @@ BIN := bin
 TEST_DB ?= postgres://postgres:postgres@localhost:5432/aether_test?sslmode=disable
 
 .DEFAULT_GOAL := help
-.PHONY: help build web test test-e2e lint vet fmt archlint eventcompat disclosure catalog catalog-docs sdk check dev dev-web compose-up compose-down clean
+.PHONY: help build web test test-e2e lint vet fmt archlint eventcompat disclosure catalog catalog-docs sdk check dev dev-web compose-up compose-down compose-smoke clean
 
 help: ## Show this help
 	@grep -hE '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN{FS=":.*?## "}{printf "  \033[36m%-14s\033[0m %s\n",$$1,$$2}'
@@ -70,6 +70,9 @@ dev-web: ## Vite dev server with API proxy to :8080
 
 compose-up: ## Start the full stack with Docker Compose
 	docker compose -f deploy/compose/compose.yaml --env-file deploy/compose/.env up --build -d
+
+compose-smoke: ## Build images and smoke-test the Compose stack end to end (fresh secrets, cleaned up after)
+	scripts/compose-smoke.sh
 
 compose-down: ## Stop the Compose stack
 	docker compose -f deploy/compose/compose.yaml --env-file deploy/compose/.env down

@@ -178,7 +178,11 @@ cp deploy/compose/.env.example deploy/compose/.env    # replace every value
 make compose-up                                       # PostgreSQL 17 + aetherd + 2 workers
 ```
 
-> Images build in CI. The repository's own end-to-end tests run against local binaries, not the Compose stack.
+> This profile is for evaluation: one node, explicitly **not** highly available. `make compose-smoke` (run in CI on
+> every push) builds the images, starts this stack with fresh random secrets and checks health, the bootstrap
+> login, discovery and a change applied and verified through the two worker containers, and that state survives
+> a control-plane restart. Building behind a TLS-inspecting proxy: `EXTRA_CA=/path/ca.pem make compose-smoke`
+> passes the CA as a build secret, never into an image layer.
 
 ### Five-minute walkthrough
 
@@ -217,7 +221,7 @@ control plane. See the [SDK guide](docs/guides/sdks.md).
 
 AETHERION is **pre-alpha**. The [vision](docs/PRODUCT_VISION.md) is very large: it runs from idea to production
 and continuous evolution. This repository implements a deep, tested vertical slice of it, and tracks everything
-else in the [capability catalog](docs/CAPABILITY_CATALOG.md). **398 of 594** capabilities are at `prototype`, and
+else in the [capability catalog](docs/CAPABILITY_CATALOG.md). **399 of 594** capabilities are at `prototype`, and
 each one cites the tests that prove it. The rest are `planned`, and none are hidden.
 
 ### Implemented and tested
