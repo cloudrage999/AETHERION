@@ -5455,37 +5455,55 @@ domains:
         title: "Change Intelligence: compatibility analysis"
         mode: native
         phase: 9
-        status: planned
+        status: prototype
         security: medium
         airgap: full
+        evidence:
+          - "internal/nexus/intel_test.go#TestCompatibility"
+          - "internal/api/intelligence_e2e_test.go#TestChangeIntelligence"
+        notes: "Version rules over plan facts and the target's recorded version: downgrade, skipped majors, major upgrades (PostgreSQL specifics), Kubernetes minor skew, pre-1.0 minors; unknown raised for dependents. No vendor compatibility matrices yet."
       - id: CAP-NEX-006
         title: "Change Intelligence: security impact"
         mode: native
         phase: 9
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/nexus/intel_test.go#TestSecurityImpact"
+          - "internal/api/intelligence_e2e_test.go#TestChangeIntelligence"
+        notes: "Rule-based screen of operation, plan and parameters (access, network controls, exposure, secrets, encryption, data loss) plus restricted entities in the blast radius. Not a security review."
       - id: CAP-NEX-007
         title: "Change Intelligence: cost and capacity impact"
         mode: native
         phase: 9
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/api/intelligence_e2e_test.go#TestChangeIntelligence"
+        notes: "Monthly cost now and estimated change from actual cost records attributed to the target (linear in replicas; delete stops the cost) or the rate card for creates; capacity as replica change. Quota headroom is not evaluated yet."
       - id: CAP-NEX-008
         title: "Change Intelligence: downtime estimation with ranges"
         mode: native
         phase: 9
-        status: planned
+        status: prototype
         security: medium
         airgap: full
+        evidence:
+          - "internal/api/intelligence_e2e_test.go#TestChangeIntelligence"
+        notes: "Expected interruption (none, partial, brief, full, permanent) with a seconds range by operation kind, tightened by p50/p90 of earlier successful applies of the same operation on the same connection."
       - id: CAP-NEX-009
         title: "Change Intelligence: recovery feasibility"
         mode: native
         phase: 9
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/nexus/intel_test.go#TestRecoveryFeasibility"
+          - "internal/api/intelligence_e2e_test.go#TestChangeIntelligence"
+        notes: "Trivial, reversible, from backup (completed or verified backup of the connection in the last 24 hours), not recoverable or unknown, from the provider's declared rollback, destructiveness and backups."
       - id: CAP-NEX-010
         title: "Change Intelligence: transparent, versioned risk scoring rules"
         mode: native
