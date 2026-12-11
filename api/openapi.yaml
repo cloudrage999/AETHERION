@@ -5388,6 +5388,16 @@ paths:
         "401": { description: Unknown login or wrong password (indistinguishable) }
         "403": { description: Authenticated, but no directory group grants access }
         "429": { description: Too many failed attempts for this login }
+  /orgs/{org}/graph/what-if:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    post:
+      operationId: whatIf
+      tags: [inventory]
+      summary: "Simulate a scenario on the live graph without changing anything: entity failure, connection removal or replacement, traffic multiplier, database migration"
+      x-permission: inventory:read
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
 components:
   securitySchemes:
     bearer:

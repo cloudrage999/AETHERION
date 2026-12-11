@@ -103,6 +103,21 @@ func (s *Server) graphHealth(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+// whatIf runs a read-only scenario over the live graph (CAP-NEX-014).
+func (s *Server) whatIf(w http.ResponseWriter, r *http.Request) {
+	t := s.org(w, r, authz.InventoryRead)
+	if t == nil {
+		return
+	}
+	req, ok := decodeInto[nexus.WhatIfRequest](w, r)
+	if !ok {
+		return
+	}
+	run(s, w, r, t, 200, func(tx pgx.Tx) (*nexus.WhatIfResult, error) {
+		return nexus.WhatIf(r.Context(), tx, req)
+	})
+}
+
 func (s *Server) listRetention(w http.ResponseWriter, r *http.Request) {
 	t := s.org(w, r, authz.InventoryRead)
 	if t == nil {

@@ -42,6 +42,7 @@ import (
 	"github.com/aetherion/aetherion/internal/inventory"
 	"github.com/aetherion/aetherion/internal/memory"
 	"github.com/aetherion/aetherion/internal/migration"
+	"github.com/aetherion/aetherion/internal/nexus"
 	"github.com/aetherion/aetherion/internal/ops"
 	"github.com/aetherion/aetherion/internal/oracle"
 	"github.com/aetherion/aetherion/internal/platform/config"
@@ -192,6 +193,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET "+o+"/entities/{id}/impact", s.authn(s.entityImpact))
 	mux.HandleFunc("GET "+o+"/graph", s.authn(s.graph))
 	mux.HandleFunc("GET "+o+"/graph/health", s.authn(s.graphHealth))
+	mux.HandleFunc("POST "+o+"/graph/what-if", s.authn(s.whatIf))
 	mux.HandleFunc("GET "+o+"/entities/{id}/governance", s.authn(s.getGovernance))
 	mux.HandleFunc("PATCH "+o+"/entities/{id}", s.authn(s.governEntity))
 	mux.HandleFunc("POST "+o+"/entities/{id}/remediate", s.authn(s.remediateEntity))
@@ -833,6 +835,8 @@ func mapErr(err error) error {
 	var polerr *policy.Error
 	var poltest *policy.TestFailure
 	switch {
+	case errors.Is(err, nexus.ErrScenario):
+		return httpx.Errorf(400, "invalid_request", "%s", err.Error())
 	case errors.As(err, &poltest):
 		return &httpx.Error{Status: 422, Code: "policy_tests_failed", Message: poltest.Error(), Details: map[string]any{"tests": poltest.Results}}
 	case errors.As(err, &polerr):

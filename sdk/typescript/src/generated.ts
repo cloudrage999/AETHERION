@@ -2777,6 +2777,11 @@ export class AetherionClient {
     return this.request("POST", `/orgs/${enc(org)}/extensions/namespaces/${enc(name)}/verify`, query, body);
   }
 
+  /** Simulate a scenario on the live graph without changing anything: entity failure, connection removal or replacement, traffic multiplier, database migration (POST /orgs/{org}/graph/what-if) */
+  whatIf(org: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/graph/what-if`, query, body);
+  }
+
   /** Artifacts whose latest SBOM contains a package (GET /orgs/{org}/supply-chain/where-used) */
   whereUsed(org: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/supply-chain/where-used`, query, undefined);

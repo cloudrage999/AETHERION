@@ -5542,9 +5542,12 @@ domains:
         title: "What-if simulation (host failure, DB migration, 5x traffic, Kubernetes removal, provider replacement)"
         mode: native
         phase: 9
-        status: planned
+        status: prototype
         security: medium
         airgap: full
+        evidence:
+          - "internal/api/whatif_e2e_test.go#TestWhatIf"
+        notes: "Read-only scenarios on the live graph: entity failure (hosts, databases, services; redundancy marks degraded), connection removal or replacement (e.g. a Kubernetes cluster), traffic multiplier (linear replicas and attributed cost along the dependency chain), database migration (clients at risk). Failover behaviour is not executed or tested."
       - id: CAP-NEX-015
         title: "Output levels on every analysis (deterministic, graph-derived, estimate, prediction, unknown)"
         mode: native
@@ -5724,10 +5727,14 @@ domains:
         title: "DIGITAL TWIN: synchronized engineering model with simulation entry points"
         mode: native
         phase: 9
-        status: planned
+        status: prototype
         security: medium
         airgap: full
-        notes: "Never marketed as an exact replica"
+        evidence:
+          - "internal/api/whatif_e2e_test.go#TestWhatIf"
+          - "internal/api/e2e_test.go#TestVerticalSlice"
+          - "internal/api/intelligence_e2e_test.go#TestChangeIntelligence"
+        notes: "The digital twin is the temporal resource graph kept in sync by discovery; simulation entry points are what-if scenarios, blast radius, the as-of graph and Change Intelligence on planned changes. No behavioural (load or latency) simulation."
       - id: CAP-NEX-034
         title: "COMPLIANCE INTELLIGENCE: continuous policy evaluation and evidence"
         mode: native
