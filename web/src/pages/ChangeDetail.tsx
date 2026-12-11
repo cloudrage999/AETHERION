@@ -9,6 +9,7 @@ import { dateTime, humanize, timeAgo } from "@/lib/format";
 import { useOrg } from "@/lib/org";
 import type { Change, ChangeStatus } from "@/lib/types";
 import { ImpactView } from "@/components/ImpactView";
+import { IntelligenceView } from "@/components/IntelligenceView";
 import { Badge, Button, Card, cx, ErrorBox, JsonView, KV, Mono, RiskBadge, SimulatedBadge, Spinner, StatusBadge, Tabs } from "@/components/ui";
 
 const steps = [
@@ -43,7 +44,7 @@ export default function ChangeDetail() {
     queryFn: () => api.get<Change>(`/orgs/${slug}/changes/${id}`),
     refetchInterval: (query) => (query.state.data && terminal.includes(query.state.data.status) ? false : 2000),
   });
-  const [tab, setTab] = useState<"overview" | "plan" | "impact" | "timeline" | "raw">("overview");
+  const [tab, setTab] = useState<"overview" | "plan" | "impact" | "intel" | "timeline" | "raw">("overview");
   const [comment, setComment] = useState("");
 
   const act = useMutation({
@@ -123,6 +124,7 @@ export default function ChangeDetail() {
           { id: "overview", label: "Overview" },
           { id: "plan", label: "Plan" },
           { id: "impact", label: "Blast radius", count: c.impact?.impacted?.length },
+          { id: "intel", label: "Intelligence" },
           { id: "timeline", label: "Timeline", count: c.timeline?.length },
           { id: "raw", label: "Raw" },
         ]}
@@ -254,6 +256,12 @@ export default function ChangeDetail() {
       {tab === "impact" && (
         <Card title="Blast radius" subtitle="Graph-derived impact with confidence, evidence, assumptions and unknowns">
           {c.impact ? <ImpactView impact={c.impact} base={base} /> : <PendingNote status={c.status} />}
+        </Card>
+      )}
+
+      {tab === "intel" && (
+        <Card title="Change Intelligence" subtitle="Compatibility, security impact, cost and capacity, downtime and recovery, each with its evidence and unknowns">
+          {c.intelligence ? <IntelligenceView intel={c.intelligence} /> : <PendingNote status={c.status} />}
         </Card>
       )}
 
