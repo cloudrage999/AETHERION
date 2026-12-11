@@ -29,6 +29,7 @@ import (
 	"github.com/aetherion/aetherion/providers/powerdns"
 	"github.com/aetherion/aetherion/providers/pulsar"
 	"github.com/aetherion/aetherion/providers/rabbitmq"
+	"github.com/aetherion/aetherion/providers/redfish"
 	"github.com/aetherion/aetherion/providers/redis"
 	"github.com/aetherion/aetherion/providers/restic"
 	"github.com/aetherion/aetherion/providers/s3"
@@ -71,6 +72,7 @@ func Default() *Registry {
 	r.Register(redis.New())
 	r.Register(restic.New())
 	r.Register(s3.New())
+	r.Register(redfish.New())
 	r.Register(webdav.New())
 	r.Register(smb.New())
 	r.Register(sftp.New())
