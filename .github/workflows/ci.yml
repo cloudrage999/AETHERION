@@ -104,6 +104,10 @@ jobs:
           echo "${K6_SHA256}  /tmp/k6.tgz" | sha256sum -c -
           sudo tar -xzf /tmp/k6.tgz -C /usr/local/bin --strip-components=1 "k6-v${K6_VERSION}-linux-amd64/k6"
           restic version && k6 version
+      - name: Install ansible-core (pinned)
+        run: |
+          python3 -m venv /tmp/ansible-venv && /tmp/ansible-venv/bin/pip install -q "ansible-core==2.17.7"
+          echo "AETHER_ANSIBLE_BIN_DIR=/tmp/ansible-venv/bin" >> "$GITHUB_ENV"
       - name: Start k3s, OpenSSH, data store, broker and observability targets
         # one VAR=value per line for GITHUB_ENV (the script prints several per export line)
         run: scripts/test-targets.sh up > /tmp/targets.sh && sed "s/^export //" /tmp/targets.sh | tr ' ' '\n' | grep = >> "$GITHUB_ENV"

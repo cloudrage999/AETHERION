@@ -8,6 +8,7 @@ import (
 
 	"github.com/aetherion/aetherion/pkg/provider"
 	"github.com/aetherion/aetherion/providers/alertmanager"
+	"github.com/aetherion/aetherion/providers/ansible"
 	"github.com/aetherion/aetherion/providers/clickhouse"
 	"github.com/aetherion/aetherion/providers/docker"
 	"github.com/aetherion/aetherion/providers/grafana"
@@ -46,6 +47,7 @@ type Registry struct {
 // Default returns a registry with the first-party providers.
 func Default() *Registry {
 	r := &Registry{m: map[string]provider.Provider{}}
+	r.Register(ansible.New())
 	r.Register(clickhouse.New())
 	r.Register(helm.New())
 	r.Register(jenkins.New())

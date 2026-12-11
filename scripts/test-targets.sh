@@ -124,10 +124,23 @@ YAML
   echo "export AETHER_TEST_TEMPO=http://127.0.0.1:3200 AETHER_TEST_TEMPO_OTLP=http://127.0.0.1:4328"
 }
 
+up_ansible() {
+  # An Ubuntu host with OpenSSH and Python 3 on 127.0.0.1:2223 for the Ansible provider; it
+  # accepts the same fresh client key as the OpenSSH target.
+  mkdir -p "$DIR/ssh"
+  [ -s "$DIR/ssh/id_ed25519" ] || ssh-keygen -q -t ed25519 -N '' -f "$DIR/ssh/id_ed25519"
+  docker rm -f aeth-ansible-host >/dev/null 2>&1 || true
+  docker build -q -t aetherion/ansible-host:test "$(dirname "$0")/targets/ansible-host" >/dev/null
+  docker run -d --name aeth-ansible-host "${NET_ARGS[@]}" -e PUBLIC_KEY="$(cat "$DIR/ssh/id_ed25519.pub")" aetherion/ansible-host:test >/dev/null
+  for _ in $(seq 1 60); do nc -z 127.0.0.1 2223 2>/dev/null && break; sleep 1; done
+  docker exec aeth-ansible-host cat /etc/ssh/ssh_host_ed25519_key.pub >"$DIR/ssh/ansible_host_key.pub"
+  echo "export AETHER_TEST_ANSIBLE_ADDR=127.0.0.1:2223 AETHER_TEST_ANSIBLE_HOST_KEY=$DIR/ssh/ansible_host_key.pub AETHER_TEST_ANSIBLE_KEY=$DIR/ssh/id_ed25519"
+}
+
 up_delivery() {
   # Jenkins (CI) and Apache Pulsar on 127.0.0.1 (host network). Jenkins gets an admin user with a
   # fixed API token created by an init script; the setup wizard is skipped.
-  docker rm -f aeth-jenkins aeth-pulsar >/dev/null 2>&1 || true
+  docker rm -f aeth-jenkins aeth-pulsar aeth-ansible-host >/dev/null 2>&1 || true
   mkdir -p "$DIR/jenkins"
   JENKINS_TOKEN=11a3e7c9d1f04b2a8c6e5d7f9a1b3c5d7e
   cat > "$DIR/jenkins/security.groovy" <<GROOVY
@@ -158,12 +171,13 @@ GROOVY
 }
 
 case "${1:-up}" in
-  up) up_k3s; up_sshd; up_data; up_observability; up_delivery ;;
+  up) up_k3s; up_sshd; up_data; up_observability; up_delivery; up_ansible ;;
+  ansible) up_ansible ;;
   delivery) up_delivery ;;
   observability) up_observability ;;
   data) up_data ;;
   k3s) up_k3s ;;
   sshd) up_sshd ;;
   down) docker rm -f aeth-k3s aeth-sshd aeth-mysql aeth-valkey aeth-mongo aeth-redpanda aeth-kafka aeth-rabbitmq aeth-clickhouse aeth-s3 aeth-mssql aeth-webdav aeth-smb aeth-nats aeth-registry aeth-jaeger aeth-grafana aeth-loki aeth-alertmanager aeth-tempo aeth-jenkins aeth-pulsar >/dev/null 2>&1 || true ;;
-  *) echo "usage: $0 up|k3s|sshd|data|observability|delivery|down" >&2; exit 2 ;;
+  *) echo "usage: $0 up|k3s|sshd|data|observability|delivery|ansible|down" >&2; exit 2 ;;
 esac
