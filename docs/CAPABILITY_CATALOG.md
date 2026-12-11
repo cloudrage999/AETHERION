@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 424 |
-| ⚪ planned | 170 |
+| 🟡 prototype | 425 |
+| ⚪ planned | 169 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -20,7 +20,7 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [SEC — Security & Governance](#sec-security--governance) (30, 24 started)
 - [RES — Unified Resource Model & Inventory](#res-unified-resource-model--inventory) (13, 12 started)
 - [PRV — Provider Framework](#prv-provider-framework) (10, 6 started)
-- [INT — Integration Catalog](#int-integration-catalog) (104, 75 started)
+- [INT — Integration Catalog](#int-integration-catalog) (104, 76 started)
 - [CMD — Command Center](#cmd-command-center) (4, 3 started)
 - [UXW — Unified User Experience](#uxw-unified-user-experience) (6, 0 started)
 - [PRJ — Products & Projects](#prj-products--projects) (4, 4 started)
@@ -198,7 +198,7 @@ _Source: v6 §28; v7 §10_
 | `CAP-INT-003` | SAML identity providers | connected | 8 | ⚪ planned | high | SAML |
 | `CAP-INT-004` | LDAP directories<br/><sub>LDAP v3 directories via go-ldap: configurable user and group filters with escaped substitution, groupOfNames, groupOfUniqueNames, posixGroup and memberOf, custom CA, admin lookup tool. Tested against OpenLDAP slapd; Active Directory specifics (nested groups via LDAP_MATCHING_RULE_IN_CHAIN, sAMAccountName filters) are configurable but untested.</sub> | connected | 8 | 🟡 prototype | high | LDAP |
 | `CAP-INT-005` | SCIM provisioning<br/><sub>SCIM 2.0 service provider endpoints (ServiceProviderConfig, ResourceTypes, Users, Groups) for IdP-driven provisioning.</sub> | connected | 8 | 🟡 prototype | high | SCIM |
-| `CAP-INT-006` | OpenFGA authorization | connected | 14 | ⚪ planned | high | OpenFGA |
+| `CAP-INT-006` | OpenFGA authorization<br/><sub>Stores, authorization models (diffed by types and relations, verified by reading the latest model back) and relationship tuples (read back one by one), with decisions checked through the Check API. Tested against OpenFGA 1.23 (in-memory).</sub> | connected | 14 | 🟡 prototype | high | OpenFGA |
 | `CAP-INT-007` | Proxmox VE | connected | 4 | ⚪ planned | high | Proxmox |
 | `CAP-INT-008` | VMware vSphere | connected | 15 | ⚪ planned | high | VMware |
 | `CAP-INT-009` | OpenStack | connected | 15 | ⚪ planned | high | OpenStack |

@@ -221,7 +221,7 @@ control plane. See the [SDK guide](docs/guides/sdks.md).
 
 AETHERION is **pre-alpha**. The [vision](docs/PRODUCT_VISION.md) is very large: it runs from idea to production
 and continuous evolution. This repository implements a deep, tested vertical slice of it, and tracks everything
-else in the [capability catalog](docs/CAPABILITY_CATALOG.md). **424 of 594** capabilities are at `prototype`, and
+else in the [capability catalog](docs/CAPABILITY_CATALOG.md). **425 of 594** capabilities are at `prototype`, and
 each one cites the tests that prove it. The rest are `planned`, and none are hidden.
 
 ### Implemented and tested
@@ -375,12 +375,12 @@ docs/           vision, ADRs, architecture, security, guides, generated catalog
 - [Capacity, cost and deployment-risk forecasts](docs/guides/forecasts.md)
 - [Decisions, time machine, incident reconstruction, SPOF and unknowns registers](docs/guides/engineering-memory.md)
 - [API catalog and contracts, issue tracing, dependencies, export](docs/guides/developer-portal.md)
-- [Data explorer: guarded queries, approvals, masking, import and export](docs/guides/data-explorer.md)
+- [Data explorer: guarded queries, approvals, masking, import and export, Kafka and RabbitMQ browsing](docs/guides/data-explorer.md)
 - [Work items, sprints, knowledge center and connectors](docs/guides/work-and-knowledge.md)
 - [Extensions and marketplace](docs/guides/extensions.md) · [manifest](docs/extensions/manifest.md)
 - [AI gateway and agent controls](docs/guides/ai-gateway.md)
 - [Resource brokerage](docs/guides/brokerage.md)
-- [Infrastructure providers: Kubernetes, SSH and OpenTofu](docs/guides/infrastructure-providers.md)
+- [Infrastructure providers: Kubernetes, SSH, OpenTofu, Docker and Redfish BMCs](docs/guides/infrastructure-providers.md)
 - [Data store and messaging providers](docs/guides/data-store-providers.md)
 - [Observability and delivery integrations](docs/guides/observability-providers.md)
 - [Server-to-server transfers](docs/guides/transfers.md)
@@ -394,6 +394,10 @@ docs/           vision, ADRs, architecture, security, guides, generated catalog
 - [Ansible playbooks](docs/guides/ansible.md)
 - [DNS management (PowerDNS)](docs/guides/dns.md)
 - [PostgreSQL backups with pgBackRest](docs/guides/pgbackrest.md)
+- [Offsite and immutable backups (S3 object lock)](docs/guides/offsite-backups.md)
+- [Engineering benchmarks and regression detection](docs/guides/benchmarks.md)
+- [Browser-IDE developer workspaces](docs/guides/workspaces.md)
+- [OpenFGA stores, models and tuples](docs/guides/openfga.md)
 - [Installing on Kubernetes (Helm chart)](docs/guides/kubernetes.md)
 - [Change Intelligence](docs/guides/change-intelligence.md)
 - [Incidents, on-call, SLOs and postmortems](docs/guides/incidents-and-reliability.md)
