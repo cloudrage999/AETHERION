@@ -54,6 +54,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-TEN-017` | Delegated authorization and short-lived credentials | 🟡 prototype |  | `internal/api/identity_e2e_test.go#TestIdentityAdmin`<br/>`internal/authz/authz_test.go#TestScopesCover` |
 | `CAP-SEC-001` | Deny-by-default role-based access control | 🟡 prototype |  | `internal/authz/authz_test.go#TestDenyByDefault`<br/>`internal/api/e2e_test.go#TestVerticalSlice` |
 | `CAP-SEC-002` | Attribute-based policy evaluation (environment, risk, data class, time) | 🟡 prototype |  | `internal/authz/authz_test.go#TestPolicyMatrix` |
+| `CAP-SEC-003` | Policy-as-code with embedded OPA/Rego engine | 🟡 prototype |  | `internal/api/policy_e2e_test.go#TestRegoChangePolicies`<br/>`internal/policy/policy_test.go#TestCompileRefuses`<br/>`internal/policy/policy.go`<br/>`internal/change/change.go` |
 | `CAP-SEC-004` | Policy simulation and decision explanation | 🟡 prototype |  | `internal/api/e2e_test.go#TestVerticalSlice` |
 | `CAP-SEC-006` | Separation of duties (requester cannot approve) | 🟡 prototype |  | `internal/authz/authz_test.go#TestSeparationOfDuties`<br/>`internal/api/e2e_test.go#TestVerticalSlice` |
 | `CAP-SEC-007` | Approval workflows with role requirements by risk | 🟡 prototype |  | `internal/api/e2e_test.go#TestVerticalSlice` |
@@ -398,7 +399,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 - **Phase 0** (2): CAP-DPL-001, CAP-REL-009
 - **Phase 1** (1): CAP-CMD-001
 - **Phase 2** (4): CAP-KRN-003, CAP-PRV-006, CAP-INT-026, CAP-INF-016
-- **Phase 3** (11): CAP-SEC-003, CAP-SEC-017, CAP-SEC-018, CAP-PRV-005, CAP-PRV-007, CAP-INT-015, CAP-INT-021, CAP-UXW-001, CAP-DEL-012, CAP-DEL-016, CAP-DPL-002
+- **Phase 3** (10): CAP-SEC-017, CAP-SEC-018, CAP-PRV-005, CAP-PRV-007, CAP-INT-015, CAP-INT-021, CAP-UXW-001, CAP-DEL-012, CAP-DEL-016, CAP-DPL-002
 - **Phase 4** (23): CAP-INT-007, CAP-INT-010, CAP-INT-016, CAP-INT-017, CAP-RPF-001, CAP-RPF-005, CAP-RPF-006, CAP-RPF-010, CAP-RPF-011, CAP-S2P-005, CAP-S2P-008, CAP-S2P-009, CAP-INF-003, CAP-INF-009, CAP-INF-010, CAP-INF-011, CAP-INF-012, CAP-INF-014, CAP-ENV-007, CAP-ENV-008, CAP-ENV-009, CAP-ENV-011, CAP-DEV-012
 - **Phase 5** (35): CAP-PRV-010, CAP-INT-027, CAP-INT-028, CAP-INT-029, CAP-INT-030, CAP-INT-076, CAP-INT-082, CAP-INT-083, CAP-INT-085, CAP-INT-086, CAP-INT-087, CAP-INT-088, CAP-S2P-006, CAP-S2P-007, CAP-S2P-011, CAP-S2P-013, CAP-S2P-014, CAP-S2P-015, CAP-DEV-002, CAP-DEV-003, CAP-DEV-004, CAP-DEV-005, CAP-DEV-006, CAP-DEV-007, CAP-DEV-008, CAP-DEV-009, CAP-DEV-010, CAP-DEV-011, CAP-DEV-013, CAP-DEV-020, CAP-CQS-014, CAP-CQS-017, CAP-DEL-003, CAP-DEL-005, CAP-DPL-009
 - **Phase 6** (11): CAP-INT-050, CAP-INT-059, CAP-INT-061, CAP-MIG-011, CAP-MIG-018, CAP-MIG-020, CAP-MIG-021, CAP-MIG-022, CAP-MIG-025, CAP-MIG-026, CAP-MIG-027

@@ -184,6 +184,10 @@ class _Operations:
         """Probe an endpoint (POST /orgs/{org}/ai/endpoints/{id}/check)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/ai/endpoints/{_q(id, safe='')}/check", query, None)
 
+    def check_change_policy(self, org, query=None, body=None):
+        """Compile a Rego change policy and run its tests without saving it (POST /orgs/{org}/change-policies/check)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/change-policies/check", query, body)
+
     def check_contract(self, org, api, query=None, body=None):
         """Check recorded request/response interactions against a contract version (POST /orgs/{org}/apis/{api}/contract-checks)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/apis/{_q(api, safe='')}/contract-checks", query, body)
@@ -335,6 +339,10 @@ class _Operations:
     def create_change(self, org, query=None, body=None):
         """Request a change (POST /orgs/{org}/changes)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/changes", query, body)
+
+    def create_change_policy(self, org, query=None, body=None):
+        """Create a Rego change policy; it is compiled and its tests must pass before it is saved (POST /orgs/{org}/change-policies)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/change-policies", query, body)
 
     def create_connection(self, org, query=None, body=None):
         """Create a connection (optionally start discovery) (POST /orgs/{org}/connections)"""
@@ -539,6 +547,10 @@ class _Operations:
     def delegate_token(self, org, query=None, body=None):
         """Token exchange: mint a short-lived token no broader than the caller (POST /orgs/{org}/tokens/delegate)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/tokens/delegate", query, body)
+
+    def delete_change_policy(self, org, id, query=None, body=None):
+        """Delete a change policy (reason required, audited with its hash) (DELETE /orgs/{org}/change-policies/{id})"""
+        return self.request("DELETE", f"/orgs/{_q(org, safe='')}/change-policies/{_q(id, safe='')}", query, body)
 
     def delete_memory_link(self, org, id, query=None):
         """Remove a link (DELETE /orgs/{org}/memory/links/{id})"""
@@ -759,6 +771,10 @@ class _Operations:
     def get_change(self, org, id, query=None):
         """Change with plan, impact, risk, policy, verification, timeline and approvals (GET /orgs/{org}/changes/{id})"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/changes/{_q(id, safe='')}", query, None)
+
+    def get_change_policy(self, org, id, query=None):
+        """A change policy with its module, tests, mode and version (GET /orgs/{org}/change-policies/{id})"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/change-policies/{_q(id, safe='')}", query, None)
 
     def get_connection(self, org, id, query=None):
         """Get a connection (GET /orgs/{org}/connections/{id})"""
@@ -1155,6 +1171,10 @@ class _Operations:
     def list_capacity(self, org, query=None):
         """List tracked capacity items with exhaustion forecasts (GET /orgs/{org}/capacity)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/capacity", query, None)
+
+    def list_change_policies(self, org, query=None):
+        """Organization change policies written in Rego (GET /orgs/{org}/change-policies)"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/change-policies", query, None)
 
     def list_changes(self, org, query=None):
         """List changes (GET /orgs/{org}/changes)"""
@@ -2031,6 +2051,10 @@ class _Operations:
     def update_budget(self, org, id, query=None, body=None):
         """Update a budget (PUT /orgs/{org}/budgets/{id})"""
         return self.request("PUT", f"/orgs/{_q(org, safe='')}/budgets/{_q(id, safe='')}", query, body)
+
+    def update_change_policy(self, org, id, query=None, body=None):
+        """Replace a change policy (new version, tests must pass) (PUT /orgs/{org}/change-policies/{id})"""
+        return self.request("PUT", f"/orgs/{_q(org, safe='')}/change-policies/{_q(id, safe='')}", query, body)
 
     def update_connection(self, org, id, query=None, body=None):
         """Rename, re-tier, re-scope or change management mode (PATCH /orgs/{org}/connections/{id})"""

@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 384 |
-| ⚪ planned | 210 |
+| 🟡 prototype | 385 |
+| ⚪ planned | 209 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -17,7 +17,7 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 
 - [KRN — Platform Kernel](#krn-platform-kernel) (32, 30 started)
 - [TEN — Identity, Tenancy & Access](#ten-identity-tenancy--access) (17, 14 started)
-- [SEC — Security & Governance](#sec-security--governance) (30, 23 started)
+- [SEC — Security & Governance](#sec-security--governance) (30, 24 started)
 - [RES — Unified Resource Model & Inventory](#res-unified-resource-model--inventory) (13, 12 started)
 - [PRV — Provider Framework](#prv-provider-framework) (10, 6 started)
 - [INT — Integration Catalog](#int-integration-catalog) (104, 63 started)
@@ -121,7 +121,7 @@ _Source: v6 §19,§28; v7 §4.9,§11_
 |---|---|---|---|---|---|---|
 | `CAP-SEC-001` | Deny-by-default role-based access control<br/><sub>Seven roles; unknown permissions deny.</sub> | native | 1 | 🟡 prototype | critical |  |
 | `CAP-SEC-002` | Attribute-based policy evaluation (environment, risk, data class, time)<br/><sub>Built-in policy evaluates environment, risk, destructiveness, plan exactness, impact and simulation. Data class and time windows not yet.</sub> | native | 1 | 🟡 prototype | critical |  |
-| `CAP-SEC-003` | Policy-as-code with embedded OPA/Rego engine | native | 3 | ⚪ planned | critical | OPA |
+| `CAP-SEC-003` | Policy-as-code with embedded OPA/Rego engine<br/><sub>Organization change policies in Rego on embedded OPA v1 (package aetherion.change; deny, require_approval, info), layered on the built-in rules and only able to tighten them. Restricted built-ins (no network, clock or randomness), 500 ms deadline, mandatory test cases run before every save, audit mode, versioning and audited changes with SHA-256; failures hold the change for admin approval. Change policy only: other domains (data access, delivery) still use their native rules.</sub> | native | 3 | 🟡 prototype | critical | OPA |
 | `CAP-SEC-004` | Policy simulation and decision explanation<br/><sub>POST /policy/simulate returns decision with per-rule reasons.</sub> | native | 1 | 🟡 prototype | high |  |
 | `CAP-SEC-005` | Relationship-based authorization (OpenFGA or equivalent) when justified | connected | 14 | ⚪ planned | high | OpenFGA |
 | `CAP-SEC-006` | Separation of duties (requester cannot approve)<br/><sub>Requester cannot approve their own change.</sub> | native | 1 | 🟡 prototype | critical |  |

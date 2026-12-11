@@ -217,7 +217,7 @@ control plane. See the [SDK guide](docs/guides/sdks.md).
 
 AETHERION is **pre-alpha**. The [vision](docs/PRODUCT_VISION.md) is very large: it runs from idea to production
 and continuous evolution. This repository implements a deep, tested vertical slice of it, and tracks everything
-else in the [capability catalog](docs/CAPABILITY_CATALOG.md). **384 of 594** capabilities are at `prototype`, and
+else in the [capability catalog](docs/CAPABILITY_CATALOG.md). **385 of 594** capabilities are at `prototype`, and
 each one cites the tests that prove it. The rest are `planned`, and none are hidden.
 
 ### Implemented and tested
@@ -234,7 +234,7 @@ each one cites the tests that prove it. The rest are `planned`, and none are hid
 | Events | Transactional outbox, dispatcher, inbox dedup, live SSE to the console; optional Kafka/Redpanda or NATS JetStream bus for integration and multi-node live fan-out | e2e, `TestKafkaBus`, `TestNATSBus` |
 | Providers | Contract: Describe, ValidateConfig, Health, Discover, Plan, Apply, Verify. **PostgreSQL**, **Kubernetes**, **Linux hosts over SSH**, **OpenTofu**, **MySQL**, **MongoDB**, **Redis/Valkey**, **ClickHouse**, **Kafka/Redpanda**, **RabbitMQ**, **S3**, **SQL Server**, **Docker**, **OCI registries**, **Grafana**, **Alertmanager**, **Loki**, **Tempo** and **Jaeger** (real), **Simulated** (labelled). Verification outcomes include `partially_applied` (configuration landed, rollout not ready) | e2e against real PostgreSQL; CI job *live-targets* against k3s, OpenSSH, tofu, MySQL, MongoDB, Valkey, ClickHouse, Kafka, Redpanda, RabbitMQ, an S3 gateway, registry:2, Grafana, Alertmanager, Loki, Tempo, Jaeger, SQL Server and Docker |
 | Inventory and NEXUS | Idempotent discovery, bitemporal history, relationship method and confidence, as-of graph, blast radius with unknowns | e2e |
-| Change pipeline | Full state machine, risk rules, policy, approvals, cancel, independent verification | e2e |
+| Change pipeline | Full state machine, risk rules, built-in policy plus organization Rego policies (embedded OPA, tighten-only, tested before save), approvals, cancel, independent verification | e2e, `TestRegoChangePolicies` |
 | Blueprints | `aetherion.io/v1` specs, validation against providers, Ed25519 signing, immutable published versions, provenance check on install, test harness in ephemeral environments | `spec_test.go`, environments e2e |
 | Environments | Install as per-resource changes in dependency order, TTL reconciler, verified reverse-order teardown, evidence per environment; in-place upgrade and rollback with plan preview and revision history; quotas; masked data copies (deny-by-default rules, verified); deny-by-default promotion rules, production-connection isolation, orphan detection | environments, upgrade, quota, masking and promotion e2e against real PostgreSQL |
 | Resource factory | Resources with explicit owner and rights records, allocations to projects approved by someone other than the requester, availability, reclaim and retire, owner usage report | `resources_e2e_test.go` |
@@ -379,6 +379,7 @@ docs/           vision, ADRs, architecture, security, guides, generated catalog
 - [Server-to-server transfers](docs/guides/transfers.md)
 - [External event bus (Kafka, NATS)](docs/guides/event-bus.md)
 - [SDKs (Go, Python, TypeScript)](docs/guides/sdks.md)
+- [Change policies in Rego (OPA)](docs/guides/change-policies.md)
 - [Incidents, on-call, SLOs and postmortems](docs/guides/incidents-and-reliability.md)
 - [Disaster recovery plans and drills](docs/guides/disaster-recovery.md)
 - [Data migrations](docs/guides/data-migrations.md)
