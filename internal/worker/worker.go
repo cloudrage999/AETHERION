@@ -18,9 +18,9 @@ import (
 	"time"
 
 	"github.com/aetherion/aetherion/internal/jobs"
-	"github.com/aetherion/aetherion/internal/platform/tracing"
 	"github.com/aetherion/aetherion/internal/providers"
 	"github.com/aetherion/aetherion/pkg/provider"
+	"github.com/aetherion/aetherion/pkg/tracing"
 )
 
 // Config configures a worker.

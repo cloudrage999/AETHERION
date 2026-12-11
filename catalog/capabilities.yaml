@@ -259,10 +259,16 @@ domains:
         title: "Self-observability: OpenTelemetry traces"
         mode: native
         phase: 2
-        status: planned
+        status: prototype
         security: low
         airgap: full
         providers: ["OpenTelemetry"]
+        evidence:
+          - "pkg/tracing/tracing_test.go#TestLiveJaegerExport"
+          - "pkg/tracing/tracing_test.go#TestExportAndMiddleware"
+          - "internal/api/observability_e2e_test.go#TestLiveObservability"
+          - "pkg/tracing/tracing.go"
+        notes: "aetherd and aeth-worker trace themselves over OTLP (AETHER_OTLP_ENDPOINT): route-named server spans, W3C trace context continued, worker job spans with normalized error codes; bounded queue that never blocks requests. Verified by reading traces back from Jaeger. Worker spans start a new trace instead of continuing the API request."
       - id: CAP-KRN-027
         title: "Health and readiness endpoints"
         mode: native
@@ -1235,10 +1241,15 @@ domains:
         title: "Docker / container runtimes"
         mode: connected
         phase: 3
-        status: planned
+        status: prototype
         security: high
         airgap: full
         providers: ["Docker"]
+        evidence:
+          - "providers/docker/docker_test.go#TestLiveDocker"
+          - "providers/docker/docker_test.go#TestConfig"
+          - "providers/docker/docker.go"
+        notes: "Docker Engine API over the local socket (explicit acknowledgement) or mutual TLS: discovery of engine, containers, images, networks and volumes with relationships; run (mandatory limits; privileged, host namespaces, host binds and added capabilities refused), stop, start, restart and remove (AETHERION-created only). Tested against Docker Engine 29. Other runtimes (containerd, Podman) are untested."
       - id: CAP-INT-020
         title: "Kubernetes"
         mode: connected
@@ -1373,10 +1384,10 @@ domains:
         airgap: full
         providers: ["OpenTelemetry"]
         evidence:
-          - "internal/platform/tracing/tracing_test.go#TestLiveJaegerExport"
-          - "internal/platform/tracing/tracing_test.go#TestExportAndMiddleware"
+          - "pkg/tracing/tracing_test.go#TestLiveJaegerExport"
+          - "pkg/tracing/tracing_test.go#TestExportAndMiddleware"
           - "internal/api/observability_e2e_test.go#TestLiveObservability"
-          - "internal/platform/tracing/tracing.go"
+          - "pkg/tracing/tracing.go"
         notes: "aetherd and aeth-worker export their own spans over OTLP/HTTP JSON (own exporter, no SDK): route-template server spans, W3C traceparent continued, job spans. Tested by reading the traces back from a real Jaeger OTLP receiver. Worker job spans do not yet continue the API trace; metrics and logs are not exported over OTLP."
       - id: CAP-INT-033
         title: "Prometheus"
@@ -1420,10 +1431,14 @@ domains:
         title: "Tempo"
         mode: connected
         phase: 7
-        status: planned
+        status: prototype
         security: low
         airgap: full
         providers: ["Tempo"]
+        evidence:
+          - "providers/tempo/tempo_test.go#TestLiveTempo"
+          - "providers/tempo/tempo.go"
+        notes: "Read-only: services and span names from Tempo's tag search API, single-trace lookup with error spans; spans are exported to Tempo with AETHERION's own OTLP exporter in the test. Tested against Tempo 2.6. The service graph (metrics-generator) is not read."
       - id: CAP-INT-037
         title: "Jaeger"
         mode: connected
@@ -1587,10 +1602,14 @@ domains:
         title: "Microsoft SQL Server"
         mode: connected
         phase: 6
-        status: planned
+        status: prototype
         security: high
         airgap: full
         providers: ["SQL Server"]
+        evidence:
+          - "providers/mssql/mssql_test.go#TestLiveSQLServer"
+          - "providers/mssql/mssql.go"
+        notes: "Discovery of server, databases (state, recovery model, size), tables with row counts, logins and availability groups; create database, set recovery model (warns about the log backup chain), drop database guarded by tables and sessions. Tested against SQL Server 2022 Developer on Linux; SQL logins only."
       - id: CAP-INT-052
         title: "MongoDB"
         mode: connected
