@@ -24,6 +24,7 @@ import (
 	"github.com/aetherion/aetherion/providers/mysql"
 	"github.com/aetherion/aetherion/providers/ociregistry"
 	"github.com/aetherion/aetherion/providers/opentofu"
+	"github.com/aetherion/aetherion/providers/pgbackrest"
 	"github.com/aetherion/aetherion/providers/postgres"
 	"github.com/aetherion/aetherion/providers/powerdns"
 	"github.com/aetherion/aetherion/providers/pulsar"
@@ -50,6 +51,7 @@ func Default() *Registry {
 	r := &Registry{m: map[string]provider.Provider{}}
 	r.Register(ansible.New())
 	r.Register(powerdns.New())
+	r.Register(pgbackrest.New())
 	r.Register(clickhouse.New())
 	r.Register(helm.New())
 	r.Register(jenkins.New())
