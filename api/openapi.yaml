@@ -5655,6 +5655,25 @@ paths:
       requestBody: { content: { application/json: { schema: { type: object } } } }
       responses:
         "202": { description: OK }
+  /orgs/{org}/backups/{id}/copies:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      operationId: copyBackup
+      tags: [backups]
+      summary: "Copy a completed backup's encrypted artifact offsite to an S3 connection, optionally under object lock (no body uses the policy's offsite target)"
+      x-permission: backup:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "202": { description: OK }
+  /orgs/{org}/backups/{id}/copies/{copy}/recover:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }, { name: copy, in: path, required: true, schema: { type: string } }]
+    post:
+      operationId: recoverBackupCopy
+      tags: [backups]
+      summary: "Bring an offsite copy back; accepted only if it decrypts to the recorded checksum, then restore-tested again"
+      x-permission: backup:restore
+      responses:
+        "202": { description: OK }
 components:
   securitySchemes:
     bearer:

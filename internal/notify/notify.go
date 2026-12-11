@@ -108,7 +108,7 @@ func (s *Service) handle(ctx context.Context, e events.Event) error {
 			amount, _ := p["amount"].(float64)
 			return add(admins, "budget_threshold", fmt.Sprintf("Budget %s reached %.0f%%", str("name"), th),
 				fmt.Sprintf("%.2f of %.2f %s spent this period.", spent, amount, str("currency")), "costs")
-		case "backup.failed", "backup.verified":
+		case "backup.failed", "backup.verified", "backup.copy_failed", "backup.recover_failed":
 			if e.Type == "backup.verified" {
 				if ok, _ := p["ok"].(bool); ok {
 					return nil
@@ -126,8 +126,13 @@ func (s *Service) handle(ctx context.Context, e events.Event) error {
 				admins = append(admins, *owner)
 			}
 			title, kind := "Backup failed: "+policy, "backup_failed"
-			if e.Type == "backup.verified" {
+			switch e.Type {
+			case "backup.verified":
 				title, kind = "Restore test failed: "+policy, "backup_verification_failed"
+			case "backup.copy_failed":
+				title, kind = "Offsite backup copy failed: "+policy, "backup_copy_failed"
+			case "backup.recover_failed":
+				title, kind = "Offsite recovery failed: "+policy, "backup_recover_failed"
 			}
 			return add(admins, kind, title, str("error"), "backups/"+str("backup_id"))
 		case "blueprint.test_finished":

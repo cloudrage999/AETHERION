@@ -8,6 +8,7 @@ package backup
 
 import (
 	"context"
+	"crypto/sha256"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -88,6 +89,7 @@ type Policy struct {
 	RPOMinutes    *int       `json:"rpo_minutes,omitempty"`
 	RTOMinutes    *int       `json:"rto_minutes,omitempty"`
 	Enabled       bool       `json:"enabled"`
+	Offsite       *Offsite   `json:"offsite,omitempty"`
 	CreatedBy     string     `json:"created_by"`
 	OwnerID       *string    `json:"owner_id,omitempty"`
 	CreatedAt     time.Time  `json:"created_at"`
@@ -107,6 +109,9 @@ type PolicyInput struct {
 	RPOMinutes    *int     `json:"rpo_minutes"`
 	RTOMinutes    *int     `json:"rto_minutes"`
 	Enabled       *bool    `json:"enabled"`
+	// Offsite sets where each completed backup is copied (CAP-BDR-004); an empty
+	// connection_id removes it.
+	Offsite *Offsite `json:"offsite"`
 }
 
 // Backup is one backup and its artifact.
@@ -136,6 +141,7 @@ type Backup struct {
 	ExpiresAt     *time.Time      `json:"expires_at,omitempty"`
 	EvidenceID    *string         `json:"evidence_id,omitempty"`
 	Restores      []RestoreRun    `json:"restores,omitempty"`
+	Copies        []Copy          `json:"copies,omitempty"`
 }
 
 // RestoreRun is a restore test or a real restore.
@@ -219,12 +225,20 @@ func checkPolicy(p *Policy) error {
 }
 
 const policyCols = `p.id,p.name,p.connection_id,c.name,p.schemas,p.interval_hours,p.retention_days,p.keep_last,p.verify,p.rpo_minutes,p.rto_minutes,
-	p.enabled,p.created_by,p.owner_id::text,p.created_at,p.last_run_at,p.next_run_at`
+	p.enabled,p.created_by,p.owner_id::text,p.created_at,p.last_run_at,p.next_run_at,
+	p.offsite_connection_id::text,p.offsite_bucket,p.offsite_prefix,p.lock_mode,p.lock_days`
 
 func scanPolicy(r pgx.Row) (*Policy, error) {
 	p := &Policy{}
+	var oc, ob *string
+	o := Offsite{}
 	err := r.Scan(&p.ID, &p.Name, &p.ConnectionID, &p.Connection, &p.Schemas, &p.IntervalHours, &p.RetentionDays, &p.KeepLast, &p.Verify,
-		&p.RPOMinutes, &p.RTOMinutes, &p.Enabled, &p.CreatedBy, &p.OwnerID, &p.CreatedAt, &p.LastRunAt, &p.NextRunAt)
+		&p.RPOMinutes, &p.RTOMinutes, &p.Enabled, &p.CreatedBy, &p.OwnerID, &p.CreatedAt, &p.LastRunAt, &p.NextRunAt,
+		&oc, &ob, &o.Prefix, &o.LockMode, &o.LockDays)
+	if oc != nil && ob != nil {
+		o.ConnectionID, o.Bucket = *oc, *ob
+		p.Offsite = &o
+	}
 	return p, err
 }
 
@@ -242,11 +256,18 @@ func (s *Service) CreatePolicy(ctx context.Context, tx pgx.Tx, tenantID, cellID,
 	if err := checkPolicy(p); err != nil {
 		return nil, err
 	}
+	off, err := s.checkOffsite(ctx, tx, in.Offsite)
+	if err != nil {
+		return nil, err
+	}
 	id := ids.New()
 	if _, err := tx.Exec(ctx, `INSERT INTO backup_policies(id,tenant_id,cell_id,name,connection_id,schemas,interval_hours,retention_days,keep_last,
 		verify,rpo_minutes,rto_minutes,enabled,created_by,owner_id) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)`,
 		id, tenantID, cellID, p.Name, p.ConnectionID, p.Schemas, p.IntervalHours, p.RetentionDays, p.KeepLast, p.Verify,
 		p.RPOMinutes, p.RTOMinutes, p.Enabled, actor, ownerID); err != nil {
+		return nil, err
+	}
+	if err := setOffsite(ctx, tx, id, off); err != nil {
 		return nil, err
 	}
 	if _, err := audit.Append(ctx, tx, tenantID, cellID, audit.Entry{Actor: actor, ActorKind: kindOf(actor), Action: "backup_policy.created",
@@ -285,6 +306,15 @@ func (s *Service) UpdatePolicy(ctx context.Context, tx pgx.Tx, tenantID, cellID,
 	if err := checkPolicy(p); err != nil {
 		return nil, err
 	}
+	if in.Offsite != nil {
+		off, err := s.checkOffsite(ctx, tx, in.Offsite)
+		if err != nil {
+			return nil, err
+		}
+		if err := setOffsite(ctx, tx, id, off); err != nil {
+			return nil, err
+		}
+	}
 	if _, err := tx.Exec(ctx, `UPDATE backup_policies SET schemas=$2,interval_hours=$3,retention_days=$4,keep_last=$5,verify=$6,rpo_minutes=$7,
 		rto_minutes=$8,enabled=$9, next_run_at=CASE WHEN $9 AND NOT enabled THEN now() ELSE COALESCE(last_run_at,now()) + make_interval(hours => $3) END
 		WHERE id=$1`, id, p.Schemas, p.IntervalHours, p.RetentionDays, p.KeepLast, p.Verify, p.RPOMinutes, p.RTOMinutes, p.Enabled); err != nil {
@@ -292,7 +322,7 @@ func (s *Service) UpdatePolicy(ctx context.Context, tx pgx.Tx, tenantID, cellID,
 	}
 	if _, err := audit.Append(ctx, tx, tenantID, cellID, audit.Entry{Actor: actor, ActorKind: kindOf(actor), Action: "backup_policy.updated",
 		Target: "backup_policy:" + id, Outcome: "success", Payload: map[string]any{"enabled": p.Enabled, "interval_hours": p.IntervalHours,
-			"retention_days": p.RetentionDays, "keep_last": p.KeepLast, "verify": p.Verify}}); err != nil {
+			"retention_days": p.RetentionDays, "keep_last": p.KeepLast, "verify": p.Verify, "offsite_changed": in.Offsite != nil}}); err != nil {
 		return nil, err
 	}
 	return s.GetPolicy(ctx, tx, id)
@@ -402,7 +432,10 @@ func (s *Service) Get(ctx context.Context, tx pgx.Tx, id string) (*Backup, error
 	if err != nil {
 		return nil, db.NotFound(err)
 	}
-	b.Restores, err = s.Restores(ctx, tx, id, 50)
+	if b.Restores, err = s.Restores(ctx, tx, id, 50); err != nil {
+		return nil, err
+	}
+	b.Copies, err = s.Copies(ctx, tx, id)
 	return b, err
 }
 
@@ -472,7 +505,8 @@ func (s *Service) StoreArtifact(ctx context.Context, tenantID, backupID string, 
 		return "", 0, err
 	}
 	defer os.Remove(f.Name())
-	sum, n, err := Encrypt(TenantKey(s.Master, tenantID), backupID, f, io.LimitReader(r, MaxArtifactBytes+1))
+	ch := sha256.New()
+	sum, n, err := Encrypt(TenantKey(s.Master, tenantID), backupID, io.MultiWriter(f, ch), io.LimitReader(r, MaxArtifactBytes+1))
 	if err == nil && n > MaxArtifactBytes {
 		err = bad("artifact exceeds %d bytes", int64(MaxArtifactBytes))
 	}
@@ -490,7 +524,8 @@ func (s *Service) StoreArtifact(ctx context.Context, tenantID, backupID string, 
 	}
 	hexSum := fmt.Sprintf("%x", sum)
 	err = s.DB.InTenant(ctx, tenantID, func(tx pgx.Tx) error {
-		_, err := tx.Exec(ctx, `UPDATE backups SET size_bytes=$2, sha256=$3 WHERE id=$1 AND status='running'`, backupID, n, hexSum)
+		_, err := tx.Exec(ctx, `UPDATE backups SET size_bytes=$2, sha256=$3, artifact_sha256=$4 WHERE id=$1 AND status='running'`,
+			backupID, n, hexSum, fmt.Sprintf("%x", ch.Sum(nil)))
 		return err
 	})
 	return hexSum, n, err
@@ -529,6 +564,12 @@ func ArtifactJob(job *jobs.Job, write bool) (string, error) {
 	switch {
 	case write && job.Kind == jobs.KindBackupRun:
 		var in jobs.BackupInput
+		if err := json.Unmarshal(job.Input, &in); err != nil || in.BackupID == "" {
+			return "", bad("job has no backup")
+		}
+		return in.BackupID, nil
+	case write && job.Kind == jobs.KindBackupRecover, !write && job.Kind == jobs.KindBackupCopy:
+		var in jobs.BackupCopyInput
 		if err := json.Unmarshal(job.Input, &in); err != nil || in.BackupID == "" {
 			return "", bad("job has no backup")
 		}

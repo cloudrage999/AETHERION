@@ -387,6 +387,11 @@ export class AetherionClient {
     return this.request("GET", `/orgs/${enc(org)}/work/connectors/${enc(id)}/deliveries`, query, undefined);
   }
 
+  /** Copy a completed backup's encrypted artifact offsite to an S3 connection, optionally under object lock (no body uses the policy's offsite target) (POST /orgs/{org}/backups/{id}/copies) */
+  copyBackup(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/backups/${enc(id)}/copies`, query, body);
+  }
+
   /** Monthly cost forecast with a 90% range (GET /orgs/{org}/forecasts/cost) */
   costForecast(org: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/forecasts/cost`, query, undefined);
@@ -2320,6 +2325,11 @@ export class AetherionClient {
   /** Record or update a run by external id (POST /orgs/{org}/pipelines/{id}/runs) */
   recordPipelineRun(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/pipelines/${enc(id)}/runs`, query, body);
+  }
+
+  /** Bring an offsite copy back; accepted only if it decrypts to the recorded checksum, then restore-tested again (POST /orgs/{org}/backups/{id}/copies/{copy}/recover) */
+  recoverBackupCopy(org: string, id: string, copy: string, query?: Query): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/backups/${enc(id)}/copies/${enc(copy)}/recover`, query, undefined);
   }
 
   /** Re-run the chunks that produced open rejected records (POST /orgs/{org}/migrations/{id}/waves/{wid}/redrive) */

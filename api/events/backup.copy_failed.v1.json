@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "backup_id",
+    "copy_id",
+    "error"
+  ],
+  "properties": {
+    "backup_id": {
+      "type": "string"
+    },
+    "copy_id": {
+      "type": "string"
+    },
+    "error": {
+      "type": "string"
+    }
+  },
+  "title": "backup.copy_failed",
+  "description": "Payload of the backup.copy_failed event (schema version 1). An offsite copy failed."
+}

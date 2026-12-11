@@ -46,6 +46,11 @@ func (f *files) objURL(bucket, key string) string {
 }
 
 func (f *files) send(ctx context.Context, method, u string, body io.Reader, size int64, hdr map[string]string) (*http.Response, error) {
+	return f.sendSigned(ctx, method, u, body, size, hdr, unsignedPayload)
+}
+
+// sendSigned is send with a known payload hash (hex SHA-256), which the store verifies.
+func (f *files) sendSigned(ctx context.Context, method, u string, body io.Reader, size int64, hdr map[string]string, payload string) (*http.Response, error) {
 	req, err := http.NewRequestWithContext(ctx, method, u, body)
 	if err != nil {
 		return nil, err
@@ -57,7 +62,7 @@ func (f *files) send(ctx context.Context, method, u string, body io.Reader, size
 		req.Header.Set(k, v)
 	}
 	if f.c.access != "" {
-		signPayload(req, unsignedPayload, f.c.access, f.c.secret, f.c.region, time.Now())
+		signPayload(req, payload, f.c.access, f.c.secret, f.c.region, time.Now())
 	}
 	resp, err := f.c.http.Do(req)
 	if err != nil {
