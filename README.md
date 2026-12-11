@@ -207,11 +207,17 @@ export AETH_URL=http://localhost:8080
 ./bin/aeth evidence download <id> -o bundle.json && ./bin/aeth evidence verify bundle.json
 ```
 
+### SDKs
+
+Go (`pkg/client`), Python (`sdk/python`) and TypeScript (`sdk/typescript`) clients are generated from
+`api/openapi.yaml` with one method per operation (`make sdk`), and all three are tested against a real
+control plane. See the [SDK guide](docs/guides/sdks.md).
+
 ## Honest status
 
 AETHERION is **pre-alpha**. The [vision](docs/PRODUCT_VISION.md) is very large: it runs from idea to production
 and continuous evolution. This repository implements a deep, tested vertical slice of it, and tracks everything
-else in the [capability catalog](docs/CAPABILITY_CATALOG.md). **381 of 594** capabilities are at `prototype`, and
+else in the [capability catalog](docs/CAPABILITY_CATALOG.md). **384 of 594** capabilities are at `prototype`, and
 each one cites the tests that prove it. The rest are `planned`, and none are hidden.
 
 ### Implemented and tested
@@ -331,6 +337,8 @@ These are enforced by code, tests or CI, not just written down:
 cmd/            aetherd (control plane), aeth-worker, aeth (CLI), catalogctl
 internal/       control-plane modules (see docs/architecture/MODULES.md)
 pkg/provider    public provider contract (SDK)
+pkg/client      generated Go API client
+sdk/            generated Python and TypeScript API clients
 providers/      postgres, kubernetes, ssh, opentofu, mysql, mongodb, redis, clickhouse, kafka, rabbitmq, s3 (real), simulated (labelled)
 blueprints/     example blueprints (embedded, seeded in demo mode)
 web/            React console
@@ -370,6 +378,7 @@ docs/           vision, ADRs, architecture, security, guides, generated catalog
 - [Observability and delivery integrations](docs/guides/observability-providers.md)
 - [Server-to-server transfers](docs/guides/transfers.md)
 - [External event bus (Kafka, NATS)](docs/guides/event-bus.md)
+- [SDKs (Go, Python, TypeScript)](docs/guides/sdks.md)
 - [Incidents, on-call, SLOs and postmortems](docs/guides/incidents-and-reliability.md)
 - [Disaster recovery plans and drills](docs/guides/disaster-recovery.md)
 - [Data migrations](docs/guides/data-migrations.md)

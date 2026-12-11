@@ -8,14 +8,14 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 381 |
-| ⚪ planned | 213 |
+| 🟡 prototype | 384 |
+| ⚪ planned | 210 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
 ## Domains
 
-- [KRN — Platform Kernel](#krn-platform-kernel) (32, 27 started)
+- [KRN — Platform Kernel](#krn-platform-kernel) (32, 30 started)
 - [TEN — Identity, Tenancy & Access](#ten-identity-tenancy--access) (17, 14 started)
 - [SEC — Security & Governance](#sec-security--governance) (30, 23 started)
 - [RES — Unified Resource Model & Inventory](#res-unified-resource-model--inventory) (13, 12 started)
@@ -76,9 +76,9 @@ _Source: v6 §24-25,§30; Blueprint ch.5-8_
 | `CAP-KRN-018` | Consistent error model, pagination, filtering and optimistic concurrency<br/><sub>Single error envelope with request IDs, offset pagination and filters. Optimistic concurrency (ETag/If-Match) not yet implemented.</sub> | native | 1 | 🟡 prototype | low |  |
 | `CAP-KRN-019` | Rate limiting per client and per token<br/><sub>Fixed-window limiter per token or client IP, Retry-After on 429. In-memory per instance.</sub> | native | 1 | 🟡 prototype | medium |  |
 | `CAP-KRN-020` | aeth CLI (login, context, discovery, plan, approve, run, logs, evidence, diagnostics)<br/><sub>The test builds the real aeth binary and drives login, context, providers, connections, entities, impact, govern, health, drift, changes create --wait, ledger, audit verify, evidence download/verify, dead letters, diagnostics and retention against a live control plane and worker.</sub> | native | 1 | 🟡 prototype | medium |  |
-| `CAP-KRN-021` | Go SDK for automation and extension authors | native | 5 | ⚪ planned | low |  |
-| `CAP-KRN-022` | Python SDK | native | 5 | ⚪ planned | low |  |
-| `CAP-KRN-023` | TypeScript SDK generated from OpenAPI | native | 5 | ⚪ planned | low |  |
+| `CAP-KRN-021` | Go SDK for automation and extension authors<br/><sub>Go client generated from api/openapi.yaml: one method per operationId (539), path parameters escaped, typed *Error with status, code and request id. Standard library only. Response bodies are untyped JSON because most responses have no named schema yet. CI fails when the generated code drifts from the spec.</sub> | native | 5 | 🟡 prototype | low |  |
+| `CAP-KRN-022` | Python SDK<br/><sub>Python client (standard library only) with a snake_case method per operation and AetherionError; tested with python3 -I against a real control plane. Not published to PyPI; no async variant.</sub> | native | 5 | 🟡 prototype | low |  |
+| `CAP-KRN-023` | TypeScript SDK generated from OpenAPI<br/><sub>TypeScript client generated from the spec with a method per operationId, AetherionError and interfaces for the component schemas; erasable syntax only, type-checked by tsc in CI and run under Node 22 with type stripping in the test. Not published to npm.</sub> | native | 5 | 🟡 prototype | low |  |
 | `CAP-KRN-024` | Self-observability: structured logs with correlation IDs<br/><sub>slog JSON logs with request IDs and secret redaction.</sub> | native | 1 | 🟡 prototype | low |  |
 | `CAP-KRN-025` | Self-observability: Prometheus metrics endpoint<br/><sub>/metrics with aether_* series (HTTP, authz, workflow, events).</sub> | native | 1 | 🟡 prototype | low | Prometheus |
 | `CAP-KRN-026` | Self-observability: OpenTelemetry traces<br/><sub>aetherd and aeth-worker trace themselves over OTLP (AETHER_OTLP_ENDPOINT): route-named server spans, W3C trace context continued, worker job spans with normalized error codes; bounded queue that never blocks requests. Verified by reading traces back from Jaeger. Worker spans start a new trace instead of continuing the API request.</sub> | native | 2 | 🟡 prototype | low | OpenTelemetry |
