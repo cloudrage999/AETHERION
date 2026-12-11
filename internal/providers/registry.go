@@ -12,6 +12,7 @@ import (
 	"github.com/aetherion/aetherion/providers/docker"
 	"github.com/aetherion/aetherion/providers/grafana"
 	"github.com/aetherion/aetherion/providers/jaeger"
+	"github.com/aetherion/aetherion/providers/helm"
 	"github.com/aetherion/aetherion/providers/jenkins"
 	"github.com/aetherion/aetherion/providers/k6"
 	"github.com/aetherion/aetherion/providers/kafka"
@@ -46,6 +47,7 @@ type Registry struct {
 func Default() *Registry {
 	r := &Registry{m: map[string]provider.Provider{}}
 	r.Register(clickhouse.New())
+	r.Register(helm.New())
 	r.Register(jenkins.New())
 	r.Register(kafka.New())
 	r.Register(k6.New())
