@@ -185,7 +185,7 @@ func (p *Provider) Describe() provider.Capabilities {
 				Description: "Restarts a container; verification checks it is running again.", Rollback: "none needed", Params: []provider.ParamSpec{ct}},
 			{Name: "docker.remove_container", Title: "Remove container", Support: provider.Supported, BaseRisk: "high", Destructive: true, Idempotent: true, PlanExact: true,
 				Description: "Removes a container AETHERION created (label io.aetherion.managed); running containers need force. Named volumes are kept.",
-				Rollback: "docker.run_container with the configuration recorded in the plan", Params: []provider.ParamSpec{ct, {Name: "force", Type: "bool", Default: false}}},
+				Rollback:    "docker.run_container with the configuration recorded in the plan", Params: []provider.ParamSpec{ct, {Name: "force", Type: "bool", Default: false}}},
 		},
 		Limitations: []string{"Swarm services are not managed.", "Image builds are not run here.", "Only containers created by AETHERION can be removed.",
 			"Registry credentials for private pulls are not supported yet."},

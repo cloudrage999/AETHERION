@@ -84,7 +84,7 @@ func (p *Provider) Describe() provider.Capabilities {
 				Params: []provider.ParamSpec{db, rm}},
 			{Name: "mssql.drop_database", Title: "Drop database", Support: provider.Supported, BaseRisk: "high", Destructive: true, Idempotent: true, PlanExact: true,
 				Description: "DROP DATABASE; refused while it holds user tables or has sessions unless force is set (force disconnects sessions with SINGLE_USER WITH ROLLBACK IMMEDIATE).",
-				Rollback: "none: data is only recoverable from a backup", Params: []provider.ParamSpec{db, {Name: "force", Type: "bool", Default: false}}},
+				Rollback:    "none: data is only recoverable from a backup", Params: []provider.ParamSpec{db, {Name: "force", Type: "bool", Default: false}}},
 		},
 		Limitations: []string{"Windows authentication and Azure AD logins are not supported; SQL logins only.", "Tables are discovered for at most 50 databases and 5000 tables.",
 			"Always On availability groups are listed when present but untested.", "Tested against SQL Server 2022 on Linux; Azure SQL is untested."},
