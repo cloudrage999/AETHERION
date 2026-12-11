@@ -312,10 +312,13 @@ func (e *Engine) expire(ctx context.Context, tx pgx.Tx) error {
 var ErrLeaseLost = errors.New("lease lost")
 
 // Heartbeat extends a lease held by workerID.
-func (e *Engine) Heartbeat(ctx context.Context, jobID, workerID string, lease time.Duration) error {
+func (e *Engine) Heartbeat(ctx context.Context, jobID, workerID string, lease time.Duration, progress json.RawMessage) error {
+	if len(progress) == 0 || len(progress) > 4096 || !json.Valid(progress) {
+		progress = nil
+	}
 	return e.DB.System(ctx, func(tx pgx.Tx) error {
-		tag, err := tx.Exec(ctx, `UPDATE jobs SET lease_expires_at=now() + $3::interval
-			WHERE id=$1 AND status='leased' AND lease_owner=$2`, jobID, workerID, fmt.Sprintf("%d milliseconds", lease.Milliseconds()))
+		tag, err := tx.Exec(ctx, `UPDATE jobs SET lease_expires_at=now() + $3::interval, progress=COALESCE($4, progress)
+			WHERE id=$1 AND status='leased' AND lease_owner=$2`, jobID, workerID, fmt.Sprintf("%d milliseconds", lease.Milliseconds()), progress)
 		if err == nil && tag.RowsAffected() == 0 {
 			return ErrLeaseLost
 		}

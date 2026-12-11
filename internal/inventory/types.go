@@ -112,6 +112,8 @@ func init() {
 	reg("docker.image", "Container image", "compute", "A local image.", obj(map[string]string{"id": "string"}))
 	reg("docker.network", "Docker network", "network", "A Docker network.", obj(map[string]string{"driver": "string"}))
 	reg("docker.volume", "Docker volume", "storage", "A named volume.", obj(map[string]string{"driver": "string"}))
+	reg("file.store", "File store", "storage", "An SFTP, SMB or WebDAV location.", obj(map[string]string{"protocol": "string"}))
+	reg("file.directory", "Directory", "storage", "A top-level directory of a file store.", obj(map[string]string{"path": "string"}))
 	reg("host", "Host", "compute", "A physical or virtual machine.", obj(map[string]string{"cpu": "integer", "memory_gb": "integer", "simulated": "boolean"}))
 	reg("cache", "Cache", "data", "An in-memory cache or key-value store.", obj(map[string]string{"simulated": "boolean"}))
 	reg("topic", "Message topic", "messaging", "A topic or queue on a broker.", obj(map[string]string{"simulated": "boolean"}))

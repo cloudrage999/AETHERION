@@ -211,7 +211,7 @@ export AETH_URL=http://localhost:8080
 
 AETHERION is **pre-alpha**. The [vision](docs/PRODUCT_VISION.md) is very large: it runs from idea to production
 and continuous evolution. This repository implements a deep, tested vertical slice of it, and tracks everything
-else in the [capability catalog](docs/CAPABILITY_CATALOG.md). **371 of 594** capabilities are at `prototype`, and
+else in the [capability catalog](docs/CAPABILITY_CATALOG.md). **378 of 594** capabilities are at `prototype`, and
 each one cites the tests that prove it. The rest are `planned`, and none are hidden.
 
 ### Implemented and tested
@@ -253,6 +253,7 @@ each one cites the tests that prove it. The rest are `planned`, and none are hid
 | Infrastructure | Kubernetes discovery of nodes, workloads, networking, storage, quotas and Argo CD/Flux objects (never secrets); server-side apply planned with a server dry run, scale, delete, rollout-aware verification. Hosts over SSH with pinned host keys: facts, filesystems, interfaces, ports; atomic file writes with backup and checksum verification; allowlisted commands. OpenTofu modules in a sandboxed workspace: provider allowlist checked before plugins run, saved plans applied exactly, fresh-plan verification, no local-exec, never applied from untrusted pull requests. Docker engines: containers, images, networks and volumes; containers run only with limits and without privileged mode, host namespaces or host mounts | `TestLiveCluster`, `TestLiveHost`, `TestApplyWithRealTofu`, `TestLiveInfrastructure`, `TestLiveDocker` |
 | Data stores and messaging | MySQL, SQL Server, MongoDB, Redis/Valkey, ClickHouse, Kafka and Redpanda, RabbitMQ and S3-compatible storage: discovery without reading data (databases, tables, indexes, keyspaces, topics with partition health, consumer lag, queues, buckets) and narrow verified operations (databases, indexes, runtime settings, topics, queues, buckets) with guards against data loss | `TestLiveMySQL`, `TestLiveSQLServer`, `TestLiveMongo`, `TestLiveValkey`, `TestLiveClickHouse`, `TestLiveBrokers`, `TestLiveRabbitMQ`, `TestLiveS3` |
 | Observability and delivery | Image promotion by digest in OCI registries; Grafana dashboards as code (content-compared plans) and data sources; Alertmanager silences for change windows that list the alerts they mute; Loki log streams per service and bounded LogQL evidence; Tempo and Jaeger services, operations and the traced call graph; `aetherd` and `aeth-worker` export their own spans over OTLP (route-named server spans, W3C trace context, job spans) | `TestLiveRegistry`, `TestLiveGrafana`, `TestLiveAlertmanager`, `TestLiveLoki`, `TestLiveJaeger`, `TestLiveTempo`, `TestLiveObservability`, `TestLiveJaegerExport` |
+| Server-to-server transfers | Files move between SFTP, SMB, WebDAV and S3 connections inside the worker, never through the control plane or a browser; resume into partial files, bandwidth limits, SHA-256 with read-back verification, encryption in transit required by default, daily quotas, evidence per transfer | `TestLiveTransfers` (SFTP -> S3 -> WebDAV -> SMB -> SFTP against real servers), `TestTransferResumeVerifyAndLimits` |
 | API and operations | Versioned REST API with [OpenAPI 3.1](api/openapi.yaml) and a drift test; idempotency keys, rate limiting, redacted structured logs, Prometheus metrics, health checks | e2e, unit |
 
 ### Built, awaiting automated tests
@@ -367,6 +368,7 @@ docs/           vision, ADRs, architecture, security, guides, generated catalog
 - [Infrastructure providers: Kubernetes, SSH and OpenTofu](docs/guides/infrastructure-providers.md)
 - [Data store and messaging providers](docs/guides/data-store-providers.md)
 - [Observability and delivery integrations](docs/guides/observability-providers.md)
+- [Server-to-server transfers](docs/guides/transfers.md)
 - [Incidents, on-call, SLOs and postmortems](docs/guides/incidents-and-reliability.md)
 - [Disaster recovery plans and drills](docs/guides/disaster-recovery.md)
 - [Data migrations](docs/guides/data-migrations.md)
