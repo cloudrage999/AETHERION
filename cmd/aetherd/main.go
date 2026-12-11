@@ -12,12 +12,15 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 	"time"
 
 	"github.com/aetherion/aetherion/internal/ai"
 	"github.com/aetherion/aetherion/internal/api"
 	"github.com/aetherion/aetherion/internal/app"
+	"github.com/aetherion/aetherion/internal/events"
+	"github.com/aetherion/aetherion/internal/events/bus"
 	"github.com/aetherion/aetherion/internal/platform/config"
 	"github.com/aetherion/aetherion/internal/platform/db"
 	"github.com/aetherion/aetherion/internal/platform/logx"
@@ -73,6 +76,14 @@ func main() {
 	}
 	defer tr.Shutdown()
 	srv.Tracer = tr
+	if b, err := eventBus(ctx); err != nil {
+		log.Error("event bus", "err", err)
+		os.Exit(1)
+	} else if b != nil {
+		defer b.Close()
+		srv.Dispatcher.UseBus(ctx, b)
+		log.Info("event bus attached", "bus", b.Name())
+	}
 	go srv.Dispatcher.Run(ctx, 500*time.Millisecond)
 	pm.AllowPrivateURLs = os.Getenv("AETHER_PM_ALLOW_PRIVATE_URLS") == "true"
 	go srv.PM.RunDelivery(ctx, 10*time.Second)
@@ -110,4 +121,29 @@ func main() {
 	sctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
 	_ = hs.Shutdown(sctx)
+}
+
+// eventBus builds the optional external broker from AETHER_EVENT_BUS (kafka | nats).
+func eventBus(ctx context.Context) (events.Bus, error) {
+	switch os.Getenv("AETHER_EVENT_BUS") {
+	case "":
+		return nil, nil
+	case "kafka":
+		topic := os.Getenv("AETHER_EVENT_BUS_TOPIC")
+		if topic == "" {
+			topic = "aetherion.events"
+		}
+		return bus.NewKafka(strings.Split(os.Getenv("AETHER_EVENT_BUS_KAFKA_BROKERS"), ","), topic)
+	case "nats":
+		prefix := os.Getenv("AETHER_EVENT_BUS_SUBJECT_PREFIX")
+		if prefix == "" {
+			prefix = "aetherion.events"
+		}
+		stream := os.Getenv("AETHER_EVENT_BUS_STREAM")
+		if stream == "" {
+			stream = "AETHERION_EVENTS"
+		}
+		return bus.NewNATS(ctx, os.Getenv("AETHER_EVENT_BUS_NATS_URL"), stream, prefix)
+	}
+	return nil, fmt.Errorf("AETHER_EVENT_BUS must be kafka or nats")
 }
