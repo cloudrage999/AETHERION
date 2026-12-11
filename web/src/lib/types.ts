@@ -86,7 +86,7 @@ export interface Verification { outcome: string; checks: { name: string; detail:
 export interface Change {
   id: string; project_id?: string; connection_id: string; connection_name: string; provider: string; simulated: boolean;
   title: string; operation: string; params: Record<string, unknown>; environment: string; target_entity_id?: string;
-  status: ChangeStatus; risk_level?: string; risk?: Risk; plan?: Plan; impact?: Impact; policy?: Policy;
+  status: ChangeStatus; risk_level?: string; risk?: Risk; plan?: Plan; impact?: Impact; intelligence?: Intelligence; policy?: Policy;
   verification?: Verification; outcome?: string; requested_by: string; requester_email: string;
   run_id?: string; evidence_id?: string; created_at: string; updated_at: string;
   origin?: "user" | "environment_apply" | "environment_teardown" | "drift_remediation"; environment_id?: string;
@@ -307,3 +307,12 @@ export interface MigrationRun {
 }
 export interface MigrationApproval { id: string; kind: string; run_id?: string; status: string; reason: string; requested_by: string; decided_by?: string; decided_at?: string; note?: string; created_at: string }
 export interface MigrationReject { id: string; table: string; key: string; reason: string; row: string; status: string; created_at: string }
+
+export interface IntelFinding { severity: "info" | "low" | "medium" | "high"; code: string; message: string }
+export interface IntelSection { level: string; summary: string; findings: IntelFinding[]; evidence: string[]; assumptions: string[]; unknowns: { question: string; resolved_by: string }[] }
+export interface Intelligence {
+  rules_version: string; computed_at: string; compatibility: IntelSection; security: IntelSection;
+  cost: IntelSection & { currency?: string; monthly_current?: number; monthly_delta?: number; capacity_change?: string };
+  downtime: IntelSection & { expected: string; min_seconds?: number; max_seconds?: number; historical_samples: number; apply_p50_seconds?: number; apply_p90_seconds?: number };
+  recovery: IntelSection & { feasibility: string; rollback: string; latest_backup_at?: string };
+}

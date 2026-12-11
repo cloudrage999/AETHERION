@@ -5603,6 +5603,7 @@ components:
         risk: { type: object, properties: { level: { type: string }, rules_version: { type: string }, output_level: { type: string }, factors: { type: array, items: { type: object } } } }
         plan: { type: object, properties: { exact: { type: boolean }, noop: { type: boolean }, target_ref: { type: string }, changes: { type: array, items: { type: object } }, statements: { type: array, items: { type: string } }, facts: { type: object } } }
         impact: { $ref: "#/components/schemas/Impact" }
+        intelligence: { type: object, description: "Change Intelligence report: compatibility, security, cost (with capacity), downtime (with ranges) and recovery sections, each with level, findings, evidence, assumptions and unknowns.", additionalProperties: true }
         policy: { $ref: "#/components/schemas/Policy" }
         verification: { type: object, properties: { outcome: { type: string, enum: [verified, failed, inconclusive] }, checks: { type: array, items: { type: object, properties: { name: { type: string }, detail: { type: string }, passed: { type: boolean } } } } } }
         outcome: { type: string }

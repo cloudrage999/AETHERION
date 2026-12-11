@@ -2908,6 +2908,8 @@ export interface Change {
   evidence_id?: string;
   id?: string;
   impact?: Impact;
+  /** Change Intelligence report: compatibility, security, cost (with capacity), downtime (with ranges) and recovery sections, each with level, findings, evidence, assumptions and unknowns. */
+  intelligence?: Record<string, unknown>;
   operation?: string;
   origin?: "user" | "environment_apply" | "environment_teardown";
   outcome?: string;
