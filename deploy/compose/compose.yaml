@@ -35,7 +35,7 @@ services:
       AETHER_DEMO_SEED: ${AETHER_DEMO_SEED:-true}
       AETHER_LOG_FORMAT: json
     ports:
-      - "8080:8080"
+      - "${AETHER_HTTP_PORT:-8080}:8080"
     volumes:
       - blobs:/var/lib/aetherion/blobs
     restart: unless-stopped
