@@ -81,5 +81,5 @@ func TestLiveDocker(t *testing.T) {
 		}
 	}
 	c, _ := newClient(conn)
-	_, _ = c.do(ctx, "DELETE", "/volumes/"+vol, nil, nil)
+	_, _ = c.Do(ctx, "DELETE", "/volumes/"+vol, nil, nil)
 }
