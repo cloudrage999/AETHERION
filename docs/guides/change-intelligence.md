@@ -35,3 +35,11 @@ changing anything:
 Results carry the same level, evidence, assumptions and unknowns as every NEXUS output; for
 example a failing host whose workloads have no placement edges yields no claimed impact and an
 explicit unknown. `internal/api/whatif_e2e_test.go#TestWhatIf` covers all four scenarios.
+
+## Predicted vs actual
+
+When the verifier reports, the change records a `comparison` (CAP-NEX-013): the plan against the
+verifier outcome and checks, the downtime estimate against the observed apply time, and the
+declared recovery path (marked as not exercised unless the change was rolled back). The
+comparison and the intelligence report are part of the change's evidence bundle, so estimates
+can be checked against outcomes over time.

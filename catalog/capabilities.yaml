@@ -5535,9 +5535,12 @@ domains:
         title: "Change Rehearsal: rehearsed vs actual outcome comparison"
         mode: native
         phase: 9
-        status: planned
+        status: prototype
         security: medium
         airgap: full
+        evidence:
+          - "internal/api/intelligence_e2e_test.go#TestChangeIntelligence"
+        notes: "Every verified change records predicted vs actual: plan against the verifier outcome and checks, the downtime estimate against the observed apply time, and the declared recovery (not exercised). Stored on the change and in its evidence bundle. Rehearsal in ephemeral environments (CAP-NEX-012) is separate and not done."
       - id: CAP-NEX-014
         title: "What-if simulation (host failure, DB migration, 5x traffic, Kubernetes removal, provider replacement)"
         mode: native
@@ -5739,9 +5742,13 @@ domains:
         title: "COMPLIANCE INTELLIGENCE: continuous policy evaluation and evidence"
         mode: native
         phase: 8
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/api/compliance_e2e_test.go#TestCompliance"
+          - "internal/api/policy_e2e_test.go#TestRegoChangePolicies"
+        notes: "Controls are re-evaluated on a daily schedule and on demand, each assessment is stored with an evidence bundle, failing controls raise alerts that resolve when they pass, regressions are reported, and organization Rego policies evaluate every change. The scheduler loop itself is exercised through Assess, not a timed test."
       - id: CAP-NEX-035
         title: "COST INTELLIGENCE: architecture choices linked to actual and projected costs"
         mode: native

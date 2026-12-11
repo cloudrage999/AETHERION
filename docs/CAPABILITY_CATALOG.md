@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 406 |
-| ⚪ planned | 188 |
+| 🟡 prototype | 408 |
+| ⚪ planned | 186 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -44,7 +44,7 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [AIF — AI Engineering Fabric & Autopilot](#aif-ai-engineering-fabric--autopilot) (13, 9 started)
 - [EXT — Extensions & Marketplace](#ext-extensions--marketplace) (17, 14 started)
 - [ADM — Administration](#adm-administration) (6, 4 started)
-- [NEX — AETHERION NEXUS — Engineering Intelligence](#nex-aetherion-nexus--engineering-intelligence) (38, 27 started)
+- [NEX — AETHERION NEXUS — Engineering Intelligence](#nex-aetherion-nexus--engineering-intelligence) (38, 29 started)
 - [CHG — Change Pipeline](#chg-change-pipeline) (9, 9 started)
 - [DPL — Deployment Profiles](#dpl-deployment-profiles) (10, 1 started)
 - [REL — Reliability, Performance & Quality Engineering](#rel-reliability-performance--quality-engineering) (9, 7 started)
@@ -791,7 +791,7 @@ _Source: v6 §22; v7 §5_
 | `CAP-NEX-010` | Change Intelligence: transparent, versioned risk scoring rules<br/><sub>aether.risk.v1 rules with factor-level explanations.</sub> | native | 3 | 🟡 prototype | medium |  |
 | `CAP-NEX-011` | Change Rehearsal: plan and dry run before execution<br/><sub>Every change is planned in the execution plane before any apply.</sub> | native | 3 | 🟡 prototype | high |  |
 | `CAP-NEX-012` | Change Rehearsal: ephemeral environment rehearsal where blueprints support it | native | 9 | ⚪ planned | high |  |
-| `CAP-NEX-013` | Change Rehearsal: rehearsed vs actual outcome comparison | native | 9 | ⚪ planned | medium |  |
+| `CAP-NEX-013` | Change Rehearsal: rehearsed vs actual outcome comparison<br/><sub>Every verified change records predicted vs actual: plan against the verifier outcome and checks, the downtime estimate against the observed apply time, and the declared recovery (not exercised). Stored on the change and in its evidence bundle. Rehearsal in ephemeral environments (CAP-NEX-012) is separate and not done.</sub> | native | 9 | 🟡 prototype | medium |  |
 | `CAP-NEX-014` | What-if simulation (host failure, DB migration, 5x traffic, Kubernetes removal, provider replacement)<br/><sub>Read-only scenarios on the live graph: entity failure (hosts, databases, services; redundancy marks degraded), connection removal or replacement (e.g. a Kubernetes cluster), traffic multiplier (linear replicas and attributed cost along the dependency chain), database migration (clients at risk). Failover behaviour is not executed or tested.</sub> | native | 9 | 🟡 prototype | medium |  |
 | `CAP-NEX-015` | Output levels on every analysis (deterministic, graph-derived, estimate, prediction, unknown)<br/><sub>Impact and risk carry output level, evidence, assumptions, freshness and unknowns.</sub> | native | 2 | 🟡 prototype | medium |  |
 | `CAP-NEX-016` | Intent-to-Execution Compiler (structured) | native | 9 | ⚪ planned | high |  |
@@ -812,7 +812,7 @@ _Source: v6 §22; v7 §5_
 | `CAP-NEX-031` | ENGINEERING BENCHMARK: API, database, broker, network, CPU/memory/storage benchmarks with full conditions | native | 10 | ⚪ planned | medium |  |
 | `CAP-NEX-032` | ENGINEERING BENCHMARK: performance regression detection and architecture comparison | native | 10 | ⚪ planned | low |  |
 | `CAP-NEX-033` | DIGITAL TWIN: synchronized engineering model with simulation entry points<br/><sub>The digital twin is the temporal resource graph kept in sync by discovery; simulation entry points are what-if scenarios, blast radius, the as-of graph and Change Intelligence on planned changes. No behavioural (load or latency) simulation.</sub> | native | 9 | 🟡 prototype | medium |  |
-| `CAP-NEX-034` | COMPLIANCE INTELLIGENCE: continuous policy evaluation and evidence | native | 8 | ⚪ planned | high |  |
+| `CAP-NEX-034` | COMPLIANCE INTELLIGENCE: continuous policy evaluation and evidence<br/><sub>Controls are re-evaluated on a daily schedule and on demand, each assessment is stored with an evidence bundle, failing controls raise alerts that resolve when they pass, regressions are reported, and organization Rego policies evaluate every change. The scheduler loop itself is exercised through Assess, not a timed test.</sub> | native | 8 | 🟡 prototype | high |  |
 | `CAP-NEX-035` | COST INTELLIGENCE: architecture choices linked to actual and projected costs | native | 11 | ⚪ planned | low |  |
 | `CAP-NEX-036` | ENGINEERING KNOWLEDGE GRAPH: decisions, rationale, incidents, lessons, constraints, outcomes<br/><sub>Typed links between decisions, lessons, incidents, services, entities, changes, deployments, projects, findings and unknowns, plus topology and operations facts, explored as a neighbourhood graph up to 3 hops.</sub> | native | 9 | 🟡 prototype | low |  |
 | `CAP-NEX-037` | EVOLUTION ENGINE: detectors for SPOFs, duplicate tools, overprovisioning, legacy, security weaknesses, cost, deployment complexity<br/><sub>Hourly detectors for single points of failure, unowned tier 1-2 services, overprovisioned capacity, versions past end of life (built-in, dated table for PostgreSQL, Kubernetes and MySQL) and duplicate CI, metric or scanning tools; findings resolve when no longer detected and can be accepted with a reason.</sub> | native | 15 | 🟡 prototype | medium |  |

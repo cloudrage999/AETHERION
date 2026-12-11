@@ -74,6 +74,7 @@ type Change struct {
 	Plan           json.RawMessage `json:"plan,omitempty"`
 	Impact         json.RawMessage `json:"impact,omitempty"`
 	Intelligence   json.RawMessage `json:"intelligence,omitempty"`
+	Comparison     json.RawMessage `json:"comparison,omitempty"`
 	Policy         json.RawMessage `json:"policy,omitempty"`
 	Verification   json.RawMessage `json:"verification,omitempty"`
 	Outcome        *string         `json:"outcome,omitempty"`
@@ -561,10 +562,44 @@ func (s *Service) onVerified(ctx context.Context, tx pgx.Tx, job *workflow.Job, 
 		in.ChangeID, vr.Outcome, vr.Checks); err != nil {
 		return err
 	}
+	if err := s.compare(ctx, tx, in.ChangeID, vr); err != nil {
+		return err
+	}
 	if _, err := s.transition(ctx, tx, job.TenantID, job.CellID, in.ChangeID, []string{StatusVerifying}, to, "verifier", "verifier outcome: "+vr.Outcome); err != nil {
 		return err
 	}
 	return s.finish(ctx, tx, job, in.ChangeID, to, &vr)
+}
+
+// compare records what the plan and intelligence predicted against what happened (CAP-NEX-013).
+func (s *Service) compare(ctx context.Context, tx pgx.Tx, changeID string, vr provider.VerifyResult) error {
+	var planRaw, intelRaw []byte
+	var applySeconds *int64
+	if err := tx.QueryRow(ctx, `
+		SELECT c.plan, c.intelligence,
+		       (SELECT extract(epoch FROM d.at - e.at)::bigint FROM change_events e JOIN change_events d ON d.change_id=e.change_id AND d.to_status='executed'
+		         WHERE e.change_id=c.id AND e.to_status='executing' ORDER BY e.id DESC, d.id DESC LIMIT 1)
+		  FROM change_requests c WHERE c.id=$1`, changeID).Scan(&planRaw, &intelRaw, &applySeconds); err != nil {
+		return err
+	}
+	var plan provider.Plan
+	_ = json.Unmarshal(planRaw, &plan)
+	var intel *nexus.Intelligence
+	if len(intelRaw) > 0 {
+		intel = &nexus.Intelligence{}
+		if json.Unmarshal(intelRaw, intel) != nil {
+			intel = nil
+		}
+	}
+	passed := 0
+	for _, c := range vr.Checks {
+		if c.Passed {
+			passed++
+		}
+	}
+	cmp := nexus.Compare(plan, intel, vr.Outcome, passed, len(vr.Checks), applySeconds)
+	_, err := tx.Exec(ctx, `UPDATE change_requests SET comparison=$2 WHERE id=$1`, changeID, cmp)
+	return err
 }
 
 func (s *Service) onVerifyError(ctx context.Context, tx pgx.Tx, job *workflow.Job, class, msg string) error {
@@ -635,6 +670,12 @@ func (s *Service) finish(ctx context.Context, tx pgx.Tx, job *workflow.Job, chan
 	if len(c.Impact) > 0 {
 		add("impact", c.Impact)
 	}
+	if len(c.Intelligence) > 0 {
+		add("intelligence", c.Intelligence)
+	}
+	if len(c.Comparison) > 0 {
+		add("predicted_vs_actual", c.Comparison)
+	}
 	if len(c.Risk) > 0 {
 		add("risk", c.Risk)
 	}
@@ -687,12 +728,12 @@ func (s *Service) terminalHooks(ctx context.Context, tx pgx.Tx, tenantID, cellID
 }
 
 const changeCols = `c.id,c.project_id,c.connection_id,cn.name,cn.provider,c.title,c.operation,c.params,c.environment,c.target_entity_id,c.status,
-	c.risk_level,c.risk,c.plan,c.impact,c.intelligence,c.policy,c.verification,c.outcome,c.requested_by,u.email,c.run_id,c.evidence_id,c.origin,c.environment_id,c.created_at,c.updated_at`
+	c.risk_level,c.risk,c.plan,c.impact,c.intelligence,c.comparison,c.policy,c.verification,c.outcome,c.requested_by,u.email,c.run_id,c.evidence_id,c.origin,c.environment_id,c.created_at,c.updated_at`
 
 func (s *Service) scan(r pgx.Row) (*Change, error) {
 	c := &Change{}
 	err := r.Scan(&c.ID, &c.ProjectID, &c.ConnectionID, &c.ConnectionName, &c.Provider, &c.Title, &c.Operation, &c.Params, &c.Environment, &c.TargetEntityID,
-		&c.Status, &c.RiskLevel, &c.Risk, &c.Plan, &c.Impact, &c.Intelligence, &c.Policy, &c.Verification, &c.Outcome, &c.RequestedBy, &c.RequesterEmail, &c.RunID,
+		&c.Status, &c.RiskLevel, &c.Risk, &c.Plan, &c.Impact, &c.Intelligence, &c.Comparison, &c.Policy, &c.Verification, &c.Outcome, &c.RequestedBy, &c.RequesterEmail, &c.RunID,
 		&c.EvidenceID, &c.Origin, &c.EnvironmentID, &c.CreatedAt, &c.UpdatedAt)
 	if err != nil {
 		return nil, err
