@@ -67,3 +67,49 @@ through tables.
 | `data:approve` | approver, admin |
 | `data:manage` | operator, admin (profiles, classifications) |
 | `data:unmask` | admin, owner |
+
+## Topics and queues (Kafka, Redpanda, RabbitMQ)
+
+Broker connections (`kafka`, `rabbitmq`) can be browsed without a data profile (CAP-DAT-009/010).
+Both calls queue a worker job and return a request to poll at
+`GET /api/v1/orgs/{org}/messaging/requests/{id}`.
+
+| Call | Permission | What the worker does |
+|---|---|---|
+| `POST /connections/{id}/messaging/overview` | `data:read` | Lists topics or queues with message counts, consumers, consumer-group lag per partition (Kafka) or ready and unacknowledged counts (RabbitMQ), and dead-letter routes. |
+| `POST /connections/{id}/messaging/peek` | `data:query` | Reads up to 100 messages with payloads truncated to `max_payload_bytes` (default 4 KiB, at most 64 KiB). UTF-8 payloads come back as text, others as base64. |
+
+How a peek reads, and what it changes:
+
+- **Kafka and Redpanda:** a direct partition fetch. No consumer group joins and no offset is
+  committed, so nothing on the broker changes. Without `offset` it reads the last `limit`
+  messages of each partition (or of `partition`).
+- **RabbitMQ:** the management API `get` with requeue. The messages go back to the queue but
+  are marked redelivered, and if the queue has active consumers their order can change. The
+  result's `method` says so.
+
+Every peek is audited (`messaging.peek.requested`, with destination and limit, never payloads).
+Its result is readable only with `data:query` and is cleared after 24 hours.
+
+Dead-letter routes: RabbitMQ routes come from `x-dead-letter-exchange` and
+`x-dead-letter-routing-key` (arguments or policy) resolved through direct and fanout bindings.
+Kafka has no dead-letter concept, so a topic named `<topic>.dlq`, `-dlq`, `_dlq`, `.DLT` or
+`-dlt` is treated as `<topic>`'s dead-letter topic, and the overview notes that this is inferred.
+
+### Replay and redrive
+
+Moving messages is a change, with a plan, policy, approval and verification:
+
+- `kafka.replay` copies `[from_offset, to_offset)` of one partition (at most 10,000 messages)
+  to `target_topic` with keys, values and headers, adding `aetherion-replay-of: topic/partition/offset`.
+  The plan counts what is not yet in the target, so a retried replay does not duplicate, and
+  verification finds every replayed offset in the target. If other producers wrote so much
+  that the scan window no longer reaches the replayed messages, verification is inconclusive.
+- `rabbitmq.redrive` moves up to `max_messages` ready messages from a queue to `target_queue`
+  over AMQP (`amqp_url`, default port 5672 on the management host). Each message is published
+  with a publisher confirm and only then acknowledged on the source: none is lost, and a crash
+  between the two can deliver one twice. Verification reads the live source depth: empty is
+  verified; messages left (because of `max_messages` or new dead letters) is inconclusive.
+
+Tests: `providers/kafka/messaging_test.go` (Apache Kafka 3.9 and Redpanda),
+`providers/rabbitmq/messaging_test.go` and `internal/api/messaging_e2e_test.go`.

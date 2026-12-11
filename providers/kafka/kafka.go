@@ -116,9 +116,10 @@ func (p *Provider) Describe() provider.Capabilities {
 			{Name: "kafka.delete_topic", Title: "Delete topic", Support: provider.Supported, BaseRisk: "high", Destructive: true, Idempotent: true, PlanExact: true,
 				Description: "Deletes a topic and all its messages; refused while consumer groups have committed offsets unless force is set.",
 				Rollback:    "none: messages are gone", Params: []provider.ParamSpec{topic, {Name: "force", Type: "bool", Default: false}}},
+			replaySpec(),
 		},
-		Limitations: []string{"Messages are never read.", "ACLs, quotas and Kafka Connect are not managed.", "SASL is implemented but tests run without authentication."},
-		CatalogIDs:  []string{"CAP-INT-055", "CAP-INT-056"},
+		Limitations: []string{"Messages are read only by an explicit peek (no consumer group, no commit) or a replay change.", "Dead-letter relations are inferred from topic names (.dlq, -dlq, .DLT, -dlt suffixes).", "ACLs, quotas and Kafka Connect are not managed.", "SASL is implemented but tests run without authentication."},
+		CatalogIDs:  []string{"CAP-INT-055", "CAP-INT-056", "CAP-DAT-009", "CAP-DAT-010"},
 	}
 }
 
@@ -128,7 +129,7 @@ func (p *Provider) ValidateConfig(m map[string]any) error {
 	return err
 }
 
-func open(ctx context.Context, cn provider.Connection) (*kadm.Client, *kgo.Client, config, error) {
+func open(ctx context.Context, cn provider.Connection, extra ...kgo.Opt) (*kadm.Client, *kgo.Client, config, error) {
 	c, err := parseConfig(cn.Config)
 	if err != nil {
 		return nil, nil, c, provider.Permanent("invalid connection configuration", err)
@@ -145,6 +146,7 @@ func open(ctx context.Context, cn provider.Connection) (*kadm.Client, *kgo.Clien
 	case "scram-sha-512":
 		opts = append(opts, kgo.SASL(scram.Auth{User: c.user, Pass: cn.Secret}.AsSha512Mechanism()))
 	}
+	opts = append(opts, extra...)
 	kc, err := kgo.NewClient(opts...)
 	if err != nil {
 		return nil, nil, c, provider.Permanent("invalid client settings", err)
@@ -323,6 +325,9 @@ func readTopic(ctx context.Context, adm *kadm.Client, topic string) (topicState,
 
 // Plan reads the topic and states the change exactly.
 func (p *Provider) Plan(ctx context.Context, cn provider.Connection, r provider.ChangeRequest) (*provider.Plan, error) {
+	if r.Operation == opReplay {
+		return planReplay(ctx, cn, r)
+	}
 	ps, err := parse(r)
 	if err != nil {
 		return nil, err
@@ -436,6 +441,9 @@ func groupsOf(ctx context.Context, adm *kadm.Client, topic string) ([]string, er
 
 // Apply performs the topic change.
 func (p *Provider) Apply(ctx context.Context, cn provider.Connection, r provider.ChangeRequest) (*provider.ApplyResult, error) {
+	if r.Operation == opReplay {
+		return applyReplay(ctx, cn, r)
+	}
 	ps, err := parse(r)
 	if err != nil {
 		return nil, err
@@ -507,6 +515,9 @@ func (p *Provider) Apply(ctx context.Context, cn provider.Connection, r provider
 // Verify reads fresh metadata and configs. Topic metadata can take a moment to propagate,
 // so it retries briefly before failing.
 func (p *Provider) Verify(ctx context.Context, cn provider.Connection, r provider.ChangeRequest) (*provider.VerifyResult, error) {
+	if r.Operation == opReplay {
+		return verifyReplay(ctx, cn, r)
+	}
 	ps, err := parse(r)
 	if err != nil {
 		return nil, err

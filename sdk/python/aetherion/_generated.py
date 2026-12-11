@@ -884,6 +884,10 @@ class _Operations:
         """A run with its chunks, checksums, adjustments and validation (GET /orgs/{org}/migrations/{id}/runs/{rid})"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/migrations/{_q(id, safe='')}/runs/{_q(rid, safe='')}", query, None)
 
+    def get_msg_request(self, org, id, query=None):
+        """Read a messaging overview or peek and its result (peeks need data:query) (GET /orgs/{org}/messaging/requests/{id})"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/messaging/requests/{_q(id, safe='')}", query, None)
+
     def get_ops_service(self, org, id, query=None):
         """Get ops service (GET /orgs/{org}/ops/services/{id})"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/ops/services/{_q(id, safe='')}", query, None)
@@ -1543,6 +1547,14 @@ class _Operations:
     def move_item(self, org, key, query=None, body=None):
         """Move an item on the board (status, after, before) (POST /orgs/{org}/work/items/{key}/move)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/work/items/{_q(key, safe='')}/move", query, body)
+
+    def msg_overview(self, org, id, query=None):
+        """Queue a broker overview: topics or queues with message counts, consumers, consumer-group lag and dead-letter routes (Kafka, Redpanda, RabbitMQ) (POST /orgs/{org}/connections/{id}/messaging/overview)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/connections/{_q(id, safe='')}/messaging/overview", query, None)
+
+    def msg_peek(self, org, id, query=None, body=None):
+        """Queue a peek at messages of a topic or queue (truncated payloads, audited; Kafka reads without a consumer group, RabbitMQ requeues) (POST /orgs/{org}/connections/{id}/messaging/peek)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/connections/{_q(id, safe='')}/messaging/peek", query, body)
 
     def my_approvals(self, org, query=None):
         """Approvals waiting on you (GET /orgs/{org}/work/approvals)"""

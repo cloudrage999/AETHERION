@@ -93,7 +93,8 @@ func (p *Provider) Describe() provider.Capabilities {
 		Name: Name, DisplayName: "RabbitMQ", Category: "messaging", Version: "0.1.0",
 		ContractVersion: provider.ContractVersion, Publisher: "AETHERION", License: "Apache-2.0",
 		TestedVersions: []string{"RabbitMQ 3.13"}, Discover: provider.Supported,
-		Config:     []provider.ParamSpec{{Name: "url", Type: "string", Required: true, Description: "Management API, http(s)://host:15672"}, {Name: "user", Type: "string", Required: true}},
+		Config: []provider.ParamSpec{{Name: "url", Type: "string", Required: true, Description: "Management API, http(s)://host:15672"}, {Name: "user", Type: "string", Required: true},
+			{Name: "amqp_url", Type: "string", Description: "AMQP endpoint for redrive, amqp(s)://host:port; defaults to amqp on the management host, port 5672"}},
 		SecretHint: "The management user's password, stored as a secret reference.",
 		Operations: []provider.OperationSpec{
 			{Name: "rabbitmq.declare_queue", Title: "Declare queue", Support: provider.Supported, BaseRisk: "low", Idempotent: true, PlanExact: true,
@@ -106,9 +107,10 @@ func (p *Provider) Describe() provider.Capabilities {
 			{Name: "rabbitmq.delete_queue", Title: "Delete queue", Support: provider.Supported, BaseRisk: "high", Destructive: true, Idempotent: true, PlanExact: true,
 				Description: "Deletes a queue; refused while it holds messages or has consumers unless force is set. The plan uses queue statistics (which lag by seconds); the delete itself carries the server-side if-empty and if-unused guards.", Rollback: "none: messages are gone",
 				Params: append(q, provider.ParamSpec{Name: "force", Type: "bool", Default: false})},
+			redriveSpec(),
 		},
-		Limitations: []string{"Requires the management plugin.", "Messages are never read.", "Users, permissions, policies and shovels are not managed."},
-		CatalogIDs:  []string{"CAP-INT-057"},
+		Limitations: []string{"Requires the management plugin.", "Messages are read only by an explicit peek (management API get with requeue, which marks them redelivered) or a redrive change over AMQP.", "Users, permissions, policies and shovels are not managed."},
+		CatalogIDs:  []string{"CAP-INT-057", "CAP-DAT-009", "CAP-DAT-010"},
 	}
 }
 
@@ -242,7 +244,7 @@ func parse(r provider.ChangeRequest) (params, error) {
 	if p.maxLen < 0 || (p.dlx != "" && !nameRe.MatchString(p.dlx)) {
 		return p, provider.Business("invalid max_length or dead_letter_exchange")
 	}
-	if r.Operation != "rabbitmq.declare_queue" && r.Operation != "rabbitmq.delete_queue" {
+	if r.Operation != "rabbitmq.declare_queue" && r.Operation != "rabbitmq.delete_queue" && r.Operation != opRedrive {
 		return p, provider.Business("unknown operation %q", r.Operation)
 	}
 	return p, nil
@@ -294,6 +296,9 @@ func (p *Provider) Plan(ctx context.Context, cn provider.Connection, r provider.
 	if err != nil {
 		return nil, err
 	}
+	if r.Operation == opRedrive {
+		return planRedrive(ctx, cn, c, ps, r)
+	}
 	q, err := c.queue(ctx, ps)
 	if err != nil {
 		return nil, err
@@ -341,6 +346,9 @@ func (p *Provider) Apply(ctx context.Context, cn provider.Connection, r provider
 	if err != nil {
 		return nil, err
 	}
+	if r.Operation == opRedrive {
+		return applyRedrive(ctx, cn, c, ps, r)
+	}
 	if r.Operation == "rabbitmq.declare_queue" {
 		if _, err := c.do(ctx, "PUT", ps.path(), map[string]any{"durable": true, "auto_delete": false, "arguments": ps.args()}, nil); err != nil {
 			return nil, err
@@ -366,6 +374,9 @@ func (p *Provider) Verify(ctx context.Context, cn provider.Connection, r provide
 	c, err := newClient(cn)
 	if err != nil {
 		return nil, err
+	}
+	if r.Operation == opRedrive {
+		return verifyRedrive(ctx, cn, c, ps, r)
 	}
 	q, err := c.queue(ctx, ps)
 	if err != nil {

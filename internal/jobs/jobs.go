@@ -24,6 +24,8 @@ const (
 	KindDataSchema   = "data.schema"
 	KindDataQuery    = "data.query"
 	KindDataHealth   = "data.health"
+	KindMsgOverview  = "messaging.overview"
+	KindMsgPeek      = "messaging.peek"
 	KindExtInvoke    = "extension.invoke"
 
 	PoolDiscovery = "discovery"
@@ -122,6 +124,13 @@ type DataInput struct {
 	Schema     *provider.SchemaRequest `json:"schema,omitempty"`
 	Query      *provider.QueryRequest  `json:"query,omitempty"`
 	Database   string                  `json:"database,omitempty"`
+}
+
+// MsgInput is the input of messaging.overview and messaging.peek.
+type MsgInput struct {
+	RequestID  string                `json:"request_id"`
+	Connection ConnectionRef         `json:"connection"`
+	Peek       *provider.PeekRequest `json:"peek,omitempty"`
 }
 
 // ExtensionInput is the input of extension.invoke. The module itself is fetched from the

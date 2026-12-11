@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 409 |
-| ⚪ planned | 185 |
+| 🟡 prototype | 411 |
+| ⚪ planned | 183 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -34,7 +34,7 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [DEL — DevOps, CI/CD, Artifacts & Release](#del-devops-cicd-artifacts--release) (16, 12 started)
 - [OBS — Operate & Observe](#obs-operate--observe) (15, 14 started)
 - [ROC — Remote Operations Center](#roc-remote-operations-center) (6, 6 started)
-- [DAT — Data Services, Messaging, API & Data Studio](#dat-data-services-messaging-api--data-studio) (17, 12 started)
+- [DAT — Data Services, Messaging, API & Data Studio](#dat-data-services-messaging-api--data-studio) (17, 14 started)
 - [MIG — Migration & Consolidation Center](#mig-migration--consolidation-center) (34, 17 started)
 - [TRF — Universal Transfer & Knowledge Center](#trf-universal-transfer--knowledge-center) (6, 6 started)
 - [BDR — Backup & Disaster Recovery](#bdr-backup--disaster-recovery) (16, 12 started)
@@ -567,8 +567,8 @@ _Source: v6 §13_
 | `CAP-DAT-006` | Database backup/restore workflows<br/><sub>Backup, restore-test and restore workflows for PostgreSQL via API, CLI and UI; restores only create new schemas (optionally on another connection of the same provider), need a reason, are audited and leave evidence.</sub> | connected | 8 | 🟡 prototype | high |  |
 | `CAP-DAT-007` | Schema comparison and migration review<br/><sub>Schema comparison (tables only on one side, column type/nullability, indexes, checks, FKs, primary keys) and migration review: mappings must be approved by someone other than their author before any copy.</sub> | connected | 6 | 🟡 prototype | medium |  |
 | `CAP-DAT-008` | Import/export and masking<br/><sub>Masking applied in the worker by classification (computed columns over classified tables masked too); CSV export with formula guards; CSV import as one approved INSERT (150 KiB per request).</sub> | connected | 6 | 🟡 prototype | high |  |
-| `CAP-DAT-009` | Topic/queue exploration and payload inspection | connected | 15 | ⚪ planned | high |  |
-| `CAP-DAT-010` | Consumer lag, DLQ management and controlled replay | connected | 15 | ⚪ planned | high |  |
+| `CAP-DAT-009` | Topic/queue exploration and payload inspection<br/><sub>Kafka/Redpanda and RabbitMQ: overview of topics or queues with counts, consumers and dead-letter routes, and audited peeks with truncated payloads (Kafka without a consumer group; RabbitMQ via get with requeue, which marks messages redelivered). Pulsar and NATS are not covered. API only, no console page.</sub> | connected | 15 | 🟡 prototype | high |  |
+| `CAP-DAT-010` | Consumer lag, DLQ management and controlled replay<br/><sub>Consumer-group lag per partition (Kafka), ready/unacked depth (RabbitMQ), dead-letter routes, kafka.replay (idempotent by replay header, verified in the target) and rabbitmq.redrive (publisher confirms, at-least-once) as changes through the pipeline. Pulsar and NATS replay are not implemented.</sub> | connected | 15 | 🟡 prototype | high |  |
 | `CAP-DAT-011` | API catalog, OpenAPI import, API testing and contract testing<br/><sub>OpenAPI import with breaking-change detection (removed operations or success responses, new required parameters or bodies, parameter type changes) that CI can gate on; contract testing of recorded request/response interactions against the contract. AETHERION never calls the API itself.</sub> | connected | 5 | 🟡 prototype | low |  |
 | `CAP-DAT-012` | Data lineage across sources, pipelines, tables, objects and consumers | connected | 9 | ⚪ planned | low |  |
 | `CAP-DAT-013` | Data analysis: CSV, XLSX, JSON, JSONL, XML, Parquet, Arrow, databases, telemetry, APIs, object storage | connected | 15 | ⚪ planned | low |  |

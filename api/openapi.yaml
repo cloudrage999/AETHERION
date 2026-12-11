@@ -5433,6 +5433,34 @@ paths:
       x-permission: inventory:write
       responses:
         "204": { description: OK }
+  /orgs/{org}/connections/{id}/messaging/overview:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      operationId: msgOverview
+      tags: [data]
+      summary: "Queue a broker overview: topics or queues with message counts, consumers, consumer-group lag and dead-letter routes (Kafka, Redpanda, RabbitMQ)"
+      x-permission: data:read
+      responses:
+        "202": { description: OK }
+  /orgs/{org}/connections/{id}/messaging/peek:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      operationId: msgPeek
+      tags: [data]
+      summary: "Queue a peek at messages of a topic or queue (truncated payloads, audited; Kafka reads without a consumer group, RabbitMQ requeues)"
+      x-permission: data:query
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "202": { description: OK }
+  /orgs/{org}/messaging/requests/{id}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      operationId: getMsgRequest
+      tags: [data]
+      summary: "Read a messaging overview or peek and its result (peeks need data:query)"
+      x-permission: data:read
+      responses:
+        "200": { description: OK }
 components:
   securitySchemes:
     bearer:
