@@ -24,9 +24,12 @@ import (
 	"github.com/aetherion/aetherion/providers/rabbitmq"
 	"github.com/aetherion/aetherion/providers/redis"
 	"github.com/aetherion/aetherion/providers/s3"
+	"github.com/aetherion/aetherion/providers/sftp"
 	"github.com/aetherion/aetherion/providers/simulated"
+	"github.com/aetherion/aetherion/providers/smb"
 	sshprov "github.com/aetherion/aetherion/providers/ssh"
 	"github.com/aetherion/aetherion/providers/tempo"
+	"github.com/aetherion/aetherion/providers/webdav"
 )
 
 // Registry holds provider implementations by name.
@@ -53,6 +56,9 @@ func Default() *Registry {
 	r.Register(rabbitmq.New())
 	r.Register(redis.New())
 	r.Register(s3.New())
+	r.Register(webdav.New())
+	r.Register(smb.New())
+	r.Register(sftp.New())
 	r.Register(tempo.New())
 	r.Register(opentofu.New())
 	r.Register(postgres.New())

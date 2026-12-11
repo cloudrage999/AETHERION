@@ -36,7 +36,7 @@ func main() {
 		ControlPlane: env("AETHER_CONTROL_PLANE_URL", "http://localhost:8080"),
 		Token:        token,
 		ID:           env("AETHER_WORKER_ID", host+"-"+ids.New()[24:]),
-		Pools:        strings.Split(env("AETHER_WORKER_POOLS", "discovery,changes,backups,migrations,data,extensions"), ","),
+		Pools:        strings.Split(env("AETHER_WORKER_POOLS", "discovery,changes,backups,migrations,data,extensions,transfers"), ","),
 		Concurrency:  conc,
 	}
 	log := logx.New(env("AETHER_LOG_LEVEL", "info"), env("AETHER_LOG_FORMAT", "json")).With("worker_id", cfg.ID)

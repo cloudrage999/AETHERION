@@ -58,6 +58,7 @@ tags:
   - { name: extensions, description: "Extension registry, marketplace, installs, canaries and sandboxed invocations" }
   - { name: ai, description: "AI gateway, model registry, policy, agents and tool authorization (optional)" }
   - { name: brokerage, description: "Offering catalog, provider comparison and honest acquisition workflows" }
+  - { name: transfers, description: "Worker-side server-to-server file transfers with resume, checksums, quotas and evidence" }
 
 paths:
   /meta:
@@ -4681,6 +4682,52 @@ paths:
       tags: [brokerage]
       summary: "Cancel an unfinished request"
       x-permission: brokerage:request
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/transfers:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [transfers]
+      summary: "Recent transfers with live progress and bytes moved in the last 24 hours"
+      x-permission: transfer:read
+      responses:
+        "200": { description: OK }
+    post:
+      tags: [transfers]
+      summary: "Start a worker-side transfer between two file-store connections (SFTP, SMB, WebDAV, S3)"
+      x-permission: transfer:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "201": { description: OK }
+  /orgs/{org}/transfers/{id}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      tags: [transfers]
+      summary: "A transfer with progress, checksum, verification and evidence"
+      x-permission: transfer:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/transfers/{id}/cancel:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      tags: [transfers]
+      summary: "Cancel a running transfer"
+      x-permission: transfer:write
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/transfer-settings:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      tags: [transfers]
+      summary: "Daily byte quota, bandwidth ceiling and encryption requirement"
+      x-permission: transfer:read
+      responses:
+        "200": { description: OK }
+    put:
+      tags: [transfers]
+      summary: "Replace the transfer settings"
+      x-permission: transfer:manage
       requestBody: { content: { application/json: { schema: { type: object } } } }
       responses:
         "200": { description: OK }

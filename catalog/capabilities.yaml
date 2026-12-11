@@ -1722,26 +1722,38 @@ domains:
         title: "SMB"
         mode: connected
         phase: 6
-        status: planned
+        status: prototype
         security: medium
         airgap: full
         providers: ["SMB"]
+        evidence:
+          - "internal/api/transfer_e2e_test.go#TestLiveTransfers"
+          - "providers/smb/smb.go"
+        notes: "SMB2/3 with NTLM: discovery of the base directory and file-store sessions for transfers. Tested against Samba 4; Kerberos and Windows Server untested; session encryption not verified."
       - id: CAP-INT-063
         title: "SFTP"
         mode: connected
         phase: 6
-        status: planned
+        status: prototype
         security: medium
         airgap: full
         providers: ["SFTP"]
+        evidence:
+          - "internal/api/transfer_e2e_test.go#TestLiveTransfers"
+          - "providers/sftp/sftp.go"
+        notes: "SFTP with a pinned host key and key authentication, paths confined to a root; discovery and resumable transfer sessions. Tested against OpenSSH."
       - id: CAP-INT-064
         title: "WebDAV"
         mode: connected
         phase: 6
-        status: planned
+        status: prototype
         security: medium
         airgap: full
         providers: ["WebDAV"]
+        evidence:
+          - "internal/api/transfer_e2e_test.go#TestLiveTransfers"
+          - "providers/webdav/webdav.go"
+        notes: "WebDAV (RFC 4918): PROPFIND discovery, range reads, streamed PUT, MKCOL, MOVE, DELETE. Tested against Apache httpd mod_dav; Nextcloud and ownCloud untested."
       - id: CAP-INT-065
         title: "SonarQube"
         mode: connected
@@ -4296,30 +4308,52 @@ domains:
         title: "Worker-side server-to-server transfer (never through the browser)"
         mode: native
         phase: 15
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/api/transfer_e2e_test.go#TestLiveTransfers"
+          - "internal/worker/transfer.go"
+          - "internal/transfer/transfer.go"
+        notes: "Transfers run in the worker between two file-store connections with brokered per-job credentials; bytes never pass through the control plane or a browser. Tested SFTP -> S3 -> WebDAV -> SMB -> SFTP against real servers."
       - id: CAP-TRF-002
         title: "Transfer resume, retry, checksum and progress"
         mode: native
         phase: 15
-        status: planned
+        status: prototype
         security: medium
         airgap: full
+        evidence:
+          - "internal/worker/transfer_test.go#TestTransferResumeVerifyAndLimits"
+          - "internal/api/transfer_e2e_test.go#TestLiveTransfers"
+          - "internal/worker/transfer.go"
+        notes: "Resume into partial files keyed by source size and mtime (SFTP, SMB), restart where the target cannot append (WebDAV, S3), retries through the job engine, SHA-256 with read-back verification, progress with heartbeats. Resume tested on a real SFTP server and with injected interruptions."
       - id: CAP-TRF-003
         title: "Transfer audit, encryption, quotas and bandwidth controls"
         mode: native
         phase: 15
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/api/transfer_e2e_test.go#TestLiveTransfers"
+          - "internal/worker/transfer_test.go#TestTransferResumeVerifyAndLimits"
+          - "internal/transfer/transfer.go"
+        notes: "Audit entries, evidence bundles and events per transfer; encryption-in-transit required by default (unencrypted transports need both an org setting and a per-transfer flag); daily byte quota and per-transfer bandwidth ceiling per organization. Data is not re-encrypted at rest by AETHERION; that is the target store's job."
       - id: CAP-TRF-004
         title: "Transfer endpoints: SFTP, S3, SMB, NFS, WebDAV, MinIO"
         mode: connected
         phase: 15
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/api/transfer_e2e_test.go#TestLiveTransfers"
+          - "providers/sftp/sftp.go"
+          - "providers/smb/smb.go"
+          - "providers/webdav/webdav.go"
+          - "providers/s3/files.go"
+        notes: "SFTP, S3, SMB and WebDAV endpoints tested against OpenSSH, SeaweedFS S3, Samba 4 and Apache mod_dav. NFS is not supported and MinIO is untested (S3 API)."
       - id: CAP-TRF-005
         title: "Knowledge center: documentation, runbooks, ADRs, procedures with versioning"
         mode: native

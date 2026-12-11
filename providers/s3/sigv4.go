@@ -40,9 +40,17 @@ func uriEncode(s string, keepSlash bool) string {
 
 // sign adds AWS Signature Version 4 headers to req for the s3 service.
 func sign(req *http.Request, body []byte, accessKey, secretKey, region string, now time.Time) {
+	signPayload(req, sha256Hex(body), accessKey, secretKey, region, now)
+}
+
+// unsignedPayload lets streamed bodies be signed without hashing them first; the transport
+// (TLS) and the transfer's own SHA-256 verification protect integrity.
+const unsignedPayload = "UNSIGNED-PAYLOAD"
+
+// signPayload signs req with the given payload hash (hex SHA-256 or UNSIGNED-PAYLOAD).
+func signPayload(req *http.Request, payload, accessKey, secretKey, region string, now time.Time) {
 	amzDate := now.UTC().Format("20060102T150405Z")
 	day := amzDate[:8]
-	payload := sha256Hex(body)
 	req.Header.Set("X-Amz-Date", amzDate)
 	req.Header.Set("X-Amz-Content-Sha256", payload)
 	host := req.URL.Host

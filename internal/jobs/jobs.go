@@ -149,3 +149,45 @@ type ExtensionResult struct {
 	DurationMS float64         `json:"duration_ms"`
 	ExitCode   uint32          `json:"exit_code"`
 }
+
+// KindTransferRun copies one file or object from a source connection to a target connection
+// inside the worker (CAP-TRF-001..004).
+const KindTransferRun = "transfer.run"
+
+// PoolTransfers is the worker pool for transfers.
+const PoolTransfers = "transfers"
+
+// TransferInput is the input of transfer.run.
+type TransferInput struct {
+	TransferID       string        `json:"transfer_id"`
+	Connection       ConnectionRef `json:"connection"` // source
+	Target           ConnectionRef `json:"target"`
+	SourcePath       string        `json:"source_path"`
+	TargetPath       string        `json:"target_path"`
+	BandwidthBPS     int64         `json:"bandwidth_bps,omitempty"` // 0 = unlimited
+	ExpectedSHA256   string        `json:"expected_sha256,omitempty"`
+	Verify           string        `json:"verify"` // readback | size
+	Overwrite        bool          `json:"overwrite"`
+	AllowUnencrypted bool          `json:"allow_unencrypted"`
+	MaxBytes         int64         `json:"max_bytes,omitempty"` // quota left for this transfer; 0 = no limit
+}
+
+// TransferResult is the result of transfer.run.
+type TransferResult struct {
+	Bytes           int64  `json:"bytes"`
+	SHA256          string `json:"sha256"`
+	ResumedFrom     int64  `json:"resumed_from"`
+	VerifiedBy      string `json:"verified_by"`
+	SourceEncrypted bool   `json:"source_encrypted"`
+	TargetEncrypted bool   `json:"target_encrypted"`
+	DurationMS      int64  `json:"duration_ms"`
+	AvgBPS          int64  `json:"avg_bps"`
+}
+
+// TransferProgress is reported with heartbeats while a transfer runs.
+type TransferProgress struct {
+	Bytes       int64 `json:"bytes"`
+	Total       int64 `json:"total"`
+	ResumedFrom int64 `json:"resumed_from"`
+	BPS         int64 `json:"bps"`
+}

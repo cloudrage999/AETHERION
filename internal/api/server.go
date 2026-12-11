@@ -58,6 +58,7 @@ import (
 	"github.com/aetherion/aetherion/internal/secrets"
 	"github.com/aetherion/aetherion/internal/supplychain"
 	"github.com/aetherion/aetherion/internal/tenancy"
+	"github.com/aetherion/aetherion/internal/transfer"
 	"github.com/aetherion/aetherion/internal/workflow"
 	"github.com/aetherion/aetherion/pkg/tracing"
 )
@@ -102,6 +103,7 @@ type Server struct {
 	Extensions   *extensions.Service
 	AI           *ai.Service
 	Brokerage    *brokerage.Service
+	Transfers    *transfer.Service
 	StartedAt    time.Time
 	Tracer       *tracing.Tracer // optional OTLP trace export
 }
@@ -531,6 +533,12 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST "+o+"/ai/tool-calls/{id}/approve", s.authn(s.decideAIToolCall(true)))
 	mux.HandleFunc("POST "+o+"/ai/tool-calls/{id}/reject", s.authn(s.decideAIToolCall(false)))
 	mux.HandleFunc("POST "+o+"/ai/tool-calls/{id}/result", s.authn(s.reportAIToolResult))
+	mux.HandleFunc("GET "+o+"/transfers", s.authn(s.listTransfers))
+	mux.HandleFunc("POST "+o+"/transfers", s.authn(s.startTransfer))
+	mux.HandleFunc("GET "+o+"/transfers/{id}", s.authn(s.getTransfer))
+	mux.HandleFunc("POST "+o+"/transfers/{id}/cancel", s.authn(s.cancelTransfer))
+	mux.HandleFunc("GET "+o+"/transfer-settings", s.authn(s.getTransferSettings))
+	mux.HandleFunc("PUT "+o+"/transfer-settings", s.authn(s.putTransferSettings))
 	mux.HandleFunc("GET "+o+"/brokerage/offerings", s.authn(s.listBrkOfferings))
 	mux.HandleFunc("PUT "+o+"/brokerage/offerings", s.authn(s.putBrkOffering))
 	mux.HandleFunc("POST "+o+"/brokerage/offerings/import", s.authn(s.importBrkOfferings))
@@ -807,7 +815,10 @@ func mapErr(err error) error {
 	var exterr *extensions.Error
 	var aierr *ai.Error
 	var brkerr *brokerage.Error
+	var trferr *transfer.Error
 	switch {
+	case errors.As(err, &trferr):
+		return httpx.Errorf(trferr.Code, errCode(trferr.Code), "%s", trferr.Msg)
 	case errors.As(err, &brkerr):
 		return httpx.Errorf(brkerr.Code, errCode(brkerr.Code), "%s", brkerr.Msg)
 	case errors.As(err, &aierr):

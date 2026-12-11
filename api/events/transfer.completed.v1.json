@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["transfer_id", "source_connection_id", "target_connection_id", "bytes", "sha256", "verified_by"],
+  "properties": {
+    "transfer_id": { "type": "string" },
+    "source_connection_id": { "type": "string" },
+    "target_connection_id": { "type": "string" },
+    "bytes": { "type": "integer" },
+    "sha256": { "type": "string" },
+    "verified_by": { "type": "string" },
+    "resumed_from": { "type": "integer" },
+    "evidence_id": { "type": "string" }
+  },
+  "title": "transfer.completed",
+  "description": "Payload of the transfer.completed event (schema version 1). The target was verified before this event."
+}
