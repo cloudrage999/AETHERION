@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 395 |
-| ⚪ planned | 199 |
+| 🟡 prototype | 396 |
+| ⚪ planned | 198 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -27,7 +27,7 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [RPF — Resource & Product Factory](#rpf-resource--product-factory) (13, 8 started)
 - [S2P — Startup-to-Production Factory](#s2p-startup-to-production-factory) (17, 2 started)
 - [BRK — Cloud Resource Brokerage & Marketplace](#brk-cloud-resource-brokerage--marketplace) (12, 10 started)
-- [INF — Infrastructure & Cloud Orchestration](#inf-infrastructure--cloud-orchestration) (18, 7 started)
+- [INF — Infrastructure & Cloud Orchestration](#inf-infrastructure--cloud-orchestration) (18, 8 started)
 - [ENV — Blueprint Engine & Environment Factory](#env-blueprint-engine--environment-factory) (15, 11 started)
 - [DEV — Developer Experience & Workspaces](#dev-developer-experience--workspaces) (20, 7 started)
 - [CQS — Code Intelligence, Quality & DevSecOps](#cqs-code-intelligence-quality--devsecops) (18, 15 started)
@@ -411,7 +411,7 @@ _Source: v6 §7; v7 §4.3_
 | `CAP-INF-007` | GitOps (Argo CD, Flux CD)<br/><sub>Argo CD Applications and Flux Kustomizations/HelmReleases are discovered with source, revision, sync, health and readiness when their CRDs exist. Syncs are not triggered from AETHERION yet. Tested with the CRDs installed in k3s (controllers not running).</sub> | connected | 5 | 🟡 prototype | low |  |
 | `CAP-INF-008` | Infrastructure as code plan/apply in sandboxed runners<br/><sub>OpenTofu modules run in a per-workspace sandbox directory with a minimal environment; init, provider allowlist check before any plugin runs, saved plan applied exactly, fresh-plan verification, destroy verified by empty state. local-exec, remote-exec, file provisioners and external data sources are refused.</sub> | connected | 3 | 🟡 prototype | critical |  |
 | `CAP-INF-009` | Networking: networks, subnets and segmentation | connected | 4 | ⚪ planned | high |  |
-| `CAP-INF-010` | DNS management | connected | 4 | ⚪ planned | high |  |
+| `CAP-INF-010` | DNS management<br/><sub>PowerDNS Authoritative: zones and record sets in the connection's zones, exact plans with old/new records and TTL warning, CNAME exclusivity and per-type content checks, verification through the API and over DNS for A/AAAA/CNAME/MX/TXT/NS. SOA, DNSSEC and apex NS not managed; other DNS services not yet supported.</sub> | connected | 4 | 🟡 prototype | high |  |
 | `CAP-INF-011` | Load balancers and ingress/egress | connected | 4 | ⚪ planned | high |  |
 | `CAP-INF-012` | Firewall policies | connected | 4 | ⚪ planned | critical |  |
 | `CAP-INF-013` | Certificates lifecycle | connected | 7 | ⚪ planned | high |  |

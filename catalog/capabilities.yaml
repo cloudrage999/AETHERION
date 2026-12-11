@@ -2874,9 +2874,13 @@ domains:
         title: "DNS management"
         mode: connected
         phase: 4
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "providers/powerdns/powerdns_test.go#TestLivePowerDNS"
+          - "providers/powerdns/powerdns_test.go#TestConfig"
+        notes: "PowerDNS Authoritative: zones and record sets in the connection's zones, exact plans with old/new records and TTL warning, CNAME exclusivity and per-type content checks, verification through the API and over DNS for A/AAAA/CNAME/MX/TXT/NS. SOA, DNSSEC and apex NS not managed; other DNS services not yet supported."
       - id: CAP-INF-011
         title: "Load balancers and ingress/egress"
         mode: connected

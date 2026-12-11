@@ -25,6 +25,7 @@ import (
 	"github.com/aetherion/aetherion/providers/ociregistry"
 	"github.com/aetherion/aetherion/providers/opentofu"
 	"github.com/aetherion/aetherion/providers/postgres"
+	"github.com/aetherion/aetherion/providers/powerdns"
 	"github.com/aetherion/aetherion/providers/pulsar"
 	"github.com/aetherion/aetherion/providers/rabbitmq"
 	"github.com/aetherion/aetherion/providers/redis"
@@ -48,6 +49,7 @@ type Registry struct {
 func Default() *Registry {
 	r := &Registry{m: map[string]provider.Provider{}}
 	r.Register(ansible.New())
+	r.Register(powerdns.New())
 	r.Register(clickhouse.New())
 	r.Register(helm.New())
 	r.Register(jenkins.New())
