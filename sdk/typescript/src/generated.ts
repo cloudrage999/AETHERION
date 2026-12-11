@@ -1152,6 +1152,11 @@ export class AetherionClient {
     return this.request("GET", `/orgs/${enc(org)}/migrations/${enc(id)}/runs/${enc(rid)}`, query, undefined);
   }
 
+  /** Read a messaging overview or peek and its result (peeks need data:query) (GET /orgs/{org}/messaging/requests/{id}) */
+  getMsgRequest(org: string, id: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/messaging/requests/${enc(id)}`, query, undefined);
+  }
+
   /** Get ops service (GET /orgs/{org}/ops/services/{id}) */
   getOpsService(org: string, id: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/ops/services/${enc(id)}`, query, undefined);
@@ -1975,6 +1980,16 @@ export class AetherionClient {
   /** Move an item on the board (status, after, before) (POST /orgs/{org}/work/items/{key}/move) */
   moveItem(org: string, key: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/work/items/${enc(key)}/move`, query, body);
+  }
+
+  /** Queue a broker overview: topics or queues with message counts, consumers, consumer-group lag and dead-letter routes (Kafka, Redpanda, RabbitMQ) (POST /orgs/{org}/connections/{id}/messaging/overview) */
+  msgOverview(org: string, id: string, query?: Query): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/connections/${enc(id)}/messaging/overview`, query, undefined);
+  }
+
+  /** Queue a peek at messages of a topic or queue (truncated payloads, audited; Kafka reads without a consumer group, RabbitMQ requeues) (POST /orgs/{org}/connections/{id}/messaging/peek) */
+  msgPeek(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/connections/${enc(id)}/messaging/peek`, query, body);
   }
 
   /** Approvals waiting on you (GET /orgs/{org}/work/approvals) */

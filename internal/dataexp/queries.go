@@ -626,6 +626,8 @@ func (s *Service) Register() {
 	s.Engine.Register(jobs.KindDataQuery, workflow.Handler{OnSuccess: s.onQuery, OnFailure: s.onQueryFailed})
 	s.Engine.Register(jobs.KindDataSchema, workflow.Handler{OnSuccess: s.onSnapshot, OnFailure: s.onSnapshotFailed, Replayable: true})
 	s.Engine.Register(jobs.KindDataHealth, workflow.Handler{OnSuccess: s.onSnapshot, OnFailure: s.onSnapshotFailed, Replayable: true})
+	s.Engine.Register(jobs.KindMsgOverview, workflow.Handler{OnSuccess: s.onMsg, OnFailure: s.onMsgFailed, Replayable: true})
+	s.Engine.Register(jobs.KindMsgPeek, workflow.Handler{OnSuccess: s.onMsg, OnFailure: s.onMsgFailed})
 }
 
 func (s *Service) onQuery(ctx context.Context, tx pgx.Tx, job *workflow.Job, result json.RawMessage) error {

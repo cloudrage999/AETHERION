@@ -13,6 +13,7 @@ require (
 	github.com/open-policy-agent/opa v1.23.2
 	github.com/pkg/sftp v1.13.13
 	github.com/prometheus/client_golang v1.25.0
+	github.com/rabbitmq/amqp091-go v1.17.0
 	github.com/tetratelabs/wazero v1.12.0
 	github.com/twmb/franz-go v1.22.4
 	github.com/twmb/franz-go/pkg/kadm v1.20.1

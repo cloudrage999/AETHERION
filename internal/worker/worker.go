@@ -311,12 +311,37 @@ func (w *Worker) executeJob(ctx context.Context, job *jobs.Job) (any, error) {
 		return w.runMigration(ctx, job)
 	case jobs.KindDataSchema, jobs.KindDataQuery, jobs.KindDataHealth:
 		return w.runData(ctx, job)
+	case jobs.KindMsgOverview, jobs.KindMsgPeek:
+		return w.runMessaging(ctx, job)
 	case jobs.KindExtInvoke:
 		return w.runExtension(ctx, job)
 	case jobs.KindTransferRun:
 		return w.runTransfer(ctx, job)
 	}
 	return nil, provider.Permanent("unknown job kind "+job.Kind, nil)
+}
+
+// runMessaging browses a broker: an overview or a peek, both reads.
+func (w *Worker) runMessaging(ctx context.Context, job *jobs.Job) (any, error) {
+	var in jobs.MsgInput
+	if err := json.Unmarshal(job.Input, &in); err != nil {
+		return nil, provider.Permanent("bad input", err)
+	}
+	p, conn, err := w.connection(ctx, job, in.Connection)
+	if err != nil {
+		return nil, err
+	}
+	mx, ok := p.(provider.MessagingExplorer)
+	if !ok {
+		return nil, provider.Permanent("provider "+in.Connection.Provider+" does not support messaging exploration", nil)
+	}
+	if job.Kind == jobs.KindMsgPeek {
+		if in.Peek == nil {
+			return nil, provider.Permanent("missing peek request", nil)
+		}
+		return mx.MsgPeek(ctx, conn, *in.Peek)
+	}
+	return mx.MsgOverview(ctx, conn)
 }
 
 // runData runs a data explorer job. The provider enforces read-only transactions, timeouts,

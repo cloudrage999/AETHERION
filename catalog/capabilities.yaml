@@ -3990,16 +3990,26 @@ domains:
         title: "Topic/queue exploration and payload inspection"
         mode: connected
         phase: 15
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "providers/kafka/messaging_test.go#TestLiveMessaging"
+          - "providers/rabbitmq/messaging_test.go#TestLiveMessaging"
+          - "internal/api/messaging_e2e_test.go#TestMessagingExplorer"
+        notes: "Kafka/Redpanda and RabbitMQ: overview of topics or queues with counts, consumers and dead-letter routes, and audited peeks with truncated payloads (Kafka without a consumer group; RabbitMQ via get with requeue, which marks messages redelivered). Pulsar and NATS are not covered. API only, no console page."
       - id: CAP-DAT-010
         title: "Consumer lag, DLQ management and controlled replay"
         mode: connected
         phase: 15
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "providers/kafka/messaging_test.go#TestLiveMessaging"
+          - "providers/rabbitmq/messaging_test.go#TestLiveMessaging"
+          - "internal/api/messaging_e2e_test.go#TestMessagingExplorer"
+        notes: "Consumer-group lag per partition (Kafka), ready/unacked depth (RabbitMQ), dead-letter routes, kafka.replay (idempotent by replay header, verified in the target) and rabbitmq.redrive (publisher confirms, at-least-once) as changes through the pipeline. Pulsar and NATS replay are not implemented."
       - id: CAP-DAT-011
         title: "API catalog, OpenAPI import, API testing and contract testing"
         mode: connected

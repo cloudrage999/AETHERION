@@ -1542,6 +1542,13 @@ func (c *Client) GetMigrationRun(ctx context.Context, org string, id string, rid
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/migrations/"+url.PathEscape(id)+"/runs/"+url.PathEscape(rid)+"", query, nil)
 }
 
+// GetMsgRequest: Read a messaging overview or peek and its result (peeks need data:query)
+//
+// GET /orgs/{org}/messaging/requests/{id}
+func (c *Client) GetMsgRequest(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/messaging/requests/"+url.PathEscape(id)+"", query, nil)
+}
+
 // GetOpsService: Get ops service
 //
 // GET /orgs/{org}/ops/services/{id}
@@ -2695,6 +2702,20 @@ func (c *Client) MigrationRollbackPlan(ctx context.Context, org string, id strin
 // POST /orgs/{org}/work/items/{key}/move
 func (c *Client) MoveItem(ctx context.Context, org string, key string, query url.Values, body any) (*Response, error) {
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/work/items/"+url.PathEscape(key)+"/move", query, body)
+}
+
+// MsgOverview: Queue a broker overview: topics or queues with message counts, consumers, consumer-group lag and dead-letter routes (Kafka, Redpanda, RabbitMQ)
+//
+// POST /orgs/{org}/connections/{id}/messaging/overview
+func (c *Client) MsgOverview(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/connections/"+url.PathEscape(id)+"/messaging/overview", query, nil)
+}
+
+// MsgPeek: Queue a peek at messages of a topic or queue (truncated payloads, audited; Kafka reads without a consumer group, RabbitMQ requeues)
+//
+// POST /orgs/{org}/connections/{id}/messaging/peek
+func (c *Client) MsgPeek(ctx context.Context, org string, id string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/connections/"+url.PathEscape(id)+"/messaging/peek", query, body)
 }
 
 // MyApprovals: Approvals waiting on you
