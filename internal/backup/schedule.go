@@ -148,6 +148,8 @@ type PolicyReport struct {
 	Failed30d         int        `json:"failed_30d"`
 	Verified30d       int        `json:"verified_30d"`
 	VerificationFails int        `json:"verification_failed_30d"`
+	Offsite           bool       `json:"offsite_configured"`
+	LastOffsiteAt     *time.Time `json:"last_offsite_copy_at,omitempty"`
 	Status            string     `json:"status"` // ok | at_risk | breached | unverified | disabled
 	Notes             []string   `json:"notes"`
 }
@@ -164,7 +166,9 @@ func (s *Service) Report(ctx context.Context, tx pgx.Tx, now time.Time) ([]Polic
 		(SELECT count(*) FROM backups b WHERE b.policy_id=p.id AND b.started_at > $1::timestamptz - interval '30 days'),
 		(SELECT count(*) FROM backups b WHERE b.policy_id=p.id AND b.status='failed' AND b.started_at > $1::timestamptz - interval '30 days'),
 		(SELECT count(*) FROM backups b WHERE b.policy_id=p.id AND b.status='verified' AND b.started_at > $1::timestamptz - interval '30 days'),
-		(SELECT count(*) FROM backups b WHERE b.policy_id=p.id AND b.status='verification_failed' AND b.started_at > $1::timestamptz - interval '30 days')
+		(SELECT count(*) FROM backups b WHERE b.policy_id=p.id AND b.status='verification_failed' AND b.started_at > $1::timestamptz - interval '30 days'),
+		p.offsite_connection_id IS NOT NULL,
+		(SELECT max(x.finished_at) FROM backup_copies x JOIN backups b ON b.id=x.backup_id WHERE b.policy_id=p.id AND x.kind='copy' AND x.status='copied')
 		FROM backup_policies p JOIN connections c ON c.id=p.connection_id ORDER BY p.name`, now)
 	if err != nil {
 		return nil, err
@@ -172,7 +176,7 @@ func (s *Service) Report(ctx context.Context, tx pgx.Tx, now time.Time) ([]Polic
 	out, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (PolicyReport, error) {
 		var x PolicyReport
 		err := r.Scan(&x.PolicyID, &x.Name, &x.Connection, &x.Enabled, &x.RPOMinutes, &x.RTOMinutes, &x.LastGoodAt, &x.LastVerifiedAt,
-			&x.LastRestoreMS, &x.Backups30d, &x.Failed30d, &x.Verified30d, &x.VerificationFails)
+			&x.LastRestoreMS, &x.Backups30d, &x.Failed30d, &x.Verified30d, &x.VerificationFails, &x.Offsite, &x.LastOffsiteAt)
 		return x, err
 	})
 	if err != nil {
@@ -207,6 +211,10 @@ func (s *Service) Report(ctx context.Context, tx pgx.Tx, now time.Time) ([]Polic
 				x.Notes = append(x.Notes, "no successful restore test yet, so RTO is unmeasured")
 			}
 		}
+		offsiteStale := x.Offsite && x.LastGoodAt != nil && (x.LastOffsiteAt == nil || x.LastOffsiteAt.Before(*x.LastGoodAt))
+		if offsiteStale {
+			x.Notes = append(x.Notes, "the newest backup has no offsite copy yet")
+		}
 		switch {
 		case !x.Enabled:
 			x.Status = "disabled"
@@ -214,7 +222,7 @@ func (s *Service) Report(ctx context.Context, tx pgx.Tx, now time.Time) ([]Polic
 			x.Status = "breached"
 		case x.LastVerifiedAt == nil:
 			x.Status = "unverified"
-		case x.Failed30d > 0 || x.VerificationFails > 0:
+		case x.Failed30d > 0 || x.VerificationFails > 0 || (offsiteStale && now.Sub(*x.LastGoodAt) > time.Hour):
 			x.Status = "at_risk"
 		default:
 			x.Status = "ok"

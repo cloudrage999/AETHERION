@@ -140,16 +140,18 @@ func (p *Provider) Describe() provider.Capabilities {
 		SecretHint: `JSON {"access_key": "...", "secret_key": "..."}, stored as a secret reference.`,
 		Operations: []provider.OperationSpec{
 			{Name: "s3.create_bucket", Title: "Create bucket", Support: provider.Supported, BaseRisk: "low", Idempotent: true, PlanExact: true,
-				Description: "Creates a bucket (in the connection's region) and verifies it with HeadBucket.", Rollback: "s3.delete_bucket while it is empty", Params: []provider.ParamSpec{b}},
+				Description: "Creates a bucket (in the connection's region) and verifies it with HeadBucket; with object_lock the bucket is created versioned with object lock enabled, verified with GetObjectLockConfiguration.",
+				Rollback:    "s3.delete_bucket while it is empty", Params: []provider.ParamSpec{b, {Name: "object_lock", Type: "bool", Default: false,
+					Description: "Enable S3 object lock (can only be chosen at creation; implies versioning)"}}},
 			{Name: "s3.set_versioning", Title: "Set bucket versioning", Support: provider.Supported, BaseRisk: "medium", Idempotent: true, PlanExact: true,
 				Description: "Enables or suspends versioning; verified with GetBucketVersioning.", Rollback: "set the previous state recorded in the plan (a bucket can never return to unversioned)",
 				Params: []provider.ParamSpec{b, {Name: "status", Type: "string", Required: true, Enum: []string{"Enabled", "Suspended"}}}},
 			{Name: "s3.delete_bucket", Title: "Delete empty bucket", Support: provider.Supported, BaseRisk: "high", Destructive: true, Idempotent: true, PlanExact: true,
 				Description: "Deletes a bucket only when it holds no objects; AETHERION never deletes objects.", Rollback: "s3.create_bucket (settings are not restored)", Params: []provider.ParamSpec{b}},
 		},
-		Limitations: []string{"Object counts stop at 10,000 per bucket and are then reported as a lower bound.", "Policies, lifecycle rules, encryption and replication are not managed yet.",
+		Limitations: []string{"Object counts stop at 10,000 per bucket and are then reported as a lower bound.", "Policies, lifecycle rules, encryption and bucket replication are not managed yet.", "Immutable (object-locked) copies are single PUTs of at most 5 GiB.",
 			"Tested against the SeaweedFS S3 gateway; Amazon S3 and MinIO are not tested here."},
-		CatalogIDs: []string{"CAP-INT-060"},
+		CatalogIDs: []string{"CAP-INT-060", "CAP-BDR-003"},
 	}
 }
 
@@ -299,6 +301,10 @@ func (p *Provider) Plan(ctx context.Context, cn provider.Connection, r provider.
 			return noop("exists")
 		}
 		pl.Statements = []string{"PUT /" + b}
+		if provider.BoolParam(r.Params, "object_lock", false) {
+			pl.Statements[0] += " (x-amz-bucket-object-lock-enabled: true)"
+			pl.Warnings = append(pl.Warnings, "object lock cannot be disabled later, and locked versions cannot be deleted until their retention ends")
+		}
 		pl.Changes = []provider.PlannedChange{{Action: "create", Type: "s3.bucket", ProviderRef: ref}}
 	case "s3.set_versioning":
 		if !ex {
@@ -350,7 +356,7 @@ func (p *Provider) Apply(ctx context.Context, cn provider.Connection, r provider
 		if c.region != "us-east-1" {
 			body = []byte(`<CreateBucketConfiguration xmlns="http://s3.amazonaws.com/doc/2006-03-01/"><LocationConstraint>` + c.region + `</LocationConstraint></CreateBucketConfiguration>`)
 		}
-		if _, err := c.do(ctx, "PUT", b, nil, body, nil); err != nil && provider.Normalize(err).Code != provider.CodeConflict {
+		if err := c.createBucket(ctx, b, body, provider.BoolParam(r.Params, "object_lock", false)); err != nil && provider.Normalize(err).Code != provider.CodeConflict {
 			return nil, err
 		}
 	case "s3.set_versioning":
@@ -385,6 +391,13 @@ func (p *Provider) Verify(ctx context.Context, cn provider.Connection, r provide
 	switch r.Operation {
 	case "s3.create_bucket":
 		ok, name, detail = ex, "HeadBucket", fmt.Sprintf("exists=%v", ex)
+		if ok && provider.BoolParam(r.Params, "object_lock", false) {
+			on, err := c.lockEnabled(ctx, b)
+			if err != nil {
+				return nil, err
+			}
+			ok, name, detail = on, "GetObjectLockConfiguration", fmt.Sprintf("exists=%v object_lock=%v", ex, on)
+		}
 	case "s3.delete_bucket":
 		ok, name, detail = !ex, "bucket is gone", fmt.Sprintf("exists=%v", ex)
 	case "s3.set_versioning":

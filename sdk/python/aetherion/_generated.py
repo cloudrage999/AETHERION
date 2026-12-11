@@ -272,6 +272,10 @@ class _Operations:
         """Connector delivery log (GET /orgs/{org}/work/connectors/{id}/deliveries)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/work/connectors/{_q(id, safe='')}/deliveries", query, None)
 
+    def copy_backup(self, org, id, query=None, body=None):
+        """Copy a completed backup's encrypted artifact offsite to an S3 connection, optionally under object lock (no body uses the policy's offsite target) (POST /orgs/{org}/backups/{id}/copies)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/backups/{_q(id, safe='')}/copies", query, body)
+
     def cost_forecast(self, org, query=None):
         """Monthly cost forecast with a 90% range (GET /orgs/{org}/forecasts/cost)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/forecasts/cost", query, None)
@@ -1819,6 +1823,10 @@ class _Operations:
     def record_pipeline_run(self, org, id, query=None, body=None):
         """Record or update a run by external id (POST /orgs/{org}/pipelines/{id}/runs)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/pipelines/{_q(id, safe='')}/runs", query, body)
+
+    def recover_backup_copy(self, org, id, copy, query=None):
+        """Bring an offsite copy back; accepted only if it decrypts to the recorded checksum, then restore-tested again (POST /orgs/{org}/backups/{id}/copies/{copy}/recover)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/backups/{_q(id, safe='')}/copies/{_q(copy, safe='')}/recover", query, None)
 
     def redrive_wave(self, org, id, wid, query=None):
         """Re-run the chunks that produced open rejected records (POST /orgs/{org}/migrations/{id}/waves/{wid}/redrive)"""

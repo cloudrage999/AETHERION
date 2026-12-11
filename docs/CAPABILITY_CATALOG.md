@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 421 |
-| ⚪ planned | 173 |
+| 🟡 prototype | 423 |
+| ⚪ planned | 171 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -37,7 +37,7 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [DAT — Data Services, Messaging, API & Data Studio](#dat-data-services-messaging-api--data-studio) (17, 14 started)
 - [MIG — Migration & Consolidation Center](#mig-migration--consolidation-center) (34, 17 started)
 - [TRF — Universal Transfer & Knowledge Center](#trf-universal-transfer--knowledge-center) (6, 6 started)
-- [BDR — Backup & Disaster Recovery](#bdr-backup--disaster-recovery) (16, 12 started)
+- [BDR — Backup & Disaster Recovery](#bdr-backup--disaster-recovery) (16, 14 started)
 - [FIN — FinOps & Capacity Intelligence](#fin-finops--capacity-intelligence) (14, 9 started)
 - [PMC — Project Management, Collaboration & ITSM](#pmc-project-management-collaboration--itsm) (11, 11 started)
 - [AIC — AI & Compute Factory](#aic-ai--compute-factory) (16, 4 started)
@@ -639,8 +639,8 @@ _Source: v6 §15; v7 §4.11_
 |---|---|---|---|---|---|---|
 | `CAP-BDR-001` | Backup policy management and scheduling<br/><sub>Backup policies with interval, retention, keep_last, verification and RPO/RTO targets; a scheduler claims due policies atomically (one backup per interval) and disables policies whose connection can no longer be backed up.</sub> | native | 8 | 🟡 prototype | high |  |
 | `CAP-BDR-002` | Full, incremental and differential backups where supported<br/><sub>Full, differential and incremental PostgreSQL backups through pgBackRest; plans name the set a backup builds on and refuse diff/incr without a full. Other backup tools: restic snapshots are checked and restore-tested but not taken by AETHERION.</sub> | connected | 8 | 🟡 prototype | high |  |
-| `CAP-BDR-003` | Immutable backups (object lock) | native | 8 | ⚪ planned | high |  |
-| `CAP-BDR-004` | Offsite replication | native | 8 | ⚪ planned | high |  |
+| `CAP-BDR-003` | Immutable backups (object lock)<br/><sub>Offsite copies are written under S3 object lock (governance or compliance) in the PUT itself, the store-reported lock is checked after the write, an unlocked bucket is refused rather than written unlocked, and the store's refusal to delete a locked version is tested. Tested on the SeaweedFS S3 gateway only.</sub> | native | 8 | 🟡 prototype | high |  |
+| `CAP-BDR-004` | Offsite replication<br/><sub>Each completed backup of a policy is copied, still tenant-encrypted, to an S3 connection, read back and checksummed; a copy can be recovered by version, is accepted only if it decrypts to the recorded checksum, and is restore-tested again. Single PUTs up to 5 GiB.</sub> | native | 8 | 🟡 prototype | high |  |
 | `CAP-BDR-005` | Application-consistent vs crash-consistent labeling<br/><sub>Every manifest and backup row carries a consistency label with a note; PostgreSQL backups are application consistent (one REPEATABLE READ snapshot across all selected schemas).</sub> | native | 8 | 🟡 prototype | high |  |
 | `CAP-BDR-006` | Database-aware backups<br/><sub>Logical PostgreSQL backups taken by the worker: enums, sequences with values, tables with identity/generated/defaults, constraints, indexes, views and canonical COPY data; unsupported object kinds are refused rather than half-copied.</sub> | connected | 8 | 🟡 prototype | high |  |
 | `CAP-BDR-007` | Object and file backups | connected | 8 | ⚪ planned | high |  |
