@@ -3817,6 +3817,13 @@ func (c *Client) VerifyExtNamespace(ctx context.Context, org string, name string
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/extensions/namespaces/"+url.PathEscape(name)+"/verify", query, body)
 }
 
+// WhatIf: Simulate a scenario on the live graph without changing anything: entity failure, connection removal or replacement, traffic multiplier, database migration
+//
+// POST /orgs/{org}/graph/what-if
+func (c *Client) WhatIf(ctx context.Context, org string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/graph/what-if", query, body)
+}
+
 // WhereUsed: Artifacts whose latest SBOM contains a package
 //
 // GET /orgs/{org}/supply-chain/where-used

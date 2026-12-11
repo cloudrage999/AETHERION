@@ -19,3 +19,19 @@ security review; downtime ranges do not account for load or the target's own red
 estimates are only as good as the imported cost data. Tests: `internal/nexus/intel_test.go`
 (compatibility, security and recovery rules) and `internal/api/intelligence_e2e_test.go` (the
 report on real planned changes, with imported costs and run history).
+
+## What-if simulation
+
+`POST /api/v1/orgs/{org}/graph/what-if` (CAP-NEX-014) runs a scenario on the live graph without
+changing anything:
+
+| `scenario` | Input | Result |
+|---|---|---|
+| `entity_failure` | `entity_ids` (hosts, databases, services) | what goes down or is degraded (a dependent that still reaches another entity of the same type is degraded) |
+| `connection_removal` | `connection_id` | everything the connection discovered fails at once: removing or replacing a platform such as a Kubernetes cluster or a provider |
+| `traffic_multiplier` | one entry `entity_ids`, `factor` (1 to 100) | every entity the entry point depends on, the replicas it would need (linear) and the extra monthly cost from attributed cost data; entities without a replica count have unknown headroom |
+| `database_migration` | `entity_ids` of databases | the clients that see the cut-over, with a compatibility unknown |
+
+Results carry the same level, evidence, assumptions and unknowns as every NEXUS output; for
+example a failing host whose workloads have no placement edges yields no claimed impact and an
+explicit unknown. `internal/api/whatif_e2e_test.go#TestWhatIf` covers all four scenarios.
