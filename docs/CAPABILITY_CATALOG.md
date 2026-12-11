@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 332 |
-| ⚪ planned | 262 |
+| 🟡 prototype | 342 |
+| ⚪ planned | 252 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -26,7 +26,7 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [PRJ — Products & Projects](#prj-products--projects) (4, 4 started)
 - [RPF — Resource & Product Factory](#rpf-resource--product-factory) (13, 8 started)
 - [S2P — Startup-to-Production Factory](#s2p-startup-to-production-factory) (17, 2 started)
-- [BRK — Cloud Resource Brokerage & Marketplace](#brk-cloud-resource-brokerage--marketplace) (12, 0 started)
+- [BRK — Cloud Resource Brokerage & Marketplace](#brk-cloud-resource-brokerage--marketplace) (12, 10 started)
 - [INF — Infrastructure & Cloud Orchestration](#inf-infrastructure--cloud-orchestration) (18, 1 started)
 - [ENV — Blueprint Engine & Environment Factory](#env-blueprint-engine--environment-factory) (15, 11 started)
 - [DEV — Developer Experience & Workspaces](#dev-developer-experience--workspaces) (20, 7 started)
@@ -383,17 +383,17 @@ _Source: v7 §4.4_
 
 | ID | Capability | Mode | Phase | Status | Security | Providers |
 |---|---|---|---|---|---|---|
-| `CAP-BRK-001` | Internal resource catalog (compute, bare metal, GPU, Kubernetes, DBs, storage, backup, networking, models, inference) | native | 4 | ⚪ planned | low |  |
-| `CAP-BRK-002` | Provider comparison: price and billing model<br/><sub>Architecture blueprint removed commercial brokerage; kept in vision per v7.0, requires reliable pricing sources</sub> | native | 11 | ⚪ planned | low |  |
-| `CAP-BRK-003` | Provider comparison: capacity, region and availability | native | 11 | ⚪ planned | low |  |
-| `CAP-BRK-004` | Provider comparison: performance and SLA | native | 11 | ⚪ planned | low |  |
-| `CAP-BRK-005` | Provider comparison: data residency and security capabilities | native | 11 | ⚪ planned | low |  |
-| `CAP-BRK-006` | Provider comparison: reliability, quotas and limits | native | 11 | ⚪ planned | low |  |
-| `CAP-BRK-007` | Provider comparison: contractual restrictions, portability and exit costs | native | 11 | ⚪ planned | low |  |
+| `CAP-BRK-001` | Internal resource catalog (compute, bare metal, GPU, Kubernetes, DBs, storage, backup, networking, models, inference)<br/><sub>Offerings in categories compute, bare metal, GPU, Kubernetes, database, storage, backup, network, model and inference; internal offerings point at an onboarded resource and become allocation requests to its owner. Upsert by name, bulk import (1-1000) and retirement that keeps history.</sub> | native | 4 | 🟡 prototype | low |  |
+| `CAP-BRK-002` | Provider comparison: price and billing model<br/><sub>Price per hour, month, GB-month, million tokens or unit with billing model (on demand, committed, reserved, spot, internal chargeback), monthly estimate and TCO over a horizon. Prices are recorded with source and date; stale or manual prices are flagged. No live price feeds and no currency conversion.</sub> | native | 11 | 🟡 prototype | low |  |
+| `CAP-BRK-003` | Provider comparison: capacity, region and availability<br/><sub>Recorded capacity, regions and availability (available, limited, waitlist, unavailable) filter eligibility; requests beyond recorded capacity are refused.</sub> | native | 11 | 🟡 prototype | low |  |
+| `CAP-BRK-004` | Provider comparison: performance and SLA<br/><sub>Performance scored from a named benchmark relative to the best offering; reliability from stated SLA (discounted when not measured) and measured 90-day uptime and incidents when recorded.</sub> | native | 11 | 🟡 prototype | low |  |
+| `CAP-BRK-005` | Provider comparison: data residency and security capabilities<br/><sub>Residency, certifications, encryption at rest, customer-managed keys and dedicated tenancy are hard requirements; violations make an offering ineligible with the reason shown.</sub> | native | 11 | 🟡 prototype | low |  |
+| `CAP-BRK-006` | Provider comparison: reliability, quotas and limits<br/><sub>Quotas, minimum SLA and 90-day reliability data are compared and explained; no measured data is called out as a warning rather than invented.</sub> | native | 11 | 🟡 prototype | low |  |
+| `CAP-BRK-007` | Provider comparison: contractual restrictions, portability and exit costs<br/><sub>Minimum term, notice period, commitment, egress per GB, export formats, open standards and free-text restrictions feed a portability score and an exit cost for the data to move out, with each penalty explained.</sub> | native | 11 | 🟡 prototype | low |  |
 | `CAP-BRK-008` | Resource acquisition through provider APIs | native | 11 | ⚪ planned | high |  |
-| `CAP-BRK-009` | Resource acquisition through customer-owned accounts | native | 11 | ⚪ planned | high |  |
-| `CAP-BRK-010` | Contracted services and manually approved procurement workflows | native | 11 | ⚪ planned | high |  |
-| `CAP-BRK-011` | Truthful acquisition labeling (never imply automatic purchase) | native | 11 | ⚪ planned | medium |  |
+| `CAP-BRK-009` | Resource acquisition through customer-owned accounts<br/><sub>Customer-account requests are approved by someone other than the requester (two approvers above a configurable monthly threshold); then the team creates the resource in its own account and records account reference, provider reference and evidence. AETHERION never creates or buys it.</sub> | native | 11 | 🟡 prototype | high |  |
+| `CAP-BRK-010` | Contracted services and manually approved procurement workflows<br/><sub>Contracted services: approvals, then procurement records the PO and vendor reference, then delivery with evidence; every step is in the request history and the audit log.</sub> | native | 11 | 🟡 prototype | high |  |
+| `CAP-BRK-011` | Truthful acquisition labeling (never imply automatic purchase)<br/><sub>Every request carries automatic=false, who acts next and what happens in plain words; provider-API purchasing is refused with a truthful message, and comparisons state that nothing is a purchase.</sub> | native | 11 | 🟡 prototype | medium |  |
 | `CAP-BRK-012` | Public resource-provider marketplace<br/><sub>Only after trust, SDK and lifecycle controls exist</sub> | native | 15 | ⚪ planned | low |  |
 
 ## INF Infrastructure & Cloud Orchestration

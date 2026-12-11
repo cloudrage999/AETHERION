@@ -37,7 +37,7 @@ real PostgreSQL. Still open in Phase 4: masked transfer out of production-tier s
 the exit criterion), budgets, and product provisioning and delivery workflows. See the README
 "Status" section for exactly what is implemented, partial or planned.
 
-Later phases are underway as tested slices (332 of 594 capabilities at `prototype`):
+Later phases are underway as tested slices (342 of 594 capabilities at `prototype`):
 
 - **Phase 5:** the software supply chain. This covers SBOM ingest and tracking, OSV
   vulnerability matching, org-key signing, in-toto/DSSE attestations with SLSA provenance,
@@ -67,3 +67,6 @@ Later phases are underway as tested slices (332 of 594 capabilities at `prototyp
   residency, classification rules, cost and traces, plus a versioned model registry. Agents
   are bounded identities with modes, per-call tool authorization, taint tracking for prompt
   injection, revocation and a kill switch.
+- **Resource brokerage:** a catalog of internal, customer-account and contracted offerings,
+  comparison with hard requirements, TCO, exit cost and explained scores, and approval
+  workflows that record what people did. Nothing is ever bought automatically.
