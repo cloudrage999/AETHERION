@@ -137,10 +137,19 @@ up_ansible() {
   echo "export AETHER_TEST_ANSIBLE_ADDR=127.0.0.1:2223 AETHER_TEST_ANSIBLE_HOST_KEY=$DIR/ssh/ansible_host_key.pub AETHER_TEST_ANSIBLE_KEY=$DIR/ssh/id_ed25519"
 }
 
+up_dns() {
+  # PowerDNS Authoritative (SQLite backend) with its API on 127.0.0.1:8091 and DNS on 127.0.0.1:5354.
+  docker rm -f aeth-pdns >/dev/null 2>&1 || true
+  docker run -d --name aeth-pdns "${NET_ARGS[@]}" -e PDNS_AUTH_API_KEY=aeth-pdns-key powerdns/pdns-auth-49:4.9.4 \
+    --local-address=127.0.0.1 --local-port=5354 --webserver-address=127.0.0.1 --webserver-port=8091 --webserver-allow-from=127.0.0.0/8 >/dev/null
+  for _ in $(seq 1 60); do curl -sf -H 'X-API-Key: aeth-pdns-key' http://127.0.0.1:8091/api/v1/servers/localhost >/dev/null 2>&1 && break; sleep 1; done
+  echo "export AETHER_TEST_PDNS=http://127.0.0.1:8091 AETHER_TEST_PDNS_KEY=aeth-pdns-key AETHER_TEST_PDNS_DNS=127.0.0.1:5354"
+}
+
 up_delivery() {
   # Jenkins (CI) and Apache Pulsar on 127.0.0.1 (host network). Jenkins gets an admin user with a
   # fixed API token created by an init script; the setup wizard is skipped.
-  docker rm -f aeth-jenkins aeth-pulsar aeth-ansible-host >/dev/null 2>&1 || true
+  docker rm -f aeth-jenkins aeth-pulsar >/dev/null 2>&1 || true
   mkdir -p "$DIR/jenkins"
   JENKINS_TOKEN=11a3e7c9d1f04b2a8c6e5d7f9a1b3c5d7e
   cat > "$DIR/jenkins/security.groovy" <<GROOVY
@@ -171,13 +180,14 @@ GROOVY
 }
 
 case "${1:-up}" in
-  up) up_k3s; up_sshd; up_data; up_observability; up_delivery; up_ansible ;;
+  up) up_k3s; up_sshd; up_data; up_observability; up_delivery; up_ansible; up_dns ;;
   ansible) up_ansible ;;
+  dns) up_dns ;;
   delivery) up_delivery ;;
   observability) up_observability ;;
   data) up_data ;;
   k3s) up_k3s ;;
   sshd) up_sshd ;;
-  down) docker rm -f aeth-k3s aeth-sshd aeth-mysql aeth-valkey aeth-mongo aeth-redpanda aeth-kafka aeth-rabbitmq aeth-clickhouse aeth-s3 aeth-mssql aeth-webdav aeth-smb aeth-nats aeth-registry aeth-jaeger aeth-grafana aeth-loki aeth-alertmanager aeth-tempo aeth-jenkins aeth-pulsar >/dev/null 2>&1 || true ;;
-  *) echo "usage: $0 up|k3s|sshd|data|observability|delivery|ansible|down" >&2; exit 2 ;;
+  down) docker rm -f aeth-k3s aeth-sshd aeth-mysql aeth-valkey aeth-mongo aeth-redpanda aeth-kafka aeth-rabbitmq aeth-clickhouse aeth-s3 aeth-mssql aeth-webdav aeth-smb aeth-nats aeth-registry aeth-jaeger aeth-grafana aeth-loki aeth-alertmanager aeth-tempo aeth-jenkins aeth-pulsar aeth-ansible-host aeth-pdns >/dev/null 2>&1 || true ;;
+  *) echo "usage: $0 up|k3s|sshd|data|observability|delivery|ansible|dns|down" >&2; exit 2 ;;
 esac
