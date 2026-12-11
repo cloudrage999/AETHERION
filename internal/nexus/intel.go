@@ -492,3 +492,62 @@ func RecoveryFeasibility(in IntelInput, lastBackup *time.Time) Recovery {
 	}
 	return r
 }
+
+// ---- rehearsal vs actual (CAP-NEX-013) ----
+
+// Comparison sets what the plan and the intelligence report predicted against what happened.
+type Comparison struct {
+	Items      []ComparisonItem `json:"items"`
+	Matched    int              `json:"matched"`
+	Mismatched int              `json:"mismatched"`
+	ComparedAt time.Time        `json:"compared_at"`
+}
+
+// ComparisonItem is one prediction and its outcome.
+type ComparisonItem struct {
+	Aspect    string `json:"aspect"`
+	Predicted string `json:"predicted"`
+	Actual    string `json:"actual"`
+	Match     *bool  `json:"match"` // nil when the prediction could not be checked
+}
+
+// Compare checks the plan and intelligence against the verifier outcome and the observed apply time.
+func Compare(plan provider.Plan, intel *Intelligence, outcome string, checksPassed, checksTotal int, applySeconds *int64) *Comparison {
+	c := &Comparison{Items: []ComparisonItem{}, ComparedAt: time.Now().UTC()}
+	add := func(aspect, pred, act string, m *bool) {
+		c.Items = append(c.Items, ComparisonItem{aspect, pred, act, m})
+		if m != nil {
+			if *m {
+				c.Matched++
+			} else {
+				c.Mismatched++
+			}
+		}
+	}
+	b := func(v bool) *bool { return &v }
+	pred := "approximate plan"
+	if plan.Exact {
+		pred = "exact plan"
+	}
+	if plan.Noop {
+		pred = "no change"
+	}
+	add("plan", fmt.Sprintf("%s, %d change(s)", pred, len(plan.Changes)), fmt.Sprintf("verifier: %s (%d of %d checks passed)", outcome, checksPassed, checksTotal),
+		b(outcome == provider.Verified))
+	if intel != nil && applySeconds != nil {
+		d := intel.Downtime
+		act := fmt.Sprintf("apply took %ds", *applySeconds)
+		switch {
+		case d.MinSeconds != nil && d.MaxSeconds != nil && *d.MaxSeconds > 0:
+			add("duration", fmt.Sprintf("%s, %d to %ds", d.Expected, *d.MinSeconds, *d.MaxSeconds), act, b(*applySeconds <= *d.MaxSeconds))
+		case d.ApplyP90Seconds != nil:
+			add("duration", fmt.Sprintf("p90 of earlier runs %ds", *d.ApplyP90Seconds), act, b(*applySeconds <= *d.ApplyP90Seconds*2+1))
+		default:
+			add("duration", d.Expected, act, nil)
+		}
+	}
+	if intel != nil {
+		add("recovery", intel.Recovery.Feasibility, "not exercised: the change was not rolled back", nil)
+	}
+	return c
+}

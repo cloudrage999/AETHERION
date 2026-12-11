@@ -77,6 +77,19 @@ func TestChangeIntelligence(t *testing.T) {
 		t.Fatalf("security: %v", s)
 	}
 
+	// Predicted vs actual (CAP-NEX-013): the verified change records its comparison.
+	cmp, ok := c1["comparison"].(map[string]any)
+	if !ok || cmp["matched"].(float64) < 1 || cmp["mismatched"].(float64) != 0 {
+		t.Fatalf("comparison: %v", c1["comparison"])
+	}
+	aspects := map[string]bool{}
+	for _, it := range cmp["items"].([]any) {
+		aspects[it.(map[string]any)["aspect"].(string)] = true
+	}
+	if !aspects["plan"] || !aspects["duration"] || !aspects["recovery"] {
+		t.Fatalf("comparison aspects: %v", aspects)
+	}
+
 	// Scaling to zero: full outage, high capacity finding, cost delta -100%. History now has one run.
 	c2 := change(0)
 	d := section(c2, "downtime")

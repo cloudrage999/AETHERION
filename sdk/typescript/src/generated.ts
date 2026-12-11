@@ -2905,6 +2905,8 @@ export interface Change {
     decision?: string;
     email?: string;
   }>;
+  /** Predicted vs actual for a verified change: plan against the verifier outcome, estimated against observed apply time, declared recovery. */
+  comparison?: Record<string, unknown>;
   connection_id?: string;
   connection_name?: string;
   created_at?: string;
