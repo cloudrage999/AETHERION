@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 388 |
-| ⚪ planned | 206 |
+| 🟡 prototype | 391 |
+| ⚪ planned | 203 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -20,7 +20,7 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [SEC — Security & Governance](#sec-security--governance) (30, 24 started)
 - [RES — Unified Resource Model & Inventory](#res-unified-resource-model--inventory) (13, 12 started)
 - [PRV — Provider Framework](#prv-provider-framework) (10, 6 started)
-- [INT — Integration Catalog](#int-integration-catalog) (104, 65 started)
+- [INT — Integration Catalog](#int-integration-catalog) (104, 68 started)
 - [CMD — Command Center](#cmd-command-center) (4, 3 started)
 - [UXW — Unified User Experience](#uxw-unified-user-experience) (6, 0 started)
 - [PRJ — Products & Projects](#prj-products--projects) (4, 4 started)
@@ -219,7 +219,7 @@ _Source: v6 §28; v7 §10_
 | `CAP-INT-024` | GitHub<br/><sub>GitHub Actions workflow_run webhooks with HMAC-SHA256 signature verification record pipeline runs; generated workflows report tests and artifacts. Repository discovery and checks API are not built.</sub> | connected | 2 | 🟡 prototype | medium | GitHub |
 | `CAP-INT-025` | GitLab<br/><sub>GitLab pipeline webhooks (X-Gitlab-Token) record runs with per-job stages; generated .gitlab-ci.yml reports tests and artifacts. Repository discovery is not built.</sub> | connected | 2 | 🟡 prototype | medium | GitLab |
 | `CAP-INT-026` | Forgejo | connected | 2 | ⚪ planned | medium | Forgejo |
-| `CAP-INT-027` | Jenkins | connected | 5 | ⚪ planned | medium | Jenkins |
+| `CAP-INT-027` | Jenkins<br/><sub>Jenkins JSON API with user and API token: discovery of controller, agents, jobs and folders (two levels) with recent builds; builds with declared parameters only, followed from the queue to the result (non-SUCCESS fails the change); enable/disable jobs. Tested against the Jenkins LTS (JDK 21) image. Job definitions, plugins and credentials are read-only; concurrent builds of one job are not told apart in verification.</sub> | connected | 5 | 🟡 prototype | medium | Jenkins |
 | `CAP-INT-028` | Tekton | connected | 5 | ⚪ planned | medium | Tekton |
 | `CAP-INT-029` | Woodpecker CI | connected | 5 | ⚪ planned | medium | Woodpecker |
 | `CAP-INT-030` | Harbor | connected | 5 | ⚪ planned | medium | Harbor |
@@ -250,7 +250,7 @@ _Source: v6 §28; v7 §10_
 | `CAP-INT-055` | Apache Kafka<br/><sub>Kafka provider (franz-go): brokers, topics with partition health, consumer groups with lag; topic create, partition increase, allowlisted config changes and guarded deletion, verified from fresh metadata. Tested against Apache Kafka 3.9 in KRaft mode.</sub> | connected | 6 | 🟡 prototype | medium | Kafka |
 | `CAP-INT-056` | Redpanda<br/><sub>Redpanda through the same Kafka-protocol provider; the full scenario runs against Redpanda too.</sub> | connected | 6 | 🟡 prototype | medium | Redpanda |
 | `CAP-INT-057` | RabbitMQ<br/><sub>RabbitMQ provider via the management API: nodes with alarms, vhosts, queues with depth and consumers, bindings; quorum/classic queue declaration and guarded deletion (server-side if-empty). Tested against RabbitMQ 3.13.</sub> | connected | 6 | 🟡 prototype | medium | RabbitMQ |
-| `CAP-INT-058` | Apache Pulsar | connected | 15 | ⚪ planned | medium | Pulsar |
+| `CAP-INT-058` | Apache Pulsar<br/><sub>Pulsar admin REST API: discovery of clusters, tenants, namespaces with retention, partitioned topics with stats and subscriptions with backlog; create namespace, create partitioned topic, set retention (warns on shrink), delete topic refused while backlog or connections exist. Tested against Pulsar 4.0 standalone. Non-partitioned topics, schemas, functions and geo-replication are not managed.</sub> | connected | 15 | 🟡 prototype | medium | Pulsar |
 | `CAP-INT-059` | MinIO | connected | 6 | ⚪ planned | medium | MinIO |
 | `CAP-INT-060` | Amazon S3 and S3-compatible storage<br/><sub>S3 provider with its own SigV4 signer (key derivation checked against the AWS example): buckets with versioning and object counts; create bucket, set versioning, delete empty buckets only. Tested against the SeaweedFS S3 gateway; Amazon S3 itself is not tested here.</sub> | connected | 6 | 🟡 prototype | medium | S3 |
 | `CAP-INT-061` | NFS | connected | 6 | ⚪ planned | medium | NFS |
@@ -277,7 +277,7 @@ _Source: v6 §28; v7 §10_
 | `CAP-INT-082` | Doxygen | connected | 5 | ⚪ planned | low | Doxygen |
 | `CAP-INT-083` | Sphinx | connected | 5 | ⚪ planned | low | Sphinx |
 | `CAP-INT-084` | MkDocs<br/><sub>MkDocs project export (mkdocs.yml navigation by kind plus Markdown with front matter); building the site is left to MkDocs.</sub> | connected | 5 | 🟡 prototype | low | MkDocs |
-| `CAP-INT-085` | Graphviz | connected | 5 | ⚪ planned | low | Graphviz |
+| `CAP-INT-085` | Graphviz<br/><sub>Resource graph export as Graphviz DOT (clusters per provider, simulated and inferred elements marked, labels escaped) with the graph API's filters and time machine; SVG/PNG rendered with Graphviz dot when installed on the control plane (501 otherwise; the distroless image does not include it). Tested with Graphviz 2.43.</sub> | connected | 5 | 🟡 prototype | low | Graphviz |
 | `CAP-INT-086` | code-server | managed | 5 | ⚪ planned | high | code-server |
 | `CAP-INT-087` | OpenVSCode Server | managed | 5 | ⚪ planned | high | OpenVSCode Server |
 | `CAP-INT-088` | Eclipse Theia | managed | 5 | ⚪ planned | high | Eclipse Theia |

@@ -217,7 +217,7 @@ control plane. See the [SDK guide](docs/guides/sdks.md).
 
 AETHERION is **pre-alpha**. The [vision](docs/PRODUCT_VISION.md) is very large: it runs from idea to production
 and continuous evolution. This repository implements a deep, tested vertical slice of it, and tracks everything
-else in the [capability catalog](docs/CAPABILITY_CATALOG.md). **388 of 594** capabilities are at `prototype`, and
+else in the [capability catalog](docs/CAPABILITY_CATALOG.md). **391 of 594** capabilities are at `prototype`, and
 each one cites the tests that prove it. The rest are `planned`, and none are hidden.
 
 ### Implemented and tested
@@ -233,7 +233,7 @@ each one cites the tests that prove it. The rest are `planned`, and none are hid
 | Audit and evidence | Per-org SHA-256 hash chain (tampering detected); content-addressed bundles verified server-side, in the browser and offline | unit, e2e, web test |
 | Events | Transactional outbox, dispatcher, inbox dedup, live SSE to the console; optional Kafka/Redpanda or NATS JetStream bus for integration and multi-node live fan-out | e2e, `TestKafkaBus`, `TestNATSBus` |
 | Providers | Contract: Describe, ValidateConfig, Health, Discover, Plan, Apply, Verify. **PostgreSQL**, **Kubernetes**, **Linux hosts over SSH**, **OpenTofu**, **MySQL**, **MongoDB**, **Redis/Valkey**, **ClickHouse**, **Kafka/Redpanda**, **RabbitMQ**, **S3**, **SQL Server**, **Docker**, **OCI registries**, **Grafana**, **Alertmanager**, **Loki**, **Tempo** and **Jaeger** (real), **Simulated** (labelled). Verification outcomes include `partially_applied` (configuration landed, rollout not ready) | e2e against real PostgreSQL; CI job *live-targets* against k3s, OpenSSH, tofu, MySQL, MongoDB, Valkey, ClickHouse, Kafka, Redpanda, RabbitMQ, an S3 gateway, registry:2, Grafana, Alertmanager, Loki, Tempo, Jaeger, SQL Server and Docker |
-| Inventory and NEXUS | Idempotent discovery, bitemporal history, relationship method and confidence, as-of graph, blast radius with unknowns | e2e |
+| Inventory and NEXUS | Idempotent discovery, bitemporal history, relationship method and confidence, as-of graph, blast radius with unknowns, Graphviz DOT/SVG export | e2e, `TestGraphExport` |
 | Change pipeline | Full state machine, risk rules, built-in policy plus organization Rego policies (embedded OPA, tighten-only, tested before save), approvals, cancel, independent verification | e2e, `TestRegoChangePolicies` |
 | Blueprints | `aetherion.io/v1` specs, validation against providers, Ed25519 signing, immutable published versions, provenance check on install, test harness in ephemeral environments | `spec_test.go`, environments e2e |
 | Environments | Install as per-resource changes in dependency order, TTL reconciler, verified reverse-order teardown, evidence per environment; in-place upgrade and rollback with plan preview and revision history; quotas; masked data copies (deny-by-default rules, verified); deny-by-default promotion rules, production-connection isolation, orphan detection | environments, upgrade, quota, masking and promotion e2e against real PostgreSQL |
@@ -259,6 +259,7 @@ each one cites the tests that prove it. The rest are `planned`, and none are hid
 | Infrastructure | Kubernetes discovery of nodes, workloads, networking, storage, quotas and Argo CD/Flux objects (never secrets); server-side apply planned with a server dry run, scale, delete, rollout-aware verification. Hosts over SSH with pinned host keys: facts, filesystems, interfaces, ports; atomic file writes with backup and checksum verification; allowlisted commands. OpenTofu modules in a sandboxed workspace: provider allowlist checked before plugins run, saved plans applied exactly, fresh-plan verification, no local-exec, never applied from untrusted pull requests. Docker engines: containers, images, networks and volumes; containers run only with limits and without privileged mode, host namespaces or host mounts | `TestLiveCluster`, `TestLiveHost`, `TestApplyWithRealTofu`, `TestLiveInfrastructure`, `TestLiveDocker` |
 | Data stores and messaging | MySQL, SQL Server, MongoDB, Redis/Valkey, ClickHouse, Kafka and Redpanda, RabbitMQ and S3-compatible storage: discovery without reading data (databases, tables, indexes, keyspaces, topics with partition health, consumer lag, queues, buckets) and narrow verified operations (databases, indexes, runtime settings, topics, queues, buckets) with guards against data loss | `TestLiveMySQL`, `TestLiveSQLServer`, `TestLiveMongo`, `TestLiveValkey`, `TestLiveClickHouse`, `TestLiveBrokers`, `TestLiveRabbitMQ`, `TestLiveS3` |
 | Observability and delivery | Image promotion by digest in OCI registries; Grafana dashboards as code (content-compared plans) and data sources; Alertmanager silences for change windows that list the alerts they mute; Loki log streams per service and bounded LogQL evidence; Tempo and Jaeger services, operations and the traced call graph; `aetherd` and `aeth-worker` export their own spans over OTLP (route-named server spans, W3C trace context, job spans) | `TestLiveRegistry`, `TestLiveGrafana`, `TestLiveAlertmanager`, `TestLiveLoki`, `TestLiveJaeger`, `TestLiveTempo`, `TestLiveObservability`, `TestLiveJaegerExport` |
+| CI and messaging | Jenkins builds with declared parameters followed to their result, job enable/disable; Apache Pulsar namespaces, partitioned topics and retention with deletes refused while subscriptions have a backlog | `TestLiveJenkins`, `TestLivePulsar` |
 | Server-to-server transfers | Files move between SFTP, SMB, WebDAV and S3 connections inside the worker, never through the control plane or a browser; resume into partial files, bandwidth limits, SHA-256 with read-back verification, encryption in transit required by default, daily quotas, evidence per transfer | `TestLiveTransfers` (SFTP -> S3 -> WebDAV -> SMB -> SFTP against real servers), `TestTransferResumeVerifyAndLimits` |
 | API and operations | Versioned REST API with [OpenAPI 3.1](api/openapi.yaml) and a drift test; idempotency keys, rate limiting, redacted structured logs, Prometheus metrics, health checks | e2e, unit |
 
@@ -339,7 +340,8 @@ internal/       control-plane modules (see docs/architecture/MODULES.md)
 pkg/provider    public provider contract (SDK)
 pkg/client      generated Go API client
 sdk/            generated Python and TypeScript API clients
-providers/      postgres, kubernetes, ssh, opentofu, mysql, mongodb, redis, clickhouse, kafka, rabbitmq, s3 (real), simulated (labelled)
+providers/      postgres, kubernetes, ssh, opentofu, mysql, mssql, mongodb, redis, clickhouse, kafka, pulsar, rabbitmq, s3, sftp, smb, webdav,
+                docker, jenkins, k6, restic, grafana, loki, tempo, jaeger, alertmanager, oci registry; simulated (labelled)
 blueprints/     example blueprints (embedded, seeded in demo mode)
 web/            React console
 api/            OpenAPI 3.1 spec
@@ -382,6 +384,7 @@ docs/           vision, ADRs, architecture, security, guides, generated catalog
 - [Change policies in Rego (OPA)](docs/guides/change-policies.md)
 - [Load testing with k6](docs/guides/load-testing.md)
 - [restic repositories](docs/guides/restic.md)
+- [Jenkins, Pulsar and Graphviz export](docs/guides/jenkins-pulsar-graphviz.md)
 - [Incidents, on-call, SLOs and postmortems](docs/guides/incidents-and-reliability.md)
 - [Disaster recovery plans and drills](docs/guides/disaster-recovery.md)
 - [Data migrations](docs/guides/data-migrations.md)

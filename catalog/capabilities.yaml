@@ -1366,10 +1366,14 @@ domains:
         title: "Jenkins"
         mode: connected
         phase: 5
-        status: planned
+        status: prototype
         security: medium
         airgap: full
         providers: ["Jenkins"]
+        evidence:
+          - "providers/jenkins/jenkins_test.go#TestLiveJenkins"
+          - "providers/jenkins/jenkins.go"
+        notes: "Jenkins JSON API with user and API token: discovery of controller, agents, jobs and folders (two levels) with recent builds; builds with declared parameters only, followed from the queue to the result (non-SUCCESS fails the change); enable/disable jobs. Tested against the Jenkins LTS (JDK 21) image. Job definitions, plugins and credentials are read-only; concurrent builds of one job are not told apart in verification."
       - id: CAP-INT-028
         title: "Tekton"
         mode: connected
@@ -1718,10 +1722,14 @@ domains:
         title: "Apache Pulsar"
         mode: connected
         phase: 15
-        status: planned
+        status: prototype
         security: medium
         airgap: full
         providers: ["Pulsar"]
+        evidence:
+          - "providers/pulsar/pulsar_test.go#TestLivePulsar"
+          - "providers/pulsar/pulsar.go"
+        notes: "Pulsar admin REST API: discovery of clusters, tenants, namespaces with retention, partitioned topics with stats and subscriptions with backlog; create namespace, create partitioned topic, set retention (warns on shrink), delete topic refused while backlog or connections exist. Tested against Pulsar 4.0 standalone. Non-partitioned topics, schemas, functions and geo-replication are not managed."
       - id: CAP-INT-059
         title: "MinIO"
         mode: connected
@@ -2020,10 +2028,15 @@ domains:
         title: "Graphviz"
         mode: connected
         phase: 5
-        status: planned
+        status: prototype
         security: low
         airgap: full
         providers: ["Graphviz"]
+        evidence:
+          - "internal/api/graph_export_e2e_test.go#TestGraphExport"
+          - "internal/inventory/dot_test.go#TestDOTEscapesAndRenders"
+          - "internal/inventory/dot.go"
+        notes: "Resource graph export as Graphviz DOT (clusters per provider, simulated and inferred elements marked, labels escaped) with the graph API's filters and time machine; SVG/PNG rendered with Graphviz dot when installed on the control plane (501 otherwise; the distroless image does not include it). Tested with Graphviz 2.43."
       - id: CAP-INT-086
         title: "code-server"
         mode: managed

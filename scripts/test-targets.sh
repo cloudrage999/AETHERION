@@ -124,12 +124,46 @@ YAML
   echo "export AETHER_TEST_TEMPO=http://127.0.0.1:3200 AETHER_TEST_TEMPO_OTLP=http://127.0.0.1:4328"
 }
 
+up_delivery() {
+  # Jenkins (CI) and Apache Pulsar on 127.0.0.1 (host network). Jenkins gets an admin user with a
+  # fixed API token created by an init script; the setup wizard is skipped.
+  docker rm -f aeth-jenkins aeth-pulsar >/dev/null 2>&1 || true
+  mkdir -p "$DIR/jenkins"
+  JENKINS_TOKEN=11a3e7c9d1f04b2a8c6e5d7f9a1b3c5d7e
+  cat > "$DIR/jenkins/security.groovy" <<GROOVY
+import jenkins.model.Jenkins
+import hudson.security.*
+import jenkins.security.ApiTokenProperty
+def j = Jenkins.get()
+def realm = new HudsonPrivateSecurityRealm(false)
+def u = realm.createAccount("aeth", "aeth-test-pw")
+j.setSecurityRealm(realm)
+def s = new FullControlOnceLoggedInAuthorizationStrategy()
+s.setAllowAnonymousRead(false)
+j.setAuthorizationStrategy(s)
+j.setNumExecutors(2)
+u.getProperty(ApiTokenProperty.class).tokenStore.addFixedNewToken("aetherion", "$JENKINS_TOKEN", java.time.LocalDate.now().plusDays(30))
+u.save()
+j.save()
+GROOVY
+  docker run -d --name aeth-jenkins "${NET_ARGS[@]}" -e JAVA_OPTS="-Djenkins.install.runSetupWizard=false" \
+    -e JENKINS_OPTS="--httpPort=8089 --httpListenAddress=127.0.0.1" -v "$DIR/jenkins/security.groovy:/usr/share/jenkins/ref/init.groovy.d/security.groovy:ro" \
+    jenkins/jenkins:lts-jdk21 >/dev/null
+  docker run -d --name aeth-pulsar "${NET_ARGS[@]}" -e webServicePort=8086 -e brokerServicePort=6650 -e PULSAR_MEM="-Xms512m -Xmx512m -XX:MaxDirectMemorySize=512m" \
+    apachepulsar/pulsar:4.0.1 bash -c "bin/apply-config-from-env.py conf/standalone.conf && exec bin/pulsar standalone -nfw -nss" >/dev/null
+  for _ in $(seq 1 180); do curl -sf -u "aeth:$JENKINS_TOKEN" http://127.0.0.1:8089/api/json >/dev/null 2>&1 && break; sleep 1; done
+  for _ in $(seq 1 180); do curl -sf http://127.0.0.1:8086/admin/v2/clusters >/dev/null 2>&1 && break; sleep 1; done
+  echo "export AETHER_TEST_JENKINS=http://127.0.0.1:8089 AETHER_TEST_JENKINS_USER=aeth AETHER_TEST_JENKINS_TOKEN=$JENKINS_TOKEN"
+  echo "export AETHER_TEST_PULSAR=http://127.0.0.1:8086"
+}
+
 case "${1:-up}" in
-  up) up_k3s; up_sshd; up_data; up_observability ;;
+  up) up_k3s; up_sshd; up_data; up_observability; up_delivery ;;
+  delivery) up_delivery ;;
   observability) up_observability ;;
   data) up_data ;;
   k3s) up_k3s ;;
   sshd) up_sshd ;;
-  down) docker rm -f aeth-k3s aeth-sshd aeth-mysql aeth-valkey aeth-mongo aeth-redpanda aeth-kafka aeth-rabbitmq aeth-clickhouse aeth-s3 aeth-mssql aeth-webdav aeth-smb aeth-nats aeth-registry aeth-jaeger aeth-grafana aeth-loki aeth-alertmanager aeth-tempo >/dev/null 2>&1 || true ;;
-  *) echo "usage: $0 up|k3s|sshd|data|observability|down" >&2; exit 2 ;;
+  down) docker rm -f aeth-k3s aeth-sshd aeth-mysql aeth-valkey aeth-mongo aeth-redpanda aeth-kafka aeth-rabbitmq aeth-clickhouse aeth-s3 aeth-mssql aeth-webdav aeth-smb aeth-nats aeth-registry aeth-jaeger aeth-grafana aeth-loki aeth-alertmanager aeth-tempo aeth-jenkins aeth-pulsar >/dev/null 2>&1 || true ;;
+  *) echo "usage: $0 up|k3s|sshd|data|observability|delivery|down" >&2; exit 2 ;;
 esac

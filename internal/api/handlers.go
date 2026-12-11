@@ -2,6 +2,7 @@ package api
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"strings"
@@ -780,7 +781,34 @@ func (s *Server) graph(w http.ResponseWriter, r *http.Request) {
 		httpx.Fail(w, r, err)
 		return
 	}
-	httpx.JSON(w, 200, g)
+	switch f := r.URL.Query().Get("format"); f {
+	case "", "json":
+		httpx.JSON(w, 200, g)
+	case "dot", "svg", "png":
+		title := "AETHERION resource graph: " + t.Org.Slug
+		if asOf != nil {
+			title += " as of " + asOf.UTC().Format(time.RFC3339)
+		}
+		dot := g.DOT(title)
+		ctype, body := "text/vnd.graphviz; charset=utf-8", dot
+		if f != "dot" {
+			out, err := inventory.Render(r.Context(), dot, f)
+			if errors.Is(err, inventory.ErrNoRenderer) {
+				httpx.Fail(w, r, httpx.Errorf(501, "renderer_unavailable", "%s", err.Error()))
+				return
+			} else if err != nil {
+				httpx.Fail(w, r, httpx.Errorf(500, "render_failed", "%s", err.Error()))
+				return
+			}
+			ctype, body = map[string]string{"svg": "image/svg+xml", "png": "image/png"}[f], out
+		}
+		w.Header().Set("Content-Type", ctype)
+		w.Header().Set("Content-Disposition", fmt.Sprintf(`attachment; filename="graph-%s.%s"`, t.Org.Slug, f))
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		_, _ = w.Write(body)
+	default:
+		httpx.Fail(w, r, httpx.Errorf(400, "invalid", "format must be json, dot, svg or png"))
+	}
 }
 
 // ---- changes ----
