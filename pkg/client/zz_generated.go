@@ -317,6 +317,13 @@ func (c *Client) CheckAIEndpoint(ctx context.Context, org string, id string, que
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/ai/endpoints/"+url.PathEscape(id)+"/check", query, nil)
 }
 
+// CheckChangePolicy: Compile a Rego change policy and run its tests without saving it
+//
+// POST /orgs/{org}/change-policies/check
+func (c *Client) CheckChangePolicy(ctx context.Context, org string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/change-policies/check", query, body)
+}
+
 // CheckContract: Check recorded request/response interactions against a contract version
 //
 // POST /orgs/{org}/apis/{api}/contract-checks
@@ -581,6 +588,13 @@ func (c *Client) CreateCapacity(ctx context.Context, org string, query url.Value
 // POST /orgs/{org}/changes
 func (c *Client) CreateChange(ctx context.Context, org string, query url.Values, body any) (*Response, error) {
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/changes", query, body)
+}
+
+// CreateChangePolicy: Create a Rego change policy; it is compiled and its tests must pass before it is saved
+//
+// POST /orgs/{org}/change-policies
+func (c *Client) CreateChangePolicy(ctx context.Context, org string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/change-policies", query, body)
 }
 
 // CreateConnection: Create a connection (optionally start discovery)
@@ -938,6 +952,13 @@ func (c *Client) DecideRecommendation(ctx context.Context, org string, id string
 // POST /orgs/{org}/tokens/delegate
 func (c *Client) DelegateToken(ctx context.Context, org string, query url.Values, body any) (*Response, error) {
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/tokens/delegate", query, body)
+}
+
+// DeleteChangePolicy: Delete a change policy (reason required, audited with its hash)
+//
+// DELETE /orgs/{org}/change-policies/{id}
+func (c *Client) DeleteChangePolicy(ctx context.Context, org string, id string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "DELETE", "/orgs/"+url.PathEscape(org)+"/change-policies/"+url.PathEscape(id)+"", query, body)
 }
 
 // DeleteMemoryLink: Remove a link
@@ -1323,6 +1344,13 @@ func (c *Client) GetCapacity(ctx context.Context, org string, id string, query u
 // GET /orgs/{org}/changes/{id}
 func (c *Client) GetChange(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/changes/"+url.PathEscape(id)+"", query, nil)
+}
+
+// GetChangePolicy: A change policy with its module, tests, mode and version
+//
+// GET /orgs/{org}/change-policies/{id}
+func (c *Client) GetChangePolicy(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/change-policies/"+url.PathEscape(id)+"", query, nil)
 }
 
 // GetConnection: Get a connection
@@ -2016,6 +2044,13 @@ func (c *Client) ListBudgets(ctx context.Context, org string, query url.Values) 
 // GET /orgs/{org}/capacity
 func (c *Client) ListCapacity(ctx context.Context, org string, query url.Values) (*Response, error) {
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/capacity", query, nil)
+}
+
+// ListChangePolicies: Organization change policies written in Rego
+//
+// GET /orgs/{org}/change-policies
+func (c *Client) ListChangePolicies(ctx context.Context, org string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/change-policies", query, nil)
 }
 
 // ListChanges: List changes
@@ -3549,6 +3584,13 @@ func (c *Client) UpdateBlueprint(ctx context.Context, org string, id string, que
 // PUT /orgs/{org}/budgets/{id}
 func (c *Client) UpdateBudget(ctx context.Context, org string, id string, query url.Values, body any) (*Response, error) {
 	return c.Do(ctx, "PUT", "/orgs/"+url.PathEscape(org)+"/budgets/"+url.PathEscape(id)+"", query, body)
+}
+
+// UpdateChangePolicy: Replace a change policy (new version, tests must pass)
+//
+// PUT /orgs/{org}/change-policies/{id}
+func (c *Client) UpdateChangePolicy(ctx context.Context, org string, id string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "PUT", "/orgs/"+url.PathEscape(org)+"/change-policies/"+url.PathEscape(id)+"", query, body)
 }
 
 // UpdateConnection: Rename, re-tier, re-scope or change management mode

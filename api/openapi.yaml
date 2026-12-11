@@ -59,6 +59,7 @@ tags:
   - { name: ai, description: "AI gateway, model registry, policy, agents and tool authorization (optional)" }
   - { name: brokerage, description: "Offering catalog, provider comparison and honest acquisition workflows" }
   - { name: transfers, description: "Worker-side server-to-server file transfers with resume, checksums, quotas and evidence" }
+  - { name: policies, description: "Organization change policies in Rego, layered on the built-in rules and only able to tighten them" }
 
 paths:
   /meta:
@@ -5267,6 +5268,58 @@ paths:
       tags: [transfers]
       summary: "Replace the transfer settings"
       x-permission: transfer:manage
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/change-policies:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      operationId: listChangePolicies
+      tags: [policies]
+      summary: "Organization change policies written in Rego"
+      x-permission: policy:simulate
+      responses:
+        "200": { description: OK }
+    post:
+      operationId: createChangePolicy
+      tags: [policies]
+      summary: "Create a Rego change policy; it is compiled and its tests must pass before it is saved"
+      x-permission: policy:manage
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "201": { description: OK }
+  /orgs/{org}/change-policies/check:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    post:
+      operationId: checkChangePolicy
+      tags: [policies]
+      summary: "Compile a Rego change policy and run its tests without saving it"
+      x-permission: policy:simulate
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/change-policies/{id}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      operationId: getChangePolicy
+      tags: [policies]
+      summary: "A change policy with its module, tests, mode and version"
+      x-permission: policy:simulate
+      responses:
+        "200": { description: OK }
+    put:
+      operationId: updateChangePolicy
+      tags: [policies]
+      summary: "Replace a change policy (new version, tests must pass)"
+      x-permission: policy:manage
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+    delete:
+      operationId: deleteChangePolicy
+      tags: [policies]
+      summary: "Delete a change policy (reason required, audited with its hash)"
+      x-permission: policy:manage
       requestBody: { content: { application/json: { schema: { type: object } } } }
       responses:
         "200": { description: OK }
