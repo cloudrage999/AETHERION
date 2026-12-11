@@ -1,0 +1,53 @@
+# Observability and delivery integrations
+
+AETHERION reads your observability stack into the inventory, changes the few things a
+platform team changes during a release (a dashboard, a silence, a promoted image tag), and
+exports its own traces over OpenTelemetry. Everything below is tested against real servers
+started by `scripts/test-targets.sh observability` (CI job *live-targets*).
+
+| Provider | Tested against | Discovery | Operations |
+| --- | --- | --- | --- |
+| `oci_registry` | CNCF Distribution (`registry:2`) | registry, repositories, tags with their digests | promote an image **by digest** to a tag (the manifest bytes are copied, so the digest is identical); verified by resolving the tag |
+| `grafana` | Grafana 11.3 | instance and version, folders, dashboards, data sources | create or update a dashboard from a JSON model (plan compares content, so an unchanged model is a noop); delete a dashboard (the plan keeps the model) |
+| `alertmanager` | Alertmanager 0.27 | instance and cluster state, receivers, alerts (with `suppressed` state), active silences | create a silence for equality matchers, at most 7 days, comment required, plan lists the firing alerts it will mute; expire a silence |
+| `loki` | Loki 3.2 | log streams grouped by service (`service_name`, `job`, `app`) with their label names; read-only | none (a bounded LogQL query helper returns at most 100 lines for evidence) |
+| `jaeger` | Jaeger 1.62 | traced services with their operations, and the service call graph as runtime-observed `calls` relationships; read-only | none |
+
+Common rules:
+
+- Credentials are secret references. Grafana prefers a service account token; the others
+  accept an optional token or basic-auth password for a fronting proxy.
+- Plain `http://` endpoints are refused unless the connection sets `allow_http`, so a token
+  never travels unencrypted by accident.
+- Log lines, trace payloads and image layers are never copied into the inventory.
+
+## Exporting AETHERION's own traces (OpenTelemetry)
+
+Set these on `aetherd` and `aeth-worker`:
+
+| Variable | Meaning |
+| --- | --- |
+| `AETHER_OTLP_ENDPOINT` | OTLP/HTTP base URL, for example `http://otel-collector:4318`. Empty disables tracing (no overhead). |
+| `AETHER_OTLP_HEADERS` | Optional `key=value,key2=value2` headers, for example an authorization header for a hosted backend. |
+| `AETHER_OTEL_SAMPLE_RATIO` | Fraction of new traces to keep, `(0,1]`, default 1. Requests that arrive with a sampled `traceparent` are always kept. |
+| `AETHER_OTEL_SERVICE_NAME` | Overrides `aetherd` / `aeth-worker`. |
+
+What you get:
+
+- One server span per API request, named by **route template** (`POST /api/v1/orgs/{org}/changes`),
+  with method, route and status; 5xx responses are marked as errors. Health and metrics
+  endpoints are not traced.
+- Inbound W3C `traceparent` headers are continued, and every response carries `Traceparent`
+  so a client can find its request in the tracing backend.
+- One span per worker job (`job change.apply`, `job discovery.run`, ...) with job id, kind and
+  the normalized error code on failure.
+- Spans are batched in memory (bounded queue; overflow is counted as dropped, never blocks a
+  request) and posted as OTLP/JSON, so any OTLP receiver works: the OpenTelemetry Collector,
+  Jaeger, Tempo, or a vendor endpoint.
+
+Limits: the exporter is AETHERION's own (no OpenTelemetry SDK dependency). Worker job spans
+start a new trace rather than continuing the API request that queued the job. Metrics stay on
+the Prometheus `/metrics` endpoint; logs stay on stdout.
+
+Not tested here: Harbor, GHCR and other registries behind token services (the Bearer challenge
+flow is implemented but only exercised against an open registry), Tempo, Grafana alerting.

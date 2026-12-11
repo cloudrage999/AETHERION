@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"github.com/aetherion/aetherion/internal/jobs"
+	"github.com/aetherion/aetherion/internal/platform/tracing"
 	"github.com/aetherion/aetherion/internal/providers"
 	"github.com/aetherion/aetherion/pkg/provider"
 )
@@ -31,6 +32,7 @@ type Config struct {
 	Concurrency  int
 	PollInterval time.Duration
 	JobTimeout   time.Duration
+	Tracer       *tracing.Tracer // optional; spans per job when set
 }
 
 // Worker runs jobs.
@@ -252,7 +254,21 @@ func (w *Worker) connectionAs(ctx context.Context, job *jobs.Job, ref jobs.Conne
 	return p, conn, nil
 }
 
-func (w *Worker) execute(ctx context.Context, job *jobs.Job) (any, error) {
+func (w *Worker) execute(ctx context.Context, job *jobs.Job) (out any, err error) {
+	ctx, sp := w.Cfg.Tracer.Start(ctx, "job "+job.Kind, tracing.KindInternal)
+	sp.SetAttr("aetherion.job.id", job.ID)
+	sp.SetAttr("aetherion.job.kind", job.Kind)
+	sp.SetAttr("aetherion.worker.id", w.Cfg.ID)
+	defer func() {
+		if err != nil {
+			sp.Fail(provider.Normalize(err).Code)
+		}
+		sp.End()
+	}()
+	return w.executeJob(ctx, job)
+}
+
+func (w *Worker) executeJob(ctx context.Context, job *jobs.Job) (any, error) {
 	switch job.Kind {
 	case jobs.KindDiscovery:
 		var in jobs.DiscoveryInput

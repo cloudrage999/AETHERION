@@ -7,11 +7,16 @@ import (
 	"sync"
 
 	"github.com/aetherion/aetherion/pkg/provider"
+	"github.com/aetherion/aetherion/providers/alertmanager"
 	"github.com/aetherion/aetherion/providers/clickhouse"
+	"github.com/aetherion/aetherion/providers/grafana"
+	"github.com/aetherion/aetherion/providers/jaeger"
 	"github.com/aetherion/aetherion/providers/kafka"
 	"github.com/aetherion/aetherion/providers/kubernetes"
+	"github.com/aetherion/aetherion/providers/loki"
 	"github.com/aetherion/aetherion/providers/mongodb"
 	"github.com/aetherion/aetherion/providers/mysql"
+	"github.com/aetherion/aetherion/providers/ociregistry"
 	"github.com/aetherion/aetherion/providers/opentofu"
 	"github.com/aetherion/aetherion/providers/postgres"
 	"github.com/aetherion/aetherion/providers/rabbitmq"
@@ -35,6 +40,11 @@ func Default() *Registry {
 	r.Register(kubernetes.New())
 	r.Register(mongodb.New())
 	r.Register(mysql.New())
+	r.Register(alertmanager.New())
+	r.Register(grafana.New())
+	r.Register(jaeger.New())
+	r.Register(loki.New())
+	r.Register(ociregistry.New())
 	r.Register(rabbitmq.New())
 	r.Register(redis.New())
 	r.Register(s3.New())

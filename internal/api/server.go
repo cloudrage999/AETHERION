@@ -49,6 +49,7 @@ import (
 	"github.com/aetherion/aetherion/internal/platform/httpx"
 	"github.com/aetherion/aetherion/internal/platform/logx"
 	"github.com/aetherion/aetherion/internal/platform/metrics"
+	"github.com/aetherion/aetherion/internal/platform/tracing"
 	"github.com/aetherion/aetherion/internal/pm"
 	"github.com/aetherion/aetherion/internal/providers"
 	"github.com/aetherion/aetherion/internal/quality"
@@ -102,6 +103,7 @@ type Server struct {
 	AI           *ai.Service
 	Brokerage    *brokerage.Service
 	StartedAt    time.Time
+	Tracer       *tracing.Tracer // optional OTLP trace export
 }
 
 type ctxKey int
@@ -673,7 +675,7 @@ func (s *Server) Handler() http.Handler {
 
 	rl := httpx.NewRateLimiter(s.Cfg.RateLimitPerMin, time.Minute)
 	shed := &httpx.LoadShedder{Max: int64(s.Cfg.MaxInFlight)}
-	return httpx.Chain(mux, httpx.RequestContext(s.Log), shed.Middleware, httpx.SecurityHeaders, httpx.CORS(s.Cfg.AllowedOrigins), rl.Middleware)
+	return httpx.Chain(mux, httpx.RequestContext(s.Log), shed.Middleware, httpx.SecurityHeaders, httpx.CORS(s.Cfg.AllowedOrigins), rl.Middleware, s.Tracer.Middleware)
 }
 
 func bearer(r *http.Request) string {
