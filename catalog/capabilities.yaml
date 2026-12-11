@@ -1355,18 +1355,29 @@ domains:
         title: "OCI registries"
         mode: connected
         phase: 5
-        status: planned
+        status: prototype
         security: medium
         airgap: full
         providers: ["OCI"]
+        evidence:
+          - "providers/ociregistry/ociregistry_test.go#TestLiveRegistry"
+          - "internal/api/observability_e2e_test.go#TestLiveObservability"
+          - "providers/ociregistry/ociregistry.go"
+        notes: "OCI Distribution API: discovery of repositories, tags and digests; promotion of an image by digest to a tag (manifest bytes copied unchanged) verified by resolving the tag. Tested against CNCF Distribution (registry:2). Harbor and token-service registries are implemented through the Bearer challenge flow but not tested."
       - id: CAP-INT-032
         title: "OpenTelemetry"
         mode: connected
         phase: 7
-        status: planned
+        status: prototype
         security: low
         airgap: full
         providers: ["OpenTelemetry"]
+        evidence:
+          - "internal/platform/tracing/tracing_test.go#TestLiveJaegerExport"
+          - "internal/platform/tracing/tracing_test.go#TestExportAndMiddleware"
+          - "internal/api/observability_e2e_test.go#TestLiveObservability"
+          - "internal/platform/tracing/tracing.go"
+        notes: "aetherd and aeth-worker export their own spans over OTLP/HTTP JSON (own exporter, no SDK): route-template server spans, W3C traceparent continued, job spans. Tested by reading the traces back from a real Jaeger OTLP receiver. Worker job spans do not yet continue the API trace; metrics and logs are not exported over OTLP."
       - id: CAP-INT-033
         title: "Prometheus"
         mode: connected
@@ -1383,18 +1394,28 @@ domains:
         title: "Grafana"
         mode: connected
         phase: 7
-        status: planned
+        status: prototype
         security: low
         airgap: full
         providers: ["Grafana"]
+        evidence:
+          - "providers/grafana/grafana_test.go#TestLiveGrafana"
+          - "internal/api/observability_e2e_test.go#TestLiveObservability"
+          - "providers/grafana/grafana.go"
+        notes: "Discovery of folders, dashboards and data sources; dashboards as code (content-compared plan, upsert, delete keeping the model) verified by reading back. Tested against Grafana 11.3. Alerting, users and permissions are not managed."
       - id: CAP-INT-035
         title: "Loki"
         mode: connected
         phase: 7
-        status: planned
+        status: prototype
         security: low
         airgap: full
         providers: ["Loki"]
+        evidence:
+          - "providers/loki/loki_test.go#TestLiveLoki"
+          - "internal/api/observability_e2e_test.go#TestLiveObservability"
+          - "providers/loki/loki.go"
+        notes: "Read-only: log streams grouped by service within a lookback window, and a bounded LogQL log query helper (100 lines max). Tested against Loki 3.2. The query helper is not yet exposed through the API."
       - id: CAP-INT-036
         title: "Tempo"
         mode: connected
@@ -1407,10 +1428,15 @@ domains:
         title: "Jaeger"
         mode: connected
         phase: 7
-        status: planned
+        status: prototype
         security: low
         airgap: full
         providers: ["Jaeger"]
+        evidence:
+          - "providers/jaeger/jaeger_test.go#TestLiveJaeger"
+          - "internal/api/observability_e2e_test.go#TestLiveObservability"
+          - "providers/jaeger/jaeger.go"
+        notes: "Read-only: traced services, operations and the service call graph as runtime-observed relationships, from the Jaeger 1.62 query API (documented by Jaeger as internal). Tested with traces sent over OTLP to a real Jaeger."
       - id: CAP-INT-038
         title: "VictoriaMetrics"
         mode: connected
@@ -1427,10 +1453,15 @@ domains:
         title: "Alertmanager"
         mode: connected
         phase: 7
-        status: planned
+        status: prototype
         security: low
         airgap: full
         providers: ["Alertmanager"]
+        evidence:
+          - "providers/alertmanager/alertmanager_test.go#TestLiveAlertmanager"
+          - "internal/api/observability_e2e_test.go#TestLiveObservability"
+          - "providers/alertmanager/alertmanager.go"
+        notes: "Discovery of cluster status, receivers, alerts (including suppressed state) and silences; equality-matcher silences of at most 7 days with a required comment, plans listing the alerts they will mute, and expiry, all verified. Tested against Alertmanager 0.27."
       - id: CAP-INT-040
         title: "Zabbix"
         mode: connected

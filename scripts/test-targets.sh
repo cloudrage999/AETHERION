@@ -84,11 +84,32 @@ JSON
   echo "export AETHER_TEST_S3=http://127.0.0.1:8333 AETHER_TEST_S3_KEY=aethtestkey AETHER_TEST_S3_SECRET=aeth-test-secret-key"
 }
 
+up_observability() {
+  # Observability and delivery tools on 127.0.0.1 (host network).
+  docker rm -f aeth-registry aeth-jaeger aeth-grafana aeth-loki aeth-alertmanager >/dev/null 2>&1 || true
+  docker run -d --name aeth-registry "${NET_ARGS[@]}" -e REGISTRY_HTTP_ADDR=127.0.0.1:5000 -e REGISTRY_STORAGE_DELETE_ENABLED=true registry:2 >/dev/null
+  docker run -d --name aeth-jaeger "${NET_ARGS[@]}" -e COLLECTOR_OTLP_ENABLED=true jaegertracing/all-in-one:1.62.0 >/dev/null
+  docker run -d --name aeth-grafana "${NET_ARGS[@]}" -e GF_SECURITY_ADMIN_PASSWORD=aeth-test-pw -e GF_SERVER_HTTP_ADDR=127.0.0.1 \
+    -e GF_ANALYTICS_REPORTING_ENABLED=false -e GF_ANALYTICS_CHECK_FOR_UPDATES=false grafana/grafana:11.3.0 >/dev/null
+  docker run -d --name aeth-loki "${NET_ARGS[@]}" grafana/loki:3.2.1 -config.file=/etc/loki/local-config.yaml -server.grpc-listen-port=9097 >/dev/null
+  docker run -d --name aeth-alertmanager "${NET_ARGS[@]}" prom/alertmanager:v0.27.0 --config.file=/etc/alertmanager/alertmanager.yml \
+    --web.listen-address=127.0.0.1:9093 --cluster.listen-address= >/dev/null
+  for p in 5000 16686 4318 3000 3100 9093; do
+    for _ in $(seq 1 120); do nc -z 127.0.0.1 $p 2>/dev/null && break; sleep 1; done
+  done
+  echo "export AETHER_TEST_REGISTRY=http://127.0.0.1:5000"
+  echo "export AETHER_TEST_JAEGER=http://127.0.0.1:16686 AETHER_TEST_OTLP=http://127.0.0.1:4318"
+  echo "export AETHER_TEST_GRAFANA=http://127.0.0.1:3000 AETHER_TEST_GRAFANA_PASSWORD=aeth-test-pw"
+  echo "export AETHER_TEST_LOKI=http://127.0.0.1:3100"
+  echo "export AETHER_TEST_ALERTMANAGER=http://127.0.0.1:9093"
+}
+
 case "${1:-up}" in
-  up) up_k3s; up_sshd; up_data ;;
+  up) up_k3s; up_sshd; up_data; up_observability ;;
+  observability) up_observability ;;
   data) up_data ;;
   k3s) up_k3s ;;
   sshd) up_sshd ;;
-  down) docker rm -f aeth-k3s aeth-sshd aeth-mysql aeth-valkey aeth-mongo aeth-redpanda aeth-kafka aeth-rabbitmq aeth-clickhouse aeth-s3 >/dev/null 2>&1 || true ;;
-  *) echo "usage: $0 up|k3s|sshd|data|down" >&2; exit 2 ;;
+  down) docker rm -f aeth-k3s aeth-sshd aeth-mysql aeth-valkey aeth-mongo aeth-redpanda aeth-kafka aeth-rabbitmq aeth-clickhouse aeth-s3 aeth-registry aeth-jaeger aeth-grafana aeth-loki aeth-alertmanager >/dev/null 2>&1 || true ;;
+  *) echo "usage: $0 up|k3s|sshd|data|observability|down" >&2; exit 2 ;;
 esac
