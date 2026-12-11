@@ -394,6 +394,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-CHG-007` | Content-addressed evidence bundles with independent hash verification | 🟡 prototype |  | `internal/evidence/evidence_test.go#TestBundleItemsVerifyIndependently`<br/>`internal/api/e2e_test.go#TestVerticalSlice`<br/>`web/src/lib/integrity.test.ts` |
 | `CAP-CHG-008` | Engineering change ledger (immutable record of proposed, approved, executed, verified changes) | 🟡 prototype |  | `internal/change/ledger.go`<br/>`internal/api/kernel_e2e_test.go#TestChangeLedgerAndCancellation` |
 | `CAP-CHG-009` | Cancellation semantics (cancel after non-compensable step yields partially_applied) | 🟡 prototype |  | `internal/change/cancel.go`<br/>`internal/api/kernel_e2e_test.go#TestChangeLedgerAndCancellation` |
+| `CAP-DPL-001` | Local evaluation profile (single node / Compose, explicitly non-HA) | 🟡 prototype |  | `scripts/compose-smoke.sh`<br/>`deploy/compose/compose.yaml` |
 | `CAP-REL-001` | Circuit breakers, bulkheads, load shedding, timeouts and retry budgets | 🟡 prototype |  | `internal/worker/breaker.go`<br/>`internal/worker/breaker_test.go#TestBreaker`<br/>`internal/platform/httpx/shed_test.go#TestLoadShedder`<br/>`internal/workflow/workflow.go` |
 | `CAP-REL-002` | SPOF register with failure modes, detection, degraded behavior and recovery | 🟡 prototype |  | `internal/api/memory_e2e_test.go#TestEngineeringMemory`<br/>`internal/memory/detect.go` |
 | `CAP-REL-004` | Authorization test matrix (deny on every endpoint) | 🟡 prototype |  | `internal/authz/authz_test.go#TestDenyByDefault`<br/>`internal/api/e2e_test.go#TestVerticalSlice` |
@@ -409,7 +410,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 
 ## Planned capabilities by phase
 
-- **Phase 0** (2): CAP-DPL-001, CAP-REL-009
+- **Phase 0** (1): CAP-REL-009
 - **Phase 1** (1): CAP-CMD-001
 - **Phase 2** (4): CAP-KRN-003, CAP-PRV-006, CAP-INT-026, CAP-INF-016
 - **Phase 3** (9): CAP-SEC-017, CAP-SEC-018, CAP-PRV-005, CAP-PRV-007, CAP-INT-015, CAP-UXW-001, CAP-DEL-012, CAP-DEL-016, CAP-DPL-002

@@ -5860,10 +5860,13 @@ domains:
         title: "Local evaluation profile (single node / Compose, explicitly non-HA)"
         mode: native
         phase: 0
-        status: planned
+        status: prototype
         security: low
         airgap: full
-        notes: "Dockerfile and deploy/compose exist but have not been run in CI yet."
+        evidence:
+          - "scripts/compose-smoke.sh"
+          - "deploy/compose/compose.yaml"
+        notes: "Compose stack (PostgreSQL 17, aetherd, 2 workers) built from the Dockerfile and smoke-tested in CI on every push: health and readiness, console, bootstrap login, a connection discovered by a worker container, a change applied and verified through the worker pool, state kept across a control-plane restart. Explicitly non-HA. The first run found a real bug: the blob volume was not writable by the non-root user, which left discovery and verification stuck; fixed in the Dockerfile."
       - id: CAP-DPL-002
         title: "Small self-hosted profile"
         mode: native
