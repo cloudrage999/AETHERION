@@ -898,6 +898,13 @@ func (c *Client) CreateWave(ctx context.Context, org string, id string, query ur
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/migrations/"+url.PathEscape(id)+"/waves", query, body)
 }
 
+// CreateWorkerEnrollment: Issue a single-use, short-lived enrollment token for one worker id (platform administrators)
+//
+// POST /platform/workers/enrollments
+func (c *Client) CreateWorkerEnrollment(ctx context.Context, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/platform/workers/enrollments", query, body)
+}
+
 // CreateWorkspace: Create a browser-IDE workspace (OpenVSCode Server or code-server) within the quotas, optionally from a snapshot
 //
 // POST /orgs/{org}/workspaces
@@ -2732,6 +2739,13 @@ func (c *Client) ListWorkDecisions(ctx context.Context, org string, query url.Va
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/work/decisions", query, nil)
 }
 
+// ListWorkers: List this cell's enrolled workers, the worker authentication mode and the workload CA certificate (platform administrators)
+//
+// GET /platform/workers
+func (c *Client) ListWorkers(ctx context.Context, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/platform/workers", query, nil)
+}
+
 // ListWorkspaces: List your workspaces (all=true lists everyone's, admins only)
 //
 // GET /orgs/{org}/workspaces
@@ -3444,6 +3458,13 @@ func (c *Client) RevokeServiceToken(ctx context.Context, org string, id string, 
 // DELETE /orgs/{org}/tokens/{id}
 func (c *Client) RevokeToken(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
 	return c.Do(ctx, "DELETE", "/orgs/"+url.PathEscape(org)+"/tokens/"+url.PathEscape(id)+"", query, nil)
+}
+
+// RevokeWorker: Revoke a worker: its certificates stop working on its next request (platform administrators)
+//
+// POST /platform/workers/{id}/revoke
+func (c *Client) RevokeWorker(ctx context.Context, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "POST", "/platform/workers/"+url.PathEscape(id)+"/revoke", query, nil)
 }
 
 // RollbackAIAlias: Return an alias to its previous targets

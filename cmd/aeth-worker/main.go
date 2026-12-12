@@ -3,6 +3,7 @@ package main
 
 import (
 	"context"
+	"crypto/x509"
 	"fmt"
 	"net"
 	"os"
@@ -10,6 +11,7 @@ import (
 	"strconv"
 	"strings"
 	"syscall"
+	"time"
 
 	"github.com/aetherion/aetherion/internal/platform/ids"
 	"github.com/aetherion/aetherion/internal/platform/logx"
@@ -42,8 +44,26 @@ func main() {
 		return
 	}
 	token := os.Getenv("AETHER_WORKER_TOKEN")
-	if len(token) < 32 {
-		fmt.Fprintln(os.Stderr, "AETHER_WORKER_TOKEN must be set (>= 32 chars)")
+	var ident *worker.Identity
+	if dir := os.Getenv("AETHER_WORKER_IDENTITY_DIR"); dir != "" {
+		// Workload identity (CAP-SEC-019): mTLS with a short-lived certificate instead of, or
+		// alongside, the shared token.
+		if os.Getenv("AETHER_WORKER_ID") == "" {
+			fmt.Fprintln(os.Stderr, "AETHER_WORKER_IDENTITY_DIR needs a stable AETHER_WORKER_ID: the certificate names it")
+			os.Exit(2)
+		}
+		ident = &worker.Identity{Dir: dir, EnrollToken: os.Getenv("AETHER_WORKER_ENROLL_TOKEN")}
+		if caFile := os.Getenv("AETHER_CONTROL_PLANE_CA_FILE"); caFile != "" {
+			pemb, err := os.ReadFile(caFile)
+			pool := x509.NewCertPool()
+			if err != nil || !pool.AppendCertsFromPEM(pemb) {
+				fmt.Fprintln(os.Stderr, "AETHER_CONTROL_PLANE_CA_FILE must be a readable PEM bundle")
+				os.Exit(2)
+			}
+			ident.ServerCAs = pool
+		}
+	} else if len(token) < 32 {
+		fmt.Fprintln(os.Stderr, "set AETHER_WORKER_TOKEN (>= 32 chars) or AETHER_WORKER_IDENTITY_DIR")
 		os.Exit(2)
 	}
 	conc, _ := strconv.Atoi(env("AETHER_WORKER_CONCURRENCY", "4"))
@@ -54,6 +74,7 @@ func main() {
 		ID:           env("AETHER_WORKER_ID", host+"-"+ids.New()[24:]),
 		Pools:        strings.Split(env("AETHER_WORKER_POOLS", "discovery,changes,backups,migrations,data,extensions,transfers"), ","),
 		Concurrency:  conc,
+		Identity:     ident,
 	}
 	log := logx.New(env("AETHER_LOG_LEVEL", "info"), env("AETHER_LOG_FORMAT", "json")).With("worker_id", cfg.ID)
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
@@ -66,6 +87,19 @@ func main() {
 	}
 	defer tr.Shutdown()
 	cfg.Tracer = tr
-	worker.New(cfg, providers.Default(), log).Run(ctx)
+	wk := worker.New(cfg, providers.Default(), log)
+	for ident != nil {
+		err := wk.EnsureIdentity(ctx)
+		if err == nil {
+			break
+		}
+		log.Error("workload identity", "err", err)
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(10 * time.Second):
+		}
+	}
+	wk.Run(ctx)
 	log.Info("aeth-worker stopped")
 }

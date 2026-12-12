@@ -516,6 +516,10 @@ class _Operations:
         """Plan a wave with tables, owner, window and acceptance criteria (POST /orgs/{org}/migrations/{id}/waves)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/migrations/{_q(id, safe='')}/waves", query, body)
 
+    def create_worker_enrollment(self, query=None, body=None):
+        """Issue a single-use, short-lived enrollment token for one worker id (platform administrators) (POST /platform/workers/enrollments)"""
+        return self.request("POST", f"/platform/workers/enrollments", query, body)
+
     def create_workspace(self, org, query=None, body=None):
         """Create a browser-IDE workspace (OpenVSCode Server or code-server) within the quotas, optionally from a snapshot (POST /orgs/{org}/workspaces)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/workspaces", query, body)
@@ -1564,6 +1568,10 @@ class _Operations:
         """Organization decision log (GET /orgs/{org}/work/decisions)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/work/decisions", query, None)
 
+    def list_workers(self, query=None):
+        """List this cell's enrolled workers, the worker authentication mode and the workload CA certificate (platform administrators) (GET /platform/workers)"""
+        return self.request("GET", f"/platform/workers", query, None)
+
     def list_workspaces(self, org, query=None):
         """List your workspaces (all=true lists everyone's, admins only) (GET /orgs/{org}/workspaces)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/workspaces", query, None)
@@ -1971,6 +1979,10 @@ class _Operations:
     def revoke_token(self, org, id, query=None):
         """Revoke an API token (DELETE /orgs/{org}/tokens/{id})"""
         return self.request("DELETE", f"/orgs/{_q(org, safe='')}/tokens/{_q(id, safe='')}", query, None)
+
+    def revoke_worker(self, id, query=None):
+        """Revoke a worker: its certificates stop working on its next request (platform administrators) (POST /platform/workers/{id}/revoke)"""
+        return self.request("POST", f"/platform/workers/{_q(id, safe='')}/revoke", query, None)
 
     def rollback_a_i_alias(self, org, alias, query=None):
         """Return an alias to its previous targets (POST /orgs/{org}/ai/aliases/{alias}/rollback)"""

@@ -7,6 +7,7 @@ package main
 
 import (
 	"context"
+	"crypto/tls"
 	"errors"
 	"fmt"
 	"net/http"
@@ -110,9 +111,28 @@ func main() {
 
 	hs := &http.Server{Addr: cfg.Listen, Handler: srv.Handler(), ReadHeaderTimeout: 10 * time.Second,
 		ReadTimeout: 60 * time.Second, IdleTimeout: 120 * time.Second, MaxHeaderBytes: 64 << 10}
+	if cfg.TLSCertFile != "" {
+		// Serving TLS directly also lets workers authenticate with workload certificates.
+		cert, err := tls.LoadX509KeyPair(cfg.TLSCertFile, cfg.TLSKeyFile)
+		if err != nil {
+			log.Error("load TLS certificate", "err", err)
+			os.Exit(1)
+		}
+		if hs.TLSConfig, err = srv.TLSConfig(ctx, cert); err != nil {
+			log.Error("workload CA", "err", err)
+			os.Exit(1)
+		}
+	}
 	go func() {
-		log.Info("aetherd listening", "addr", cfg.Listen, "version", api.Version, "cell", cfg.CellID, "ai_enabled", cfg.AIEnabled)
-		if err := hs.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+		log.Info("aetherd listening", "addr", cfg.Listen, "version", api.Version, "cell", cfg.CellID, "ai_enabled", cfg.AIEnabled,
+			"tls", hs.TLSConfig != nil, "worker_auth", cfg.WorkerAuth)
+		var err error
+		if hs.TLSConfig != nil {
+			err = hs.ListenAndServeTLS("", "")
+		} else {
+			err = hs.ListenAndServe()
+		}
+		if err != nil && !errors.Is(err, http.ErrServerClosed) {
 			log.Error("http server failed", "err", err)
 			stop()
 		}
