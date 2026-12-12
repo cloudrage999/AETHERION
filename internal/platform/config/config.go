@@ -41,6 +41,14 @@ type Config struct {
 	PublicURL         string
 	OpenBaoToken      string
 	OpenBaoNamespace  string
+	// TLS (CAP-SEC-017/019): when both files are set aetherd serves HTTPS itself, which is
+	// also what lets workers authenticate with client certificates.
+	TLSCertFile string
+	TLSKeyFile  string
+	// WorkerAuth is how workers authenticate: "token" (the shared worker token), "mtls"
+	// (workload certificates only) or "mtls+token" (either, for migrating).
+	WorkerAuth    string
+	WorkerCertTTL time.Duration
 }
 
 // Load reads AETHER_* environment variables.
@@ -66,6 +74,10 @@ func Load() (*Config, error) {
 		PublicURL:         os.Getenv("AETHER_PUBLIC_URL"),
 		OpenBaoToken:      os.Getenv("AETHER_OPENBAO_TOKEN"),
 		OpenBaoNamespace:  os.Getenv("AETHER_OPENBAO_NAMESPACE"),
+		TLSCertFile:       os.Getenv("AETHER_TLS_CERT_FILE"),
+		TLSKeyFile:        os.Getenv("AETHER_TLS_KEY_FILE"),
+		WorkerAuth:        env("AETHER_WORKER_AUTH", "token"),
+		WorkerCertTTL:     envDuration("AETHER_WORKER_CERT_TTL", 24*time.Hour),
 		AIEnabled:         env("AETHER_AI_ENABLED", "false") == "true",
 		DemoSeed:          env("AETHER_DEMO_SEED", "false") == "true",
 		TTLReconcileSec:   envInt("AETHER_TTL_RECONCILE_SECONDS", 30),
@@ -92,8 +104,29 @@ func (c *Config) Validate() error {
 	if c.DatabaseURL == "" {
 		errs = append(errs, errors.New("AETHER_DATABASE_URL is required"))
 	}
-	if len(c.WorkerToken) < 32 {
-		errs = append(errs, errors.New("AETHER_WORKER_TOKEN must be set (>= 32 chars) so workers can authenticate"))
+	if c.WorkerAuth == "" {
+		c.WorkerAuth = "token"
+	}
+	if c.WorkerCertTTL == 0 {
+		c.WorkerCertTTL = 24 * time.Hour
+	}
+	switch c.WorkerAuth {
+	case "token", "mtls+token":
+		if len(c.WorkerToken) < 32 {
+			errs = append(errs, errors.New("AETHER_WORKER_TOKEN must be set (>= 32 chars) so workers can authenticate"))
+		}
+	case "mtls":
+	default:
+		errs = append(errs, errors.New("AETHER_WORKER_AUTH must be token, mtls or mtls+token"))
+	}
+	if (c.TLSCertFile == "") != (c.TLSKeyFile == "") {
+		errs = append(errs, errors.New("set both AETHER_TLS_CERT_FILE and AETHER_TLS_KEY_FILE, or neither"))
+	}
+	if c.WorkerAuth != "token" && c.TLSCertFile == "" {
+		errs = append(errs, errors.New("AETHER_WORKER_AUTH=mtls needs aetherd to terminate TLS itself (AETHER_TLS_CERT_FILE and AETHER_TLS_KEY_FILE)"))
+	}
+	if c.WorkerCertTTL < 10*time.Minute || c.WorkerCertTTL > 7*24*time.Hour {
+		errs = append(errs, errors.New("AETHER_WORKER_CERT_TTL must be between 10m and 168h"))
 	}
 	if len(c.MasterKey) != 32 {
 		errs = append(errs, errors.New("AETHER_MASTER_KEY must be 64 hex chars (32 bytes) for the local secret store"))

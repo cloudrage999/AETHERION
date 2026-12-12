@@ -692,6 +692,11 @@ export class AetherionClient {
     return this.request("POST", `/orgs/${enc(org)}/migrations/${enc(id)}/waves`, query, body);
   }
 
+  /** Issue a single-use, short-lived enrollment token for one worker id (platform administrators) (POST /platform/workers/enrollments) */
+  createWorkerEnrollment(query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/platform/workers/enrollments`, query, body);
+  }
+
   /** Create a browser-IDE workspace (OpenVSCode Server or code-server) within the quotas, optionally from a snapshot (POST /orgs/{org}/workspaces) */
   createWorkspace(org: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/workspaces`, query, body);
@@ -2002,6 +2007,11 @@ export class AetherionClient {
     return this.request("GET", `/orgs/${enc(org)}/work/decisions`, query, undefined);
   }
 
+  /** List this cell's enrolled workers, the worker authentication mode and the workload CA certificate (platform administrators) (GET /platform/workers) */
+  listWorkers(query?: Query): Promise<any> {
+    return this.request("GET", `/platform/workers`, query, undefined);
+  }
+
   /** List your workspaces (all=true lists everyone's, admins only) (GET /orgs/{org}/workspaces) */
   listWorkspaces(org: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/workspaces`, query, undefined);
@@ -2510,6 +2520,11 @@ export class AetherionClient {
   /** Revoke an API token (DELETE /orgs/{org}/tokens/{id}) */
   revokeToken(org: string, id: string, query?: Query): Promise<any> {
     return this.request("DELETE", `/orgs/${enc(org)}/tokens/${enc(id)}`, query, undefined);
+  }
+
+  /** Revoke a worker: its certificates stop working on its next request (platform administrators) (POST /platform/workers/{id}/revoke) */
+  revokeWorker(id: string, query?: Query): Promise<any> {
+    return this.request("POST", `/platform/workers/${enc(id)}/revoke`, query, undefined);
   }
 
   /** Return an alias to its previous targets (POST /orgs/{org}/ai/aliases/{alias}/rollback) */
