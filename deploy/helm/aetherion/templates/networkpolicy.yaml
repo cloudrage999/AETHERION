@@ -33,4 +33,34 @@ spec:
             matchLabels: {{- include "aetherion.selector" (dict "root" . "component" "aetherd") | nindent 14 }}
       ports: [{port: 5432}]
 {{- end }}
+---
+# Workers: egress only to aetherd, cluster DNS and the configured networks.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "aetherion.fullname" . }}-worker
+  labels: {{- include "aetherion.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels: {{- include "aetherion.selector" (dict "root" . "component" "worker") | nindent 6 }}
+  policyTypes: [Ingress, Egress]
+  ingress: []
+  egress:
+    - to:
+        - podSelector:
+            matchLabels: {{- include "aetherion.selector" (dict "root" . "component" "aetherd") | nindent 14 }}
+      ports: [{port: 8080}]
+    - to:
+        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: {{ .Values.worker.egress.dnsNamespace }}}}
+      ports: [{port: 53, protocol: UDP}, {port: 53, protocol: TCP}]
+    {{- if .Values.worker.egress.allowAll }}
+    - to:
+        - ipBlock: {cidr: 0.0.0.0/0, except: [169.254.0.0/16, 100.100.100.200/32]}
+        - ipBlock: {cidr: "::/0", except: ["fe80::/10", "fd00:ec2::254/128"]}
+    {{- else if .Values.worker.egress.cidrs }}
+    - to:
+        {{- range .Values.worker.egress.cidrs }}
+        - ipBlock: {cidr: {{ . | quote }}}
+        {{- end }}
+    {{- end }}
 {{- end }}

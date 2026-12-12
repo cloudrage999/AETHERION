@@ -724,9 +724,14 @@ domains:
         title: "Network segmentation and egress controls for execution"
         mode: native
         phase: 3
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/api/egress_e2e_test.go#TestWorkerEgress"
+          - "pkg/provider/netguard/netguard_test.go#TestDialEnforcement"
+          - "deploy/helm/chart_test.go#TestChartRenders"
+        notes: "Worker egress policy (AETHER_WORKER_EGRESS_ALLOW/DENY; metadata and link-local refused by default) checked before the credential is fetched and again at dial time on the resolved address in 25+ providers; refusals are permanent egress_denied failures. The Helm chart denies worker egress except aetherd and DNS until networks are listed. External programs (OpenTofu, Ansible, restic, k6 binary) are preflight-only; real-CNI enforcement not tested."
       - id: CAP-SEC-019
         title: "Zero-trust service-to-service authentication (mTLS workload identity)"
         mode: native

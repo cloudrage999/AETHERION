@@ -129,6 +129,36 @@ func TestChartRenders(t *testing.T) {
 	if byKind(docs, "NetworkPolicy", "aeth-aetherion-aetherd") == nil || byKind(docs, "NetworkPolicy", "aeth-aetherion-postgresql") == nil {
 		t.Fatal("network policies missing")
 	}
+	// Workers: no egress by default beyond aetherd and DNS; listed networks reach both the
+	// NetworkPolicy and the worker's own egress allowlist.
+	wp := byKind(docs, "NetworkPolicy", "aeth-aetherion-worker")
+	if eg, _ := dig(wp, "spec", "egress").([]any); len(eg) != 2 || strings.Contains(string(mustJSON(wp)), "ipBlock") {
+		t.Fatalf("worker egress must default to aetherd and DNS only: %s", mustJSON(dig(wp, "spec", "egress")))
+	}
+	if strings.Contains(string(mustJSON(w)), "AETHER_WORKER_EGRESS_ALLOW") {
+		t.Fatal("egress allowlist set without networks")
+	}
+	vals := evalValues()
+	vals["worker"] = map[string]any{"egress": map[string]any{"cidrs": []any{"10.20.0.0/16", "192.168.50.10/32"}}}
+	docs, err = render(t, vals)
+	if err != nil {
+		t.Fatal(err)
+	}
+	wp = byKind(docs, "NetworkPolicy", "aeth-aetherion-worker")
+	if eg := dig(wp, "spec", "egress").([]any); len(eg) != 3 || !strings.Contains(string(mustJSON(eg[2])), `"cidr":"10.20.0.0/16"`) {
+		t.Fatalf("worker egress networks: %s", mustJSON(dig(wp, "spec", "egress")))
+	}
+	if !strings.Contains(string(mustJSON(byKind(docs, "Deployment", "aeth-aetherion-worker"))), `"value":"10.20.0.0/16,192.168.50.10/32"`) {
+		t.Fatal("worker egress allowlist env missing")
+	}
+	vals["worker"] = map[string]any{"egress": map[string]any{"allowAll": true}}
+	docs, err = render(t, vals)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if b := string(mustJSON(byKind(docs, "NetworkPolicy", "aeth-aetherion-worker"))); !strings.Contains(b, "169.254.0.0/16") {
+		t.Fatalf("allowAll must still exclude metadata: %s", b)
+	}
 	// existingSecret: the chart creates no Secret and references the given one.
 	docs, err = render(t, map[string]any{"existingSecret": "mine"})
 	if err != nil {

@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/aetherion/aetherion/pkg/provider/netguard"
 	"io"
 	"net/http"
 	"net/url"
@@ -84,7 +85,7 @@ func newClient(conn provider.Connection) (*client, error) {
 		pool.AppendCertsFromPEM([]byte(cfg.caPEM))
 		tc.RootCAs = pool
 	}
-	tr := &http.Transport{TLSClientConfig: tc, Proxy: nil, MaxIdleConns: 4, IdleConnTimeout: 30 * time.Second, TLSHandshakeTimeout: 10 * time.Second}
+	tr := &http.Transport{DialContext: netguard.DialContext, TLSClientConfig: tc, Proxy: nil, MaxIdleConns: 4, IdleConnTimeout: 30 * time.Second, TLSHandshakeTimeout: 10 * time.Second}
 	return &client{cfg: cfg, token: strings.TrimSpace(conn.Secret), http: &http.Client{Transport: tr, Timeout: 30 * time.Second}}, nil
 }
 

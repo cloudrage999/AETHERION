@@ -8,6 +8,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"github.com/aetherion/aetherion/pkg/provider/netguard"
 	"io"
 	"net/http"
 	"net/url"
@@ -38,7 +39,7 @@ func New(base string, allowHTTP bool) (*Client, error) {
 	if u.Scheme == "http" && !allowHTTP {
 		return nil, provider.Permanent("plain http needs allow_http (credentials would travel unencrypted)", nil)
 	}
-	return &Client{Base: base, MaxResponse: 16 << 20, HTTP: &http.Client{Timeout: 30 * time.Second, Transport: &http.Transport{Proxy: http.ProxyFromEnvironment}}}, nil
+	return &Client{Base: base, MaxResponse: 16 << 20, HTTP: &http.Client{Timeout: 30 * time.Second, Transport: &http.Transport{Proxy: http.ProxyFromEnvironment, DialContext: netguard.DialContext}}}, nil
 }
 
 // Do sends body (JSON-encoded unless it is []byte) and decodes a JSON response into out. It

@@ -5,6 +5,7 @@ import (
 	"context"
 	"crypto/x509"
 	"fmt"
+	"github.com/aetherion/aetherion/pkg/provider/netguard"
 	"net"
 	"os"
 	"os/signal"
@@ -66,6 +67,19 @@ func main() {
 		fmt.Fprintln(os.Stderr, "set AETHER_WORKER_TOKEN (>= 32 chars) or AETHER_WORKER_IDENTITY_DIR")
 		os.Exit(2)
 	}
+	// Egress policy (CAP-SEC-018): installed before any provider runs, for every connection
+	// providers open. Metadata and link-local addresses are refused even without a list.
+	allow, err := netguard.ParsePrefixes(os.Getenv("AETHER_WORKER_EGRESS_ALLOW"))
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "AETHER_WORKER_EGRESS_ALLOW:", err)
+		os.Exit(2)
+	}
+	deny, err := netguard.ParsePrefixes(os.Getenv("AETHER_WORKER_EGRESS_DENY"))
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "AETHER_WORKER_EGRESS_DENY:", err)
+		os.Exit(2)
+	}
+	netguard.Install(&netguard.Policy{Allow: allow, Deny: deny})
 	conc, _ := strconv.Atoi(env("AETHER_WORKER_CONCURRENCY", "4"))
 	host, _ := os.Hostname()
 	cfg := worker.Config{
@@ -79,7 +93,10 @@ func main() {
 	log := logx.New(env("AETHER_LOG_LEVEL", "info"), env("AETHER_LOG_FORMAT", "json")).With("worker_id", cfg.ID)
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	log.Info("aeth-worker started", "control_plane", cfg.ControlPlane, "pools", cfg.Pools, "concurrency", cfg.Concurrency)
+	log.Info("aeth-worker started", "control_plane", cfg.ControlPlane, "pools", cfg.Pools, "concurrency", cfg.Concurrency, "egress_allow", len(allow), "egress_deny", len(deny))
+	if len(allow) == 0 {
+		log.Warn("no AETHER_WORKER_EGRESS_ALLOW: providers may reach any address except metadata and link-local; set an allowlist or a network policy")
+	}
 	tr, err := tracing.FromEnv(os.Getenv, "aeth-worker", "", map[string]string{"aetherion.worker.id": cfg.ID})
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)

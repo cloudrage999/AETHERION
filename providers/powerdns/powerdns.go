@@ -7,6 +7,7 @@ package powerdns
 import (
 	"context"
 	"fmt"
+	"github.com/aetherion/aetherion/pkg/provider/netguard"
 	"net"
 	"net/url"
 	"regexp"
@@ -534,7 +535,7 @@ func query(ctx context.Context, addr, name string, qt dnsmessage.Type) ([]string
 	}
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
-	var d net.Dialer
+	d := net.Dialer{Control: netguard.Control}
 	conn, err := d.DialContext(ctx, "udp", addr)
 	if err != nil {
 		return nil, 0, err

@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/aetherion/aetherion/pkg/provider/netguard"
 	"io"
 	"log/slog"
 	"math/rand/v2"
@@ -255,6 +256,10 @@ func (w *Worker) connectionAs(ctx context.Context, job *jobs.Job, ref jobs.Conne
 		return nil, provider.Connection{}, provider.Permanent("provider not installed on this worker: "+ref.Provider, nil)
 	}
 	conn := provider.Connection{ID: ref.ID, Config: ref.Config}
+	// Egress policy (CAP-SEC-018): refuse a destination before its credential is fetched.
+	if err := netguard.Current().Preflight(ctx, ref.Config); err != nil {
+		return nil, conn, provider.WithCode(provider.Permanent("connection destination refused by the worker egress policy", err), provider.CodeEgressDenied)
+	}
 	if ref.SecretRef != "" {
 		var cred struct {
 			Secret string `json:"secret"`
