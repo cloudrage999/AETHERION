@@ -41,6 +41,7 @@ import (
 	"github.com/aetherion/aetherion/providers/smb"
 	sshprov "github.com/aetherion/aetherion/providers/ssh"
 	"github.com/aetherion/aetherion/providers/tempo"
+	"github.com/aetherion/aetherion/providers/vaultpki"
 	"github.com/aetherion/aetherion/providers/webdav"
 	"github.com/aetherion/aetherion/providers/zabbix"
 )
@@ -80,6 +81,7 @@ func Default() *Registry {
 	r.Register(openfga.New())
 	r.Register(zabbix.New())
 	r.Register(nagios.New())
+	r.Register(vaultpki.New())
 	r.Register(webdav.New())
 	r.Register(smb.New())
 	r.Register(sftp.New())

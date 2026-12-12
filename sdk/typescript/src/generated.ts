@@ -1637,6 +1637,11 @@ export class AetherionClient {
     return this.request("GET", `/orgs/${enc(org)}/capacity`, query, undefined);
   }
 
+  /** Discovered TLS certificates by expiry: expired, expiring within within_days (default 30), ok and revoked; attention=true lists only expired and expiring (GET /orgs/{org}/certificates) */
+  listCertificates(org: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/certificates`, query, undefined);
+  }
+
   /** Organization change policies written in Rego (GET /orgs/{org}/change-policies) */
   listChangePolicies(org: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/change-policies`, query, undefined);

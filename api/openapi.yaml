@@ -5802,6 +5802,15 @@ paths:
       x-permission: org:admin
       responses:
         "200": { description: OK }
+  /orgs/{org}/certificates:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      operationId: listCertificates
+      tags: [inventory]
+      summary: "Discovered TLS certificates by expiry: expired, expiring within within_days (default 30), ok and revoked; attention=true lists only expired and expiring"
+      x-permission: inventory:read
+      responses:
+        "200": { description: OK }
 components:
   securitySchemes:
     bearer:
