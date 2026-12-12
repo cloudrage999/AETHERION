@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 432 |
-| ⚪ planned | 162 |
+| 🟡 prototype | 437 |
+| ⚪ planned | 157 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -21,13 +21,13 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [RES — Unified Resource Model & Inventory](#res-unified-resource-model--inventory) (13, 12 started)
 - [PRV — Provider Framework](#prv-provider-framework) (10, 9 started)
 - [INT — Integration Catalog](#int-integration-catalog) (104, 77 started)
-- [CMD — Command Center](#cmd-command-center) (4, 3 started)
-- [UXW — Unified User Experience](#uxw-unified-user-experience) (6, 0 started)
+- [CMD — Command Center](#cmd-command-center) (4, 4 started)
+- [UXW — Unified User Experience](#uxw-unified-user-experience) (6, 2 started)
 - [PRJ — Products & Projects](#prj-products--projects) (4, 4 started)
-- [RPF — Resource & Product Factory](#rpf-resource--product-factory) (13, 8 started)
+- [RPF — Resource & Product Factory](#rpf-resource--product-factory) (13, 9 started)
 - [S2P — Startup-to-Production Factory](#s2p-startup-to-production-factory) (17, 2 started)
 - [BRK — Cloud Resource Brokerage & Marketplace](#brk-cloud-resource-brokerage--marketplace) (12, 10 started)
-- [INF — Infrastructure & Cloud Orchestration](#inf-infrastructure--cloud-orchestration) (18, 8 started)
+- [INF — Infrastructure & Cloud Orchestration](#inf-infrastructure--cloud-orchestration) (18, 9 started)
 - [ENV — Blueprint Engine & Environment Factory](#env-blueprint-engine--environment-factory) (15, 11 started)
 - [DEV — Developer Experience & Workspaces](#dev-developer-experience--workspaces) (20, 12 started)
 - [CQS — Code Intelligence, Quality & DevSecOps](#cqs-code-intelligence-quality--devsecops) (18, 15 started)
@@ -304,7 +304,7 @@ _Source: v6 §4; v7 §13_
 
 | ID | Capability | Mode | Phase | Status | Security | Providers |
 |---|---|---|---|---|---|---|
-| `CAP-CMD-001` | Unified command center dashboard with platform, inventory and change health<br/><sub>Implemented in the web console Command Center. Awaiting UI tests before status change.</sub> | native | 1 | ⚪ planned | low |  |
+| `CAP-CMD-001` | Unified command center dashboard with platform, inventory and change health<br/><sub>Command Center shows entity, relationship, connection and change-health counters plus recent changes from live data; checked in a real browser (Playwright) against aetherd and a worker discovering the demo platform, including that each counter links to its view.</sub> | native | 1 | 🟡 prototype | low |  |
 | `CAP-CMD-002` | Role-aware contextual navigation<br/><sub>The console navigation shows a page only when the caller's role (and token scopes) grant the permission it needs, and hides sections that end up empty; the API still enforces every permission.</sub> | native | 3 | 🟡 prototype | low |  |
 | `CAP-CMD-003` | Activity feed and notifications<br/><sub>Event-driven personal inbox (approval requests, finished changes, environment and allocation outcomes, blueprint tests) with read state, plus an audit-backed activity feed without payloads; bell in the console header.</sub> | native | 3 | 🟡 prototype | low |  |
 | `CAP-CMD-004` | Global search across resources, changes and documentation<br/><sub>One search across services, entities, environments, changes, incidents, decisions, lessons, runbooks and projects; every word must match; results are limited to kinds the caller's role and token scopes may read. Product documentation is not indexed.</sub> | native | 5 | 🟡 prototype | low |  |
@@ -315,11 +315,11 @@ _Source: v7 §7_
 
 | ID | Capability | Mode | Phase | Status | Security | Providers |
 |---|---|---|---|---|---|---|
-| `CAP-UXW-001` | Enterprise workspace (dashboard, inventory, discovery, graph, migration, governance, cost, change intelligence)<br/><sub>Web console covers dashboard, inventory, discovery, graph, changes, evidence, audit, providers, catalog and settings. Migration, governance and cost views not started.</sub> | native | 3 | ⚪ planned | low |  |
+| `CAP-UXW-001` | Enterprise workspace (dashboard, inventory, discovery, graph, migration, governance, cost, change intelligence)<br/><sub>The enterprise workspace (command center, inventory, graph, connections, changes, migrations, governance, costs, evidence, audit, compliance, environments, blueprints, resources, catalog, providers, settings) loads in a real browser without page errors, console errors or error boxes. The browser test found and fixed a Providers page crash on providers without operations.</sub> | native | 3 | 🟡 prototype | low |  |
 | `CAP-UXW-002` | Startup workspace (idea intake, requirements, architecture wizard, blueprints, budget, CI/CD, deployment, readiness) | native | 12 | ⚪ planned | low |  |
 | `CAP-UXW-003` | Investor & resource-provider workspace (catalog, capacity, allocations, commitments, utilization, ownership records) | native | 11 | ⚪ planned | low |  |
 | `CAP-UXW-004` | Localization and right-to-left (Persian) support | native | 15 | ⚪ planned | low |  |
-| `CAP-UXW-005` | Accessibility audit (WCAG 2.2 AA) | native | 15 | ⚪ planned | low |  |
+| `CAP-UXW-005` | Accessibility audit (WCAG 2.2 AA)<br/><sub>Automated WCAG 2.2 A/AA audit with axe-core on 15 console views and the login page: no violations (fixed contrast of secondary text, unlabeled selects and icon buttons, a focusable scroll region and list semantics). Automated checks only: no manual screen-reader or keyboard-only audit yet.</sub> | native | 15 | 🟡 prototype | low |  |
 | `CAP-UXW-006` | Optional 3D visualization of the digital twin<br/><sub>Optional; model and evidence are essential, 3D is not</sub> | native | 15 | ⚪ planned | low |  |
 
 ## PRJ Products & Projects
@@ -339,7 +339,7 @@ _Source: v7 §4.1, §3.3_
 
 | ID | Capability | Mode | Phase | Status | Security | Providers |
 |---|---|---|---|---|---|---|
-| `CAP-RPF-001` | Resource onboarding wizard<br/><sub>API onboarding and a three-step console form (what, who provides it, who holds which rights) are implemented; the form is checked manually, the API by the resource e2e test.</sub> | native | 4 | ⚪ planned | high |  |
+| `CAP-RPF-001` | Resource onboarding wizard<br/><sub>Three-step onboarding wizard (what, who provides it, who holds which rights) refuses to submit until ownership and all rights are stated, then creates the resource; browser-tested end to end (the test found and fixed a stale resource list after onboarding).</sub> | native | 4 | 🟡 prototype | high |  |
 | `CAP-RPF-002` | Resource inventory and ownership records<br/><sub>Connections onboarded as resources with name, kind, owner party/contact and description; retired resources stay as records.</sub> | native | 4 | 🟡 prototype | high |  |
 | `CAP-RPF-003` | Resource availability tracking<br/><sub>Availability derived from lifecycle, connection health and capacity (available, unhealthy, fully_allocated, reclaiming, retired).</sub> | native | 4 | 🟡 prototype | medium |  |
 | `CAP-RPF-004` | Resource allocation to projects under explicit authorization<br/><sub>Allocations are requested for a project and granted only when a different person with resource:approve decides; capacity and expiry enforced; environments on a managed resource need an active allocation for their project.</sub> | native | 4 | 🟡 prototype | high |  |
@@ -417,7 +417,7 @@ _Source: v6 §7; v7 §4.3_
 | `CAP-INF-013` | Certificates lifecycle | connected | 7 | ⚪ planned | high |  |
 | `CAP-INF-014` | Storage, volumes and object stores | connected | 4 | ⚪ planned | medium |  |
 | `CAP-INF-015` | Capacity and quota management<br/><sub>Node capacity and ResourceQuota limits with current usage are discovered; quotas and limit ranges are applied as planned, verified changes.</sub> | connected | 4 | 🟡 prototype | medium |  |
-| `CAP-INF-016` | Topology and inventory views | connected | 2 | ⚪ planned | low |  |
+| `CAP-INF-016` | Topology and inventory views<br/><sub>Inventory table and topology graph (nodes and edges) of discovered infrastructure, checked in a real browser against a worker-discovered demo platform.</sub> | connected | 2 | 🟡 prototype | low |  |
 | `CAP-INF-017` | Distinguish discover, connect, provision, manage and replace<br/><sub>Discover (connections + discovery), connect (resource onboarding), provision (environments), manage (management_mode managed + desired state) and replace (environment upgrade replace actions) are separate, explicit steps.</sub> | native | 2 | 🟡 prototype | medium |  |
 | `CAP-INF-018` | Never execute privileged changes from untrusted pull requests<br/><sub>Changes whose origin is an untrusted pull request are planned but never applied (refused in the provider, so no approval can override it); the change ends failed with the reason.</sub> | native | 3 | 🟡 prototype | critical |  |
 
