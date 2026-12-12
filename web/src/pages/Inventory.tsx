@@ -102,8 +102,8 @@ export default function Inventory() {
               </div>
               <div className="flex items-center justify-end gap-2 p-3">
                 <span className="text-xs text-ink-500">{offset + 1}–{offset + list.data.items.length} of {list.data.total}</span>
-                <Button size="sm" variant="ghost" disabled={offset === 0} onClick={() => set("offset", String(Math.max(0, offset - PAGE)))} icon={<ChevronLeft className="size-3.5" />} />
-                <Button size="sm" variant="ghost" disabled={offset + PAGE >= (list.data.total ?? 0)} onClick={() => set("offset", String(offset + PAGE))} icon={<ChevronRight className="size-3.5" />} />
+                <Button size="sm" variant="ghost" aria-label="Previous page" disabled={offset === 0} onClick={() => set("offset", String(Math.max(0, offset - PAGE)))} icon={<ChevronLeft className="size-3.5" />} />
+                <Button size="sm" variant="ghost" aria-label="Next page" disabled={offset + PAGE >= (list.data.total ?? 0)} onClick={() => set("offset", String(offset + PAGE))} icon={<ChevronRight className="size-3.5" />} />
               </div>
             </>
           )}

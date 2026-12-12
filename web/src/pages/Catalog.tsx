@@ -65,11 +65,11 @@ export default function CatalogPage() {
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink-500" />
           <input className="input pl-9" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search capability ID or title…" />
         </div>
-        <select className="input w-56" value={domain} onChange={(e) => setDomain(e.target.value)}>
+        <select aria-label="Domain" className="input w-56" value={domain} onChange={(e) => setDomain(e.target.value)}>
           <option value="">All domains</option>
           {q.data.domains.map((d) => <option key={d.code} value={d.code}>{d.code} · {d.name}</option>)}
         </select>
-        <select className="input w-36" value={phase} onChange={(e) => setPhase(e.target.value)}>
+        <select aria-label="Phase" className="input w-36" value={phase} onChange={(e) => setPhase(e.target.value)}>
           <option value="">All phases</option>
           {Object.keys(st.by_phase).sort((a, b) => +a - +b).map((p) => <option key={p} value={p}>Phase {p}</option>)}
         </select>

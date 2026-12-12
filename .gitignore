@@ -40,3 +40,5 @@ sync-git.ps1
 /aeth-worker
 /catalogctl
 /archlint
+web/test-results/
+web/playwright-report/

@@ -2298,10 +2298,14 @@ domains:
         title: "Unified command center dashboard with platform, inventory and change health"
         mode: native
         phase: 1
-        status: planned
+        status: prototype
         security: low
         airgap: full
-        notes: "Implemented in the web console Command Center. Awaiting UI tests before status change."
+        evidence:
+          - "web/e2e/workspace.spec.ts"
+          - "web/src/pages/Dashboard.tsx"
+          - "scripts/ui-e2e-server.sh"
+        notes: "Command Center shows entity, relationship, connection and change-health counters plus recent changes from live data; checked in a real browser (Playwright) against aetherd and a worker discovering the demo platform, including that each counter links to its view."
       - id: CAP-CMD-002
         title: "Role-aware contextual navigation"
         mode: native
@@ -2344,10 +2348,12 @@ domains:
         title: "Enterprise workspace (dashboard, inventory, discovery, graph, migration, governance, cost, change intelligence)"
         mode: native
         phase: 3
-        status: planned
+        status: prototype
         security: low
         airgap: full
-        notes: "Web console covers dashboard, inventory, discovery, graph, changes, evidence, audit, providers, catalog and settings. Migration, governance and cost views not started."
+        evidence:
+          - "web/e2e/workspace.spec.ts"
+        notes: "The enterprise workspace (command center, inventory, graph, connections, changes, migrations, governance, costs, evidence, audit, compliance, environments, blueprints, resources, catalog, providers, settings) loads in a real browser without page errors, console errors or error boxes. The browser test found and fixed a Providers page crash on providers without operations."
       - id: CAP-UXW-002
         title: "Startup workspace (idea intake, requirements, architecture wizard, blueprints, budget, CI/CD, deployment, readiness)"
         mode: native
@@ -2373,9 +2379,12 @@ domains:
         title: "Accessibility audit (WCAG 2.2 AA)"
         mode: native
         phase: 15
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "web/e2e/a11y.spec.ts"
+        notes: "Automated WCAG 2.2 A/AA audit with axe-core on 15 console views and the login page: no violations (fixed contrast of secondary text, unlabeled selects and icon buttons, a focusable scroll region and list semantics). Automated checks only: no manual screen-reader or keyboard-only audit yet."
       - id: CAP-UXW-006
         title: "Optional 3D visualization of the digital twin"
         mode: native
@@ -2442,10 +2451,13 @@ domains:
         title: "Resource onboarding wizard"
         mode: native
         phase: 4
-        status: planned
+        status: prototype
         security: high
         airgap: full
-        notes: "API onboarding and a three-step console form (what, who provides it, who holds which rights) are implemented; the form is checked manually, the API by the resource e2e test."
+        evidence:
+          - "web/e2e/workspace.spec.ts"
+          - "internal/api/resources_e2e_test.go"
+        notes: "Three-step onboarding wizard (what, who provides it, who holds which rights) refuses to submit until ownership and all rights are stated, then creates the resource; browser-tested end to end (the test found and fixed a stale resource list after onboarding)."
       - id: CAP-RPF-002
         title: "Resource inventory and ownership records"
         mode: native
@@ -2970,9 +2982,14 @@ domains:
         title: "Topology and inventory views"
         mode: connected
         phase: 2
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "web/e2e/workspace.spec.ts"
+          - "web/src/pages/Graph.tsx"
+          - "web/src/pages/Inventory.tsx"
+        notes: "Inventory table and topology graph (nodes and edges) of discovered infrastructure, checked in a real browser against a worker-discovered demo platform."
       - id: CAP-INF-017
         title: "Distinguish discover, connect, provision, manage and replace"
         mode: native
