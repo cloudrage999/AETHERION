@@ -392,6 +392,10 @@ class _Operations:
         """Create a document, runbook, ADR, procedure or postmortem (POST /orgs/{org}/knowledge)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/knowledge", query, body)
 
+    def create_edge_enrollment(self, org, query=None, body=None):
+        """Issue a single-use enrollment token for an edge agent of one site; connections pinned to the site run only there (POST /orgs/{org}/edge-agents/enrollments)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/edge-agents/enrollments", query, body)
+
     def create_environment(self, org, query=None, body=None):
         """Install a published, signature-verified blueprint as an environment (POST /orgs/{org}/environments)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/environments", query, body)
@@ -1336,6 +1340,10 @@ class _Operations:
         """Entities whose observed state contradicts their desired state, each with a remediation proposal (GET /orgs/{org}/drift)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/drift", query, None)
 
+    def list_edge_agents(self, org, query=None):
+        """List the organization's edge agents (outbound-only workers enrolled for one site) with their certificate state (GET /orgs/{org}/edge-agents)"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/edge-agents", query, None)
+
     def list_entities(self, org, query=None):
         """Search entities (GET /orgs/{org}/entities)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/entities", query, None)
@@ -1963,6 +1971,10 @@ class _Operations:
     def revoke_access(self, org, id, query=None, body=None):
         """Revoke a grant and end its sessions (POST /orgs/{org}/remote/access-requests/{id}/revoke)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/remote/access-requests/{_q(id, safe='')}/revoke", query, body)
+
+    def revoke_edge_agent(self, org, id, query=None):
+        """Revoke one of the organization's edge agents (POST /orgs/{org}/edge-agents/{id}/revoke)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/edge-agents/{_q(id, safe='')}/revoke", query, None)
 
     def revoke_extension(self, org, ns, name, version, query=None, body=None):
         """Revoke a version; every install in every organization is revoked (POST /orgs/{org}/extensions/registry/{ns}/{name}/versions/{version}/revoke)"""

@@ -187,8 +187,26 @@ type Enrollment struct {
 	ExpiresAt time.Time `json:"expires_at"`
 }
 
-// CreateEnrollment issues a single-use enrollment token for one worker id.
+// CreateEnrollment issues a single-use enrollment token for one central worker id.
 func (s *Service) CreateEnrollment(ctx context.Context, actor, workerID string, ttl time.Duration) (*Enrollment, error) {
+	return s.enrollment(ctx, actor, workerID, ttl, "", "")
+}
+
+// SiteRe is the syntax of a site name.
+var SiteRe = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,62}$`)
+
+// CreateEdgeEnrollment issues a single-use enrollment token for an edge agent of one
+// organization and site (CAP-KRN-003). The worker id must be new or already an edge agent
+// of the same organization and site: an organization can never take over another's worker
+// or a central one.
+func (s *Service) CreateEdgeEnrollment(ctx context.Context, actor, tenantID, site, workerID string, ttl time.Duration) (*Enrollment, error) {
+	if !SiteRe.MatchString(site) {
+		return nil, refuse(400, "site must be 1-63 lowercase letters, digits or '-'")
+	}
+	return s.enrollment(ctx, actor, workerID, ttl, tenantID, site)
+}
+
+func (s *Service) enrollment(ctx context.Context, actor, workerID string, ttl time.Duration, tenantID, site string) (*Enrollment, error) {
 	if !idRe.MatchString(workerID) {
 		return nil, refuse(400, "worker id must be 2-63 lowercase letters, digits, '.' or '-'")
 	}
@@ -202,11 +220,16 @@ func (s *Service) CreateEnrollment(ctx context.Context, actor, workerID string, 
 	e := &Enrollment{ID: ids.New(), WorkerID: workerID, Token: "aew_" + base64.RawURLEncoding.EncodeToString(raw), ExpiresAt: s.now().Add(ttl).UTC()}
 	err := s.DB.System(ctx, func(tx pgx.Tx) error {
 		var status string
-		if err := tx.QueryRow(ctx, `SELECT status FROM workers WHERE id=$1`, workerID).Scan(&status); err == nil && status == "revoked" {
+		var wt, ws *string
+		err := tx.QueryRow(ctx, `SELECT status, tenant_id::text, site FROM workers WHERE id=$1`, workerID).Scan(&status, &wt, &ws)
+		if err == nil && status == "revoked" {
 			return refuse(409, "worker %s is revoked; enroll it under a new id", workerID)
 		}
-		if _, err := tx.Exec(ctx, `INSERT INTO worker_enrollments(id,cell_id,worker_id,token_hash,expires_at,created_by) VALUES ($1,$2,$3,$4,$5,$6)`,
-			e.ID, s.CellID, workerID, hashToken(e.Token), e.ExpiresAt, actor); err != nil {
+		if err == nil && (deref(wt) != tenantID || deref(ws) != site) {
+			return refuse(409, "worker id %s is already in use elsewhere; choose another", workerID)
+		}
+		if _, err := tx.Exec(ctx, `INSERT INTO worker_enrollments(id,cell_id,worker_id,token_hash,expires_at,created_by,tenant_id,site) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
+			e.ID, s.CellID, workerID, hashToken(e.Token), e.ExpiresAt, actor, nullable(tenantID), nullable(site)); err != nil {
 			return err
 		}
 		return s.event(ctx, tx, workerID, "enrollment_created", actor, map[string]any{"enrollment_id": e.ID, "expires_at": e.ExpiresAt})
@@ -279,8 +302,9 @@ func (s *Service) Enroll(ctx context.Context, token, workerID, csrPEM string) (*
 		var id, wid string
 		var exp time.Time
 		var used *time.Time
-		err := tx.QueryRow(ctx, `SELECT id, worker_id, expires_at, used_at FROM worker_enrollments WHERE token_hash=$1 AND cell_id=$2 FOR UPDATE`,
-			hashToken(token), s.CellID).Scan(&id, &wid, &exp, &used)
+		var tenantID, site *string
+		err := tx.QueryRow(ctx, `SELECT id, worker_id, expires_at, used_at, tenant_id::text, site FROM worker_enrollments WHERE token_hash=$1 AND cell_id=$2 FOR UPDATE`,
+			hashToken(token), s.CellID).Scan(&id, &wid, &exp, &used, &tenantID, &site)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return refuse(401, "unknown enrollment token")
 		}
@@ -306,9 +330,9 @@ func (s *Service) Enroll(ctx context.Context, token, workerID, csrPEM string) (*
 		if _, err := tx.Exec(ctx, `UPDATE worker_enrollments SET used_at=now() WHERE id=$1`, id); err != nil {
 			return err
 		}
-		if _, err := tx.Exec(ctx, `INSERT INTO workers(id,cell_id,status,cert_serial,cert_not_after,enrolled_by) VALUES ($1,$2,'active',$3,$4,$5)
-			ON CONFLICT (id) DO UPDATE SET status='active', prev_serial=workers.cert_serial, cert_serial=$3, cert_not_after=$4, enrolled_by=$5, enrolled_at=now()`,
-			workerID, s.CellID, iss.Serial, cert.NotAfter, "enrollment:"+id); err != nil {
+		if _, err := tx.Exec(ctx, `INSERT INTO workers(id,cell_id,status,cert_serial,cert_not_after,enrolled_by,tenant_id,site) VALUES ($1,$2,'active',$3,$4,$5,$6,$7)
+			ON CONFLICT (id) DO UPDATE SET status='active', prev_serial=workers.cert_serial, cert_serial=$3, cert_not_after=$4, enrolled_by=$5, enrolled_at=now(), tenant_id=$6, site=$7`,
+			workerID, s.CellID, iss.Serial, cert.NotAfter, "enrollment:"+id, tenantID, site); err != nil {
 			return err
 		}
 		out = iss
@@ -394,7 +418,22 @@ func (s *Service) Renew(ctx context.Context, current *x509.Certificate, csrPEM s
 
 // Revoke stops a worker's certificates from working, effective on its next request.
 func (s *Service) Revoke(ctx context.Context, actor, id string) error {
+	return s.revoke(ctx, actor, "", id)
+}
+
+// RevokeEdge revokes one of an organization's edge agents.
+func (s *Service) RevokeEdge(ctx context.Context, actor, tenantID, id string) error {
+	return s.revoke(ctx, actor, tenantID, id)
+}
+
+func (s *Service) revoke(ctx context.Context, actor, tenantID, id string) error {
 	return s.DB.System(ctx, func(tx pgx.Tx) error {
+		if tenantID != "" {
+			var t *string
+			if err := tx.QueryRow(ctx, `SELECT tenant_id::text FROM workers WHERE id=$1`, id).Scan(&t); err != nil || deref(t) != tenantID {
+				return refuse(404, "not found")
+			}
+		}
 		tag, err := tx.Exec(ctx, `UPDATE workers SET status='revoked', revoked_at=now(), revoked_by=$2 WHERE id=$1 AND status='active'`, id, actor)
 		if err != nil {
 			return err
@@ -417,6 +456,8 @@ func (s *Service) Revoke(ctx context.Context, actor, id string) error {
 type Worker struct {
 	ID           string     `json:"id"`
 	Status       string     `json:"status"`
+	TenantID     *string    `json:"tenant_id,omitempty"` // edge agents only
+	Site         *string    `json:"site,omitempty"`
 	CertSerial   *string    `json:"cert_serial,omitempty"`
 	CertNotAfter *time.Time `json:"cert_not_after,omitempty"`
 	EnrolledAt   time.Time  `json:"enrolled_at"`
@@ -427,17 +468,51 @@ type Worker struct {
 }
 
 // List lists this cell's workers.
-func (s *Service) List(ctx context.Context) ([]Worker, error) {
+func (s *Service) List(ctx context.Context) ([]Worker, error) { return s.list(ctx, "") }
+
+// EdgeAgents lists one organization's edge agents.
+func (s *Service) EdgeAgents(ctx context.Context, tenantID string) ([]Worker, error) {
+	return s.list(ctx, tenantID)
+}
+
+// Placement returns where an authenticated worker runs: zero for central workers.
+func (s *Service) Placement(ctx context.Context, workerID string) (tenantID, site string, err error) {
+	err = s.DB.System(ctx, func(tx pgx.Tx) error {
+		var t, st *string
+		if err := tx.QueryRow(ctx, `SELECT tenant_id::text, site FROM workers WHERE id=$1 AND status='active'`, workerID).Scan(&t, &st); err != nil {
+			return err
+		}
+		tenantID, site = deref(t), deref(st)
+		return nil
+	})
+	return tenantID, site, err
+}
+
+func deref(p *string) string {
+	if p == nil {
+		return ""
+	}
+	return *p
+}
+
+func nullable(s string) *string {
+	if s == "" {
+		return nil
+	}
+	return &s
+}
+
+func (s *Service) list(ctx context.Context, tenantID string) ([]Worker, error) {
 	var out []Worker
 	err := s.DB.System(ctx, func(tx pgx.Tx) error {
-		rows, err := tx.Query(ctx, `SELECT id,status,cert_serial,cert_not_after,enrolled_at,renewed_at,last_seen_at,revoked_at,revoked_by
-			FROM workers WHERE cell_id=$1 ORDER BY id`, s.CellID)
+		rows, err := tx.Query(ctx, `SELECT id,status,tenant_id::text,site,cert_serial,cert_not_after,enrolled_at,renewed_at,last_seen_at,revoked_at,revoked_by
+			FROM workers WHERE cell_id=$1 AND ($2='' OR tenant_id::text=$2) ORDER BY id`, s.CellID, tenantID)
 		if err != nil {
 			return err
 		}
 		out, err = pgx.CollectRows(rows, func(r pgx.CollectableRow) (Worker, error) {
 			var w Worker
-			return w, r.Scan(&w.ID, &w.Status, &w.CertSerial, &w.CertNotAfter, &w.EnrolledAt, &w.RenewedAt, &w.LastSeenAt, &w.RevokedAt, &w.RevokedBy)
+			return w, r.Scan(&w.ID, &w.Status, &w.TenantID, &w.Site, &w.CertSerial, &w.CertNotAfter, &w.EnrolledAt, &w.RenewedAt, &w.LastSeenAt, &w.RevokedAt, &w.RevokedBy)
 		})
 		return err
 	})

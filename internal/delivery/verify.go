@@ -15,6 +15,7 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
+	"regexp"
 	"strings"
 	"time"
 
@@ -57,11 +58,19 @@ type VerifyInput struct {
 	Probes    []jobs.Probe `json:"probes"`
 	Advance   bool         `json:"advance"`
 	TimeoutMS int          `json:"timeout_ms"`
+	// Site runs the probes on the organization's edge agents of that site (CAP-KRN-003),
+	// for example from a customer network or another region. Empty: central workers.
+	Site string `json:"site"`
 }
+
+var siteRe = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,62}$`)
 
 func validateProbes(in VerifyInput) error {
 	if len(in.Probes) == 0 || len(in.Probes) > 10 {
 		return bad("between 1 and 10 probes are required")
+	}
+	if in.Site != "" && !siteRe.MatchString(in.Site) {
+		return bad("site must be 1-63 lowercase letters, digits or '-'")
 	}
 	if in.TimeoutMS < 0 || in.TimeoutMS > 60000 {
 		return bad("timeout_ms is at most 60000")
@@ -132,7 +141,7 @@ func (s *Service) Verify(ctx context.Context, tx pgx.Tx, tenantID, cellID, actor
 		return nil, err
 	}
 	if _, err := s.Engine.Enqueue(ctx, tx, workflow.Spec{TenantID: tenantID, CellID: cellID, RunID: runID, Pool: jobs.PoolDelivery, Kind: jobs.KindDeliveryProbe,
-		Key: "verification:" + id, MaxAttempts: 2, Input: jobs.ProbeInput{VerificationID: id, Probes: in.Probes, TimeoutMS: in.TimeoutMS}}); err != nil {
+		Key: "verification:" + id, MaxAttempts: 2, Site: in.Site, Input: jobs.ProbeInput{VerificationID: id, Probes: in.Probes, TimeoutMS: in.TimeoutMS}}); err != nil {
 		return nil, err
 	}
 	hosts := []string{}
@@ -141,7 +150,7 @@ func (s *Service) Verify(ctx context.Context, tx pgx.Tx, tenantID, cellID, actor
 		hosts = append(hosts, u.Host)
 	}
 	if err := s.audit(ctx, tx, tenantID, cellID, actor, "deployment.verification_started", "deployment:"+d.ID,
-		map[string]any{"verification_id": id, "step": d.Steps[d.StepIndex].Name, "advance": in.Advance, "hosts": hosts}); err != nil {
+		map[string]any{"verification_id": id, "step": d.Steps[d.StepIndex].Name, "advance": in.Advance, "hosts": hosts, "site": in.Site}); err != nil {
 		return nil, err
 	}
 	return s.GetVerification(ctx, tx, id)

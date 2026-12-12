@@ -532,6 +532,7 @@ func (s *Server) createConnection(w http.ResponseWriter, r *http.Request) {
 		Tier           string         `json:"tier"`
 		ProjectID      string         `json:"project_id"`
 		Discover       bool           `json:"discover"`
+		Site           string         `json:"site"`
 	}
 	if err := httpx.Decode(r, &in); err != nil {
 		httpx.Fail(w, r, err)
@@ -580,6 +581,13 @@ func (s *Server) createConnection(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	c := &discovery.Connection{Name: in.Name, Provider: in.Provider, Config: in.Config, SecretRef: in.SecretRef, ManagementMode: in.ManagementMode, Tier: in.Tier}
+	if in.Site != "" {
+		if !discovery.SiteRe.MatchString(in.Site) {
+			httpx.Fail(w, r, httpx.Errorf(400, "invalid", "site must be 1-63 lowercase letters, digits or '-'"))
+			return
+		}
+		c.Site = &in.Site
+	}
 	if in.ProjectID != "" {
 		if !ids.Valid(in.ProjectID) {
 			httpx.Fail(w, r, httpx.Errorf(400, "invalid", "invalid project_id"))

@@ -537,6 +537,11 @@ export class AetherionClient {
     return this.request("POST", `/orgs/${enc(org)}/knowledge`, query, body);
   }
 
+  /** Issue a single-use enrollment token for an edge agent of one site; connections pinned to the site run only there (POST /orgs/{org}/edge-agents/enrollments) */
+  createEdgeEnrollment(org: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/edge-agents/enrollments`, query, body);
+  }
+
   /** Install a published, signature-verified blueprint as an environment (POST /orgs/{org}/environments) */
   createEnvironment(org: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/environments`, query, body);
@@ -1717,6 +1722,11 @@ export class AetherionClient {
     return this.request("GET", `/orgs/${enc(org)}/drift`, query, undefined);
   }
 
+  /** List the organization's edge agents (outbound-only workers enrolled for one site) with their certificate state (GET /orgs/{org}/edge-agents) */
+  listEdgeAgents(org: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/edge-agents`, query, undefined);
+  }
+
   /** Search entities (GET /orgs/{org}/entities) */
   listEntities(org: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/entities`, query, undefined);
@@ -2500,6 +2510,11 @@ export class AetherionClient {
   /** Revoke a grant and end its sessions (POST /orgs/{org}/remote/access-requests/{id}/revoke) */
   revokeAccess(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/remote/access-requests/${enc(id)}/revoke`, query, body);
+  }
+
+  /** Revoke one of the organization's edge agents (POST /orgs/{org}/edge-agents/{id}/revoke) */
+  revokeEdgeAgent(org: string, id: string, query?: Query): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/edge-agents/${enc(id)}/revoke`, query, undefined);
   }
 
   /** Revoke a version; every install in every organization is revoked (POST /orgs/{org}/extensions/registry/{ns}/{name}/versions/{version}/revoke) */

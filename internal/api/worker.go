@@ -19,6 +19,9 @@ const workerLease = 60 * time.Second
 
 func workerID(r *http.Request) string { return r.Header.Get("X-Aether-Worker-ID") }
 
+// certWorkerKey carries the worker id proven by a client certificate.
+type certWorkerKey struct{}
+
 func (s *Server) workerClaim(w http.ResponseWriter, r *http.Request) {
 	var in struct {
 		Pools []string `json:"pools"`
@@ -31,7 +34,18 @@ func (s *Server) workerClaim(w http.ResponseWriter, r *http.Request) {
 		httpx.Fail(w, r, httpx.Errorf(400, "invalid", "1-16 pools required"))
 		return
 	}
-	job, err := s.Engine.Claim(r.Context(), in.Pools, workerID(r), workerLease)
+	// Only a worker proven by its certificate can be an edge agent; a token-authenticated
+	// worker is always central, whatever id it presents (CAP-KRN-003).
+	var at workflow.Placement
+	if id, ok := r.Context().Value(certWorkerKey{}).(string); ok {
+		t, site, err := s.Workload.Placement(r.Context(), id)
+		if err != nil {
+			httpx.Fail(w, r, err)
+			return
+		}
+		at = workflow.Placement{TenantID: t, Site: site}
+	}
+	job, err := s.Engine.Claim(r.Context(), in.Pools, workerID(r), workerLease, at)
 	if err != nil {
 		httpx.Fail(w, r, err)
 		return

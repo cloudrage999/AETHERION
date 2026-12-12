@@ -8,14 +8,14 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 442 |
-| ⚪ planned | 152 |
+| 🟡 prototype | 443 |
+| ⚪ planned | 151 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
 ## Domains
 
-- [KRN — Platform Kernel](#krn-platform-kernel) (32, 30 started)
+- [KRN — Platform Kernel](#krn-platform-kernel) (32, 31 started)
 - [TEN — Identity, Tenancy & Access](#ten-identity-tenancy--access) (17, 15 started)
 - [SEC — Security & Governance](#sec-security--governance) (30, 28 started)
 - [RES — Unified Resource Model & Inventory](#res-unified-resource-model--inventory) (13, 12 started)
@@ -58,7 +58,7 @@ _Source: v6 §24-25,§30; Blueprint ch.5-8_
 |---|---|---|---|---|---|---|
 | `CAP-KRN-001` | Single control-plane binary (aetherd) with enforced module boundaries<br/><sub>aetherd modular monolith; boundaries enforced by tools/archlint in CI.</sub> | native | 1 | 🟡 prototype | medium |  |
 | `CAP-KRN-002` | Separate execution plane worker (aeth-worker) with job pools<br/><sub>Worker pools discovery,changes; claims over the worker API; archlint proves it links no control-plane DB code.</sub> | native | 1 | 🟡 prototype | high |  |
-| `CAP-KRN-003` | Edge agent with outbound-only connection for hybrid and restricted networks | native | 2 | ⚪ planned | high |  |
+| `CAP-KRN-003` | Edge agent with outbound-only connection for hybrid and restricted networks<br/><sub>Edge agents are outbound-only aeth-worker processes enrolled with workload identity (mTLS) for one organization and site. Connections pinned to a site put the site on their jobs; only that organization's agents for that site claim them, central workers never do, a token-authenticated worker cannot pose as an agent, agents never claim central or other organizations' work, and a job spanning two sites is refused. Organization admins enroll, list and revoke their own agents; deployment verification probes can run from a site.</sub> | native | 2 | 🟡 prototype | high |  |
 | `CAP-KRN-004` | Durable workflow engine on PostgreSQL (leases, retries with jitter, cancellation)<br/><sub>Leases with SKIP LOCKED, reclaim, jittered backoff, attempt budgets. Run-level cancellation is via change cancel only.</sub> | native | 1 | 🟡 prototype | high |  |
 | `CAP-KRN-005` | Temporal adapter for large installations behind the workflow interface | managed | 14 | ⚪ planned | low | Temporal |
 | `CAP-KRN-006` | Transactional outbox and inbox deduplication<br/><sub>Transactional outbox with dispatcher and inbox dedup table; delivery exercised end to end.</sub> | native | 1 | 🟡 prototype | medium |  |

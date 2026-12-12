@@ -57,7 +57,20 @@ type Spec struct {
 	Input                   any
 	MaxAttempts             int
 	Delay                   time.Duration
+	// Site pins the job to the edge agents of one site (CAP-KRN-003). When empty, the site
+	// of the input's connection (or target connection) applies, if it has one.
+	Site string
 }
+
+// Placement is where a claiming worker runs: central workers have none; an edge agent
+// belongs to one organization and site and claims only that site's jobs.
+type Placement struct {
+	TenantID, Site string
+}
+
+// ErrSiteMismatch is returned when a job's connections are pinned to different sites, so
+// no single edge agent could reach both.
+var ErrSiteMismatch = errors.New("the job's connections are pinned to different sites")
 
 // Handler reacts to job outcomes in the control plane, inside the same transaction that
 // records the outcome (so state transitions and follow-up jobs are atomic).
@@ -188,16 +201,57 @@ func (e *Engine) Enqueue(ctx context.Context, tx pgx.Tx, s Spec) (string, error)
 			return "", ErrBackpressure
 		}
 	}
+	site, err := jobSite(ctx, tx, s.Site, in)
+	if err != nil {
+		return "", err
+	}
 	id := ids.New()
 	var got string
-	err = tx.QueryRow(ctx, `INSERT INTO jobs(id,tenant_id,cell_id,run_id,pool,kind,idempotency_key,input,status,max_attempts,next_run_at,definition_version)
-		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,'queued',$9, now() + $10::interval, $11)
+	err = tx.QueryRow(ctx, `INSERT INTO jobs(id,tenant_id,cell_id,run_id,pool,kind,idempotency_key,input,status,max_attempts,next_run_at,definition_version,site)
+		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,'queued',$9, now() + $10::interval, $11, $12)
 		ON CONFLICT (tenant_id,idempotency_key) DO UPDATE SET idempotency_key=EXCLUDED.idempotency_key
-		RETURNING id`, id, s.TenantID, s.CellID, runID, s.Pool, s.Kind, s.Key, in, s.MaxAttempts, fmt.Sprintf("%d milliseconds", s.Delay.Milliseconds()), version).Scan(&got)
+		RETURNING id`, id, s.TenantID, s.CellID, runID, s.Pool, s.Kind, s.Key, in, s.MaxAttempts, fmt.Sprintf("%d milliseconds", s.Delay.Milliseconds()), version, site).Scan(&got)
 	if err == nil && got == id {
 		metrics.JobsEnqueued.WithLabelValues(s.Kind).Inc()
 	}
 	return got, err
+}
+
+// jobSite resolves where a job must run: the explicit site, else the site of the input's
+// connection and target connection (they must agree).
+func jobSite(ctx context.Context, tx pgx.Tx, explicit string, input []byte) (*string, error) {
+	if explicit != "" {
+		return &explicit, nil
+	}
+	var refs struct {
+		Connection struct {
+			ID string `json:"id"`
+		} `json:"connection"`
+		Target struct {
+			ID string `json:"id"`
+		} `json:"target"`
+	}
+	_ = json.Unmarshal(input, &refs)
+	var conns []string
+	for _, id := range []string{refs.Connection.ID, refs.Target.ID} {
+		if ids.Valid(id) {
+			conns = append(conns, id)
+		}
+	}
+	if len(conns) == 0 {
+		return nil, nil
+	}
+	var sites []string
+	if err := tx.QueryRow(ctx, `SELECT COALESCE(array_agg(DISTINCT site) FILTER (WHERE site IS NOT NULL), '{}') FROM connections WHERE id = ANY($1::uuid[])`, conns).Scan(&sites); err != nil {
+		return nil, err
+	}
+	switch len(sites) {
+	case 0:
+		return nil, nil
+	case 1:
+		return &sites[0], nil
+	}
+	return nil, ErrSiteMismatch
 }
 
 const jobCols = `id,tenant_id,cell_id,COALESCE(run_id::text,''),pool,kind,definition_version,idempotency_key,input,result,status,attempt,max_attempts,next_run_at,lease_owner,lease_expires_at,error_class,error,created_at,finished_at`
@@ -211,7 +265,14 @@ func scanJob(r pgx.Row) (*Job, error) {
 
 // Claim leases the next runnable job from one of pools, or returns (nil, nil).
 // Expired leases are reclaimable; tenants at their concurrency cap are skipped.
-func (e *Engine) Claim(ctx context.Context, pools []string, workerID string, lease time.Duration) (*Job, error) {
+//
+// Central workers (no placement) claim only jobs without a site; an edge agent claims only
+// its own organization's jobs for its site (CAP-KRN-003).
+func (e *Engine) Claim(ctx context.Context, pools []string, workerID string, lease time.Duration, at ...Placement) (*Job, error) {
+	var pl Placement
+	if len(at) > 0 {
+		pl = at[0]
+	}
 	var job *Job
 	err := e.DB.System(ctx, func(tx pgx.Tx) error {
 		if err := e.expire(ctx, tx); err != nil {
@@ -221,6 +282,7 @@ func (e *Engine) Claim(ctx context.Context, pools []string, workerID string, lea
 			WITH c AS (
 			  SELECT id FROM jobs j
 			  WHERE pool = ANY($1)
+			    AND (CASE WHEN $5 = '' THEN j.site IS NULL ELSE j.site = $6 AND j.tenant_id::text = $5 END)
 			    AND ((status='queued' AND next_run_at <= now())
 			      OR (status='leased' AND lease_expires_at < now() AND attempt < max_attempts))
 			    AND (SELECT count(*) FROM jobs l WHERE l.tenant_id=j.tenant_id AND l.status='leased' AND l.lease_expires_at >= now())
@@ -231,7 +293,7 @@ func (e *Engine) Claim(ctx context.Context, pools []string, workerID string, lea
 			  LIMIT 1)
 			UPDATE jobs SET status='leased', attempt=attempt+1, lease_owner=$2, lease_expires_at=now() + $3::interval
 			FROM c WHERE jobs.id=c.id
-			RETURNING `+qualified(jobCols), pools, workerID, fmt.Sprintf("%d milliseconds", lease.Milliseconds()), e.TenantConcurrency)
+			RETURNING `+qualified(jobCols), pools, workerID, fmt.Sprintf("%d milliseconds", lease.Milliseconds()), e.TenantConcurrency, pl.TenantID, pl.Site)
 		j, err := scanJob(row)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil
