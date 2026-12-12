@@ -5774,6 +5774,34 @@ paths:
       x-permission: delivery:read
       responses:
         "200": { description: OK }
+  /orgs/{org}/edge-agents:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      operationId: listEdgeAgents
+      tags: [platform]
+      summary: "List the organization's edge agents (outbound-only workers enrolled for one site) with their certificate state"
+      x-permission: org:admin
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/edge-agents/enrollments:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    post:
+      operationId: createEdgeEnrollment
+      tags: [platform]
+      summary: "Issue a single-use enrollment token for an edge agent of one site; connections pinned to the site run only there"
+      x-permission: org:admin
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "201": { description: OK }
+  /orgs/{org}/edge-agents/{id}/revoke:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      operationId: revokeEdgeAgent
+      tags: [platform]
+      summary: "Revoke one of the organization's edge agents"
+      x-permission: org:admin
+      responses:
+        "200": { description: OK }
 components:
   securitySchemes:
     bearer:

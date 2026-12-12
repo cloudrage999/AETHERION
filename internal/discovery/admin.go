@@ -3,6 +3,7 @@ package discovery
 import (
 	"context"
 	"errors"
+	"regexp"
 	"strings"
 
 	"github.com/jackc/pgx/v5"
@@ -27,7 +28,13 @@ type Patch struct {
 	ManagementMode *string         `json:"management_mode,omitempty"`
 	ProjectID      *string         `json:"project_id,omitempty"`
 	Config         *map[string]any `json:"config,omitempty"`
+	// Site moves the connection to the edge agents of a site; "" makes it central again.
+	// It applies to jobs queued from then on.
+	Site *string `json:"site,omitempty"`
 }
+
+// SiteRe is the syntax of a site name.
+var SiteRe = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,62}$`)
 
 var tiers = map[string]bool{"unspecified": true, "production": true, "non_production": true}
 var modes = map[string]bool{"managed": true, "observed": true, "external": true, "imported": true}
@@ -76,8 +83,18 @@ func (s *Service) Update(ctx context.Context, tx pgx.Tx, id string, p Patch) (*C
 		}
 		c.Config = *p.Config
 	}
-	_, err = tx.Exec(ctx, `UPDATE connections SET name=$2,tier=$3,management_mode=$4,project_id=$5,config=$6,updated_at=now() WHERE id=$1`,
-		id, c.Name, c.Tier, c.ManagementMode, c.ProjectID, c.Config)
+	if p.Site != nil {
+		switch {
+		case *p.Site == "":
+			c.Site = nil
+		case SiteRe.MatchString(*p.Site):
+			c.Site = p.Site
+		default:
+			return nil, &AdminError{"invalid", "site must be 1-63 lowercase letters, digits or '-'"}
+		}
+	}
+	_, err = tx.Exec(ctx, `UPDATE connections SET name=$2,tier=$3,management_mode=$4,project_id=$5,config=$6,site=$7,updated_at=now() WHERE id=$1`,
+		id, c.Name, c.Tier, c.ManagementMode, c.ProjectID, c.Config, c.Site)
 	if err != nil {
 		if strings.Contains(err.Error(), "connections_tenant_id_name_key") {
 			return nil, &AdminError{"conflict", "a connection with that name already exists"}

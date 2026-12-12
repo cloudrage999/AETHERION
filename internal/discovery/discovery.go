@@ -48,17 +48,19 @@ type Connection struct {
 	CreatedAt       string         `json:"created_at"`
 	Simulated       bool           `json:"simulated"`
 	EntityCount     int            `json:"entity_count"`
+	// Site pins the connection's jobs to the edge agents of that site (CAP-KRN-003).
+	Site *string `json:"site,omitempty"`
 }
 
 const connCols = `c.id,c.project_id,c.provider,c.name,c.config,c.secret_ref,c.management_mode,c.tier,c.status,
 	to_char(c.last_discovery_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS"Z"'),c.last_error,c.created_by,
 	to_char(c.created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS"Z"'),
-	(SELECT count(*) FROM entities e WHERE e.connection_id=c.id AND e.lifecycle_state<>'missing')`
+	(SELECT count(*) FROM entities e WHERE e.connection_id=c.id AND e.lifecycle_state<>'missing'),c.site`
 
 func (s *Service) scan(r pgx.Row) (*Connection, error) {
 	c := &Connection{}
 	err := r.Scan(&c.ID, &c.ProjectID, &c.Provider, &c.Name, &c.Config, &c.SecretRef, &c.ManagementMode, &c.Tier, &c.Status, &c.LastDiscoveryAt,
-		&c.LastError, &c.CreatedBy, &c.CreatedAt, &c.EntityCount)
+		&c.LastError, &c.CreatedBy, &c.CreatedAt, &c.EntityCount, &c.Site)
 	if err != nil {
 		return nil, err
 	}
@@ -107,9 +109,9 @@ func (s *Service) Create(ctx context.Context, tx pgx.Tx, tenantID, cellID string
 	if err := quota.Check(ctx, tx, tenantID, "connections", 1); err != nil {
 		return err
 	}
-	return tx.QueryRow(ctx, `INSERT INTO connections(id,tenant_id,cell_id,project_id,provider,name,config,secret_ref,management_mode,tier,created_by)
-		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING to_char(created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS"Z"')`,
-		c.ID, tenantID, cellID, c.ProjectID, c.Provider, c.Name, c.Config, c.SecretRef, c.ManagementMode, c.Tier, createdBy).Scan(&c.CreatedAt)
+	return tx.QueryRow(ctx, `INSERT INTO connections(id,tenant_id,cell_id,project_id,provider,name,config,secret_ref,management_mode,tier,created_by,site)
+		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING to_char(created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS"Z"')`,
+		c.ID, tenantID, cellID, c.ProjectID, c.Provider, c.Name, c.Config, c.SecretRef, c.ManagementMode, c.Tier, createdBy, c.Site).Scan(&c.CreatedAt)
 }
 
 // Ref builds the worker-facing connection reference.
