@@ -9,6 +9,7 @@ import (
 	"io"
 	"net/http"
 	"os"
+	"path"
 	"strings"
 	"time"
 
@@ -116,7 +117,7 @@ func (w *Worker) runRestore(ctx context.Context, job *jobs.Job) (any, error) {
 	}
 	if in.Scratch {
 		for _, dst := range in.Request.Schemas {
-			if !strings.HasPrefix(dst, provider.ScratchPrefix) {
+			if !strings.HasPrefix(path.Base(dst), provider.ScratchPrefix) {
 				return nil, provider.Permanent("restore test targets must use the scratch prefix", nil)
 			}
 		}

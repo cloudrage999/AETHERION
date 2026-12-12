@@ -73,6 +73,11 @@ type Backuper interface {
 	DropScratch(ctx context.Context, c Connection, schema string) error
 }
 
+// BackupMethodFiles is the BackupSupport.Method of file and object stores: a backup scope is
+// a directory (or bucket/prefix) instead of a schema, and every file is a manifest entry
+// (TableManifest.Schema = scope, Name = relative path, Rows = bytes) (CAP-BDR-007).
+const BackupMethodFiles = "files"
+
 // ScratchPrefix marks schemas created by automated restore tests.
 const ScratchPrefix = "aeth_rt_"
 

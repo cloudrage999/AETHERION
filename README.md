@@ -221,7 +221,7 @@ control plane. See the [SDK guide](docs/guides/sdks.md).
 
 AETHERION is **pre-alpha**. The [vision](docs/PRODUCT_VISION.md) is very large: it runs from idea to production
 and continuous evolution. This repository implements a deep, tested vertical slice of it, and tracks everything
-else in the [capability catalog](docs/CAPABILITY_CATALOG.md). **444 of 594** capabilities are at `prototype`, and
+else in the [capability catalog](docs/CAPABILITY_CATALOG.md). **445 of 594** capabilities are at `prototype`, and
 each one cites the tests that prove it. The rest are `planned`, and none are hidden.
 
 ### Implemented and tested
@@ -244,7 +244,7 @@ each one cites the tests that prove it. The rest are `planned`, and none are hid
 | Environments | Install as per-resource changes in dependency order, TTL reconciler, verified reverse-order teardown, evidence per environment; in-place upgrade and rollback with plan preview and revision history; quotas; masked data copies (deny-by-default rules, verified); deny-by-default promotion rules, production-connection isolation, orphan detection | environments, upgrade, quota, masking and promotion e2e against real PostgreSQL |
 | Resource factory | Resources with explicit owner and rights records, allocations to projects approved by someone other than the requester, availability, reclaim and retire, owner usage report | `resources_e2e_test.go` |
 | FinOps | Cost import with source and confidence, estimates kept apart from actuals, attribution by project, environment and resource, budgets that alert and block over-budget provisioning, orphan and idle detection | `TestFinOps` |
-| Backup and recovery | Encrypted, application-consistent PostgreSQL backups; a backup is `verified` only after an isolated restore test matches its manifest; policies, schedules, retention, coverage report; restic repositories (snapshot discovery, integrity checks, restore tests, retention with an exact plan) | `TestDatabaseBackups` against real PostgreSQL, `TestLiveResticS3` |
+| Backup and recovery | Encrypted, application-consistent PostgreSQL backups; a backup is `verified` only after an isolated restore test matches its manifest; policies, schedules, retention, coverage report; restic repositories (snapshot discovery, integrity checks, restore tests, retention with an exact plan); directory and bucket backups from SFTP, SMB, WebDAV and S3 with per-file SHA-256 restore tests and restores that never overwrite | `TestDatabaseBackups` against real PostgreSQL, `TestLiveResticS3`, `TestFileBackups` |
 | Disaster recovery | DR plans over backup policies with RPO/RTO targets; drills restore into isolated schemas and measure achieved RPO/RTO; failed or overdue drills raise alerts; drill evidence includes the runbook version used | `TestDRDrill` against real PostgreSQL |
 | Data migrations | Assessed, reviewed, chunked and resumable table-data migrations with waves, validation, cutover and rollback | `TestPostgresMigration` against real PostgreSQL |
 | Incidents and reliability | Service map, on-call rotations and escalation, deduplicated alerts with routing, incidents with correlation hypotheses, versioned runbooks, SLOs with burn-rate alerts, postmortems with tracked actions | `TestOperationsIncidents` |
@@ -402,6 +402,7 @@ docs/           vision, ADRs, architecture, security, guides, generated catalog
 - [Worker egress controls](docs/guides/worker-egress.md)
 - [Edge agents for restricted networks](docs/guides/edge-agents.md)
 - [Certificate lifecycle with Vault PKI](docs/guides/certificates.md)
+- [File and object store backups](docs/guides/file-backups.md)
 - [Customer-managed keys (BYOK)](docs/guides/customer-managed-keys.md)
 - [Console browser tests](docs/guides/console-tests.md)
 - [Organization quotas](docs/guides/org-quotas.md)
