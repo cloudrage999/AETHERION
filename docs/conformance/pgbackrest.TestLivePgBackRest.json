@@ -1,0 +1,53 @@
+{
+  "provider": "pgbackrest",
+  "version": "0.1.0",
+  "contract_version": "1.0",
+  "tested_versions": [
+    "pgBackRest 2.50 with PostgreSQL 16 (Ubuntu 24.04)"
+  ],
+  "test": "TestLivePgBackRest",
+  "run_at": "2026-12-12T00:17:54.100396278Z",
+  "results": [
+    {
+      "check": "refuses_invalid",
+      "operation": "pgbackrest.backup",
+      "passed": true,
+      "detail": "class business, code not_found"
+    },
+    {
+      "check": "verified",
+      "operation": "pgbackrest.check",
+      "passed": true,
+      "detail": "outcome verified, expected verified"
+    },
+    {
+      "check": "idempotent",
+      "operation": "pgbackrest.check",
+      "passed": false,
+      "detail": "re-plan noop=false, mutating changes=true"
+    },
+    {
+      "check": "verified",
+      "operation": "pgbackrest.backup",
+      "passed": true,
+      "detail": "outcome verified, expected verified"
+    },
+    {
+      "check": "verified",
+      "operation": "pgbackrest.backup",
+      "passed": true,
+      "detail": "outcome verified, expected verified"
+    },
+    {
+      "check": "verified",
+      "operation": "pgbackrest.backup",
+      "passed": true,
+      "detail": "outcome verified, expected verified"
+    },
+    {
+      "check": "discovery",
+      "passed": true,
+      "detail": "5 entities, 6 relationships"
+    }
+  ]
+}

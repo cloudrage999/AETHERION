@@ -1,0 +1,66 @@
+{
+  "provider": "tempo",
+  "version": "0.1.0",
+  "contract_version": "1.0",
+  "tested_versions": [
+    "Tempo 2.6"
+  ],
+  "test": "TestLiveTempo",
+  "run_at": "2026-12-12T00:18:08.979831051Z",
+  "results": [
+    {
+      "check": "declaration",
+      "passed": true
+    },
+    {
+      "check": "discovery",
+      "passed": true,
+      "detail": "4 entities, 3 relationships"
+    },
+    {
+      "check": "discovery",
+      "passed": true,
+      "detail": "4 entities, 3 relationships"
+    },
+    {
+      "check": "discovery",
+      "passed": true,
+      "detail": "4 entities, 3 relationships"
+    },
+    {
+      "check": "discovery",
+      "passed": true,
+      "detail": "4 entities, 3 relationships"
+    },
+    {
+      "check": "discovery",
+      "passed": true,
+      "detail": "4 entities, 3 relationships"
+    },
+    {
+      "check": "discovery",
+      "passed": true,
+      "detail": "4 entities, 3 relationships"
+    },
+    {
+      "check": "discovery",
+      "passed": true,
+      "detail": "4 entities, 3 relationships"
+    },
+    {
+      "check": "discovery",
+      "passed": true,
+      "detail": "4 entities, 3 relationships"
+    },
+    {
+      "check": "discovery",
+      "passed": true,
+      "detail": "4 entities, 3 relationships"
+    },
+    {
+      "check": "discovery",
+      "passed": true,
+      "detail": "5 entities, 4 relationships"
+    }
+  ]
+}

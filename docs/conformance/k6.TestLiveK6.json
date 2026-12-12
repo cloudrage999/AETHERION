@@ -1,0 +1,23 @@
+{
+  "provider": "k6",
+  "version": "0.1.0",
+  "contract_version": "1.0",
+  "tested_versions": [
+    "k6 0.54"
+  ],
+  "test": "TestLiveK6",
+  "run_at": "2026-12-12T00:17:35.135190199Z",
+  "results": [
+    {
+      "check": "discovery",
+      "passed": true,
+      "detail": "1 entities, 0 relationships"
+    },
+    {
+      "check": "refuses_invalid",
+      "operation": "k6.load_test",
+      "passed": true,
+      "detail": "class business, code conflict"
+    }
+  ]
+}

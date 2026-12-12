@@ -1,0 +1,16 @@
+{
+  "provider": "powerdns",
+  "version": "0.1.0",
+  "contract_version": "1.0",
+  "tested_versions": [
+    "PowerDNS Authoritative 4.9 (gsqlite3)"
+  ],
+  "test": "TestConfig",
+  "run_at": "2026-12-12T00:17:55.840299463Z",
+  "results": [
+    {
+      "check": "declaration",
+      "passed": true
+    }
+  ]
+}

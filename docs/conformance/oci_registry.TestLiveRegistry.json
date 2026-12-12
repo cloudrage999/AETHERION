@@ -1,0 +1,57 @@
+{
+  "provider": "oci_registry",
+  "version": "0.1.0",
+  "contract_version": "1.0",
+  "tested_versions": [
+    "CNCF Distribution (registry:2)"
+  ],
+  "test": "TestLiveRegistry",
+  "run_at": "2026-12-12T00:17:53.188374314Z",
+  "results": [
+    {
+      "check": "declaration",
+      "passed": true
+    },
+    {
+      "check": "refuses_invalid",
+      "operation": "oci_registry.promote",
+      "passed": true,
+      "detail": "class business, code not_found"
+    },
+    {
+      "check": "refuses_invalid",
+      "operation": "oci_registry.promote",
+      "passed": true,
+      "detail": "class business, code conflict"
+    },
+    {
+      "check": "verified",
+      "operation": "oci_registry.promote",
+      "passed": true,
+      "detail": "outcome verified, expected verified"
+    },
+    {
+      "check": "idempotent",
+      "operation": "oci_registry.promote",
+      "passed": true,
+      "detail": "re-plan noop=true, mutating changes=false"
+    },
+    {
+      "check": "verified",
+      "operation": "oci_registry.promote",
+      "passed": true,
+      "detail": "outcome verified, expected verified"
+    },
+    {
+      "check": "idempotent",
+      "operation": "oci_registry.promote",
+      "passed": true,
+      "detail": "re-plan noop=true, mutating changes=false"
+    },
+    {
+      "check": "discovery",
+      "passed": true,
+      "detail": "10 entities, 9 relationships"
+    }
+  ]
+}

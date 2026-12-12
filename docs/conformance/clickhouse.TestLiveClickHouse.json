@@ -1,0 +1,62 @@
+{
+  "provider": "clickhouse",
+  "version": "0.1.0",
+  "contract_version": "1.0",
+  "tested_versions": [
+    "ClickHouse 24.8"
+  ],
+  "test": "TestLiveClickHouse",
+  "run_at": "2026-12-12T00:17:27.789295472Z",
+  "results": [
+    {
+      "check": "declaration",
+      "passed": true
+    },
+    {
+      "check": "auth_failure",
+      "passed": true,
+      "detail": "error authentication failed, code auth_failed"
+    },
+    {
+      "check": "refuses_invalid",
+      "operation": "clickhouse.create_database",
+      "passed": true,
+      "detail": "class business, code conflict"
+    },
+    {
+      "check": "verified",
+      "operation": "clickhouse.create_database",
+      "passed": true,
+      "detail": "outcome verified, expected verified"
+    },
+    {
+      "check": "idempotent",
+      "operation": "clickhouse.create_database",
+      "passed": true,
+      "detail": "re-plan noop=true, mutating changes=false"
+    },
+    {
+      "check": "discovery",
+      "passed": true,
+      "detail": "5 entities, 4 relationships"
+    },
+    {
+      "check": "refuses_invalid",
+      "operation": "clickhouse.drop_database",
+      "passed": true,
+      "detail": "class business, code conflict"
+    },
+    {
+      "check": "verified",
+      "operation": "clickhouse.drop_database",
+      "passed": true,
+      "detail": "outcome verified, expected verified"
+    },
+    {
+      "check": "idempotent",
+      "operation": "clickhouse.drop_database",
+      "passed": true,
+      "detail": "re-plan noop=true, mutating changes=false"
+    }
+  ]
+}

@@ -1,0 +1,58 @@
+{
+  "provider": "restic",
+  "version": "0.1.0",
+  "contract_version": "1.0",
+  "tested_versions": [
+    "restic 0.17"
+  ],
+  "test": "TestLiveResticLocal",
+  "run_at": "2026-12-12T00:18:10.595548379Z",
+  "results": [
+    {
+      "check": "discovery",
+      "passed": true,
+      "detail": "6 entities, 5 relationships"
+    },
+    {
+      "check": "verified",
+      "operation": "restic.check",
+      "passed": true,
+      "detail": "outcome verified, expected verified"
+    },
+    {
+      "check": "idempotent",
+      "operation": "restic.check",
+      "passed": true,
+      "detail": "re-plan noop=false, mutating changes=false"
+    },
+    {
+      "check": "verified",
+      "operation": "restic.restore_test",
+      "passed": true,
+      "detail": "outcome verified, expected verified"
+    },
+    {
+      "check": "idempotent",
+      "operation": "restic.restore_test",
+      "passed": true,
+      "detail": "re-plan noop=false, mutating changes=false"
+    },
+    {
+      "check": "refuses_invalid",
+      "operation": "restic.forget",
+      "passed": true,
+      "detail": "class business, code conflict"
+    },
+    {
+      "check": "verified",
+      "operation": "restic.forget",
+      "passed": true,
+      "detail": "outcome verified, expected verified"
+    },
+    {
+      "check": "discovery",
+      "passed": true,
+      "detail": "4 entities, 3 relationships"
+    }
+  ]
+}

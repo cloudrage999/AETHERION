@@ -31,9 +31,7 @@ func TestLiveSQLServer(t *testing.T) {
 	}
 	bad := conn
 	bad.Secret = "wrong-password"
-	if err := p.Health(ctx, bad); provider.Normalize(err).Code != provider.CodeAuth {
-		t.Fatalf("wrong password must be an auth failure: %v", err)
-	}
+	providertest.AuthRefused(t, p, bad)
 	db := fmt.Sprintf("aeth_%d", time.Now().UnixNano()%1e6)
 	providertest.Refused(t, p, conn, "mssql.create_database", map[string]any{"database": "master"})
 	providertest.Refused(t, p, conn, "mssql.create_database", map[string]any{"database": "x];DROP"})
