@@ -230,13 +230,22 @@ up_infra() {
   for _ in $(seq 1 30); do curl -sf http://127.0.0.1:8095/healthz >/dev/null 2>&1 && break; sleep 1; done
   echo "export AETHER_TEST_OPENFGA=http://127.0.0.1:8095 AETHER_TEST_OPENFGA_KEY=aeth-fga-key"
   up_zabbix
+  up_nagios
+}
+
+# Nagios Core 4.5 with the JSON CGIs and external commands enabled.
+up_nagios() {
+  docker rm -f aeth-nagios >/dev/null 2>&1 || true
+  docker run -d --name aeth-nagios -p 127.0.0.1:8099:80 -e NAGIOSADMIN_USER=nagiosadmin -e NAGIOSADMIN_PASS=aeth-nagios jasonrivers/nagios:latest >/dev/null
+  for _ in $(seq 1 60); do curl -sf -u nagiosadmin:aeth-nagios "http://127.0.0.1:8099/nagios/cgi-bin/statusjson.cgi?query=programstatus" >/dev/null 2>&1 && break; sleep 1; done
+  echo "export AETHER_TEST_NAGIOS=http://127.0.0.1:8099/nagios AETHER_TEST_NAGIOS_PASSWORD=aeth-nagios"
 }
 
 # Zabbix 7.0: its own PostgreSQL, the server, and the web frontend (which serves the API).
 # The frontend runs on the bridge network because its nginx always binds 8080.
 up_zabbix() {
   local z=http://127.0.0.1:8097/api_jsonrpc.php env=(-e POSTGRES_USER=zabbix -e POSTGRES_PASSWORD=zabbix -e POSTGRES_DB=zabbix -e DB_SERVER_PORT=5434)
-  docker rm -f aeth-zabbix-web aeth-zabbix aeth-zbx-db aeth-vault >/dev/null 2>&1 || true
+  docker rm -f aeth-zabbix-web aeth-zabbix aeth-zbx-db aeth-vault aeth-nagios >/dev/null 2>&1 || true
   docker run -d --name aeth-zbx-db "${NET_ARGS[@]}" "${env[@]}" -e PGPORT=5434 postgres:17-alpine -c "listen_addresses=127.0.0.1,172.17.0.1" >/dev/null
   sleep 5
   docker run -d --name aeth-zabbix "${NET_ARGS[@]}" "${env[@]}" -e DB_SERVER_HOST=127.0.0.1 zabbix/zabbix-server-pgsql:alpine-7.0-latest >/dev/null
