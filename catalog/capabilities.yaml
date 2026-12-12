@@ -1581,10 +1581,14 @@ domains:
         title: "Nagios Core"
         mode: connected
         phase: 7
-        status: planned
+        status: prototype
         security: low
         airgap: full
         providers: ["Nagios"]
+        evidence:
+          - "providers/nagios/nagios_test.go#TestLiveNagios"
+          - "docs/conformance/nagios.TestLiveNagios.json"
+        notes: "Discovers hosts, services, states, notification and downtime status and scheduled downtimes through statusjson.cgi; schedules and cancels fixed host and service downtime and toggles host notifications through cmd.cgi (with its CSRF form id), each verified by polling until Nagios has processed the command. Tested against Nagios Core 4.5.12."
       - id: CAP-INT-042
         title: "Apache Guacamole"
         mode: connected
