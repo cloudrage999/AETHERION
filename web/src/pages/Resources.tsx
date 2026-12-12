@@ -35,11 +35,11 @@ export default function Resources() {
           <div className="space-y-2">
             {list.data.items.map((r) => (
               <button key={r.id} onClick={() => navigate(`${base}/resources/${r.id}`)}
-                className={cx("panel block w-full p-3 text-left transition", r.id === selected ? "ring-1 ring-aether-400/40" : "hover:border-white/15")}>
-                <div className="flex items-center gap-2"><Server className="size-4 text-aether-300" /><span className="truncate font-medium text-white">{r.name}</span><span className="ml-auto"><StatusBadge status={r.availability} /></span></div>
+                className={cx("panel block w-full p-3 text-start transition", r.id === selected ? "ring-1 ring-aether-400/40" : "hover:border-white/15")}>
+                <div className="flex items-center gap-2"><Server className="size-4 text-aether-300" /><span className="truncate font-medium text-white">{r.name}</span><span className="ms-auto"><StatusBadge status={r.availability} /></span></div>
                 <div className="mt-1 flex flex-wrap items-center gap-2 text-[12px] text-ink-400">
                   <Badge>{r.kind}</Badge><span>{r.owner_party}</span>
-                  <span className="ml-auto font-mono tabular-nums">{r.active_allocations}{r.max_allocations ? `/${r.max_allocations}` : ""} allocated</span>
+                  <span className="ms-auto font-mono tabular-nums">{r.active_allocations}{r.max_allocations ? `/${r.max_allocations}` : ""} allocated</span>
                 </div>
               </button>
             ))}
@@ -68,7 +68,7 @@ function PendingInbox({ items }: { items: ResourceAllocation[] }) {
             <span className="font-medium text-ink-100">{a.resource_name}</span><span className="text-ink-500">→</span><Badge tone="info">{a.project_slug}</Badge>
             <span className="text-ink-300">{a.purpose}</span>
             <span className="text-ink-500">{dateTime(a.created_at)}</span>
-            <span className="ml-auto flex gap-2">
+            <span className="ms-auto flex gap-2">
               <Button size="sm" variant="success" icon={<Check className="size-3.5" />} onClick={() => decide.mutate({ id: a.id, approve: true })}>Approve</Button>
               <Button size="sm" variant="ghost" icon={<X className="size-3.5" />} onClick={() => decide.mutate({ id: a.id, approve: false })}>Reject</Button>
             </span>

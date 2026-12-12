@@ -1,3 +1,4 @@
+import { LanguageSwitch, useI18n } from "@/lib/i18n";
 import { ArrowRight, Building2, KeyRound, Lock, Mail, ShieldCheck } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Navigate, useNavigate } from "react-router";
@@ -9,6 +10,7 @@ import { Logo } from "@/components/Logo";
 import { Button, ErrorBox } from "@/components/ui";
 
 export function LoginPage() {
+  const { t } = useI18n();
   const { login, loginWithToken, authenticated } = useAuth();
   const navigate = useNavigate();
   const [mode, setMode] = useState<"password" | "sso" | "token">("password");
@@ -71,46 +73,47 @@ export function LoginPage() {
         <div className="mb-8 flex flex-col items-center text-center">
           <Logo className="size-14 drop-shadow-[0_0_30px_rgba(34,211,238,0.35)]" />
           <h1 className="mt-5 text-[26px] font-semibold tracking-[0.22em] text-white">AETHERION</h1>
-          <p className="mt-1.5 text-[13px] text-ink-400">Graph-native platform control plane</p>
+          <p className="mt-1.5 text-[13px] text-ink-400">{t("Graph-native platform control plane")}</p>
+          <div className="mt-3"><LanguageSwitch /></div>
         </div>
         <form onSubmit={submit} className="panel space-y-4 bg-ink-900/80 p-6">
           <div className="flex gap-1 rounded-lg border border-white/[0.06] bg-ink-950/50 p-1 text-xs">
             {(["password", "sso", "token"] as const).map((m) => (
               <button type="button" key={m} onClick={() => setMode(m)} className={`flex-1 rounded-md py-1.5 font-medium transition ${mode === m ? "bg-white/[0.08] text-white" : "text-ink-400 hover:text-ink-200"}`}>
-                {m === "password" ? "Email & password" : m === "sso" ? "Single sign-on" : "API token"}
+                {t(m === "password" ? "Email & password" : m === "sso" ? "Single sign-on" : "API token")}
               </button>
             ))}
           </div>
           {mode === "password" ? (
             <>
-              <Field icon={<Mail className="size-4" />} label="Email">
-                <input className="input pl-9" type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@company.com" autoFocus />
+              <Field icon={<Mail className="size-4" />} label={t("Email")}>
+                <input className="input ps-9" type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@company.com" autoFocus />
               </Field>
-              <Field icon={<Lock className="size-4" />} label="Password">
-                <input className="input pl-9" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••••••" />
+              <Field icon={<Lock className="size-4" />} label={t("Password")}>
+                <input className="input ps-9" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••••••" />
               </Field>
             </>
           ) : mode === "sso" ? (
-            <Field icon={<Building2 className="size-4" />} label="Organization">
-              <input className="input pl-9" required pattern="[a-z0-9][a-z0-9-]{1,62}" value={org} onChange={(e) => setOrg(e.target.value.toLowerCase())} placeholder="acme" autoFocus />
+            <Field icon={<Building2 className="size-4" />} label={t("Organization")}>
+              <input className="input ps-9" required pattern="[a-z0-9][a-z0-9-]{1,62}" value={org} onChange={(e) => setOrg(e.target.value.toLowerCase())} placeholder="acme" autoFocus />
             </Field>
           ) : (
-            <Field icon={<KeyRound className="size-4" />} label="Token">
-              <input className="input pl-9 font-mono text-xs" required value={token} onChange={(e) => setToken(e.target.value)} placeholder="aet_…" autoFocus />
+            <Field icon={<KeyRound className="size-4" />} label={t("Token")}>
+              <input className="input ps-9 font-mono text-xs" required value={token} onChange={(e) => setToken(e.target.value)} placeholder="aet_…" autoFocus />
             </Field>
           )}
           <label className="flex items-center gap-2 text-[12.5px] text-ink-300">
             <input type="checkbox" className="size-3.5 accent-aether-400" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
-            Keep me signed in on this device
+            {t("Keep me signed in on this device")}
           </label>
           {err != null && <ErrorBox error={err} />}
           <Button type="submit" variant="primary" className="w-full" loading={busy}>
-            Sign in <ArrowRight className="size-4" />
+            {t("Sign in")} <ArrowRight className="size-4 rtl:rotate-180" />
           </Button>
         </form>
         <div className="mt-6 flex items-center justify-center gap-2 text-[11px] text-ink-500">
           <ShieldCheck className="size-3.5" />
-          {meta.data ? `${meta.data.product} ${meta.data.version} · ${meta.data.cell_id} · ${meta.data.stage}` : "Control plane unreachable"}
+          {meta.data ? `${meta.data.product} ${meta.data.version} · ${meta.data.cell_id} · ${meta.data.stage}` : t("Control plane unreachable")}
         </div>
       </div>
     </div>
@@ -122,7 +125,7 @@ function Field({ icon, label, children }: { icon: React.ReactNode; label: string
     <label className="block">
       <span className="label">{label}</span>
       <span className="relative block">
-        <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-500">{icon}</span>
+        <span className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-ink-500">{icon}</span>
         {children}
       </span>
     </label>

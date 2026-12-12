@@ -7,6 +7,7 @@ import { NavLink, Navigate, Outlet, useNavigate } from "react-router";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { LanguageSwitch, useI18n } from "@/lib/i18n";
 import { LiveProvider, useLive } from "@/lib/live";
 import { useOrg } from "@/lib/org";
 import type { Meta, Summary } from "@/lib/types";
@@ -74,6 +75,7 @@ export function Layout() {
 function Shell({ base }: { base: string }) {
   const { slug, org } = useOrg();
   const { me, logout, can } = useAuth();
+  const { t, num } = useI18n();
   const navigate = useNavigate();
   const [palette, setPalette] = useState(false);
   const meta = useQuery({ queryKey: ["meta"], queryFn: () => api.get<Meta>("/meta"), staleTime: 300_000 });
@@ -93,7 +95,7 @@ function Shell({ base }: { base: string }) {
 
   return (
     <div className="aurora flex min-h-dvh">
-      <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r border-white/[0.05] bg-ink-950/60 backdrop-blur-xl lg:flex">
+      <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-e border-white/[0.05] bg-ink-950/60 backdrop-blur-xl lg:flex">
         <div className="flex h-14 items-center gap-2.5 px-4">
           <Logo className="size-7" />
           <div className="leading-tight">
@@ -105,7 +107,7 @@ function Shell({ base }: { base: string }) {
         <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-4">
           {visibleNav(nav, (p) => can(org?.id, p)).map((s) => (
             <div key={s.section}>
-              <div className="mb-1.5 px-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-500">{s.section}</div>
+              <div className="mb-1.5 px-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-500">{t(s.section)}</div>
               <ul className="space-y-0.5">
                 {s.items.map((it) => (
                   <li key={it.to}>
@@ -121,11 +123,11 @@ function Shell({ base }: { base: string }) {
                     >
                       {({ isActive }) => (
                         <>
-                          {isActive && <span className="absolute inset-y-1.5 left-0 w-0.5 rounded-full bg-gradient-to-b from-aether-300 to-nebula-400" />}
+                          {isActive && <span className="absolute inset-y-1.5 start-0 w-0.5 rounded-full bg-gradient-to-b from-aether-300 to-nebula-400" />}
                           <it.icon className={cx("size-4", isActive ? "text-aether-300" : "text-ink-400 group-hover:text-ink-200")} />
-                          <span className="flex-1">{it.label}</span>
+                          <span className="flex-1">{t(it.label)}</span>
                           {"badge" in it && approvals > 0 && (
-                            <span className="rounded-full bg-amber-400/15 px-1.5 text-[10px] font-semibold tabular-nums text-amber-300 ring-1 ring-amber-400/30">{approvals}</span>
+                            <span className="rounded-full bg-amber-400/15 px-1.5 text-[10px] font-semibold tabular-nums text-amber-300 ring-1 ring-amber-400/30">{num(approvals)}</span>
                           )}
                         </>
                       )}
@@ -146,7 +148,8 @@ function Shell({ base }: { base: string }) {
               <div className="truncate text-[11px] text-ink-500">{org?.role}</div>
             </div>
             <button
-              title="Sign out"
+              title={t("Sign out")}
+              aria-label={t("Sign out")}
               className="rounded-md p-1.5 text-ink-400 hover:bg-white/10 hover:text-white"
               onClick={async () => {
                 await logout();
@@ -170,16 +173,17 @@ function Shell({ base }: { base: string }) {
           </div>
           <button
             onClick={() => setPalette(true)}
-            className="ml-auto flex h-8 w-full max-w-sm items-center gap-2 rounded-lg border border-white/[0.07] bg-white/[0.03] px-3 text-left text-[12.5px] text-ink-400 transition hover:border-white/15 lg:ml-0"
+            className="ms-auto flex h-8 w-full max-w-sm items-center gap-2 rounded-lg border border-white/[0.07] bg-white/[0.03] px-3 text-start text-[12.5px] text-ink-400 transition hover:border-white/15 lg:ms-0"
           >
             <Search className="size-3.5" />
-            <span className="flex-1">Search entities, jump to…</span>
+            <span className="flex-1">{t("Search entities, jump to…")}</span>
             <kbd className="kbd">⌘K</kbd>
           </button>
-          <div className="ml-auto flex items-center gap-3">
+          <div className="ms-auto flex items-center gap-3">
             {meta.data && !meta.data.ai_enabled && (
-              <span className="hidden text-[11px] text-ink-500 md:inline" title="AI is optional and disabled; every feature works without it">AI off</span>
+              <span className="hidden text-[11px] text-ink-500 md:inline" title="AI is optional and disabled; every feature works without it">{t("AI off")}</span>
             )}
+            <LanguageSwitch />
             <NotificationBell />
             <LiveIndicator />
           </div>
@@ -197,6 +201,7 @@ function Shell({ base }: { base: string }) {
 
 function LiveIndicator() {
   const { state, events } = useLive();
+  const { t } = useI18n();
   const color = state === "live" ? "bg-emerald-400" : state === "connecting" ? "bg-amber-400" : "bg-rose-400";
   return (
     <div className="flex items-center gap-2 rounded-full border border-white/[0.07] bg-white/[0.03] px-2.5 py-1 text-[11px] text-ink-300" title={`${events.length} events this session`}>
@@ -205,7 +210,7 @@ function LiveIndicator() {
         <span className={cx("relative inline-flex size-2 rounded-full", color)} />
       </span>
       <Activity className="size-3 text-ink-400" />
-      {state === "live" ? "Live" : state === "connecting" ? "Connecting" : "Offline"}
+      {t(state === "live" ? "Live" : state === "connecting" ? "Connecting" : "Offline")}
     </div>
   );
 }
@@ -219,7 +224,7 @@ function OrgSwitcher() {
     <div className="relative px-3">
       <button
         onClick={() => setOpen((v) => !v)}
-        className="flex w-full items-center gap-2 rounded-lg border border-white/[0.07] bg-white/[0.03] px-2.5 py-2 text-left hover:border-white/15"
+        className="flex w-full items-center gap-2 rounded-lg border border-white/[0.07] bg-white/[0.03] px-2.5 py-2 text-start hover:border-white/15"
       >
         <div className="grid size-6 place-items-center rounded-md bg-gradient-to-br from-nebula-400/30 to-aether-400/30 text-[11px] font-bold text-white">
           {org?.name.slice(0, 1)}
@@ -239,7 +244,7 @@ function OrgSwitcher() {
                 setOpen(false);
                 navigate(`/orgs/${o.slug}`);
               }}
-              className={cx("flex w-full items-center justify-between rounded-md px-2 py-1.5 text-left text-[12.5px] hover:bg-white/[0.06]", o.id === org?.id && "text-aether-300")}
+              className={cx("flex w-full items-center justify-between rounded-md px-2 py-1.5 text-start text-[12.5px] hover:bg-white/[0.06]", o.id === org?.id && "text-aether-300")}
             >
               {o.name}
               <span className="text-[10px] text-ink-500">{o.role}</span>

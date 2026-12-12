@@ -145,7 +145,7 @@ function ConnectionWizard({ onClose }: { onClose: () => void }) {
       {step === 0 && (provs.isPending ? <Spinner /> : (
         <div className="grid gap-3 sm:grid-cols-2">
           {provs.data?.items.map((p) => (
-            <button key={p.name} onClick={() => { setProv(p); setConfig({}); setName(p.simulated ? "demo-platform (simulated)" : ""); }} className={cx("rounded-xl border p-4 text-left transition", prov?.name === p.name ? "border-aether-400/60 bg-aether-400/[0.06]" : "border-white/[0.08] bg-white/[0.02] hover:border-white/20")}>
+            <button key={p.name} onClick={() => { setProv(p); setConfig({}); setName(p.simulated ? "demo-platform (simulated)" : ""); }} className={cx("rounded-xl border p-4 text-start transition", prov?.name === p.name ? "border-aether-400/60 bg-aether-400/[0.06]" : "border-white/[0.08] bg-white/[0.02] hover:border-white/20")}>
               <div className="flex items-center justify-between"><span className="font-medium text-white">{p.display_name}</span>{p.simulated && <SimulatedBadge />}</div>
               <div className="mt-1 text-[12px] text-ink-400">{p.category} · v{p.version} · {p.operations.length} operations</div>
               <div className="mt-2 text-[11.5px] text-ink-500">{p.secret_hint}</div>

@@ -14,6 +14,7 @@ npm run e2e        # needs a local PostgreSQL; AETHER_UI_ADMIN_URL overrides the
 | Test | Checks |
 |---|---|
 | `workspace.spec.ts` | Command Center counters from live discovery and their links; every workspace view loads without page errors, console errors or error boxes; inventory and topology graph show discovered infrastructure; the resource onboarding wizard |
+| `rtl.spec.ts` | Persian: `dir=rtl` and `lang=fa`, translated navigation and Command Center, sidebar on the right, no horizontal overflow, Persian digits, Vazirmatn, graphs kept left-to-right, WCAG checks in Persian, persistence across sign-in and back to English |
 | `a11y.spec.ts` | axe-core WCAG 2.2 A/AA rules on 15 views and the login page |
 
 Every test fails on an uncaught page error or a console error. CI runs them in the
@@ -21,3 +22,10 @@ Every test fails on an uncaught page error or a console error. CI runs them in t
 
 The accessibility test is automated only. It does not replace a manual audit with a screen
 reader and keyboard-only navigation, which has not been done.
+
+## Localization
+
+Strings are keyed by their English text in `web/src/lib/i18n.tsx`, so anything untranslated
+falls back to English. Layout uses logical utilities (`ps-`, `me-`, `start-`, `text-end`, ...)
+so right-to-left mirrors without per-page rules. Persian currently covers navigation, the
+header, the login page and the Command Center.

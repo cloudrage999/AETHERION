@@ -80,7 +80,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
               <button
                 onMouseEnter={() => setSel(i)}
                 onClick={() => go(r.to)}
-                className={cx("flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left", i === sel ? "bg-white/[0.07]" : "")}
+                className={cx("flex w-full items-center gap-3 rounded-lg px-3 py-2 text-start", i === sel ? "bg-white/[0.07]" : "")}
               >
                 {r.kind === "entity" ? <Box className="size-4 text-aether-300" /> : <ArrowRight className="size-4 text-ink-400" />}
                 <span className="flex-1 text-[13px] text-ink-100">{r.label}</span>

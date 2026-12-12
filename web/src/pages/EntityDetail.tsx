@@ -117,7 +117,7 @@ export default function EntityDetail() {
                     <div className="mb-3 flex flex-wrap items-center gap-2 text-[12.5px]">
                       <Badge tone={i === 0 ? "success" : "neutral"}>v{h.version}{i === 0 ? " · current" : ""}</Badge>
                       <span className="text-ink-400">{dateTime(h.valid_from)} → {h.valid_to ? dateTime(h.valid_to) : "now"}</span>
-                      <Mono className="ml-auto text-[11px] text-ink-500">{h.source}</Mono>
+                      <Mono className="ms-auto text-[11px] text-ink-500">{h.source}</Mono>
                     </div>
                     {prev ? <Diff a={prev.snapshot} b={h.snapshot} /> : <JsonView value={h.snapshot} />}
                   </li>
@@ -152,7 +152,7 @@ function Diff({ a, b }: { a: unknown; b: unknown }) {
         <div key={k} className="grid grid-cols-[minmax(140px,max-content)_1fr] border-b border-white/[0.04] last:border-0">
           <div className="bg-white/[0.02] px-3 py-1.5 text-ink-400">{k}</div>
           <div className="px-3 py-1.5">
-            {fa[k] !== undefined && <span className={cx("mr-2 rounded bg-rose-400/10 px-1 text-rose-300 line-through decoration-rose-400/50")}>{fa[k]}</span>}
+            {fa[k] !== undefined && <span className={cx("me-2 rounded bg-rose-400/10 px-1 text-rose-300 line-through decoration-rose-400/50")}>{fa[k]}</span>}
             {fb[k] !== undefined && <span className="rounded bg-emerald-400/10 px-1 text-emerald-300">{fb[k]}</span>}
           </div>
         </div>

@@ -44,7 +44,7 @@ export default function CatalogPage() {
           </div>
           <div className="flex flex-wrap gap-2">
             {STATUSES.map((s) => (
-              <button key={s} onClick={() => setStatus(status === s ? "" : s)} className={cx("rounded-lg border px-3 py-1.5 text-left transition", status === s ? "border-aether-400/50 bg-aether-400/[0.08]" : "border-white/[0.07] hover:border-white/20")}>
+              <button key={s} onClick={() => setStatus(status === s ? "" : s)} className={cx("rounded-lg border px-3 py-1.5 text-start transition", status === s ? "border-aether-400/50 bg-aether-400/[0.08]" : "border-white/[0.07] hover:border-white/20")}>
                 <div className="text-lg font-semibold tabular-nums text-white">{st.by_status[s] ?? 0}</div>
                 <div className="text-[10px] uppercase tracking-wider text-ink-400">{s}</div>
               </button>
@@ -55,15 +55,15 @@ export default function CatalogPage() {
           {STATUSES.map((s) => {
             const n = st.by_status[s] ?? 0;
             const color = { planned: "bg-ink-500", prototype: "bg-aether-400", alpha: "bg-nebula-400", beta: "bg-amber-400", ga: "bg-emerald-400", deferred: "bg-ink-700" }[s];
-            return n ? <div key={s} title={`${s}: ${n}`} className={cx(color, "border-r-2 border-ink-900 last:border-0")} style={{ width: `${(n / st.total) * 100}%` }} /> : null;
+            return n ? <div key={s} title={`${s}: ${n}`} className={cx(color, "border-e-2 border-ink-900 last:border-0")} style={{ width: `${(n / st.total) * 100}%` }} /> : null;
           })}
         </div>
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
         <div className="relative min-w-[260px] flex-1">
-          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink-500" />
-          <input className="input pl-9" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search capability ID or title…" />
+          <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-ink-500" />
+          <input className="input ps-9" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search capability ID or title…" />
         </div>
         <select aria-label="Domain" className="input w-56" value={domain} onChange={(e) => setDomain(e.target.value)}>
           <option value="">All domains</option>
@@ -78,7 +78,7 @@ export default function CatalogPage() {
 
       <div className="space-y-4">
         {filtered.map((d) => (
-          <Card key={d.code} title={<span><Mono className="mr-2 text-aether-300">{d.code}</Mono>{d.name}</span>} subtitle={d.source} actions={<Badge>{d.capabilities.length}</Badge>} bodyClass="p-0">
+          <Card key={d.code} title={<span><Mono className="me-2 text-aether-300">{d.code}</Mono>{d.name}</span>} subtitle={d.source} actions={<Badge>{d.capabilities.length}</Badge>} bodyClass="p-0">
             <ul className="divide-y divide-white/[0.04]">
               {d.capabilities.map((c) => (
                 <li key={c.id} className="flex flex-wrap items-center gap-3 px-4 py-2.5">
@@ -87,7 +87,7 @@ export default function CatalogPage() {
                   <Badge tone={statusTone[c.status as keyof typeof statusTone] ?? "neutral"}>{c.status}</Badge>
                   <Badge>P{c.phase}</Badge>
                   <Badge tone={c.mode === "native" ? "info" : "neutral"}>{c.mode}</Badge>
-                  {c.evidence?.length ? <span className="w-full pl-[122px] font-mono text-[11px] text-ink-500">evidence: {c.evidence.join(", ")}</span> : null}
+                  {c.evidence?.length ? <span className="w-full ps-[122px] font-mono text-[11px] text-ink-500">evidence: {c.evidence.join(", ")}</span> : null}
                 </li>
               ))}
             </ul>

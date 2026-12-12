@@ -140,7 +140,7 @@ function PromotionRules() {
             <li key={r.id} className="flex items-center gap-2 rounded-lg border border-white/[0.06] bg-ink-950/40 px-3 py-2 text-[12.5px]">
               <Badge>{r.from_type}</Badge><ArrowRight className="size-3.5 text-ink-500" /><Badge tone={r.to_type === "production" ? "danger" : "info"}>{r.to_type}</Badge>
               <span className="text-ink-400">{[r.min_ready_minutes ? `ready ≥ ${r.min_ready_minutes} min` : "", r.require_same_inputs ? "identical inputs" : ""].filter(Boolean).join(" · ") || "no extra conditions"}</span>
-              {can("org:admin") && <button className="ml-auto text-ink-500 hover:text-rose-300" title="Remove rule" onClick={() => del.mutate(r.id)}><X className="size-3.5" /></button>}
+              {can("org:admin") && <button className="ms-auto text-ink-500 hover:text-rose-300" title="Remove rule" onClick={() => del.mutate(r.id)}><X className="size-3.5" /></button>}
             </li>
           ))}
         </ul>
@@ -164,7 +164,7 @@ function Meter({ label, used, max }: { label: string; used: number; max: number 
   return (
     <div className="min-w-[9rem] flex-1">
       <div className="flex items-baseline justify-between text-[11.5px]"><span className="text-ink-400">{label}</span>
-        <span className="font-mono tabular-nums text-ink-200">{used}/{max}{at && <span className="ml-1.5 text-rose-300">at limit</span>}</span></div>
+        <span className="font-mono tabular-nums text-ink-200">{used}/{max}{at && <span className="ms-1.5 text-rose-300">at limit</span>}</span></div>
       <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-white/10" role="meter" aria-valuenow={used} aria-valuemax={max} aria-label={label}>
         <div className={cx("h-full rounded-full", at ? "bg-rose-400" : pct >= 80 ? "bg-amber-400" : "bg-aether-400")} style={{ width: `${Math.max(pct, 3)}%` }} />
       </div>
@@ -203,7 +203,7 @@ function Quotas() {
               {x.max_environments != null && <Meter label="Environments" used={x.usage.environments} max={x.max_environments} />}
               {x.max_resources != null && <Meter label="Resources" used={x.usage.resources} max={x.max_resources} />}
               <span className="text-[12px] text-ink-400">{[x.max_per_owner != null ? `${x.max_per_owner} per owner` : "", x.max_ttl_hours != null ? `TTL ≤ ${x.max_ttl_hours}h` : ""].filter(Boolean).join(" · ")}</span>
-              {can("org:admin") && <button className="ml-auto text-ink-500 hover:text-rose-300" title="Remove quota" onClick={() => del.mutate(x.id)}><X className="size-3.5" /></button>}
+              {can("org:admin") && <button className="ms-auto text-ink-500 hover:text-rose-300" title="Remove quota" onClick={() => del.mutate(x.id)}><X className="size-3.5" /></button>}
             </li>
           ))}
         </ul>
@@ -317,7 +317,7 @@ export function InstallModal({ open, onClose, blueprint }: { open: boolean; onCl
             <div className="grid gap-4 sm:grid-cols-3">
               <label>
                 <span className="label">Name <span className="text-aether-400">*</span></span>
-                <input className="input" value={name} placeholder="pr-1234" onChange={(e) => setName(e.target.value.toLowerCase())} />
+                <input className="input" value={name} placeholder="pe-1234" onChange={(e) => setName(e.target.value.toLowerCase())} />
               </label>
               <label>
                 <span className="label">Type</span>

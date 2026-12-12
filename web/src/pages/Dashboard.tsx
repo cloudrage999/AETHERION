@@ -6,6 +6,7 @@ import { entityStyle } from "@/lib/entityStyle";
 import { humanize, timeAgo } from "@/lib/format";
 import { useLive } from "@/lib/live";
 import { useOrg } from "@/lib/org";
+import { useI18n } from "@/lib/i18n";
 import type { AuditVerify, Change, Page, Summary } from "@/lib/types";
 import { BarList } from "@/components/BarList";
 import { Badge, Card, ConfidenceBar, Empty, ErrorBox, Mono, PageHeader, RiskBadge, SimulatedBadge, Spinner, Stat, StatusBadge } from "@/components/ui";
@@ -13,6 +14,7 @@ import { Badge, Card, ConfidenceBar, Empty, ErrorBox, Mono, PageHeader, RiskBadg
 export default function Dashboard() {
   const { slug, org, base } = useOrg();
   const navigate = useNavigate();
+  const { t: tr, num } = useI18n();
   const summary = useQuery({ queryKey: [slug, "summary"], queryFn: () => api.get<Summary>(`/orgs/${slug}/summary`) });
   const changes = useQuery({ queryKey: [slug, "changes", "recent"], queryFn: () => api.get<Page<Change>>(`/orgs/${slug}/changes?limit=8`) });
   const chain = useQuery({ queryKey: [slug, "audit", "verify"], queryFn: () => api.get<AuditVerify>(`/orgs/${slug}/audit/verify`), refetchInterval: 60_000 });
@@ -25,37 +27,37 @@ export default function Dashboard() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title={<span>Command Center <span className="text-ink-500">/</span> <span className="text-gradient">{org?.name}</span></span>}
-        subtitle="Live state of your platform: what exists, what is changing, and whether you can prove it."
+        title={<span>{tr("Command Center")} <span className="text-ink-500">/</span> <span className="text-gradient">{org?.name}</span></span>}
+        subtitle={tr("Live state of your platform: what exists, what is changing, and whether you can prove it.")}
         actions={
           <>
-            <Link to={`${base}/connections?new=1`} className="inline-flex h-9 items-center gap-2 rounded-lg border border-white/10 bg-white/[0.04] px-3.5 text-[13px] font-medium hover:bg-white/[0.08]"><Plug className="size-4" /> Connect system</Link>
-            <Link to={`${base}/changes?new=1`} className="inline-flex h-9 items-center gap-2 rounded-lg bg-gradient-to-b from-aether-400 to-aether-500 px-3.5 text-[13px] font-medium text-ink-950 shadow-[0_8px_24px_-8px_rgb(34_211_238/0.6)] hover:brightness-110"><GitPullRequestArrow className="size-4" /> Request change</Link>
+            <Link to={`${base}/connections?new=1`} className="inline-flex h-9 items-center gap-2 rounded-lg border border-white/10 bg-white/[0.04] px-3.5 text-[13px] font-medium hover:bg-white/[0.08]"><Plug className="size-4" /> {tr("Connect system")}</Link>
+            <Link to={`${base}/changes?new=1`} className="inline-flex h-9 items-center gap-2 rounded-lg bg-gradient-to-b from-aether-400 to-aether-500 px-3.5 text-[13px] font-medium text-ink-950 shadow-[0_8px_24px_-8px_rgb(34_211_238/0.6)] hover:brightness-110"><GitPullRequestArrow className="size-4" /> {tr("Request change")}</Link>
           </>
         }
       />
 
       <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-6">
-        <Stat label="Entities" value={t.entities} icon={<Boxes className="size-4" />} hint={`${s.entity_types.length} types`} to={`${base}/inventory`} />
-        <Stat label="Relationships" value={t.relationships} icon={<Link2 className="size-4" />} tone="violet" hint="in the resource graph" to={`${base}/graph`} />
-        <Stat label="Connections" value={t.connections} icon={<Plug className="size-4" />} hint={`freshest ${timeAgo(s.freshness.newest_discovery)}`} to={`${base}/connections`} />
-        <Stat label="Awaiting approval" value={t.changes_awaiting_approval} icon={<Clock className="size-4" />} tone="warning" hint="changes need a decision" to={`${base}/changes?status=awaiting_approval`} />
-        <Stat label="Verified changes" value={t.changes_succeeded} icon={<CheckCircle2 className="size-4" />} tone="success" hint={`${t.changes_in_flight} in flight`} to={`${base}/changes?status=succeeded`} />
-        <Stat label="Unsuccessful" value={t.changes_unsuccessful} icon={<XCircle className="size-4" />} tone="danger" hint="failed, denied or unverified" to={`${base}/changes`} />
+        <Stat label={tr("Entities")} value={num(t.entities)} icon={<Boxes className="size-4" />} hint={`${num(s.entity_types.length)} ${tr("types")}`} to={`${base}/inventory`} />
+        <Stat label={tr("Relationships")} value={num(t.relationships)} icon={<Link2 className="size-4" />} tone="violet" hint={tr("in the resource graph")} to={`${base}/graph`} />
+        <Stat label={tr("Connections")} value={num(t.connections)} icon={<Plug className="size-4" />} hint={`freshest ${timeAgo(s.freshness.newest_discovery)}`} to={`${base}/connections`} />
+        <Stat label={tr("Awaiting approval")} value={num(t.changes_awaiting_approval)} icon={<Clock className="size-4" />} tone="warning" hint={tr("changes need a decision")} to={`${base}/changes?status=awaiting_approval`} />
+        <Stat label={tr("Verified changes")} value={num(t.changes_succeeded)} icon={<CheckCircle2 className="size-4" />} tone="success" hint={`${num(t.changes_in_flight)} ${tr("in flight")}`} to={`${base}/changes?status=succeeded`} />
+        <Stat label={tr("Unsuccessful")} value={num(t.changes_unsuccessful)} icon={<XCircle className="size-4" />} tone="danger" hint={tr("failed, denied or unverified")} to={`${base}/changes`} />
       </div>
 
       <div className="grid gap-6 xl:grid-cols-3">
         <Card
           className="xl:col-span-2"
-          title="Recent changes"
+          title={tr("Recent changes")}
           subtitle="Every change is planned, policy-checked, executed in the worker plane and independently verified."
-          actions={<Link to={`${base}/changes`} className="text-xs text-aether-300 hover:underline">View all</Link>}
+          actions={<Link to={`${base}/changes`} className="text-xs text-aether-300 hover:underline">{tr("View all")}</Link>}
           bodyClass="p-0"
         >
           {changes.data?.items.length ? (
             <table className="table-base">
               <thead>
-                <tr><th>Change</th><th>Env</th><th>Risk</th><th>Status</th><th className="text-right">When</th></tr>
+                <tr><th>Change</th><th>Env</th><th>Risk</th><th>Status</th><th className="text-end">When</th></tr>
               </thead>
               <tbody>
                 {changes.data.items.map((c) => (
@@ -70,7 +72,7 @@ export default function Dashboard() {
                     <td><Badge tone={c.environment === "production" ? "danger" : "neutral"}>{c.environment}</Badge></td>
                     <td><RiskBadge level={c.risk_level} /></td>
                     <td><StatusBadge status={c.status} /></td>
-                    <td className="text-right text-xs text-ink-400">{timeAgo(c.created_at)}</td>
+                    <td className="text-end text-xs text-ink-400">{timeAgo(c.created_at)}</td>
                   </tr>
                 ))}
               </tbody>

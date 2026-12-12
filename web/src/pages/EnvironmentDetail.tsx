@@ -313,18 +313,18 @@ function RevisionsCard({ envId }: { envId: string }) {
   return (
     <Card title="Revisions" subtitle="Every install, upgrade and rollback, with the plan that produced it.">
       {q.isPending ? <Spinner /> : (
-        <ol className="relative space-y-3 border-l border-white/10 pl-5">
+        <ol className="relative space-y-3 border-s border-white/10 ps-5">
           {items.map((r) => (
             <li key={r.revision} className="relative">
-              <span className="absolute -left-[26px] top-1.5 size-2.5 rounded-full border border-ink-900 bg-aether-400" />
-              <button type="button" className="flex w-full flex-wrap items-center gap-2 text-left" onClick={() => setOpen(open === r.revision ? null : r.revision)}>
+              <span className="absolute -start-[26px] top-1.5 size-2.5 rounded-full border border-ink-900 bg-aether-400" />
+              <button type="button" className="flex w-full flex-wrap items-center gap-2 text-start" onClick={() => setOpen(open === r.revision ? null : r.revision)}>
                 <span className="font-mono text-[12px] text-ink-400">#{r.revision}</span>
                 <Badge tone={r.kind === "rollback" ? "warning" : r.kind === "upgrade" ? "info" : "neutral"}>{r.kind}</Badge>
                 <Mono>{r.blueprint_version}</Mono>
                 <StatusBadge status={r.status} />
                 <span className="text-[12px] text-ink-500">{dateTime(r.created_at)}</span>
                 {r.reason && <span className="text-[12px] text-ink-300">· {r.reason}</span>}
-                {r.plan.length > 0 && <span className="ml-auto text-[11px] text-ink-500">{r.plan.filter((p) => p.action !== "unchanged").length} change(s)</span>}
+                {r.plan.length > 0 && <span className="ms-auto text-[11px] text-ink-500">{r.plan.filter((p) => p.action !== "unchanged").length} change(s)</span>}
               </button>
               {open === r.revision && r.plan.length > 0 && (
                 <div className="mt-2 flex flex-wrap gap-1.5">

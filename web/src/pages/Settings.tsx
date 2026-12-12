@@ -110,7 +110,7 @@ function Tokens() {
                 <td className="text-xs text-ink-400">{timeAgo(t.created_at)}</td>
                 <td className="text-xs text-ink-400">{t.expires_at ? dateTime(t.expires_at) : "never"}</td>
                 <td className="text-xs text-ink-400">{timeAgo(t.last_used_at)}</td>
-                <td className="text-right">{can("token:manage") && <Button size="sm" variant="ghost" icon={<Trash2 className="size-3.5" />} onClick={() => revoke.mutate(t.id)}>Revoke</Button>}</td>
+                <td className="text-end">{can("token:manage") && <Button size="sm" variant="ghost" icon={<Trash2 className="size-3.5" />} onClick={() => revoke.mutate(t.id)}>Revoke</Button>}</td>
               </tr>
             ))}
           </tbody>
@@ -154,7 +154,7 @@ function Projects() {
           <thead><tr><th>Project</th><th>Slug</th><th>Kind</th><th>Access</th><th>Owner</th><th>Created</th></tr></thead>
           <tbody>
             {q.data.items.map((p) => (
-              <tr key={p.id} className="cursor-pointer" onClick={() => setSel(p.id)}><td><div className="text-ink-100">{p.name}{p.archived_at && <Badge className="ml-2">archived</Badge>}</div><div className="text-xs text-ink-500">{p.description}</div></td><td><Mono>{p.slug}</Mono></td><td><Badge tone={p.kind === "product" ? "violet" : "neutral"}>{p.kind ?? "project"}</Badge></td><td className="text-xs text-ink-400">{p.access === "members" ? "members only" : "open"}</td><td className="text-xs text-ink-400">{p.owner_ref}</td><td className="text-xs text-ink-400">{dateTime(p.created_at)}</td></tr>
+              <tr key={p.id} className="cursor-pointer" onClick={() => setSel(p.id)}><td><div className="text-ink-100">{p.name}{p.archived_at && <Badge className="ms-2">archived</Badge>}</div><div className="text-xs text-ink-500">{p.description}</div></td><td><Mono>{p.slug}</Mono></td><td><Badge tone={p.kind === "product" ? "violet" : "neutral"}>{p.kind ?? "project"}</Badge></td><td className="text-xs text-ink-400">{p.access === "members" ? "members only" : "open"}</td><td className="text-xs text-ink-400">{p.owner_ref}</td><td className="text-xs text-ink-400">{dateTime(p.created_at)}</td></tr>
             ))}
           </tbody>
         </table>

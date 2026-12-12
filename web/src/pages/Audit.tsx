@@ -35,7 +35,7 @@ export default function Audit() {
             <div className="font-medium text-white">{verify.data.valid ? `Chain intact across ${verify.data.entries.toLocaleString()} entries` : `Chain broken at #${verify.data.broken_at}`}</div>
             <div className="text-[12.5px] text-ink-400">{verify.data.reason ?? "Every entry hash was recomputed from its payload hash and predecessor."}</div>
           </div>
-          <div className="text-right text-xs text-ink-400">head #{verify.data.head_seq}<br /><Hash value={verify.data.head_hash} n={20} /></div>
+          <div className="text-end text-xs text-ink-400">head #{verify.data.head_seq}<br /><Hash value={verify.data.head_hash} n={20} /></div>
         </div>
       )}
       {verify.error && <ErrorBox error={verify.error} />}

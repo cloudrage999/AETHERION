@@ -41,13 +41,13 @@ const ResourceNode = memo(function ResourceNode({ data }: NodeProps<Node<Data>>)
       <div className="flex items-center gap-2">
         <span className="grid size-5 shrink-0 place-items-center rounded-md bg-white/[0.04] font-mono text-[10px] text-ink-400">{data.order + 1}</span>
         <span className="truncate text-[12.5px] font-medium text-white">{data.title || data.id}</span>
-        {data.status && <Icon className={cx("ml-auto size-3.5 shrink-0", t.text, t.spin && "animate-spin")} />}
+        {data.status && <Icon className={cx("ms-auto size-3.5 shrink-0", t.text, t.spin && "animate-spin")} />}
       </div>
       <div className="mt-1 truncate font-mono text-[10px] text-ink-400">{data.operation}</div>
       <div className="mt-0.5 flex items-center gap-1.5 text-[10px] text-ink-500">
         {data.status ? <span className={t.text}>{humanize(data.status)}</span> : <span>{data.provider}</span>}
-        {data.teardown ? <span className="ml-auto inline-flex items-center gap-0.5" title={`Teardown: ${data.teardown}`}><ArrowDownUp className="size-3" />reversible</span>
-          : <span className="ml-auto text-amber-300/80" title="No teardown step: kept on teardown">no teardown</span>}
+        {data.teardown ? <span className="ms-auto inline-flex items-center gap-0.5" title={`Teardown: ${data.teardown}`}><ArrowDownUp className="size-3" />reversible</span>
+          : <span className="ms-auto text-amber-300/80" title="No teardown step: kept on teardown">no teardown</span>}
       </div>
       <Handle type="source" position={Position.Right} className="!size-1.5 !border-0 !bg-ink-500" />
     </div>
@@ -82,7 +82,7 @@ export function ResourceDag({ nodes, height = 260 }: { nodes: DagNode[]; height?
   }, [nodes]);
   return (
     <div style={{ height }} className="overflow-hidden rounded-lg border border-white/[0.06] bg-ink-950/50">
-      <ReactFlow nodes={n} edges={e} nodeTypes={nodeTypes} fitView fitViewOptions={{ padding: 0.2, maxZoom: 1.1 }} forceColorMode="dark"
+      <ReactFlow dir="ltr" nodes={n} edges={e} nodeTypes={nodeTypes} fitView fitViewOptions={{ padding: 0.2, maxZoom: 1.1 }} forceColorMode="dark"
         proOptions={{ hideAttribution: true }} nodesConnectable={false} elementsSelectable={false} panOnScroll zoomOnScroll={false}>
         <Background variant={BackgroundVariant.Dots} gap={18} size={1} color="#1e2638" />
       </ReactFlow>

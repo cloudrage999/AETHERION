@@ -2372,9 +2372,13 @@ domains:
         title: "Localization and right-to-left (Persian) support"
         mode: native
         phase: 15
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "web/e2e/rtl.spec.ts"
+          - "web/src/lib/i18n.tsx"
+        notes: "Locale switch (English, Persian) on the login page and console header, remembered per browser; Persian sets lang=fa and dir=rtl, uses Vazirmatn and Persian digits, and the layout mirrors through logical start/end utilities (graphs keep left-to-right geometry). Browser-tested, including WCAG checks in Persian. Translated so far: navigation, header, login and Command Center; other views fall back to English."
       - id: CAP-UXW-005
         title: "Accessibility audit (WCAG 2.2 AA)"
         mode: native

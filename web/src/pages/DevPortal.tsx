@@ -64,7 +64,7 @@ export default function DevPortalPage() {
           <Card title="Catalog" bodyClass="p-0">
             {apis.isPending ? <Spinner /> : apis.error ? <ErrorBox error={apis.error} /> : apis.data.items.length === 0 ? <Empty title="No APIs yet">Register one with <Mono>aeth api add NAME</Mono>.</Empty> : (
               <ul>{apis.data.items.map((a) => (
-                <li key={a.id}><button type="button" onClick={() => setApiSel(a.name)} className={`w-full border-b border-white/5 px-4 py-2.5 text-left hover:bg-white/[0.03] ${a.name === current ? "bg-white/[0.05]" : ""}`}>
+                <li key={a.id}><button type="button" onClick={() => setApiSel(a.name)} className={`w-full border-b border-white/5 px-4 py-2.5 text-start hover:bg-white/[0.03] ${a.name === current ? "bg-white/[0.05]" : ""}`}>
                   <div className="text-[13px] text-ink-100">{a.title || a.name}</div>
                   <div className="text-[11px] text-ink-500">{a.service ?? "no service"} · {a.latest_version ? `v${a.latest_version}, ${a.operations} operations` : "no contract"}{a.last_contract && <> · contract {a.last_contract}</>}</div>
                 </button></li>
