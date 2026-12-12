@@ -71,7 +71,7 @@ func Build(cfg *config.Config, d *db.DB, log *slog.Logger) (*api.Server, error) 
 	disc := &discovery.Service{DB: d, Engine: eng, Registry: reg, Evidence: ev}
 	pol := &policy.Service{}
 	chg := &change.Service{DB: d, Engine: eng, Registry: reg, Evidence: ev, Discovery: disc, Policy: authz.BuiltinEngine{}, Custom: pol}
-	sec := &secrets.Service{DB: d, Key: cfg.MasterKey}
+	sec := &secrets.Service{DB: d, Key: cfg.MasterKey, KMSAllowHTTP: cfg.KMSAllowHTTP}
 	if cfg.OpenBaoAddr != "" {
 		sec.Vault = &secrets.OpenBao{Addr: cfg.OpenBaoAddr, Token: cfg.OpenBaoToken, Namespace: cfg.OpenBaoNamespace}
 	}
