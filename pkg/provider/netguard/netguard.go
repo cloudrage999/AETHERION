@@ -105,8 +105,11 @@ func Current() *Policy { return current.Load() }
 
 // Control is a net.Dialer Control hook enforcing the installed policy on the resolved
 // address of every TCP and UDP connection. Unix sockets are not network egress.
-func Control(network, address string, _ syscall.RawConn) error {
-	p := Current()
+func Control(network, address string, c syscall.RawConn) error {
+	return Current().control(network, address, c)
+}
+
+func (p *Policy) control(network, address string, _ syscall.RawConn) error {
 	if p == nil || strings.HasPrefix(network, "unix") {
 		return nil
 	}
@@ -125,6 +128,12 @@ func Dialer(timeout time.Duration) *net.Dialer {
 // DialContext dials through the policy; use it as http.Transport.DialContext.
 func DialContext(ctx context.Context, network, addr string) (net.Conn, error) {
 	return Dialer(30*time.Second).DialContext(ctx, network, addr)
+}
+
+// DialContext dials through this policy rather than the installed one; for clients outside
+// the worker, such as the control plane's calls to a customer key service.
+func (p *Policy) DialContext(ctx context.Context, network, addr string) (net.Conn, error) {
+	return (&net.Dialer{Timeout: 15 * time.Second, Control: p.control}).DialContext(ctx, network, addr)
 }
 
 // IsRefused reports whether err (or an error it wraps) is a policy refusal.

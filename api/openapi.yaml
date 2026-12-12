@@ -5697,6 +5697,39 @@ paths:
       summary: "Revoke a worker: its certificates stop working on its next request (platform administrators)"
       responses:
         "200": { description: OK }
+  /orgs/{org}/kms:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      operationId: getKMS
+      tags: [secrets]
+      summary: "Customer-managed key status: key service, key version, last unwrap result, and how many secrets each key protects (never the token)"
+      x-permission: org:admin
+      responses:
+        "200": { description: OK }
+    put:
+      operationId: putKMS
+      tags: [secrets]
+      summary: "Enable BYOK with a Transit-compatible key service: proves wrap and unwrap, creates a data key wrapped by the customer key and re-encrypts the org's secrets under it"
+      x-permission: org:admin
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+    delete:
+      operationId: deleteKMS
+      tags: [secrets]
+      summary: "Disable BYOK: re-encrypt the org's secrets under the platform key (needs the customer key once more)"
+      x-permission: org:admin
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/kms/rotate:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    post:
+      operationId: rotateKMS
+      tags: [secrets]
+      summary: "Rewrap the org's data key under the newest version of the customer key"
+      x-permission: org:admin
+      responses:
+        "200": { description: OK }
 components:
   securitySchemes:
     bearer:

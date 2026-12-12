@@ -66,6 +66,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-SEC-012` | Access reviews | 🟡 prototype |  | `internal/api/identity_e2e_test.go#TestIdentityAdmin`<br/>`internal/access/access.go` |
 | `CAP-SEC-013` | Secrets broker with secret references (no plaintext storage) | 🟡 prototype |  | `internal/api/e2e_test.go#TestVerticalSlice` |
 | `CAP-SEC-014` | OpenBao integration | 🟡 prototype |  | `internal/secrets/openbao.go`<br/>`internal/secrets/secrets.go`<br/>`internal/secrets/openbao_test.go#TestOpenBaoKV2` |
+| `CAP-SEC-016` | Customer-managed keys (BYOK) | 🟡 prototype |  | `internal/api/kms_e2e_test.go#TestCustomerManagedKeys`<br/>`internal/secrets/byok.go` |
 | `CAP-SEC-018` | Network segmentation and egress controls for execution | 🟡 prototype |  | `internal/api/egress_e2e_test.go#TestWorkerEgress`<br/>`pkg/provider/netguard/netguard_test.go#TestDialEnforcement`<br/>`deploy/helm/chart_test.go#TestChartRenders` |
 | `CAP-SEC-019` | Zero-trust service-to-service authentication (mTLS workload identity) | 🟡 prototype |  | `internal/api/workload_e2e_test.go#TestWorkerIdentity`<br/>`internal/workload/workload.go` |
 | `CAP-SEC-020` | Security posture monitoring | 🟡 prototype |  | `internal/compliance/controls.go`<br/>`internal/api/compliance_e2e_test.go#TestCompliance` |
@@ -456,5 +457,5 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 - **Phase 11** (10): CAP-INT-101, CAP-UXW-003, CAP-S2P-017, CAP-BRK-008, CAP-FIN-005, CAP-FIN-010, CAP-FIN-011, CAP-FIN-012, CAP-FIN-014, CAP-NEX-035
 - **Phase 12** (22): CAP-INT-102, CAP-UXW-002, CAP-S2P-001, CAP-S2P-002, CAP-S2P-003, CAP-S2P-004, CAP-AIC-001, CAP-AIC-002, CAP-AIC-003, CAP-AIC-004, CAP-AIC-007, CAP-AIC-008, CAP-AIC-009, CAP-AIC-010, CAP-AIC-011, CAP-AIC-012, CAP-AIC-013, CAP-AIC-016, CAP-AIF-009, CAP-AIF-011, CAP-AIF-012, CAP-AIF-013
 - **Phase 13** (3): CAP-EXT-006, CAP-EXT-009, CAP-EXT-014
-- **Phase 14** (14): CAP-KRN-005, CAP-TEN-016, CAP-SEC-005, CAP-SEC-016, CAP-INF-005, CAP-ADM-005, CAP-ADM-006, CAP-DPL-003, CAP-DPL-004, CAP-DPL-005, CAP-DPL-006, CAP-DPL-007, CAP-DPL-008, CAP-DPL-010
+- **Phase 14** (13): CAP-KRN-005, CAP-TEN-016, CAP-SEC-005, CAP-INF-005, CAP-ADM-005, CAP-ADM-006, CAP-DPL-003, CAP-DPL-004, CAP-DPL-005, CAP-DPL-006, CAP-DPL-007, CAP-DPL-008, CAP-DPL-010
 - **Phase 15** (24): CAP-RES-013, CAP-INT-008, CAP-INT-009, CAP-INT-012, CAP-INT-018, CAP-INT-089, CAP-UXW-004, CAP-UXW-005, CAP-UXW-006, CAP-BRK-012, CAP-INF-002, CAP-INF-004, CAP-DAT-013, CAP-DAT-014, CAP-MIG-023, CAP-MIG-024, CAP-MIG-028, CAP-MIG-029, CAP-MIG-030, CAP-MIG-031, CAP-MIG-033, CAP-MIG-034, CAP-NEX-038, CAP-XPR-004

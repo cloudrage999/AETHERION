@@ -782,6 +782,11 @@ export class AetherionClient {
     return this.request("DELETE", `/orgs/${enc(org)}/change-policies/${enc(id)}`, query, body);
   }
 
+  /** Disable BYOK: re-encrypt the org's secrets under the platform key (needs the customer key once more) (DELETE /orgs/{org}/kms) */
+  deleteKMS(org: string, query?: Query): Promise<any> {
+    return this.request("DELETE", `/orgs/${enc(org)}/kms`, query, undefined);
+  }
+
   /** Remove a link (DELETE /orgs/{org}/memory/links/{id}) */
   deleteMemoryLink(org: string, id: string, query?: Query): Promise<any> {
     return this.request("DELETE", `/orgs/${enc(org)}/memory/links/${enc(id)}`, query, undefined);
@@ -1195,6 +1200,11 @@ export class AetherionClient {
   /** Get a work item by key or id (GET /orgs/{org}/work/items/{key}) */
   getItem(org: string, key: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/work/items/${enc(key)}`, query, undefined);
+  }
+
+  /** Customer-managed key status: key service, key version, last unwrap result, and how many secrets each key protects (never the token) (GET /orgs/{org}/kms) */
+  getKMS(org: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/kms`, query, undefined);
   }
 
   /** The organization's LDAP directory configuration (bind password only as a secret reference) (GET /orgs/{org}/ldap) */
@@ -2237,6 +2247,11 @@ export class AetherionClient {
     return this.request("PUT", `/orgs/${enc(org)}/brokerage/settings`, query, body);
   }
 
+  /** Enable BYOK with a Transit-compatible key service: proves wrap and unwrap, creates a data key wrapped by the customer key and re-encrypts the org's secrets under it (PUT /orgs/{org}/kms) */
+  putKMS(org: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("PUT", `/orgs/${enc(org)}/kms`, query, body);
+  }
+
   /** Configure sign-in with an LDAP directory and group-to-role mapping (LDAPS or StartTLS; plain LDAP only to loopback) (PUT /orgs/{org}/ldap) */
   putLDAP(org: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("PUT", `/orgs/${enc(org)}/ldap`, query, body);
@@ -2550,6 +2565,11 @@ export class AetherionClient {
   /** Clear the migrated target tables (partial rollbacks need acknowledge_partial) (POST /orgs/{org}/migrations/{id}/rollback) */
   rollbackMigration(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/migrations/${enc(id)}/rollback`, query, body);
+  }
+
+  /** Rewrap the org's data key under the newest version of the customer key (POST /orgs/{org}/kms/rotate) */
+  rotateKMS(org: string, query?: Query): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/kms/rotate`, query, undefined);
   }
 
   /** Start a backup of the policy now (returns the running one if any) (POST /orgs/{org}/backup-policies/{id}/run) */
