@@ -59,6 +59,7 @@ import (
 	"github.com/aetherion/aetherion/internal/reconcile"
 	"github.com/aetherion/aetherion/internal/remote"
 	"github.com/aetherion/aetherion/internal/resource"
+	"github.com/aetherion/aetherion/internal/quota"
 	"github.com/aetherion/aetherion/internal/secrets"
 	"github.com/aetherion/aetherion/internal/supplychain"
 	"github.com/aetherion/aetherion/internal/tenancy"
@@ -188,6 +189,8 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST "+o+"/tokens", s.authn(s.createToken))
 	mux.HandleFunc("DELETE "+o+"/tokens/{id}", s.authn(s.revokeToken))
 	mux.HandleFunc("POST "+o+"/secrets", s.authn(s.putSecret))
+	mux.HandleFunc("GET "+o+"/quotas", s.authn(s.orgQuotas))
+	mux.HandleFunc("PUT /api/v1/platform/orgs/{org}/quotas", s.authn(s.setOrgQuotas))
 	mux.HandleFunc("GET "+o+"/kms", s.authn(s.getKMS))
 	mux.HandleFunc("PUT "+o+"/kms", s.authn(s.putKMS))
 	mux.HandleFunc("DELETE "+o+"/kms", s.authn(s.deleteKMS))
@@ -883,6 +886,10 @@ func mapErr(err error) error {
 	var wserr *workspace.Error
 	var polerr *policy.Error
 	var poltest *policy.TestFailure
+	var quotaErr *quota.Exceeded
+	if errors.As(err, &quotaErr) {
+		return httpx.Errorf(409, "quota_exceeded", "%s", quotaErr.Error())
+	}
 	switch {
 	case errors.Is(err, nexus.ErrNotFound):
 		return httpx.ErrNotFound

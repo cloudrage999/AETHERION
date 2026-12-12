@@ -6,6 +6,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"github.com/aetherion/aetherion/internal/quota"
 
 	"github.com/jackc/pgx/v5"
 
@@ -102,6 +103,9 @@ func (s *Service) Create(ctx context.Context, tx pgx.Tx, tenantID, cellID string
 	}
 	if c.Tier == "" {
 		c.Tier = "unspecified"
+	}
+	if err := quota.Check(ctx, tx, tenantID, "connections", 1); err != nil {
+		return err
 	}
 	return tx.QueryRow(ctx, `INSERT INTO connections(id,tenant_id,cell_id,project_id,provider,name,config,secret_ref,management_mode,tier,created_by)
 		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING to_char(created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS"Z"')`,
