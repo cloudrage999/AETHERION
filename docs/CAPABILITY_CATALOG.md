@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 441 |
-| ⚪ planned | 153 |
+| 🟡 prototype | 442 |
+| ⚪ planned | 152 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -31,7 +31,7 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [ENV — Blueprint Engine & Environment Factory](#env-blueprint-engine--environment-factory) (15, 11 started)
 - [DEV — Developer Experience & Workspaces](#dev-developer-experience--workspaces) (20, 12 started)
 - [CQS — Code Intelligence, Quality & DevSecOps](#cqs-code-intelligence-quality--devsecops) (18, 15 started)
-- [DEL — DevOps, CI/CD, Artifacts & Release](#del-devops-cicd-artifacts--release) (16, 12 started)
+- [DEL — DevOps, CI/CD, Artifacts & Release](#del-devops-cicd-artifacts--release) (16, 13 started)
 - [OBS — Operate & Observe](#obs-operate--observe) (15, 14 started)
 - [ROC — Remote Operations Center](#roc-remote-operations-center) (6, 6 started)
 - [DAT — Data Services, Messaging, API & Data Studio](#dat-data-services-messaging-api--data-studio) (17, 14 started)
@@ -512,7 +512,7 @@ _Source: v6 §10; v7 §4.6_
 | `CAP-DEL-009` | Deployment strategies: blue-green<br/><sub>Blue-green as a three-step deployment (deploy green, switch traffic, retire blue) whose steps the CD system reports; a failed step fails the deployment and rolls back.</sub> | native | 5 | 🟡 prototype | high |  |
 | `CAP-DEL-010` | Deployment strategies: canary and progressive delivery<br/><sub>Canary with configurable traffic steps; before each traffic increase the service's health (open incidents, firing alerts, SLO burn) is checked and a degraded service fails the canary and rolls back. Traffic shifting itself is done by the CD system.</sub> | native | 5 | 🟡 prototype | high |  |
 | `CAP-DEL-011` | Rollback orchestration and compensation<br/><sub>Automatic rollback to the previous release in the stage when a step fails; manual rollback with a reason; rolled-back deployments are marked and evidenced.</sub> | native | 5 | 🟡 prototype | high |  |
-| `CAP-DEL-012` | Deployment verification from outside the cluster | native | 3 | ⚪ planned | high |  |
+| `CAP-DEL-012` | Deployment verification from outside the cluster<br/><sub>Deployment verification runs HTTP probes from a worker in the delivery pool (status, body, latency, TLS version and certificate lifetime over several samples, redirects reported, through the egress policy); report-only or deciding, where a pass completes the step and a failure fails the deployment and rolls it back automatically; a verification the worker cannot run records an error and never a verdict. Evidence bundle, audit and events per verification.</sub> | native | 3 | 🟡 prototype | high |  |
 | `CAP-DEL-013` | Database migration gates<br/><sub>Releases that declare a schema migration require a restore-verified backup of the configured policy within a maximum age; irreversible migrations must succeed in an earlier stage before the last.</sub> | native | 5 | 🟡 prototype | high |  |
 | `CAP-DEL-014` | Reproducible build guidance and pinned dependencies<br/><sub>Reproducibility checks per artifact: exact dependency versions in the SBOM, verified SLSA provenance with digest-pinned resolved dependencies, recorded build commit; guidance for each failed check.</sub> | native | 5 | 🟡 prototype | low |  |
 | `CAP-DEL-015` | Software supply-chain security gates (SBOM, signature, provenance)<br/><sub>Every artifact of a release must pass the supply-chain admission decision (signature, SBOM, provenance, vulnerabilities, licenses) before deployment.</sub> | native | 5 | 🟡 prototype | high |  |

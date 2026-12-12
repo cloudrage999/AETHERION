@@ -5748,6 +5748,32 @@ paths:
       requestBody: { content: { application/json: { schema: { type: object } } } }
       responses:
         "200": { description: OK }
+  /orgs/{org}/deployments/{id}/verifications:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      operationId: verifyDeployment
+      tags: [delivery]
+      summary: "Verify a deployment from outside the cluster: HTTP probes run on a worker; with advance, the result completes or fails the current step (failure rolls back)"
+      x-permission: delivery:deploy
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "202": { description: OK }
+    get:
+      operationId: listVerifications
+      tags: [delivery]
+      summary: "List a deployment's external verifications with their probe results"
+      x-permission: delivery:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/deployments/{id}/verifications/{vid}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }, { name: vid, in: path, required: true, schema: { type: string } }]
+    get:
+      operationId: getVerification
+      tags: [delivery]
+      summary: "Read one external verification"
+      x-permission: delivery:read
+      responses:
+        "200": { description: OK }
 components:
   securitySchemes:
     bearer:

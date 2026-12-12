@@ -1048,6 +1048,10 @@ class _Operations:
         """Daily byte quota, bandwidth ceiling and encryption requirement (GET /orgs/{org}/transfer-settings)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/transfer-settings", query, None)
 
+    def get_verification(self, org, id, vid, query=None):
+        """Read one external verification (GET /orgs/{org}/deployments/{id}/verifications/{vid})"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/deployments/{_q(id, safe='')}/verifications/{_q(vid, safe='')}", query, None)
+
     def get_workspace(self, org, id, query=None):
         """Read a workspace with its snapshots (GET /orgs/{org}/workspaces/{id})"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/workspaces/{_q(id, safe='')}", query, None)
@@ -1567,6 +1571,10 @@ class _Operations:
     def list_unknowns(self, org, query=None):
         """Known-unknowns register (GET /orgs/{org}/unknowns)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/unknowns", query, None)
+
+    def list_verifications(self, org, id, query=None):
+        """List a deployment's external verifications with their probe results (GET /orgs/{org}/deployments/{id}/verifications)"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/deployments/{_q(id, safe='')}/verifications", query, None)
 
     def list_vuln_exceptions(self, org, query=None):
         """Time-boxed vulnerability risk acceptances (GET /orgs/{org}/vulnerability-exceptions)"""
@@ -2335,6 +2343,10 @@ class _Operations:
     def verify_change_ledger(self, org, query=None):
         """Recompute the change ledger hash chain (GET /orgs/{org}/change-ledger/verify)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/change-ledger/verify", query, None)
+
+    def verify_deployment(self, org, id, query=None, body=None):
+        """Verify a deployment from outside the cluster: HTTP probes run on a worker; with advance, the result completes or fails the current step (failure rolls back) (POST /orgs/{org}/deployments/{id}/verifications)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/deployments/{_q(id, safe='')}/verifications", query, body)
 
     def verify_ext_namespace(self, org, name, query=None, body=None):
         """Mark a publisher verified (platform administrators) (POST /orgs/{org}/extensions/namespaces/{name}/verify)"""
