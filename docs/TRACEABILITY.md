@@ -337,6 +337,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-BDR-004` | Offsite replication | 🟡 prototype |  | `internal/api/backup_offsite_e2e_test.go#TestOffsiteBackups` |
 | `CAP-BDR-005` | Application-consistent vs crash-consistent labeling | 🟡 prototype |  | `pkg/provider/backup.go`<br/>`providers/postgres/backup.go`<br/>`internal/api/backups_e2e_test.go` |
 | `CAP-BDR-006` | Database-aware backups | 🟡 prototype |  | `providers/postgres/backup.go`<br/>`providers/postgres/backup_test.go`<br/>`internal/worker/backup.go` |
+| `CAP-BDR-007` | Object and file backups | 🟡 prototype |  | `internal/api/filebackup_e2e_test.go#TestFileBackups`<br/>`pkg/provider/filebackup/filebackup_test.go#TestRoundTripAndSafety`<br/>`docs/guides/file-backups.md` |
 | `CAP-BDR-008` | Encryption and retention policies | 🟡 prototype |  | `internal/backup/crypt.go`<br/>`internal/backup/crypt_test.go`<br/>`internal/api/backups_e2e_test.go` |
 | `CAP-BDR-009` | Versioned backup manifests with checksums and dependencies | 🟡 prototype |  | `pkg/provider/backup.go`<br/>`providers/postgres/backup.go`<br/>`internal/api/backups_e2e_test.go` |
 | `CAP-BDR-010` | Automated restore testing in isolated environments | 🟡 prototype |  | `internal/backup/handlers.go`<br/>`internal/worker/backup.go`<br/>`internal/api/backups_e2e_test.go` |
@@ -462,7 +463,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 - **Phase 5** (25): CAP-INT-028, CAP-INT-029, CAP-INT-030, CAP-INT-076, CAP-INT-082, CAP-INT-083, CAP-INT-088, CAP-S2P-006, CAP-S2P-007, CAP-S2P-011, CAP-S2P-013, CAP-S2P-014, CAP-S2P-015, CAP-DEV-003, CAP-DEV-008, CAP-DEV-009, CAP-DEV-010, CAP-DEV-011, CAP-DEV-013, CAP-DEV-020, CAP-CQS-014, CAP-CQS-017, CAP-DEL-003, CAP-DEL-005, CAP-DPL-009
 - **Phase 6** (11): CAP-INT-050, CAP-INT-059, CAP-INT-061, CAP-MIG-011, CAP-MIG-018, CAP-MIG-020, CAP-MIG-021, CAP-MIG-022, CAP-MIG-025, CAP-MIG-026, CAP-MIG-027
 - **Phase 7** (4): CAP-SEC-015, CAP-INT-043, CAP-S2P-016, CAP-OBS-002
-- **Phase 8** (7): CAP-TEN-009, CAP-INT-003, CAP-INT-100, CAP-MIG-032, CAP-BDR-007, CAP-BDR-014, CAP-XPR-008
+- **Phase 8** (6): CAP-TEN-009, CAP-INT-003, CAP-INT-100, CAP-MIG-032, CAP-BDR-014, CAP-XPR-008
 - **Phase 9** (4): CAP-DAT-012, CAP-NEX-012, CAP-NEX-016, CAP-XPR-001
 - **Phase 10** (4): CAP-INT-096, CAP-CQS-015, CAP-NEX-029, CAP-NEX-030
 - **Phase 11** (9): CAP-INT-101, CAP-UXW-003, CAP-S2P-017, CAP-BRK-008, CAP-FIN-010, CAP-FIN-011, CAP-FIN-012, CAP-FIN-014, CAP-NEX-035
