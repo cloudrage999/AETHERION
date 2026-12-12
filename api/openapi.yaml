@@ -5730,6 +5730,24 @@ paths:
       x-permission: org:admin
       responses:
         "200": { description: OK }
+  /orgs/{org}/quotas:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      operationId: orgQuotas
+      tags: [finops]
+      summary: "The organization's quotas (set by platform operators) and current usage: connections, secrets, workspaces, backup storage, concurrent jobs"
+      x-permission: org:read
+      responses:
+        "200": { description: OK }
+  /platform/orgs/{org}/quotas:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    put:
+      operationId: setOrgQuotas
+      tags: [platform]
+      summary: "Set or remove an organization's quotas (platform administrators); null removes a limit"
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
 components:
   securitySchemes:
     bearer:

@@ -13,6 +13,7 @@ import (
 	"crypto/rand"
 	"errors"
 	"fmt"
+	"github.com/aetherion/aetherion/internal/quota"
 	"net/http"
 	"os"
 	"regexp"
@@ -55,6 +56,15 @@ func (s *Service) aead() (cipher.AEAD, error) {
 func (s *Service) Put(ctx context.Context, tx pgx.Tx, tenantID, cellID, name, value string) (string, error) {
 	if !nameRe.MatchString(name) {
 		return "", errors.New("invalid secret name")
+	}
+	var exists bool
+	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM secrets WHERE tenant_id=$1 AND name=$2)`, tenantID, name).Scan(&exists); err != nil {
+		return "", err
+	}
+	if !exists {
+		if err := quota.Check(ctx, tx, tenantID, "secrets", 1); err != nil {
+			return "", err
+		}
 	}
 	nonce, ct, keyID, err := s.sealFor(ctx, tx, tenantID, name, []byte(value))
 	if err != nil {
