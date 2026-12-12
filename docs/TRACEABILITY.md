@@ -66,6 +66,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-SEC-012` | Access reviews | 🟡 prototype |  | `internal/api/identity_e2e_test.go#TestIdentityAdmin`<br/>`internal/access/access.go` |
 | `CAP-SEC-013` | Secrets broker with secret references (no plaintext storage) | 🟡 prototype |  | `internal/api/e2e_test.go#TestVerticalSlice` |
 | `CAP-SEC-014` | OpenBao integration | 🟡 prototype |  | `internal/secrets/openbao.go`<br/>`internal/secrets/secrets.go`<br/>`internal/secrets/openbao_test.go#TestOpenBaoKV2` |
+| `CAP-SEC-018` | Network segmentation and egress controls for execution | 🟡 prototype |  | `internal/api/egress_e2e_test.go#TestWorkerEgress`<br/>`pkg/provider/netguard/netguard_test.go#TestDialEnforcement`<br/>`deploy/helm/chart_test.go#TestChartRenders` |
 | `CAP-SEC-019` | Zero-trust service-to-service authentication (mTLS workload identity) | 🟡 prototype |  | `internal/api/workload_e2e_test.go#TestWorkerIdentity`<br/>`internal/workload/workload.go` |
 | `CAP-SEC-020` | Security posture monitoring | 🟡 prototype |  | `internal/compliance/controls.go`<br/>`internal/api/compliance_e2e_test.go#TestCompliance` |
 | `CAP-SEC-021` | Vulnerability management | 🟡 prototype |  | `internal/supplychain/vulns.go`<br/>`internal/supplychain/version.go`<br/>`internal/supplychain/pure_test.go`<br/>`internal/api/supplychain_e2e_test.go#TestSupplyChain` |
@@ -444,7 +445,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 - **Phase 0** (1): CAP-REL-009
 - **Phase 1** (1): CAP-CMD-001
 - **Phase 2** (3): CAP-KRN-003, CAP-INT-026, CAP-INF-016
-- **Phase 3** (8): CAP-SEC-017, CAP-SEC-018, CAP-PRV-005, CAP-INT-015, CAP-UXW-001, CAP-DEL-012, CAP-DEL-016, CAP-DPL-002
+- **Phase 3** (7): CAP-SEC-017, CAP-PRV-005, CAP-INT-015, CAP-UXW-001, CAP-DEL-012, CAP-DEL-016, CAP-DPL-002
 - **Phase 4** (21): CAP-INT-007, CAP-INT-010, CAP-INT-017, CAP-RPF-001, CAP-RPF-005, CAP-RPF-006, CAP-RPF-010, CAP-RPF-011, CAP-S2P-005, CAP-S2P-008, CAP-S2P-009, CAP-INF-003, CAP-INF-009, CAP-INF-011, CAP-INF-012, CAP-INF-014, CAP-ENV-007, CAP-ENV-008, CAP-ENV-009, CAP-ENV-011, CAP-DEV-012
 - **Phase 5** (25): CAP-INT-028, CAP-INT-029, CAP-INT-030, CAP-INT-076, CAP-INT-082, CAP-INT-083, CAP-INT-088, CAP-S2P-006, CAP-S2P-007, CAP-S2P-011, CAP-S2P-013, CAP-S2P-014, CAP-S2P-015, CAP-DEV-003, CAP-DEV-008, CAP-DEV-009, CAP-DEV-010, CAP-DEV-011, CAP-DEV-013, CAP-DEV-020, CAP-CQS-014, CAP-CQS-017, CAP-DEL-003, CAP-DEL-005, CAP-DPL-009
 - **Phase 6** (11): CAP-INT-050, CAP-INT-059, CAP-INT-061, CAP-MIG-011, CAP-MIG-018, CAP-MIG-020, CAP-MIG-021, CAP-MIG-022, CAP-MIG-025, CAP-MIG-026, CAP-MIG-027

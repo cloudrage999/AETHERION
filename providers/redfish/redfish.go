@@ -12,6 +12,7 @@ import (
 	"crypto/tls"
 	"crypto/x509"
 	"fmt"
+	"github.com/aetherion/aetherion/pkg/provider/netguard"
 	"net/http"
 	"net/url"
 	"regexp"
@@ -60,7 +61,7 @@ func client(cn provider.Connection) (*restclient.Client, error) {
 		if !pool.AppendCertsFromPEM([]byte(ca)) {
 			return nil, provider.Permanent("ca_cert must be PEM-encoded certificates", nil)
 		}
-		c.HTTP.Transport = &http.Transport{Proxy: http.ProxyFromEnvironment, TLSClientConfig: &tls.Config{RootCAs: pool, MinVersion: tls.VersionTLS12}}
+		c.HTTP.Transport = &http.Transport{Proxy: http.ProxyFromEnvironment, DialContext: netguard.DialContext, TLSClientConfig: &tls.Config{RootCAs: pool, MinVersion: tls.VersionTLS12}}
 	}
 	if u := provider.StringParam(cn.Config, "user"); u != "" {
 		c.User, c.Pass = u, cn.Secret

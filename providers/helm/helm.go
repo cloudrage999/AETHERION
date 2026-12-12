@@ -6,13 +6,17 @@
 package helm
 
 import (
+	"net/http"
+
 	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"github.com/aetherion/aetherion/pkg/provider/netguard"
 	"io"
+	"k8s.io/client-go/rest"
 	"os"
 	"regexp"
 	"sort"
@@ -156,6 +160,7 @@ func open(cn provider.Connection, namespace string) (*session, error) {
 	}
 	cleanup := func() { _ = os.RemoveAll(dir) }
 	flags := genericclioptions.NewConfigFlags(false)
+	flags.WithWrapConfigFn(func(c *rest.Config) *rest.Config { c.Dial = netguard.DialContext; return c })
 	server, token, ns := cfg.server, cn.Secret, namespace
 	flags.APIServer, flags.BearerToken, flags.Namespace = &server, &token, &ns
 	empty := dir + "/kubeconfig"
@@ -177,7 +182,8 @@ func open(cn provider.Connection, namespace string) (*session, error) {
 		cleanup()
 		return nil, provider.Transient("cannot initialise Helm", err)
 	}
-	opts := []registry.ClientOption{registry.ClientOptWriter(io.Discard), registry.ClientOptCredentialsFile(dir + "/registry.json")}
+	opts := []registry.ClientOption{registry.ClientOptWriter(io.Discard), registry.ClientOptCredentialsFile(dir + "/registry.json"),
+		registry.ClientOptHTTPClient(&http.Client{Transport: &http.Transport{Proxy: http.ProxyFromEnvironment, DialContext: netguard.DialContext}})}
 	if cfg.plainHTTP {
 		opts = append(opts, registry.ClientOptPlainHTTP())
 	}

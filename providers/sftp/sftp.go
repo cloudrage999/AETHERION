@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/aetherion/aetherion/pkg/provider/netguard"
 	"io"
 	"net"
 	"os"
@@ -100,7 +101,7 @@ func dial(ctx context.Context, conn provider.Connection) (*session, config, erro
 		return nil, c, provider.WithCode(provider.Permanent("the secret is not a private key", nil), provider.CodeAuth)
 	}
 	cc := &xssh.ClientConfig{User: c.user, Auth: []xssh.AuthMethod{xssh.PublicKeys(signer)}, HostKeyCallback: xssh.FixedHostKey(c.hostKey), HostKeyAlgorithms: []string{c.hostKey.Type()}, Timeout: 15 * time.Second}
-	d := net.Dialer{Timeout: 15 * time.Second}
+	d := net.Dialer{Timeout: 15 * time.Second, Control: netguard.Control}
 	nc, err := d.DialContext(ctx, "tcp", c.addr)
 	if err != nil {
 		return nil, c, provider.WithCode(provider.Transient("sftp server unreachable", err), provider.CodeUnavailable)

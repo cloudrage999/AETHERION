@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 430 |
-| ⚪ planned | 164 |
+| 🟡 prototype | 431 |
+| ⚪ planned | 163 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -17,7 +17,7 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 
 - [KRN — Platform Kernel](#krn-platform-kernel) (32, 30 started)
 - [TEN — Identity, Tenancy & Access](#ten-identity-tenancy--access) (17, 15 started)
-- [SEC — Security & Governance](#sec-security--governance) (30, 25 started)
+- [SEC — Security & Governance](#sec-security--governance) (30, 26 started)
 - [RES — Unified Resource Model & Inventory](#res-unified-resource-model--inventory) (13, 12 started)
 - [PRV — Provider Framework](#prv-provider-framework) (10, 9 started)
 - [INT — Integration Catalog](#int-integration-catalog) (104, 77 started)
@@ -136,7 +136,7 @@ _Source: v6 §19,§28; v7 §4.9,§11_
 | `CAP-SEC-015` | External secret managers via plugins | connected | 7 | ⚪ planned | critical |  |
 | `CAP-SEC-016` | Customer-managed keys (BYOK) | native | 14 | ⚪ planned | critical |  |
 | `CAP-SEC-017` | Encryption in transit and at rest | native | 3 | ⚪ planned | critical |  |
-| `CAP-SEC-018` | Network segmentation and egress controls for execution | native | 3 | ⚪ planned | high |  |
+| `CAP-SEC-018` | Network segmentation and egress controls for execution<br/><sub>Worker egress policy (AETHER_WORKER_EGRESS_ALLOW/DENY; metadata and link-local refused by default) checked before the credential is fetched and again at dial time on the resolved address in 25+ providers; refusals are permanent egress_denied failures. The Helm chart denies worker egress except aetherd and DNS until networks are listed. External programs (OpenTofu, Ansible, restic, k6 binary) are preflight-only; real-CNI enforcement not tested.</sub> | native | 3 | 🟡 prototype | high |  |
 | `CAP-SEC-019` | Zero-trust service-to-service authentication (mTLS workload identity)<br/><sub>Per-cell workload CA (key sealed by the master key); single-use, hashed, short-lived enrollment tokens; worker-held ECDSA keys; 24h client certificates naming spiffe://aetherion/<cell>/worker/<id>; renewal over mTLS with a one-step grace; revocation; AETHER_WORKER_AUTH=mtls refuses the shared token. Tested end to end over TLS with a real discovery job.</sub> | native | 7 | 🟡 prototype | high |  |
 | `CAP-SEC-020` | Security posture monitoring<br/><sub>20 deterministic control checks evaluated live and daily; newly failing controls raise alerts, regressions are reported, recoveries resolve alerts.</sub> | native | 8 | 🟡 prototype | medium |  |
 | `CAP-SEC-021` | Vulnerability management<br/><sub>OSV advisories imported (air-gap friendly, newer copies only); components matched by purl-derived ecosystem/package with OSV range semantics (introduced/fixed/last_affected/limit, explicit versions); severity from GHSA rating or computed CVSS v3 base score; time-boxed, audited exceptions mark findings without hiding them. Advisory feeds are not fetched automatically; non-semver ecosystems are compared approximately.</sub> | native | 5 | 🟡 prototype | high |  |

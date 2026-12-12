@@ -3,6 +3,7 @@ package k6
 import (
 	"context"
 	"fmt"
+	"github.com/aetherion/aetherion/pkg/provider/netguard"
 	"io"
 	"net/http"
 	"time"
@@ -41,7 +42,7 @@ func (p *Provider) Bench(ctx context.Context, cn provider.Connection, req bench.
 	if err != nil {
 		return nil, err
 	}
-	client := &http.Client{Timeout: 30 * time.Second, Transport: &http.Transport{MaxIdleConnsPerHost: req.Concurrency, MaxConnsPerHost: req.Concurrency}}
+	client := &http.Client{Timeout: 30 * time.Second, Transport: &http.Transport{DialContext: netguard.DialContext, MaxIdleConnsPerHost: req.Concurrency, MaxConnsPerHost: req.Concurrency}}
 	defer client.CloseIdleConnections()
 	server := ""
 	op := func(ctx context.Context) error {

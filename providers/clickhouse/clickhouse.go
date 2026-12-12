@@ -8,6 +8,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"github.com/aetherion/aetherion/pkg/provider/netguard"
 	"io"
 	"net/http"
 	"net/url"
@@ -47,7 +48,7 @@ func newClient(cn provider.Connection) (*client, error) {
 	if user == "" {
 		user = "default"
 	}
-	return &client{base: u, user: user, pass: cn.Secret, http: &http.Client{Timeout: 60 * time.Second, Transport: &http.Transport{Proxy: nil}}}, nil
+	return &client{base: u, user: user, pass: cn.Secret, http: &http.Client{Timeout: 60 * time.Second, Transport: &http.Transport{Proxy: nil, DialContext: netguard.DialContext}}}, nil
 }
 
 // query runs SQL and decodes FORMAT JSON rows.

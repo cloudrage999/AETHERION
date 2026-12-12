@@ -6,6 +6,7 @@ package smb
 import (
 	"context"
 	"errors"
+	"github.com/aetherion/aetherion/pkg/provider/netguard"
 	"io"
 	"net"
 	"os"
@@ -95,7 +96,17 @@ func dial(ctx context.Context, conn provider.Connection) (*session, config, erro
 	d := &smb2.Dialer{Initiator: &smb2.NTLMInitiator{User: c.user, Password: conn.Secret, Domain: c.domain}}
 	dctx, cancel := context.WithTimeout(ctx, 15*time.Second)
 	defer cancel()
-	s, err := d.Dial(dctx, c.addr)
+	s, err := func() (*smb2.Session, error) {
+		nc, err := netguard.Dialer(15*time.Second).DialContext(dctx, "tcp", c.addr)
+		if err != nil {
+			return nil, err
+		}
+		s, err := d.DialConn(dctx, nc, c.addr)
+		if err != nil {
+			nc.Close()
+		}
+		return s, err
+	}()
 	if err != nil {
 		if strings.Contains(strings.ToLower(err.Error()), "logon") || strings.Contains(strings.ToLower(err.Error()), "access denied") {
 			return nil, c, provider.WithCode(provider.Permanent("authentication failed", err), provider.CodeAuth)

@@ -3,6 +3,7 @@ package postgres
 import (
 	"context"
 	"fmt"
+	"github.com/aetherion/aetherion/pkg/provider/netguard"
 	"strings"
 
 	"github.com/jackc/pgx/v5"
@@ -56,6 +57,7 @@ func (p *Provider) Bench(ctx context.Context, c provider.Connection, req bench.R
 	cfg.ConnConfig.RuntimeParams["statement_timeout"] = "30s"
 	cfg.ConnConfig.RuntimeParams["default_transaction_read_only"] = "on"
 	cfg.ConnConfig.RuntimeParams["application_name"] = "aetherion-bench"
+	cfg.ConnConfig.DialFunc = netguard.DialContext
 	pool, err := pgxpool.NewWithConfig(ctx, cfg)
 	if err != nil {
 		return nil, classify("connect", err)
