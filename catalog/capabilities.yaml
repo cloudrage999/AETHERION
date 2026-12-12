@@ -731,9 +731,13 @@ domains:
         title: "Zero-trust service-to-service authentication (mTLS workload identity)"
         mode: native
         phase: 7
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/api/workload_e2e_test.go#TestWorkerIdentity"
+          - "internal/workload/workload.go"
+        notes: "Per-cell workload CA (key sealed by the master key); single-use, hashed, short-lived enrollment tokens; worker-held ECDSA keys; 24h client certificates naming spiffe://aetherion/<cell>/worker/<id>; renewal over mTLS with a one-step grace; revocation; AETHER_WORKER_AUTH=mtls refuses the shared token. Tested end to end over TLS with a real discovery job."
       - id: CAP-SEC-020
         title: "Security posture monitoring"
         mode: native

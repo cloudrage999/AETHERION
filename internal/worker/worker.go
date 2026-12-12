@@ -34,6 +34,7 @@ type Config struct {
 	PollInterval time.Duration
 	JobTimeout   time.Duration
 	Tracer       *tracing.Tracer // optional; spans per job when set
+	Identity     *Identity       // optional workload identity (mTLS); Token may then be empty
 }
 
 // Worker runs jobs.
@@ -57,7 +58,11 @@ func New(cfg Config, reg *providers.Registry, log *slog.Logger) *Worker {
 	if cfg.JobTimeout <= 0 {
 		cfg.JobTimeout = 10 * time.Minute
 	}
-	return &Worker{Cfg: cfg, Registry: reg, Log: log, HTTP: &http.Client{Timeout: 60 * time.Second}, Breaker: NewBreaker(3, 30*time.Second)}
+	hc := &http.Client{Timeout: 60 * time.Second}
+	if cfg.Identity != nil {
+		hc.Transport = cfg.Identity.Transport()
+	}
+	return &Worker{Cfg: cfg, Registry: reg, Log: log, HTTP: hc, Breaker: NewBreaker(3, 30*time.Second)}
 }
 
 var errNoJob = errors.New("no job")
@@ -77,7 +82,9 @@ func (w *Worker) call(ctx context.Context, path string, body any, out any) error
 	if err != nil {
 		return err
 	}
-	req.Header.Set("Authorization", "Bearer "+w.Cfg.Token)
+	if w.Cfg.Token != "" {
+		req.Header.Set("Authorization", "Bearer "+w.Cfg.Token)
+	}
 	req.Header.Set("X-Aether-Worker-ID", w.Cfg.ID)
 	req.Header.Set("Content-Type", "application/json")
 	resp, err := w.HTTP.Do(req)
@@ -104,6 +111,9 @@ func (w *Worker) call(ctx context.Context, path string, body any, out any) error
 // Run processes jobs until ctx is cancelled.
 func (w *Worker) Run(ctx context.Context) {
 	var wg sync.WaitGroup
+	if w.Cfg.Identity != nil {
+		go w.RunIdentity(ctx)
+	}
 	for i := 0; i < w.Cfg.Concurrency; i++ {
 		wg.Add(1)
 		go func(slot int) {

@@ -17,17 +17,21 @@ import (
 )
 
 // artifactClient has no overall timeout: artifacts can be large, the job context bounds them.
-var artifactClient = &http.Client{}
+func (w *Worker) artifactClient() *http.Client {
+	return &http.Client{Transport: w.HTTP.Transport}
+}
 
 func (w *Worker) artifactRequest(ctx context.Context, method, jobID string, body io.Reader) (*http.Response, error) {
 	req, err := http.NewRequestWithContext(ctx, method, strings.TrimRight(w.Cfg.ControlPlane, "/")+"/worker/v1/jobs/"+jobID+"/backup-artifact", body)
 	if err != nil {
 		return nil, err
 	}
-	req.Header.Set("Authorization", "Bearer "+w.Cfg.Token)
+	if w.Cfg.Token != "" {
+		req.Header.Set("Authorization", "Bearer "+w.Cfg.Token)
+	}
 	req.Header.Set("X-Aether-Worker-ID", w.Cfg.ID)
 	req.Header.Set("Content-Type", "application/octet-stream")
-	resp, err := artifactClient.Do(req)
+	resp, err := w.artifactClient().Do(req)
 	if err != nil {
 		return nil, provider.Transient("artifact transfer", err)
 	}

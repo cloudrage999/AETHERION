@@ -6,6 +6,7 @@ package api
 import (
 	"context"
 	"crypto/subtle"
+	"crypto/x509"
 	"errors"
 	"log/slog"
 	"net/http"
@@ -63,6 +64,7 @@ import (
 	"github.com/aetherion/aetherion/internal/tenancy"
 	"github.com/aetherion/aetherion/internal/transfer"
 	"github.com/aetherion/aetherion/internal/workflow"
+	"github.com/aetherion/aetherion/internal/workload"
 	"github.com/aetherion/aetherion/internal/workspace"
 	"github.com/aetherion/aetherion/pkg/tracing"
 )
@@ -110,6 +112,7 @@ type Server struct {
 	Transfers    *transfer.Service
 	Benchmarks   *benchmark.Service
 	Workspaces   *workspace.Service
+	Workload     *workload.Service
 	Policies     *policy.Service
 	StartedAt    time.Time
 	Tracer       *tracing.Tracer // optional OTLP trace export
@@ -721,6 +724,11 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) { httpx.Fail(w, r, httpx.ErrNotFound) })
 
 	// Worker API (execution plane → control plane).
+	mux.HandleFunc("POST /worker/v1/enroll", s.workerEnroll)
+	mux.HandleFunc("POST /worker/v1/renew", s.workerRenew)
+	mux.HandleFunc("GET /api/v1/platform/workers", s.authn(s.listWorkers))
+	mux.HandleFunc("POST /api/v1/platform/workers/enrollments", s.authn(s.createWorkerEnrollment))
+	mux.HandleFunc("POST /api/v1/platform/workers/{id}/revoke", s.authn(s.revokeWorker))
 	mux.HandleFunc("POST /worker/v1/claim", s.worker(s.workerClaim))
 	mux.HandleFunc("POST /worker/v1/jobs/{id}/heartbeat", s.worker(s.workerHeartbeat))
 	mux.HandleFunc("POST /worker/v1/jobs/{id}/credentials", s.worker(s.workerCredentials))
@@ -993,21 +1001,48 @@ func errCode(c int) string {
 	return "error"
 }
 
-// worker authenticates execution-plane workers with the shared worker token.
+// worker authenticates execution-plane workers: with a workload client certificate
+// (CAP-SEC-019) when one is presented, otherwise with the shared worker token if
+// AETHER_WORKER_AUTH allows it. A certificate fixes the worker id; the header must match it.
 func (s *Server) worker(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		tok := bearer(r)
-		if tok == "" || subtle.ConstantTimeCompare([]byte(tok), []byte(s.Cfg.WorkerToken)) != 1 {
-			httpx.Fail(w, r, httpx.ErrUnauthenticated)
-			return
-		}
 		wid := r.Header.Get("X-Aether-Worker-ID")
 		if wid == "" || len(wid) > 128 {
 			httpx.Fail(w, r, httpx.Errorf(400, "invalid_worker", "X-Aether-Worker-ID header required"))
 			return
 		}
+		mode := s.Cfg.WorkerAuth
+		if mode == "" {
+			mode = "token"
+		}
+		if cert := clientCert(r); cert != nil && mode != "token" {
+			id, err := s.Workload.Authenticate(r.Context(), cert)
+			if err != nil {
+				httpx.Fail(w, r, httpx.Errorf(401, "unauthenticated", "%v", err))
+				return
+			}
+			if id != wid {
+				httpx.Fail(w, r, httpx.Errorf(403, "forbidden", "the certificate belongs to worker %s", id))
+				return
+			}
+			next(w, r)
+			return
+		}
+		tok := bearer(r)
+		if mode == "mtls" || tok == "" || subtle.ConstantTimeCompare([]byte(tok), []byte(s.Cfg.WorkerToken)) != 1 {
+			httpx.Fail(w, r, httpx.ErrUnauthenticated)
+			return
+		}
 		next(w, r)
 	}
+}
+
+// clientCert returns the TLS client certificate the server verified against the workload CA.
+func clientCert(r *http.Request) *x509.Certificate {
+	if r.TLS == nil || len(r.TLS.VerifiedChains) == 0 || len(r.TLS.VerifiedChains[0]) == 0 {
+		return nil
+	}
+	return r.TLS.VerifiedChains[0][0]
 }
 
 func (s *Server) healthz(w http.ResponseWriter, _ *http.Request) {
