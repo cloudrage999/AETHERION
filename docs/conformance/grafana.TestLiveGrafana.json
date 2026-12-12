@@ -6,7 +6,7 @@
     "Grafana 11.3"
   ],
   "test": "TestLiveGrafana",
-  "run_at": "2026-12-12T00:17:27.993680528Z",
+  "run_at": "2026-12-12T01:55:02.355501798Z",
   "results": [
     {
       "check": "declaration",
@@ -50,7 +50,19 @@
     {
       "check": "discovery",
       "passed": true,
-      "detail": "3 entities, 2 relationships"
+      "detail": "5 entities, 4 relationships"
+    },
+    {
+      "check": "verified",
+      "operation": "grafana.upsert_dashboard",
+      "passed": true,
+      "detail": "outcome verified, expected verified"
+    },
+    {
+      "check": "idempotent",
+      "operation": "grafana.upsert_dashboard",
+      "passed": true,
+      "detail": "re-plan noop=true, mutating changes=false"
     },
     {
       "check": "verified",

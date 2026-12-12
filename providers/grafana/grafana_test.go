@@ -3,6 +3,7 @@ package grafana
 import (
 	"context"
 	"fmt"
+	"strings"
 	"testing"
 	"time"
 
@@ -53,6 +54,17 @@ func TestLiveGrafana(t *testing.T) {
 	}
 	if !found {
 		t.Fatal("dashboard not discovered")
+	}
+	// A second dashboard with the same title would make Grafana overwrite the first one, so
+	// it is refused at plan time instead.
+	if _, err := p.Plan(ctx, conn, provider.ChangeRequest{Operation: "grafana.upsert_dashboard", Params: map[string]any{"uid": uid + "-b", "title": "Checkout service " + uid}}); err != nil {
+		t.Fatalf("unique title refused: %v", err)
+	}
+	params["title"] = "Checkout service " + uid
+	providertest.Cycle(t, p, conn, "grafana.upsert_dashboard", params, provider.Verified)
+	_, err := p.Plan(ctx, conn, provider.ChangeRequest{Operation: "grafana.upsert_dashboard", Params: map[string]any{"uid": uid + "-b", "title": "Checkout service " + uid}})
+	if err == nil || !strings.Contains(err.Error(), uid) {
+		t.Fatalf("title clash not refused: %v", err)
 	}
 	pl, _ = providertest.Cycle(t, p, conn, "grafana.delete_dashboard", map[string]any{"uid": uid}, provider.Verified)
 	if pl.Facts["model"] == nil {
