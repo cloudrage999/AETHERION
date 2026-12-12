@@ -1182,3 +1182,22 @@ func (s *Server) eventStream(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 }
+
+// listCertificates reports discovered TLS certificates by expiry (CAP-INF-013).
+func (s *Server) listCertificates(w http.ResponseWriter, r *http.Request) {
+	t := s.org(w, r, authz.InventoryRead)
+	if t == nil {
+		return
+	}
+	days := httpx.QueryInt(r, "within_days", 30, 1, 3650)
+	var rep *inventory.CertificateReport
+	if err := s.tx(r, t, func(tx pgx.Tx) error {
+		var err error
+		rep, err = inventory.Certificates(r.Context(), tx, days, r.URL.Query().Get("attention") == "true", time.Now().UTC())
+		return err
+	}); err != nil {
+		httpx.Fail(w, r, err)
+		return
+	}
+	httpx.JSON(w, 200, rep)
+}

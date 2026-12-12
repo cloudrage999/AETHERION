@@ -45,6 +45,7 @@ input is refused at plan time with a business error), **verified** (apply then v
 | `smb` | storage | 0.1.0 | Samba 4 | supported_with_limits | 0 |  |  |  |  |  |  | no report |
 | `ssh` | compute | 0.1.0 | OpenSSH 9 on Alpine Linux | supported | 3 |  |  |  |  |  |  | no report |
 | `tempo` | observability | 0.1.0 | Tempo 2.6 | supported_with_limits | 0 | 1/1 |  |  |  |  | 10/10 | 2026-12-12 |
+| `vaultpki` | security | 0.1.0 | HashiCorp Vault 1.18 (PKI and KV v2 engines) | supported | 2 | 1/1 | 1/1 | 4/4 | 3/3 | 1/1 | 1/1 | 2026-12-12 |
 | `webdav` | storage | 0.1.0 | Apache httpd 2.4 mod_dav | supported_with_limits | 0 |  |  |  |  |  |  | no report |
 | `zabbix` | observability | 0.1.0 | Zabbix 7.0 LTS | supported | 3 | 1/1 | 1/1 | 3/3 | 4/4 | 4/4 | 1/1 | 2026-12-12 |
 

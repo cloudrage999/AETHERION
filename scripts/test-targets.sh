@@ -263,12 +263,22 @@ up_zabbix() {
 
 # Vault (dev mode) with the Transit engine: the customer-managed key service for BYOK tests.
 # Any Transit-compatible service works the same way (OpenBao exposes the same API).
+# setup_pki mounts a PKI engine with a root CA and a role for the certificate lifecycle
+# provider (CAP-INF-013); dev-mode Vault already has a KV v2 engine at secret/.
+setup_pki() {
+  local v="curl -sf -H X-Vault-Token:aeth-vault-root"
+  $v -X POST -d '{"type":"pki","config":{"max_lease_ttl":"87600h"}}' http://127.0.0.1:8200/v1/sys/mounts/pki >/dev/null || true
+  $v -X POST -d '{"common_name":"AETHERION Test Root CA","ttl":"87600h","issuer_name":"test-root"}' http://127.0.0.1:8200/v1/pki/root/generate/internal >/dev/null
+  $v -X POST -d '{"allowed_domains":["example.test"],"allow_subdomains":true,"max_ttl":"720h","key_type":"ec","key_bits":256}' http://127.0.0.1:8200/v1/pki/roles/services >/dev/null
+}
+
 up_kms() {
   docker rm -f aeth-vault >/dev/null 2>&1 || true
   docker run -d --name aeth-vault --cap-add IPC_LOCK -p 127.0.0.1:8200:8200 -e VAULT_DEV_ROOT_TOKEN_ID=aeth-vault-root \
     -e VAULT_DEV_LISTEN_ADDRESS=0.0.0.0:8200 hashicorp/vault:1.18 >/dev/null
   for _ in $(seq 1 30); do curl -sf http://127.0.0.1:8200/v1/sys/health >/dev/null 2>&1 && break; sleep 1; done
   curl -sf -H "X-Vault-Token: aeth-vault-root" -X POST -d '{"type":"transit"}' http://127.0.0.1:8200/v1/sys/mounts/transit >/dev/null
+  setup_pki
   echo "export AETHER_TEST_TRANSIT=http://127.0.0.1:8200 AETHER_TEST_TRANSIT_TOKEN=aeth-vault-root"
 }
 
@@ -276,6 +286,7 @@ case "${1:-up}" in
   up) up_k3s; up_sshd; up_data; up_observability; up_delivery; up_ansible; up_dns; up_pgbackrest; up_workspaces; up_infra; up_kms ;;
   infra) up_infra ;;
   kms) up_kms ;;
+  pki) setup_pki ;;
   workspaces) up_workspaces ;;
   pgbackrest) up_pgbackrest ;;
   chart-images) chart_images ;;

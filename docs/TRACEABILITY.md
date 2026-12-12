@@ -218,6 +218,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-INF-007` | GitOps (Argo CD, Flux CD) | 🟡 prototype |  | `providers/kubernetes/kubernetes_test.go#TestLiveCluster`<br/>`internal/api/infra_e2e_test.go#TestLiveInfrastructure`<br/>`providers/kubernetes/kubernetes.go` |
 | `CAP-INF-008` | Infrastructure as code plan/apply in sandboxed runners | 🟡 prototype |  | `providers/opentofu/opentofu_test.go#TestApplyWithRealTofu`<br/>`internal/api/infra_e2e_test.go#TestLiveInfrastructure`<br/>`providers/opentofu/opentofu.go` |
 | `CAP-INF-010` | DNS management | 🟡 prototype |  | `providers/powerdns/powerdns_test.go#TestLivePowerDNS`<br/>`providers/powerdns/powerdns_test.go#TestConfig` |
+| `CAP-INF-013` | Certificates lifecycle | 🟡 prototype |  | `providers/vaultpki/vaultpki_test.go#TestLiveVaultPKI`<br/>`internal/api/certificates_e2e_test.go#TestCertificateLifecycle`<br/>`docs/conformance/vaultpki.TestLiveVaultPKI.json` |
 | `CAP-INF-015` | Capacity and quota management | 🟡 prototype |  | `providers/kubernetes/kubernetes_test.go#TestLiveCluster`<br/>`internal/api/infra_e2e_test.go#TestLiveInfrastructure`<br/>`providers/kubernetes/kubernetes.go` |
 | `CAP-INF-016` | Topology and inventory views | 🟡 prototype |  | `web/e2e/workspace.spec.ts`<br/>`web/src/pages/Graph.tsx`<br/>`web/src/pages/Inventory.tsx` |
 | `CAP-INF-017` | Distinguish discover, connect, provision, manage and replace | 🟡 prototype |  | `internal/inventory/governance.go`<br/>`internal/resource/resource.go`<br/>`internal/api/governance_e2e_test.go#TestInventoryGovernance` |
@@ -460,7 +461,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 - **Phase 4** (20): CAP-INT-007, CAP-INT-010, CAP-INT-017, CAP-RPF-005, CAP-RPF-006, CAP-RPF-010, CAP-RPF-011, CAP-S2P-005, CAP-S2P-008, CAP-S2P-009, CAP-INF-003, CAP-INF-009, CAP-INF-011, CAP-INF-012, CAP-INF-014, CAP-ENV-007, CAP-ENV-008, CAP-ENV-009, CAP-ENV-011, CAP-DEV-012
 - **Phase 5** (25): CAP-INT-028, CAP-INT-029, CAP-INT-030, CAP-INT-076, CAP-INT-082, CAP-INT-083, CAP-INT-088, CAP-S2P-006, CAP-S2P-007, CAP-S2P-011, CAP-S2P-013, CAP-S2P-014, CAP-S2P-015, CAP-DEV-003, CAP-DEV-008, CAP-DEV-009, CAP-DEV-010, CAP-DEV-011, CAP-DEV-013, CAP-DEV-020, CAP-CQS-014, CAP-CQS-017, CAP-DEL-003, CAP-DEL-005, CAP-DPL-009
 - **Phase 6** (11): CAP-INT-050, CAP-INT-059, CAP-INT-061, CAP-MIG-011, CAP-MIG-018, CAP-MIG-020, CAP-MIG-021, CAP-MIG-022, CAP-MIG-025, CAP-MIG-026, CAP-MIG-027
-- **Phase 7** (5): CAP-SEC-015, CAP-INT-043, CAP-S2P-016, CAP-INF-013, CAP-OBS-002
+- **Phase 7** (4): CAP-SEC-015, CAP-INT-043, CAP-S2P-016, CAP-OBS-002
 - **Phase 8** (7): CAP-TEN-009, CAP-INT-003, CAP-INT-100, CAP-MIG-032, CAP-BDR-007, CAP-BDR-014, CAP-XPR-008
 - **Phase 9** (4): CAP-DAT-012, CAP-NEX-012, CAP-NEX-016, CAP-XPR-001
 - **Phase 10** (4): CAP-INT-096, CAP-CQS-015, CAP-NEX-029, CAP-NEX-030

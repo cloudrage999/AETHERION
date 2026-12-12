@@ -1,0 +1,74 @@
+{
+  "provider": "vaultpki",
+  "version": "0.1.0",
+  "contract_version": "1.0",
+  "tested_versions": [
+    "HashiCorp Vault 1.18 (PKI and KV v2 engines)"
+  ],
+  "test": "TestLiveVaultPKI",
+  "run_at": "2026-12-12T01:59:47.624620304Z",
+  "results": [
+    {
+      "check": "declaration",
+      "passed": true
+    },
+    {
+      "check": "auth_failure",
+      "passed": true,
+      "detail": "error the API refused the credentials, code auth_failed"
+    },
+    {
+      "check": "refuses_invalid",
+      "operation": "vaultpki.issue_certificate",
+      "passed": true,
+      "detail": "class business, code conflict"
+    },
+    {
+      "check": "refuses_invalid",
+      "operation": "vaultpki.issue_certificate",
+      "passed": true,
+      "detail": "class business, code conflict"
+    },
+    {
+      "check": "refuses_invalid",
+      "operation": "vaultpki.issue_certificate",
+      "passed": true,
+      "detail": "class business, code conflict"
+    },
+    {
+      "check": "refuses_invalid",
+      "operation": "vaultpki.revoke_certificate",
+      "passed": true,
+      "detail": "class business, code conflict"
+    },
+    {
+      "check": "verified",
+      "operation": "vaultpki.issue_certificate",
+      "passed": true,
+      "detail": "outcome verified, expected verified"
+    },
+    {
+      "check": "verified",
+      "operation": "vaultpki.issue_certificate",
+      "passed": true,
+      "detail": "outcome verified, expected verified"
+    },
+    {
+      "check": "discovery",
+      "passed": true,
+      "detail": "12 entities, 11 relationships"
+    },
+    {
+      "check": "verified",
+      "operation": "vaultpki.revoke_certificate",
+      "passed": true,
+      "detail": "outcome verified, expected verified"
+    },
+    {
+      "check": "idempotent",
+      "operation": "vaultpki.revoke_certificate",
+      "passed": true,
+      "detail": "re-plan noop=true, mutating changes=false"
+    }
+  ]
+}

@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 443 |
-| ⚪ planned | 151 |
+| 🟡 prototype | 444 |
+| ⚪ planned | 150 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -27,7 +27,7 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [RPF — Resource & Product Factory](#rpf-resource--product-factory) (13, 9 started)
 - [S2P — Startup-to-Production Factory](#s2p-startup-to-production-factory) (17, 2 started)
 - [BRK — Cloud Resource Brokerage & Marketplace](#brk-cloud-resource-brokerage--marketplace) (12, 10 started)
-- [INF — Infrastructure & Cloud Orchestration](#inf-infrastructure--cloud-orchestration) (18, 9 started)
+- [INF — Infrastructure & Cloud Orchestration](#inf-infrastructure--cloud-orchestration) (18, 10 started)
 - [ENV — Blueprint Engine & Environment Factory](#env-blueprint-engine--environment-factory) (15, 11 started)
 - [DEV — Developer Experience & Workspaces](#dev-developer-experience--workspaces) (20, 12 started)
 - [CQS — Code Intelligence, Quality & DevSecOps](#cqs-code-intelligence-quality--devsecops) (18, 15 started)
@@ -414,7 +414,7 @@ _Source: v6 §7; v7 §4.3_
 | `CAP-INF-010` | DNS management<br/><sub>PowerDNS Authoritative: zones and record sets in the connection's zones, exact plans with old/new records and TTL warning, CNAME exclusivity and per-type content checks, verification through the API and over DNS for A/AAAA/CNAME/MX/TXT/NS. SOA, DNSSEC and apex NS not managed; other DNS services not yet supported.</sub> | connected | 4 | 🟡 prototype | high |  |
 | `CAP-INF-011` | Load balancers and ingress/egress | connected | 4 | ⚪ planned | high |  |
 | `CAP-INF-012` | Firewall policies | connected | 4 | ⚪ planned | critical |  |
-| `CAP-INF-013` | Certificates lifecycle | connected | 7 | ⚪ planned | high |  |
+| `CAP-INF-013` | Certificates lifecycle<br/><sub>Vault PKI provider: discovers issuers, roles and issued certificates with expiry and revocation; issues into a KV v2 path, rotates with optional revocation of the replaced certificate and revokes by serial, all through the change engine and verified by reading Vault back; the private key never reaches AETHERION. Certificate report by expiry state. Tested against HashiCorp Vault 1.18; ACME and cert-manager not driven.</sub> | connected | 7 | 🟡 prototype | high |  |
 | `CAP-INF-014` | Storage, volumes and object stores | connected | 4 | ⚪ planned | medium |  |
 | `CAP-INF-015` | Capacity and quota management<br/><sub>Node capacity and ResourceQuota limits with current usage are discovered; quotas and limit ranges are applied as planned, verified changes.</sub> | connected | 4 | 🟡 prototype | medium |  |
 | `CAP-INF-016` | Topology and inventory views<br/><sub>Inventory table and topology graph (nodes and edges) of discovered infrastructure, checked in a real browser against a worker-discovered demo platform.</sub> | connected | 2 | 🟡 prototype | low |  |
