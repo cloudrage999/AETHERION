@@ -153,7 +153,7 @@ export function Empty({ icon, title, children }: { icon?: ReactNode; title: stri
 export function ErrorBox({ error }: { error: unknown }) {
   const e = error as { message?: string; code?: string; requestId?: string };
   return (
-    <div className="rounded-lg border border-rose-500/25 bg-rose-500/[0.07] px-3 py-2.5 text-[13px] text-rose-200">
+    <div role="alert" className="rounded-lg border border-rose-500/25 bg-rose-500/[0.07] px-3 py-2.5 text-[13px] text-rose-200">
       <div className="font-medium">{e?.message ?? "Something went wrong"}</div>
       {(e?.code || e?.requestId) && (
         <div className="mt-0.5 font-mono text-[11px] text-rose-300/70">
