@@ -31,7 +31,9 @@ func TestCertificateLifecycle(t *testing.T) {
 	ref := e.do("POST", o+"/secrets", tok, map[string]any{"name": "vault-pki", "value": os.Getenv("AETHER_TEST_TRANSIT_TOKEN")}, 201)["ref"].(string)
 	conn := m(e.do("POST", o+"/connections", tok, map[string]any{"name": "pki", "provider": "vaultpki", "discover": true, "secret_ref": ref,
 		"config": map[string]any{"url": vault, "allow_http": true}}, 201)["connection"])["id"].(string)
-	e.drive(func() bool { return m(e.do("GET", o+"/connections/"+conn, tok, nil, 200)["connection"])["status"] == "connected" })
+	e.drive(func() bool {
+		return m(e.do("GET", o+"/connections/"+conn, tok, nil, 200)["connection"])["status"] == "connected"
+	})
 
 	change := func(op string, params map[string]any) map[string]any {
 		t.Helper()
