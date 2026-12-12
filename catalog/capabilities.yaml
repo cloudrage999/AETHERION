@@ -2974,9 +2974,14 @@ domains:
         title: "Certificates lifecycle"
         mode: connected
         phase: 7
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "providers/vaultpki/vaultpki_test.go#TestLiveVaultPKI"
+          - "internal/api/certificates_e2e_test.go#TestCertificateLifecycle"
+          - "docs/conformance/vaultpki.TestLiveVaultPKI.json"
+        notes: "Vault PKI provider: discovers issuers, roles and issued certificates with expiry and revocation; issues into a KV v2 path, rotates with optional revocation of the replaced certificate and revokes by serial, all through the change engine and verified by reading Vault back; the private key never reaches AETHERION. Certificate report by expiry state. Tested against HashiCorp Vault 1.18; ACME and cert-manager not driven."
       - id: CAP-INF-014
         title: "Storage, volumes and object stores"
         mode: connected

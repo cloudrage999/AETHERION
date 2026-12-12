@@ -1272,6 +1272,10 @@ class _Operations:
         """List tracked capacity items with exhaustion forecasts (GET /orgs/{org}/capacity)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/capacity", query, None)
 
+    def list_certificates(self, org, query=None):
+        """Discovered TLS certificates by expiry: expired, expiring within within_days (default 30), ok and revoked; attention=true lists only expired and expiring (GET /orgs/{org}/certificates)"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/certificates", query, None)
+
     def list_change_policies(self, org, query=None):
         """Organization change policies written in Rego (GET /orgs/{org}/change-policies)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/change-policies", query, None)

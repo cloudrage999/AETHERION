@@ -2221,6 +2221,13 @@ func (c *Client) ListCapacity(ctx context.Context, org string, query url.Values)
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/capacity", query, nil)
 }
 
+// ListCertificates: Discovered TLS certificates by expiry: expired, expiring within within_days (default 30), ok and revoked; attention=true lists only expired and expiring
+//
+// GET /orgs/{org}/certificates
+func (c *Client) ListCertificates(ctx context.Context, org string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/certificates", query, nil)
+}
+
 // ListChangePolicies: Organization change policies written in Rego
 //
 // GET /orgs/{org}/change-policies
