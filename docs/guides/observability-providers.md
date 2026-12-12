@@ -12,11 +12,13 @@ started by `scripts/test-targets.sh observability` (CI job *live-targets*).
 | `alertmanager` | Alertmanager 0.27 | instance and cluster state, receivers, alerts (with `suppressed` state), active silences | create a silence for equality matchers, at most 7 days, comment required, plan lists the firing alerts it will mute; expire a silence |
 | `loki` | Loki 3.2 | log streams grouped by service (`service_name`, `job`, `app`) with their label names; read-only | none (a bounded LogQL query helper returns at most 100 lines for evidence) |
 | `tempo` | Tempo 2.6 | traced services and their span names from the tag search API; single-trace lookup for evidence; read-only | none |
+| `zabbix` | Zabbix 7.0 LTS (`scripts/test-targets.sh infra`) | server, hosts (monitored, in maintenance, interface availability), host groups, active problems with severity and the host they affect, maintenance periods and what they suppress | create a one-time maintenance window for hosts and host groups (at most 7 days, description required, plan lists the problems active on them, optional no-data-collection); delete a maintenance window; enable or disable host monitoring; each verified by reading it back |
 | `jaeger` | Jaeger 1.62 | traced services with their operations, and the service call graph as runtime-observed `calls` relationships; read-only | none |
 
 Common rules:
 
-- Credentials are secret references. Grafana prefers a service account token; the others
+- Credentials are secret references. Grafana prefers a service account token, Zabbix needs an
+  API token (Zabbix 6.4 or later with Bearer authentication); the others
   accept an optional token or basic-auth password for a fronting proxy.
 - Plain `http://` endpoints are refused unless the connection sets `allow_http`, so a token
   never travels unencrypted by accident.
