@@ -13,9 +13,11 @@ import (
 	"crypto/rand"
 	"errors"
 	"fmt"
+	"net/http"
 	"os"
 	"regexp"
 	"strings"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
@@ -28,6 +30,12 @@ type Service struct {
 	DB    *db.DB
 	Key   []byte   // 32 bytes
 	Vault *OpenBao // nil when no OpenBao is configured
+
+	// Customer-managed keys (byok.go).
+	KMSHTTP      *http.Client  // nil: TransitHTTP()
+	KMSAllowHTTP bool          // accept http:// key services (testing only)
+	KeyCacheTTL  time.Duration // how long an unwrapped data key is kept; default 5m, <0 disables
+	keys         keyCache
 }
 
 var nameRe = regexp.MustCompile(`^[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}$`)
@@ -48,18 +56,13 @@ func (s *Service) Put(ctx context.Context, tx pgx.Tx, tenantID, cellID, name, va
 	if !nameRe.MatchString(name) {
 		return "", errors.New("invalid secret name")
 	}
-	g, err := s.aead()
+	nonce, ct, keyID, err := s.sealFor(ctx, tx, tenantID, name, []byte(value))
 	if err != nil {
 		return "", err
 	}
-	nonce := make([]byte, g.NonceSize())
-	if _, err := rand.Read(nonce); err != nil {
-		return "", err
-	}
-	ct := g.Seal(nil, nonce, []byte(value), []byte(tenantID+"|"+name))
-	_, err = tx.Exec(ctx, `INSERT INTO secrets(id,tenant_id,cell_id,name,nonce,ciphertext) VALUES ($1,$2,$3,$4,$5,$6)
-		ON CONFLICT (tenant_id,name) DO UPDATE SET nonce=EXCLUDED.nonce, ciphertext=EXCLUDED.ciphertext, created_at=now()`,
-		ids.New(), tenantID, cellID, name, nonce, ct)
+	_, err = tx.Exec(ctx, `INSERT INTO secrets(id,tenant_id,cell_id,name,nonce,ciphertext,key_id) VALUES ($1,$2,$3,$4,$5,$6,$7)
+		ON CONFLICT (tenant_id,name) DO UPDATE SET nonce=EXCLUDED.nonce, ciphertext=EXCLUDED.ciphertext, key_id=EXCLUDED.key_id, created_at=now()`,
+		ids.New(), tenantID, cellID, name, nonce, ct, keyID)
 	return "local:" + name, err
 }
 
@@ -104,20 +107,19 @@ func (s *Service) Resolve(ctx context.Context, tenantID, ref string) (string, er
 	case "vault":
 		return s.Vault.Read(ctx, rest)
 	}
-	var nonce, ct []byte
+	var pt []byte
 	err := s.DB.InTenant(ctx, tenantID, func(tx pgx.Tx) error {
-		return tx.QueryRow(ctx, `SELECT nonce,ciphertext FROM secrets WHERE tenant_id=$1 AND name=$2`, tenantID, rest).Scan(&nonce, &ct)
+		var nonce, ct []byte
+		var keyID *string
+		if err := tx.QueryRow(ctx, `SELECT nonce,ciphertext,key_id::text FROM secrets WHERE tenant_id=$1 AND name=$2`, tenantID, rest).Scan(&nonce, &ct, &keyID); err != nil {
+			return db.NotFound(err)
+		}
+		var err error
+		pt, err = s.openFor(ctx, tx, tenantID, rest, keyID, nonce, ct)
+		return err
 	})
 	if err != nil {
-		return "", db.NotFound(err)
-	}
-	g, err := s.aead()
-	if err != nil {
 		return "", err
-	}
-	pt, err := g.Open(nil, nonce, ct, []byte(tenantID+"|"+rest))
-	if err != nil {
-		return "", errors.New("secret decryption failed")
 	}
 	return string(pt), nil
 }

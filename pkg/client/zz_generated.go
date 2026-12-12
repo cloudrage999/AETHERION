@@ -1024,6 +1024,13 @@ func (c *Client) DeleteChangePolicy(ctx context.Context, org string, id string, 
 	return c.Do(ctx, "DELETE", "/orgs/"+url.PathEscape(org)+"/change-policies/"+url.PathEscape(id)+"", query, body)
 }
 
+// DeleteKMS: Disable BYOK: re-encrypt the org's secrets under the platform key (needs the customer key once more)
+//
+// DELETE /orgs/{org}/kms
+func (c *Client) DeleteKMS(ctx context.Context, org string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "DELETE", "/orgs/"+url.PathEscape(org)+"/kms", query, nil)
+}
+
 // DeleteMemoryLink: Remove a link
 //
 // DELETE /orgs/{org}/memory/links/{id}
@@ -1603,6 +1610,13 @@ func (c *Client) GetIncident(ctx context.Context, org string, id string, query u
 // GET /orgs/{org}/work/items/{key}
 func (c *Client) GetItem(ctx context.Context, org string, key string, query url.Values) (*Response, error) {
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/work/items/"+url.PathEscape(key)+"", query, nil)
+}
+
+// GetKMS: Customer-managed key status: key service, key version, last unwrap result, and how many secrets each key protects (never the token)
+//
+// GET /orgs/{org}/kms
+func (c *Client) GetKMS(ctx context.Context, org string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/kms", query, nil)
 }
 
 // GetLDAP: The organization's LDAP directory configuration (bind password only as a secret reference)
@@ -3061,6 +3075,13 @@ func (c *Client) PutBrkSettings(ctx context.Context, org string, query url.Value
 	return c.Do(ctx, "PUT", "/orgs/"+url.PathEscape(org)+"/brokerage/settings", query, body)
 }
 
+// PutKMS: Enable BYOK with a Transit-compatible key service: proves wrap and unwrap, creates a data key wrapped by the customer key and re-encrypts the org's secrets under it
+//
+// PUT /orgs/{org}/kms
+func (c *Client) PutKMS(ctx context.Context, org string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "PUT", "/orgs/"+url.PathEscape(org)+"/kms", query, body)
+}
+
 // PutLDAP: Configure sign-in with an LDAP directory and group-to-role mapping (LDAPS or StartTLS; plain LDAP only to loopback)
 //
 // PUT /orgs/{org}/ldap
@@ -3500,6 +3521,13 @@ func (c *Client) RollbackExtension(ctx context.Context, org string, id string, q
 // POST /orgs/{org}/migrations/{id}/rollback
 func (c *Client) RollbackMigration(ctx context.Context, org string, id string, query url.Values, body any) (*Response, error) {
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/migrations/"+url.PathEscape(id)+"/rollback", query, body)
+}
+
+// RotateKMS: Rewrap the org's data key under the newest version of the customer key
+//
+// POST /orgs/{org}/kms/rotate
+func (c *Client) RotateKMS(ctx context.Context, org string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/kms/rotate", query, nil)
 }
 
 // RunBackupPolicy: Start a backup of the policy now (returns the running one if any)
