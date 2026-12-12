@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 440 |
-| ⚪ planned | 154 |
+| 🟡 prototype | 441 |
+| ⚪ planned | 153 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -20,7 +20,7 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [SEC — Security & Governance](#sec-security--governance) (30, 28 started)
 - [RES — Unified Resource Model & Inventory](#res-unified-resource-model--inventory) (13, 12 started)
 - [PRV — Provider Framework](#prv-provider-framework) (10, 9 started)
-- [INT — Integration Catalog](#int-integration-catalog) (104, 77 started)
+- [INT — Integration Catalog](#int-integration-catalog) (104, 78 started)
 - [CMD — Command Center](#cmd-command-center) (4, 4 started)
 - [UXW — Unified User Experience](#uxw-unified-user-experience) (6, 3 started)
 - [PRJ — Products & Projects](#prj-products--projects) (4, 4 started)
@@ -233,7 +233,7 @@ _Source: v6 §28; v7 §10_
 | `CAP-INT-038` | VictoriaMetrics<br/><sub>VictoriaMetrics serves the same Prometheus query_range API and uses the same source type; tested only against a fake Prometheus-compatible endpoint, not a real VictoriaMetrics.</sub> | connected | 7 | 🟡 prototype | low | VictoriaMetrics |
 | `CAP-INT-039` | Alertmanager<br/><sub>Discovery of cluster status, receivers, alerts (including suppressed state) and silences; equality-matcher silences of at most 7 days with a required comment, plans listing the alerts they will mute, and expiry, all verified. Tested against Alertmanager 0.27.</sub> | connected | 7 | 🟡 prototype | low | Alertmanager |
 | `CAP-INT-040` | Zabbix<br/><sub>Hosts, groups, problems and maintenance discovered over the JSON-RPC API; one-time maintenance windows and host monitoring status managed with read-back verification. Tested against Zabbix 7.0 LTS with an API token.</sub> | connected | 7 | 🟡 prototype | low | Zabbix |
-| `CAP-INT-041` | Nagios Core | connected | 7 | ⚪ planned | low | Nagios |
+| `CAP-INT-041` | Nagios Core<br/><sub>Discovers hosts, services, states, notification and downtime status and scheduled downtimes through statusjson.cgi; schedules and cancels fixed host and service downtime and toggles host notifications through cmd.cgi (with its CSRF form id), each verified by polling until Nagios has processed the command. Tested against Nagios Core 4.5.12.</sub> | connected | 7 | 🟡 prototype | low | Nagios |
 | `CAP-INT-042` | Apache Guacamole<br/><sub>guacamole-auth-json payload signing/encryption, POST /api/tokens login and token logout. Tested against a stand-in implementing the documented API, not yet against a live Guacamole.</sub> | connected | 7 | 🟡 prototype | critical | Guacamole |
 | `CAP-INT-043` | MeshCentral | connected | 7 | ⚪ planned | critical | MeshCentral |
 | `CAP-INT-044` | SSH<br/><sub>OpenSSH user certificates from the organization CA, sshd TrustedUserCAKeys/RevokedKeys configuration, aeth ssh wrapper; tested with a golang.org/x/crypto/ssh server enforcing the CA, principal and revocation.</sub> | connected | 7 | 🟡 prototype | critical | SSH |
