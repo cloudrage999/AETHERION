@@ -1,0 +1,16 @@
+{
+  "provider": "helm",
+  "version": "0.1.0",
+  "contract_version": "1.0",
+  "tested_versions": [
+    "Helm SDK 3.22 on k3s 1.31"
+  ],
+  "test": "TestConfig",
+  "run_at": "2026-12-12T00:17:32.155497442Z",
+  "results": [
+    {
+      "check": "declaration",
+      "passed": true
+    }
+  ]
+}

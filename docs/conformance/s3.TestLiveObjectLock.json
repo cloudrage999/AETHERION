@@ -1,0 +1,36 @@
+{
+  "provider": "s3",
+  "version": "0.1.0",
+  "contract_version": "1.0",
+  "tested_versions": [
+    "SeaweedFS S3 gateway"
+  ],
+  "test": "TestLiveObjectLock",
+  "run_at": "2026-12-12T00:18:03.676320489Z",
+  "results": [
+    {
+      "check": "verified",
+      "operation": "s3.create_bucket",
+      "passed": true,
+      "detail": "outcome verified, expected verified"
+    },
+    {
+      "check": "idempotent",
+      "operation": "s3.create_bucket",
+      "passed": true,
+      "detail": "re-plan noop=true, mutating changes=false"
+    },
+    {
+      "check": "verified",
+      "operation": "s3.create_bucket",
+      "passed": true,
+      "detail": "outcome verified, expected verified"
+    },
+    {
+      "check": "idempotent",
+      "operation": "s3.create_bucket",
+      "passed": true,
+      "detail": "re-plan noop=true, mutating changes=false"
+    }
+  ]
+}

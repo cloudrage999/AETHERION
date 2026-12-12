@@ -1,0 +1,68 @@
+{
+  "provider": "grafana",
+  "version": "0.1.0",
+  "contract_version": "1.0",
+  "tested_versions": [
+    "Grafana 11.3"
+  ],
+  "test": "TestLiveGrafana",
+  "run_at": "2026-12-12T00:17:27.993680528Z",
+  "results": [
+    {
+      "check": "declaration",
+      "passed": true
+    },
+    {
+      "check": "auth_failure",
+      "passed": true,
+      "detail": "error the API refused the credentials, code auth_failed"
+    },
+    {
+      "check": "refuses_invalid",
+      "operation": "grafana.upsert_dashboard",
+      "passed": true,
+      "detail": "class business, code conflict"
+    },
+    {
+      "check": "verified",
+      "operation": "grafana.upsert_dashboard",
+      "passed": true,
+      "detail": "outcome verified, expected verified"
+    },
+    {
+      "check": "idempotent",
+      "operation": "grafana.upsert_dashboard",
+      "passed": true,
+      "detail": "re-plan noop=true, mutating changes=false"
+    },
+    {
+      "check": "verified",
+      "operation": "grafana.upsert_dashboard",
+      "passed": true,
+      "detail": "outcome verified, expected verified"
+    },
+    {
+      "check": "idempotent",
+      "operation": "grafana.upsert_dashboard",
+      "passed": true,
+      "detail": "re-plan noop=true, mutating changes=false"
+    },
+    {
+      "check": "discovery",
+      "passed": true,
+      "detail": "3 entities, 2 relationships"
+    },
+    {
+      "check": "verified",
+      "operation": "grafana.delete_dashboard",
+      "passed": true,
+      "detail": "outcome verified, expected verified"
+    },
+    {
+      "check": "idempotent",
+      "operation": "grafana.delete_dashboard",
+      "passed": true,
+      "detail": "re-plan noop=true, mutating changes=false"
+    }
+  ]
+}

@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 426 |
-| ⚪ planned | 168 |
+| 🟡 prototype | 429 |
+| ⚪ planned | 165 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -19,7 +19,7 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [TEN — Identity, Tenancy & Access](#ten-identity-tenancy--access) (17, 15 started)
 - [SEC — Security & Governance](#sec-security--governance) (30, 24 started)
 - [RES — Unified Resource Model & Inventory](#res-unified-resource-model--inventory) (13, 12 started)
-- [PRV — Provider Framework](#prv-provider-framework) (10, 6 started)
+- [PRV — Provider Framework](#prv-provider-framework) (10, 9 started)
 - [INT — Integration Catalog](#int-integration-catalog) (104, 77 started)
 - [CMD — Command Center](#cmd-command-center) (4, 3 started)
 - [UXW — Unified User Experience](#uxw-unified-user-experience) (6, 0 started)
@@ -181,11 +181,11 @@ _Source: v6 §28; v7 §10; Blueprint ch.9_
 | `CAP-PRV-003` | Provider registry and connection management<br/><sub>Registry with PostgreSQL and simulated providers; connection CRUD.</sub> | native | 2 | 🟡 prototype | high |  |
 | `CAP-PRV-004` | Credential references for connections (never returned to clients)<br/><sub>secret_ref is never returned to clients; config rejects credential-like keys.</sub> | native | 2 | 🟡 prototype | critical |  |
 | `CAP-PRV-005` | Out-of-process plugins over versioned gRPC | native | 3 | ⚪ planned | high |  |
-| `CAP-PRV-006` | Provider conformance kit | native | 2 | ⚪ planned | medium |  |
-| `CAP-PRV-007` | Capability matrix generated from conformance results | native | 3 | ⚪ planned | low |  |
+| `CAP-PRV-006` | Provider conformance kit<br/><sub>providertest records declaration, auth, refusal, verified, idempotency and discovery checks from every live provider test; reports for 27 providers are committed under docs/conformance.</sub> | native | 2 | 🟡 prototype | medium |  |
+| `CAP-PRV-007` | Capability matrix generated from conformance results<br/><sub>Generated from declarations plus conformance reports; providers without reports are shown as untested, findings are listed, and -check fails on staleness.</sub> | native | 3 | 🟡 prototype | low |  |
 | `CAP-PRV-008` | Labeled simulated provider for demos and CI<br/><sub>Simulated provider labelled everywhere; drift scenario proves verification failure.</sub> | native | 2 | 🟡 prototype | low |  |
 | `CAP-PRV-009` | Error normalization, rate-limit and retry semantics per provider<br/><sub>Normalized error codes (auth_failed, not_found, conflict, rate_limited, unavailable, timeout, invalid, internal) with retry-after; PostgreSQL maps SQLSTATE classes onto them; the engine honours retry-after and stores the code on the job.</sub> | native | 3 | 🟡 prototype | low |  |
-| `CAP-PRV-010` | Provider upgrade and deprecation policy | native | 5 | ⚪ planned | low |  |
+| `CAP-PRV-010` | Provider upgrade and deprecation policy<br/><sub>Contract compatibility is enforced at registration (same major, no newer minor, unique name); deprecated providers and operations add a plan warning with since, removal version and replacement. Policy in docs/providers/LIFECYCLE.md.</sub> | native | 5 | 🟡 prototype | low |  |
 
 ## INT Integration Catalog
 

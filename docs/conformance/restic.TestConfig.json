@@ -1,0 +1,16 @@
+{
+  "provider": "restic",
+  "version": "0.1.0",
+  "contract_version": "1.0",
+  "tested_versions": [
+    "restic 0.17"
+  ],
+  "test": "TestConfig",
+  "run_at": "2026-12-12T00:18:01.07156983Z",
+  "results": [
+    {
+      "check": "declaration",
+      "passed": true
+    }
+  ]
+}

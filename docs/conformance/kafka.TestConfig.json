@@ -1,0 +1,17 @@
+{
+  "provider": "kafka",
+  "version": "0.1.0",
+  "contract_version": "1.0",
+  "tested_versions": [
+    "Apache Kafka 3.9 (KRaft)",
+    "Redpanda 25"
+  ],
+  "test": "TestConfig",
+  "run_at": "2026-12-12T00:17:43.852554665Z",
+  "results": [
+    {
+      "check": "declaration",
+      "passed": true
+    }
+  ]
+}

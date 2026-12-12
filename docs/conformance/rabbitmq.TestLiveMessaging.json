@@ -1,0 +1,42 @@
+{
+  "provider": "rabbitmq",
+  "version": "0.1.0",
+  "contract_version": "1.0",
+  "tested_versions": [
+    "RabbitMQ 3.13"
+  ],
+  "test": "TestLiveMessaging",
+  "run_at": "2026-12-12T00:17:59.713651489Z",
+  "results": [
+    {
+      "check": "refuses_invalid",
+      "operation": "rabbitmq.redrive",
+      "passed": true,
+      "detail": "class business, code not_found"
+    },
+    {
+      "check": "refuses_invalid",
+      "operation": "rabbitmq.redrive",
+      "passed": true,
+      "detail": "class business, code conflict"
+    },
+    {
+      "check": "verified",
+      "operation": "rabbitmq.redrive",
+      "passed": true,
+      "detail": "outcome inconclusive, expected inconclusive"
+    },
+    {
+      "check": "verified",
+      "operation": "rabbitmq.redrive",
+      "passed": true,
+      "detail": "outcome verified, expected verified"
+    },
+    {
+      "check": "idempotent",
+      "operation": "rabbitmq.redrive",
+      "passed": true,
+      "detail": "re-plan noop=true, mutating changes=false"
+    }
+  ]
+}

@@ -26,9 +26,7 @@ func TestLiveGrafana(t *testing.T) {
 	}
 	bad := conn
 	bad.Secret = "wrong"
-	if err := p.Health(ctx, bad); provider.Normalize(err).Code != provider.CodeAuth {
-		t.Fatalf("wrong password must be an auth failure: %v", err)
-	}
+	providertest.AuthRefused(t, p, bad)
 	uid := fmt.Sprintf("aeth-%d", time.Now().UnixNano()%1e9)
 	model := map[string]any{"tags": []any{"aetherion"}, "panels": []any{map[string]any{"type": "timeseries", "title": "Requests", "gridPos": map[string]any{"x": 0, "y": 0, "w": 12, "h": 8}}}}
 	params := map[string]any{"uid": uid, "title": "Checkout service", "model": model}

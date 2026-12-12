@@ -1,0 +1,80 @@
+{
+  "provider": "mssql",
+  "version": "0.1.0",
+  "contract_version": "1.0",
+  "tested_versions": [
+    "SQL Server 2022 (Developer edition, Linux container)"
+  ],
+  "test": "TestLiveSQLServer",
+  "run_at": "2026-12-12T00:17:52.377523713Z",
+  "results": [
+    {
+      "check": "declaration",
+      "passed": true
+    },
+    {
+      "check": "auth_failure",
+      "passed": true,
+      "detail": "error access denied: mssql: Login failed for user 'sa'. (18456), code auth_failed"
+    },
+    {
+      "check": "refuses_invalid",
+      "operation": "mssql.create_database",
+      "passed": true,
+      "detail": "class business, code conflict"
+    },
+    {
+      "check": "refuses_invalid",
+      "operation": "mssql.create_database",
+      "passed": true,
+      "detail": "class business, code conflict"
+    },
+    {
+      "check": "verified",
+      "operation": "mssql.create_database",
+      "passed": true,
+      "detail": "outcome verified, expected verified"
+    },
+    {
+      "check": "idempotent",
+      "operation": "mssql.create_database",
+      "passed": true,
+      "detail": "re-plan noop=true, mutating changes=false"
+    },
+    {
+      "check": "verified",
+      "operation": "mssql.set_recovery_model",
+      "passed": true,
+      "detail": "outcome verified, expected verified"
+    },
+    {
+      "check": "idempotent",
+      "operation": "mssql.set_recovery_model",
+      "passed": true,
+      "detail": "re-plan noop=true, mutating changes=false"
+    },
+    {
+      "check": "discovery",
+      "passed": true,
+      "detail": "7 entities, 6 relationships"
+    },
+    {
+      "check": "refuses_invalid",
+      "operation": "mssql.drop_database",
+      "passed": true,
+      "detail": "class business, code conflict"
+    },
+    {
+      "check": "verified",
+      "operation": "mssql.drop_database",
+      "passed": true,
+      "detail": "outcome verified, expected verified"
+    },
+    {
+      "check": "idempotent",
+      "operation": "mssql.drop_database",
+      "passed": true,
+      "detail": "re-plan noop=true, mutating changes=false"
+    }
+  ]
+}

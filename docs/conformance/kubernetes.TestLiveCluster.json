@@ -1,0 +1,17 @@
+{
+  "provider": "kubernetes",
+  "version": "0.1.0",
+  "contract_version": "1.0",
+  "tested_versions": [
+    "k3s v1.31"
+  ],
+  "test": "TestLiveCluster",
+  "run_at": "2026-12-12T00:17:47.720910521Z",
+  "results": [
+    {
+      "check": "auth_failure",
+      "passed": true,
+      "detail": "error the token is not allowed to do this: kubernetes API 401 Unauthorized: Unauthorized, code auth_failed"
+    }
+  ]
+}

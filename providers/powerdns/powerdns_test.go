@@ -46,9 +46,7 @@ func TestLivePowerDNS(t *testing.T) {
 	}
 	bad := conn
 	bad.Secret = "wrong"
-	if err := p.Health(ctx, bad); err == nil || provider.Normalize(err).Code != provider.CodeAuth {
-		t.Fatalf("wrong key: %v", err)
-	}
+	providertest.AuthRefused(t, p, bad)
 	zone := map[string]any{"zone": "aeth-test.example", "nameservers": []any{"ns1.aeth-test.example."}}
 	providertest.Cycle(t, p, conn, "dns.create_zone", zone, provider.Verified)
 	if pl := providertest.Plan(t, p, conn, "dns.create_zone", zone); !pl.Noop {
