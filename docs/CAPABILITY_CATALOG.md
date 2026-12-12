@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 444 |
-| ⚪ planned | 150 |
+| 🟡 prototype | 445 |
+| ⚪ planned | 149 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -37,7 +37,7 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [DAT — Data Services, Messaging, API & Data Studio](#dat-data-services-messaging-api--data-studio) (17, 14 started)
 - [MIG — Migration & Consolidation Center](#mig-migration--consolidation-center) (34, 17 started)
 - [TRF — Universal Transfer & Knowledge Center](#trf-universal-transfer--knowledge-center) (6, 6 started)
-- [BDR — Backup & Disaster Recovery](#bdr-backup--disaster-recovery) (16, 14 started)
+- [BDR — Backup & Disaster Recovery](#bdr-backup--disaster-recovery) (16, 15 started)
 - [FIN — FinOps & Capacity Intelligence](#fin-finops--capacity-intelligence) (14, 10 started)
 - [PMC — Project Management, Collaboration & ITSM](#pmc-project-management-collaboration--itsm) (11, 11 started)
 - [AIC — AI & Compute Factory](#aic-ai--compute-factory) (16, 4 started)
@@ -643,7 +643,7 @@ _Source: v6 §15; v7 §4.11_
 | `CAP-BDR-004` | Offsite replication<br/><sub>Each completed backup of a policy is copied, still tenant-encrypted, to an S3 connection, read back and checksummed; a copy can be recovered by version, is accepted only if it decrypts to the recorded checksum, and is restore-tested again. Single PUTs up to 5 GiB.</sub> | native | 8 | 🟡 prototype | high |  |
 | `CAP-BDR-005` | Application-consistent vs crash-consistent labeling<br/><sub>Every manifest and backup row carries a consistency label with a note; PostgreSQL backups are application consistent (one REPEATABLE READ snapshot across all selected schemas).</sub> | native | 8 | 🟡 prototype | high |  |
 | `CAP-BDR-006` | Database-aware backups<br/><sub>Logical PostgreSQL backups taken by the worker: enums, sequences with values, tables with identity/generated/defaults, constraints, indexes, views and canonical COPY data; unsupported object kinds are refused rather than half-copied.</sub> | connected | 8 | 🟡 prototype | high |  |
-| `CAP-BDR-007` | Object and file backups | connected | 8 | ⚪ planned | high |  |
+| `CAP-BDR-007` | Object and file backups<br/><sub>Directory and bucket/prefix backups for SFTP, SMB, WebDAV and S3 through the backup service: per-file size and SHA-256 manifest, encrypted at rest, automatic restore test into a scratch directory that is compared file by file and removed, real restores only into empty targets, archive path traversal refused. Tested live against OpenSSH SFTP, an S3-compatible store, Apache WebDAV and Samba. Links, permissions, empty directories and S3 metadata/versions are not kept.</sub> | connected | 8 | 🟡 prototype | high |  |
 | `CAP-BDR-008` | Encryption and retention policies<br/><sub>Control plane encrypts artifacts with AES-256-GCM in 1 MiB chunks under per-tenant derived keys (AAD binds backup id and final chunk); tampering is detected; retention expires backups and deletes artifacts while always keeping a policy's newest keep_last good backups.</sub> | native | 8 | 🟡 prototype | high |  |
 | `CAP-BDR-009` | Versioned backup manifests with checksums and dependencies<br/><sub>Versioned manifest (format_version 1) with engine and server version, snapshot time, per-table row counts and SHA-256 of canonical data, object counts, dependencies (extensions, external schemas, minimum server version) and limitations.</sub> | native | 8 | 🟡 prototype | high |  |
 | `CAP-BDR-010` | Automated restore testing in isolated environments<br/><sub>After each backup (and on demand) the worker restores into fresh aeth_rt_* scratch schemas, reads back checksums and always drops the scratch schemas; the test proves none are left behind, including after a failed test.</sub> | native | 8 | 🟡 prototype | critical |  |

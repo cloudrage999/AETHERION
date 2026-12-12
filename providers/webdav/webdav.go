@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"github.com/aetherion/aetherion/pkg/provider"
+	"github.com/aetherion/aetherion/pkg/provider/filebackup"
 )
 
 // Name is the provider identifier.
@@ -57,7 +58,8 @@ func (p *Provider) Describe() provider.Capabilities {
 		SecretHint: "The password or app token for basic authentication, stored as a secret reference.",
 		Limitations: []string{"Read-only as a provider; files are written only by transfers.", "Writes are not resumable (WebDAV has no standard append); an interrupted upload restarts.",
 			"Discovery lists the base collection at depth 1 (at most 1000 entries)."},
-		CatalogIDs: []string{"CAP-INT-064"},
+		Backup:     filebackup.Support("in transit when the URL is https", "Listing uses Depth: 1 PROPFIND per collection; Apache must have DirectoryIndex disabled for the DAV location, or folders holding an index file cannot be listed."),
+		CatalogIDs: []string{"CAP-INT-064", "CAP-BDR-007"},
 	}
 }
 

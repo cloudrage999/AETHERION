@@ -18,6 +18,7 @@ import (
 	smb2 "github.com/cloudsoda/go-smb2"
 
 	"github.com/aetherion/aetherion/pkg/provider"
+	"github.com/aetherion/aetherion/pkg/provider/filebackup"
 )
 
 // Name is the provider identifier.
@@ -72,7 +73,8 @@ func (p *Provider) Describe() provider.Capabilities {
 		Limitations: []string{"Read-only as a provider; files are written only by transfers.", "Kerberos authentication is not supported; NTLM only.",
 			"Whether the server encrypts the session is not verified, so transfers treat SMB as unencrypted unless allow_unencrypted is set.",
 			"Discovery lists the base directory's top-level entries (at most 1000). Tested against Samba 4; Windows Server is untested."},
-		CatalogIDs: []string{"CAP-INT-062"},
+		Backup:     filebackup.Support("in transit only when the share enforces SMB3 encryption", "Files are read through the share; open files locked by Windows are skipped with an error."),
+		CatalogIDs: []string{"CAP-INT-062", "CAP-BDR-007"},
 	}
 }
 

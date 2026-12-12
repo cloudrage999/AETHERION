@@ -16,6 +16,7 @@ import (
 	"io"
 	"log/slog"
 	"os"
+	"path"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -190,6 +191,42 @@ func validSchemas(schemas []string) error {
 	return nil
 }
 
+// validFileScopes checks the scopes of a file-store backup: relative directory paths (for
+// object stores, bucket/prefix), never inside a scratch area (CAP-BDR-007).
+func validFileScopes(scopes []string) error {
+	if len(scopes) == 0 || len(scopes) > 20 {
+		return bad("1-20 paths required")
+	}
+	seen := map[string]bool{}
+	for _, s := range scopes {
+		c, err := provider.CleanFilePath(strings.TrimSuffix(s, "/"))
+		if err != nil || c != strings.TrimSuffix(s, "/") {
+			return bad("invalid path %q: relative, slash-separated, no '..'", s)
+		}
+		for _, seg := range strings.Split(c, "/") {
+			if strings.HasPrefix(seg, provider.ScratchPrefix) {
+				return bad("invalid path %q", s)
+			}
+		}
+		for o := range seen {
+			if o == c || strings.HasPrefix(c, o+"/") || strings.HasPrefix(o, c+"/") {
+				return bad("paths %q and %q overlap", o, c)
+			}
+		}
+		seen[c] = true
+	}
+	return nil
+}
+
+// scopesFor returns the scope validator of a provider: schemas for databases, paths for
+// file and object stores.
+func (s *Service) scopesFor(providerName string) func([]string) error {
+	if caps, ok := s.Registry.Describe(providerName); ok && caps.Backup != nil && caps.Backup.Method == provider.BackupMethodFiles {
+		return validFileScopes
+	}
+	return validSchemas
+}
+
 // backupConnection loads a connection and checks that its provider takes backups.
 func (s *Service) backupConnection(ctx context.Context, tx pgx.Tx, id string) (*discovery.Connection, error) {
 	if id == "" {
@@ -209,7 +246,7 @@ func (s *Service) backupConnection(ctx context.Context, tx pgx.Tx, id string) (*
 	return c, nil
 }
 
-func checkPolicy(p *Policy) error {
+func checkPolicy(p *Policy, scopes func([]string) error) error {
 	switch {
 	case p.IntervalHours < 1 || p.IntervalHours > 8760:
 		return bad("interval_hours must be 1-8760")
@@ -222,7 +259,7 @@ func checkPolicy(p *Policy) error {
 	case p.RetentionDays*24 < p.IntervalHours:
 		return bad("retention_days must cover at least one interval, or no backup would be retained until the next one")
 	}
-	return validSchemas(p.Schemas)
+	return scopes(p.Schemas)
 }
 
 const policyCols = `p.id,p.name,p.connection_id,c.name,p.schemas,p.interval_hours,p.retention_days,p.keep_last,p.verify,p.rpo_minutes,p.rto_minutes,
@@ -248,13 +285,14 @@ func (s *Service) CreatePolicy(ctx context.Context, tx pgx.Tx, tenantID, cellID,
 	if !nameRe.MatchString(in.Name) {
 		return nil, bad("name must be 2-63 lowercase letters, digits or dashes")
 	}
-	if _, err := s.backupConnection(ctx, tx, in.ConnectionID); err != nil {
+	pc, err := s.backupConnection(ctx, tx, in.ConnectionID)
+	if err != nil {
 		return nil, err
 	}
 	p := &Policy{Name: in.Name, ConnectionID: in.ConnectionID, Schemas: in.Schemas, IntervalHours: intOr(in.IntervalHours, 24),
 		RetentionDays: intOr(in.RetentionDays, 14), KeepLast: intOr(in.KeepLast, 3), Verify: in.Verify == nil || *in.Verify,
 		RPOMinutes: in.RPOMinutes, RTOMinutes: in.RTOMinutes, Enabled: in.Enabled == nil || *in.Enabled}
-	if err := checkPolicy(p); err != nil {
+	if err := checkPolicy(p, s.scopesFor(pc.Provider)); err != nil {
 		return nil, err
 	}
 	off, err := s.checkOffsite(ctx, tx, in.Offsite)
@@ -304,7 +342,11 @@ func (s *Service) UpdatePolicy(ctx context.Context, tx pgx.Tx, tenantID, cellID,
 	if in.Enabled != nil {
 		p.Enabled = *in.Enabled
 	}
-	if err := checkPolicy(p); err != nil {
+	pc, err := s.Discovery.Get(ctx, tx, p.ConnectionID)
+	if err != nil {
+		return nil, err
+	}
+	if err := checkPolicy(p, s.scopesFor(pc.Provider)); err != nil {
 		return nil, err
 	}
 	if in.Offsite != nil {
@@ -383,11 +425,11 @@ func (s *Service) Start(ctx context.Context, tx pgx.Tx, tenantID, cellID, trigge
 	if retention < 1 || retention > 3650 {
 		return nil, bad("retention_days must be 1-3650")
 	}
-	if err := validSchemas(in.Schemas); err != nil {
-		return nil, err
-	}
 	c, err := s.backupConnection(ctx, tx, in.ConnectionID)
 	if err != nil {
+		return nil, err
+	}
+	if err := s.scopesFor(c.Provider)(in.Schemas); err != nil {
 		return nil, err
 	}
 	id := ids.New()
@@ -654,12 +696,17 @@ func (s *Service) Restore(ctx context.Context, tx pgx.Tx, tenantID, cellID, acto
 	if len(in.Schemas) == 0 {
 		return nil, bad("schemas must map at least one backed-up schema to a new schema name")
 	}
+	srcConn, err := s.Discovery.Get(ctx, tx, b.ConnectionID)
+	if err != nil {
+		return nil, err
+	}
+	scopes := s.scopesFor(srcConn.Provider)
 	targets := map[string]bool{}
 	for src, dst := range in.Schemas {
 		if !slices.Contains(b.Schemas, src) {
 			return nil, bad("schema %q is not in this backup", src)
 		}
-		if err := validSchemas([]string{dst}); err != nil {
+		if err := scopes([]string{dst}); err != nil {
 			return nil, err
 		}
 		if targets[dst] {
@@ -695,7 +742,12 @@ func (s *Service) startRestore(ctx context.Context, tx pgx.Tx, tenantID, cellID,
 		tag := strings.ReplaceAll(id, "-", "")[:12]
 		schemas = map[string]string{}
 		for i, src := range b.Schemas {
-			schemas[src] = fmt.Sprintf("%s%s_%d", provider.ScratchPrefix, tag, i)
+			// A file scope's scratch copy sits next to it (for object stores, in the same bucket).
+			dir := path.Dir(src)
+			if dir == "." || !strings.Contains(src, "/") {
+				dir = ""
+			}
+			schemas[src] = path.Join(dir, fmt.Sprintf("%s%s_%d", provider.ScratchPrefix, tag, i))
 		}
 	}
 	runID, err := s.Engine.StartRun(ctx, tx, tenantID, cellID, "backup.restore", "backup:"+b.ID, id, actor)

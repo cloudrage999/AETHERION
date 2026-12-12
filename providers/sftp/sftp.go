@@ -20,6 +20,7 @@ import (
 	xssh "golang.org/x/crypto/ssh"
 
 	"github.com/aetherion/aetherion/pkg/provider"
+	"github.com/aetherion/aetherion/pkg/provider/filebackup"
 )
 
 // Name is the provider identifier.
@@ -75,7 +76,8 @@ func (p *Provider) Describe() provider.Capabilities {
 		SecretHint: "The user's private key (PEM/OpenSSH), stored as a secret reference. Passwords are not accepted.",
 		Limitations: []string{"Read-only as a provider; files are written only by transfers.", "Discovery lists the root's top-level entries (at most 1000).",
 			"Symbolic links are not followed out of the root."},
-		CatalogIDs: []string{"CAP-INT-063"},
+		Backup:     filebackup.Support("in transit over SSH"),
+		CatalogIDs: []string{"CAP-INT-063", "CAP-BDR-007"},
 	}
 }
 
