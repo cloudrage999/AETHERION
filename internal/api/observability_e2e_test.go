@@ -76,7 +76,7 @@ func TestLiveObservability(t *testing.T) {
 	// Grafana: dashboards as code through the change engine.
 	g := connect("grafana", "grafana", os.Getenv("AETHER_TEST_GRAFANA_PASSWORD"), map[string]any{"url": grafana, "user": "admin", "allow_http": true})
 	uid := fmt.Sprintf("e2e-%d", time.Now().UnixNano()%1e8)
-	change(g, "grafana.upsert_dashboard", map[string]any{"uid": uid, "title": "E2E service", "model": map[string]any{"panels": []any{map[string]any{"type": "stat", "title": "Up"}}}}, "succeeded")
+	change(g, "grafana.upsert_dashboard", map[string]any{"uid": uid, "title": "E2E service " + uid, "model": map[string]any{"panels": []any{map[string]any{"type": "stat", "title": "Up"}}}}, "succeeded")
 	if len(entities("grafana.instance", g)) != 1 {
 		t.Fatal("grafana instance in inventory")
 	}
