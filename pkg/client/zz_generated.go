@@ -2942,6 +2942,13 @@ func (c *Client) OrderBrkRequest(ctx context.Context, org string, id string, que
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/brokerage/requests/"+url.PathEscape(id)+"/order", query, body)
 }
 
+// OrgQuotas: The organization's quotas (set by platform operators) and current usage: connections, secrets, workspaces, backup storage, concurrent jobs
+//
+// GET /orgs/{org}/quotas
+func (c *Client) OrgQuotas(ctx context.Context, org string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/quotas", query, nil)
+}
+
 // PauseMigrationRun: Pause a run; chunks already handed to workers finish
 //
 // POST /orgs/{org}/migrations/{id}/runs/{rid}/pause
@@ -3640,6 +3647,13 @@ func (c *Client) SetExtStatusPost(ctx context.Context, org string, id string, qu
 // POST /orgs/{org}/incidents/{id}/status
 func (c *Client) SetIncidentStatus(ctx context.Context, org string, id string, query url.Values, body any) (*Response, error) {
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/incidents/"+url.PathEscape(id)+"/status", query, body)
+}
+
+// SetOrgQuotas: Set or remove an organization's quotas (platform administrators); null removes a limit
+//
+// PUT /platform/orgs/{org}/quotas
+func (c *Client) SetOrgQuotas(ctx context.Context, org string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "PUT", "/platform/orgs/"+url.PathEscape(org)+"/quotas", query, body)
 }
 
 // SetPMSettings: Set the work item key prefix

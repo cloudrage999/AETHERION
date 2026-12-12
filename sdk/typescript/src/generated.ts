@@ -2152,6 +2152,11 @@ export class AetherionClient {
     return this.request("POST", `/orgs/${enc(org)}/brokerage/requests/${enc(id)}/order`, query, body);
   }
 
+  /** The organization's quotas (set by platform operators) and current usage: connections, secrets, workspaces, backup storage, concurrent jobs (GET /orgs/{org}/quotas) */
+  orgQuotas(org: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/quotas`, query, undefined);
+  }
+
   /** Pause a run; chunks already handed to workers finish (POST /orgs/{org}/migrations/{id}/runs/{rid}/pause) */
   pauseMigrationRun(org: string, id: string, rid: string, query?: Query): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/migrations/${enc(id)}/runs/${enc(rid)}/pause`, query, undefined);
@@ -2650,6 +2655,11 @@ export class AetherionClient {
   /** Set incident status (POST /orgs/{org}/incidents/{id}/status) */
   setIncidentStatus(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/incidents/${enc(id)}/status`, query, body);
+  }
+
+  /** Set or remove an organization's quotas (platform administrators); null removes a limit (PUT /platform/orgs/{org}/quotas) */
+  setOrgQuotas(org: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("PUT", `/platform/orgs/${enc(org)}/quotas`, query, body);
   }
 
   /** Set the work item key prefix (PUT /orgs/{org}/work/settings) */

@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 439 |
-| ⚪ planned | 155 |
+| 🟡 prototype | 440 |
+| ⚪ planned | 154 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -38,7 +38,7 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [MIG — Migration & Consolidation Center](#mig-migration--consolidation-center) (34, 17 started)
 - [TRF — Universal Transfer & Knowledge Center](#trf-universal-transfer--knowledge-center) (6, 6 started)
 - [BDR — Backup & Disaster Recovery](#bdr-backup--disaster-recovery) (16, 14 started)
-- [FIN — FinOps & Capacity Intelligence](#fin-finops--capacity-intelligence) (14, 9 started)
+- [FIN — FinOps & Capacity Intelligence](#fin-finops--capacity-intelligence) (14, 10 started)
 - [PMC — Project Management, Collaboration & ITSM](#pmc-project-management-collaboration--itsm) (11, 11 started)
 - [AIC — AI & Compute Factory](#aic-ai--compute-factory) (16, 4 started)
 - [AIF — AI Engineering Fabric & Autopilot](#aif-ai-engineering-fabric--autopilot) (13, 9 started)
@@ -664,7 +664,7 @@ _Source: v6 §17; v7 §4.12_
 | `CAP-FIN-002` | Estimates strictly separated from actuals<br/><sub>Actuals and estimates share a table but every report groups by kind and totals keep them apart; environment estimates are stored on the environment, never as cost records; no currency conversion.</sub> | native | 11 | 🟡 prototype | medium |  |
 | `CAP-FIN-003` | Cost attribution by organization, team, project, product, service, environment, resource<br/><sub>Report by org, project, team, product, service, environment, resource, connection, entity, source, attribution or month; project inherited from entity, active resource allocation or environment, with the attribution method recorded.</sub> | native | 11 | 🟡 prototype | low |  |
 | `CAP-FIN-004` | Budgets that alert and feed policy (block over-budget provisioning)<br/><sub>Budgets per org, project, team, environment or connection with thresholds that fire once per period (event plus notifications); enforcing budgets refuse environment installs whose rate-card estimate plus actual spend would exceed them (409 budget_exceeded).</sub> | native | 11 | 🟡 prototype | high |  |
-| `CAP-FIN-005` | Quotas | native | 11 | ⚪ planned | medium |  |
+| `CAP-FIN-005` | Quotas<br/><sub>Operator-set organization quotas for connections, secrets, workspaces, backup storage bytes and concurrent jobs, enforced at creation, artifact storage and job claim (serialized per org and kind), visible to members with usage, settable only by platform administrators, audited. Complements organization-managed environment quotas and enforced budgets.</sub> | native | 11 | 🟡 prototype | medium |  |
 | `CAP-FIN-006` | Resource utilization<br/><sub>Utilization of tracked capacity items (usage series against limit) with 30-day p95 utilization.</sub> | native | 11 | 🟡 prototype | low |  |
 | `CAP-FIN-007` | Rightsizing and overprovisioning detection<br/><sub>Flags items whose p95 utilization is under 40% and suggests a limit of p95 x 1.3 / threshold.</sub> | native | 11 | 🟡 prototype | low |  |
 | `CAP-FIN-008` | Orphan and idle resource detection<br/><sub>Finds spend on entities discovery no longer sees, unattributed spend, onboarded resources without allocations past an idle window, and expired environments still standing; each with its basis (actual, estimate, declared).</sub> | native | 11 | 🟡 prototype | low |  |

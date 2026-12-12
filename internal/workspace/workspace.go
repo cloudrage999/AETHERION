@@ -11,6 +11,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"github.com/aetherion/aetherion/internal/quota"
 	"log/slog"
 	"regexp"
 	"strings"
@@ -346,6 +347,9 @@ func (s *Service) Create(ctx context.Context, tx pgx.Tx, tenantID, cellID, owner
 			return nil, conflict("snapshot is %s", status)
 		}
 		from = *vol
+	}
+	if err := quota.Check(ctx, tx, tenantID, "workspaces", 1); err != nil {
+		return nil, err
 	}
 	token := make([]byte, 24)
 	_, _ = rand.Read(token)
