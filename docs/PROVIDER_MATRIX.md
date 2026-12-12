@@ -27,6 +27,7 @@ input is refused at plan time with a business error), **verified** (apply then v
 | `mongodb` | database | 0.1.0 | MongoDB 7 | supported | 2 | 1/1 | 1/1 | 4/4 | 2/2 | 2/2 | 1/1 | 2026-12-12 |
 | `mssql` | database | 0.1.0 | SQL Server 2022 (Developer edition, Linux container) | supported | 3 | 1/1 | 1/1 | 3/3 | 3/3 | 3/3 | 1/1 | 2026-12-12 |
 | `mysql` | database | 0.1.0 | MySQL 8.4 | supported | 2 | 1/1 | 1/1 | 3/3 | 2/2 | 2/2 | 1/1 | 2026-12-12 |
+| `nagios` | observability | 0.1.0 | Nagios Core 4.5 | supported | 3 | 1/1 | 1/1 | 4/4 | 6/6 | 6/6 | 1/1 | 2026-12-12 |
 | `oci_registry` | registry | 0.1.0 | CNCF Distribution (registry:2) | supported_with_limits | 1 | 1/1 |  | 2/2 | 2/2 | 2/2 | 1/1 | 2026-12-12 |
 | `openfga` | security | 0.1.0 | OpenFGA 1.23 | supported | 3 | 1/1 | 1/1 | 2/2 | 5/5 | 5/5 | 1/1 | 2026-12-12 |
 | `opentofu` | infrastructure_as_code | 0.1.0 | OpenTofu 1.9 | supported_with_limits | 2 |  |  |  |  |  |  | no report |

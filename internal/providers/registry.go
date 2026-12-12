@@ -23,6 +23,7 @@ import (
 	"github.com/aetherion/aetherion/providers/mongodb"
 	"github.com/aetherion/aetherion/providers/mssql"
 	"github.com/aetherion/aetherion/providers/mysql"
+	"github.com/aetherion/aetherion/providers/nagios"
 	"github.com/aetherion/aetherion/providers/ociregistry"
 	"github.com/aetherion/aetherion/providers/openfga"
 	"github.com/aetherion/aetherion/providers/opentofu"
@@ -78,6 +79,7 @@ func Default() *Registry {
 	r.Register(redfish.New())
 	r.Register(openfga.New())
 	r.Register(zabbix.New())
+	r.Register(nagios.New())
 	r.Register(webdav.New())
 	r.Register(smb.New())
 	r.Register(sftp.New())

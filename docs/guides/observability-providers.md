@@ -13,6 +13,7 @@ started by `scripts/test-targets.sh observability` (CI job *live-targets*).
 | `loki` | Loki 3.2 | log streams grouped by service (`service_name`, `job`, `app`) with their label names; read-only | none (a bounded LogQL query helper returns at most 100 lines for evidence) |
 | `tempo` | Tempo 2.6 | traced services and their span names from the tag search API; single-trace lookup for evidence; read-only | none |
 | `zabbix` | Zabbix 7.0 LTS (`scripts/test-targets.sh infra`) | server, hosts (monitored, in maintenance, interface availability), host groups, active problems with severity and the host they affect, maintenance periods and what they suppress | create a one-time maintenance window for hosts and host groups (at most 7 days, description required, plan lists the problems active on them, optional no-data-collection); delete a maintenance window; enable or disable host monitoring; each verified by reading it back |
+| `nagios` | Nagios Core 4.5 (`scripts/test-targets.sh infra`) | server, hosts and services with state, notifications, acknowledgement and downtime, scheduled downtimes and what they suppress | schedule fixed downtime for a host or service (at most 7 days, identified by its comment); cancel it; enable or disable host notifications; Nagios processes commands asynchronously, so each change is verified by polling the status JSON for up to 90 seconds |
 | `jaeger` | Jaeger 1.62 | traced services with their operations, and the service call graph as runtime-observed `calls` relationships; read-only | none |
 
 Common rules:
