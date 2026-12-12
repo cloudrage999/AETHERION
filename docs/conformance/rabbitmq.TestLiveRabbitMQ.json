@@ -1,0 +1,68 @@
+{
+  "provider": "rabbitmq",
+  "version": "0.1.0",
+  "contract_version": "1.0",
+  "tested_versions": [
+    "RabbitMQ 3.13"
+  ],
+  "test": "TestLiveRabbitMQ",
+  "run_at": "2026-12-12T00:17:59.834873405Z",
+  "results": [
+    {
+      "check": "declaration",
+      "passed": true
+    },
+    {
+      "check": "auth_failure",
+      "passed": true,
+      "detail": "error not authorized, code auth_failed"
+    },
+    {
+      "check": "refuses_invalid",
+      "operation": "rabbitmq.declare_queue",
+      "passed": true,
+      "detail": "class business, code conflict"
+    },
+    {
+      "check": "verified",
+      "operation": "rabbitmq.declare_queue",
+      "passed": true,
+      "detail": "outcome verified, expected verified"
+    },
+    {
+      "check": "idempotent",
+      "operation": "rabbitmq.declare_queue",
+      "passed": true,
+      "detail": "re-plan noop=true, mutating changes=false"
+    },
+    {
+      "check": "refuses_invalid",
+      "operation": "rabbitmq.declare_queue",
+      "passed": true,
+      "detail": "class business, code conflict"
+    },
+    {
+      "check": "discovery",
+      "passed": true,
+      "detail": "4 entities, 3 relationships"
+    },
+    {
+      "check": "refuses_invalid",
+      "operation": "rabbitmq.delete_queue",
+      "passed": true,
+      "detail": "class business, code conflict"
+    },
+    {
+      "check": "verified",
+      "operation": "rabbitmq.delete_queue",
+      "passed": true,
+      "detail": "outcome verified, expected verified"
+    },
+    {
+      "check": "idempotent",
+      "operation": "rabbitmq.delete_queue",
+      "passed": true,
+      "detail": "re-plan noop=true, mutating changes=false"
+    }
+  ]
+}

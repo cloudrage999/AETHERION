@@ -1,0 +1,74 @@
+{
+  "provider": "s3",
+  "version": "0.1.0",
+  "contract_version": "1.0",
+  "tested_versions": [
+    "SeaweedFS S3 gateway"
+  ],
+  "test": "TestLiveS3",
+  "run_at": "2026-12-12T00:18:03.907378727Z",
+  "results": [
+    {
+      "check": "declaration",
+      "passed": true
+    },
+    {
+      "check": "auth_failure",
+      "passed": true,
+      "detail": "error access denied: SignatureDoesNotMatch, code auth_failed"
+    },
+    {
+      "check": "refuses_invalid",
+      "operation": "s3.create_bucket",
+      "passed": true,
+      "detail": "class business, code conflict"
+    },
+    {
+      "check": "verified",
+      "operation": "s3.create_bucket",
+      "passed": true,
+      "detail": "outcome verified, expected verified"
+    },
+    {
+      "check": "idempotent",
+      "operation": "s3.create_bucket",
+      "passed": true,
+      "detail": "re-plan noop=true, mutating changes=false"
+    },
+    {
+      "check": "verified",
+      "operation": "s3.set_versioning",
+      "passed": true,
+      "detail": "outcome verified, expected verified"
+    },
+    {
+      "check": "idempotent",
+      "operation": "s3.set_versioning",
+      "passed": true,
+      "detail": "re-plan noop=true, mutating changes=false"
+    },
+    {
+      "check": "discovery",
+      "passed": true,
+      "detail": "34 entities, 33 relationships"
+    },
+    {
+      "check": "refuses_invalid",
+      "operation": "s3.delete_bucket",
+      "passed": true,
+      "detail": "class business, code conflict"
+    },
+    {
+      "check": "verified",
+      "operation": "s3.set_versioning",
+      "passed": true,
+      "detail": "outcome verified, expected verified"
+    },
+    {
+      "check": "idempotent",
+      "operation": "s3.set_versioning",
+      "passed": true,
+      "detail": "re-plan noop=true, mutating changes=false"
+    }
+  ]
+}

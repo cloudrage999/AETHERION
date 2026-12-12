@@ -3,6 +3,7 @@
 package providers
 
 import (
+	"fmt"
 	"sort"
 	"sync"
 
@@ -89,11 +90,30 @@ func Default() *Registry {
 	return r
 }
 
-// Register adds a provider.
+// Register adds a first-party provider; an incompatible contract version is a build error,
+// so it panics (CAP-PRV-010).
 func (r *Registry) Register(p provider.Provider) {
+	if err := r.Add(p); err != nil {
+		panic(err)
+	}
+}
+
+// Add adds a provider after checking its contract version and that its name is free.
+func (r *Registry) Add(p provider.Provider) error {
+	c := p.Describe()
+	if c.Name == "" {
+		return fmt.Errorf("provider has no name")
+	}
+	if err := provider.Compatible(c.ContractVersion); err != nil {
+		return fmt.Errorf("provider %s: %w", c.Name, err)
+	}
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	r.m[p.Describe().Name] = p
+	if _, dup := r.m[c.Name]; dup {
+		return fmt.Errorf("provider %s is already registered", c.Name)
+	}
+	r.m[c.Name] = p
+	return nil
 }
 
 // Get returns a provider by name.

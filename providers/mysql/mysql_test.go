@@ -23,9 +23,7 @@ func TestLiveMySQL(t *testing.T) {
 	ctx := context.Background()
 	bad := conn
 	bad.Secret = "wrong"
-	if err := p.Health(ctx, bad); provider.Normalize(err).Code != provider.CodeAuth {
-		t.Fatalf("wrong password is an auth failure: %v", err)
-	}
+	providertest.AuthRefused(t, p, bad)
 	providertest.Refused(t, p, conn, "mysql.create_database", map[string]any{"database": "mysql"})
 	providertest.Refused(t, p, conn, "mysql.create_database", map[string]any{"database": "x; DROP"})
 

@@ -1,0 +1,74 @@
+{
+  "provider": "redis",
+  "version": "0.1.0",
+  "contract_version": "1.0",
+  "tested_versions": [
+    "Valkey 8"
+  ],
+  "test": "TestLiveValkey",
+  "run_at": "2026-12-12T00:18:00.856837548Z",
+  "results": [
+    {
+      "check": "declaration",
+      "passed": true
+    },
+    {
+      "check": "auth_failure",
+      "passed": true,
+      "detail": "error the server requires a password, code auth_failed"
+    },
+    {
+      "check": "refuses_invalid",
+      "operation": "redis.set_config",
+      "passed": true,
+      "detail": "class business, code conflict"
+    },
+    {
+      "check": "refuses_invalid",
+      "operation": "redis.set_config",
+      "passed": true,
+      "detail": "class business, code conflict"
+    },
+    {
+      "check": "verified",
+      "operation": "redis.set_config",
+      "passed": true,
+      "detail": "outcome verified, expected verified"
+    },
+    {
+      "check": "idempotent",
+      "operation": "redis.set_config",
+      "passed": true,
+      "detail": "re-plan noop=true, mutating changes=false"
+    },
+    {
+      "check": "verified",
+      "operation": "redis.set_config",
+      "passed": true,
+      "detail": "outcome verified, expected verified"
+    },
+    {
+      "check": "idempotent",
+      "operation": "redis.set_config",
+      "passed": true,
+      "detail": "re-plan noop=true, mutating changes=false"
+    },
+    {
+      "check": "discovery",
+      "passed": true,
+      "detail": "2 entities, 1 relationships"
+    },
+    {
+      "check": "verified",
+      "operation": "redis.set_config",
+      "passed": true,
+      "detail": "outcome verified, expected verified"
+    },
+    {
+      "check": "idempotent",
+      "operation": "redis.set_config",
+      "passed": true,
+      "detail": "re-plan noop=true, mutating changes=false"
+    }
+  ]
+}

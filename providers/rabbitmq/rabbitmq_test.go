@@ -26,9 +26,7 @@ func TestLiveRabbitMQ(t *testing.T) {
 	}
 	bad := conn
 	bad.Secret = "wrong"
-	if err := p.Health(ctx, bad); provider.Normalize(err).Code != provider.CodeAuth {
-		t.Fatalf("wrong password: %v", err)
-	}
+	providertest.AuthRefused(t, p, bad)
 	c, _ := newClient(conn)
 	_, _ = c.do(ctx, "DELETE", "/queues/%2F/orders", nil, nil) // leftovers of an interrupted run
 	providertest.Refused(t, p, conn, "rabbitmq.declare_queue", map[string]any{"queue": "amq.mine"})

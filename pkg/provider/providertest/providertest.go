@@ -1,11 +1,13 @@
-// Package providertest helps test providers against real targets: it runs the plan, apply
-// and verify cycle of one change and checks the outcome, and checks Describe for basic
-// honesty (every operation documented, risk and rollback stated).
+// Package providertest is the provider conformance kit (CAP-PRV-006). It helps test providers
+// against real targets: it runs the plan, apply and verify cycle of one change and checks the
+// outcome, checks Describe for honesty (every operation documented, risk and rollback
+// stated), and records a conformance report for every helper call (see conformance.go).
 package providertest
 
 import (
 	"context"
 	"os"
+	"strings"
 	"testing"
 
 	"github.com/aetherion/aetherion/pkg/provider"
@@ -37,6 +39,7 @@ func Cycle(t *testing.T, p provider.Provider, conn provider.Connection, op strin
 	if err != nil {
 		t.Fatalf("%s verify: %v", op, err)
 	}
+	recordCycle(t, p, conn, op, params, want, vr.Outcome, vr.Checks)
 	if vr.Outcome != want {
 		t.Fatalf("%s: verification %s, want %s: %+v", op, vr.Outcome, want, vr.Checks)
 	}
@@ -58,8 +61,10 @@ func Refused(t *testing.T, p provider.Provider, conn provider.Connection, op str
 	t.Helper()
 	_, err := p.Plan(context.Background(), conn, provider.ChangeRequest{Operation: op, Params: params})
 	if err == nil {
+		record(t, p, Result{Check: CheckRefusal, Operation: op, Passed: false, Detail: "accepted"})
 		t.Fatalf("%s %v must be refused", op, params)
 	}
+	recordRefusal(t, p, op, err)
 	return err
 }
 
@@ -70,6 +75,7 @@ func Discover(t *testing.T, p provider.Provider, conn provider.Connection) (*pro
 	if err != nil {
 		t.Fatalf("discover: %v", err)
 	}
+	recordDiscovery(t, p, obs)
 	n := map[string]int{}
 	for _, e := range obs.Entities {
 		n[e.Type]++
@@ -81,12 +87,9 @@ func Discover(t *testing.T, p provider.Provider, conn provider.Connection) (*pro
 func Describe(t *testing.T, p provider.Provider) {
 	t.Helper()
 	c := p.Describe()
-	if c.Name == "" || c.ContractVersion != provider.ContractVersion || len(c.TestedVersions) == 0 || len(c.Limitations) == 0 {
-		t.Fatalf("incomplete declaration: %+v", c)
-	}
-	for _, o := range c.Operations {
-		if o.Description == "" || o.BaseRisk == "" || o.Rollback == "" {
-			t.Fatalf("operation %s lacks description, risk or rollback", o.Name)
-		}
+	problems := declarationProblems(c)
+	record(t, p, Result{Check: CheckDeclaration, Passed: len(problems) == 0, Detail: strings.Join(problems, "; ")})
+	if len(problems) > 0 {
+		t.Fatalf("incomplete declaration of %s: %s", c.Name, strings.Join(problems, "; "))
 	}
 }

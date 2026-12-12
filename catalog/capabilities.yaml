@@ -1059,16 +1059,24 @@ domains:
         title: "Provider conformance kit"
         mode: native
         phase: 2
-        status: planned
+        status: prototype
         security: medium
         airgap: full
+        evidence:
+          - "pkg/provider/providertest/conformance_test.go#TestConformanceRecording"
+          - "docs/conformance/alertmanager.TestLiveAlertmanager.json"
+        notes: "providertest records declaration, auth, refusal, verified, idempotency and discovery checks from every live provider test; reports for 27 providers are committed under docs/conformance."
       - id: CAP-PRV-007
         title: "Capability matrix generated from conformance results"
         mode: native
         phase: 3
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "tools/providermatrix/main.go"
+          - "docs/PROVIDER_MATRIX.md"
+        notes: "Generated from declarations plus conformance reports; providers without reports are shown as untested, findings are listed, and -check fails on staleness."
       - id: CAP-PRV-008
         title: "Labeled simulated provider for demos and CI"
         mode: native
@@ -1095,9 +1103,13 @@ domains:
         title: "Provider upgrade and deprecation policy"
         mode: native
         phase: 5
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/providers/lifecycle_test.go#TestRegistryContract"
+          - "pkg/provider/lifecycle_test.go#TestDeprecationWarnings"
+        notes: "Contract compatibility is enforced at registration (same major, no newer minor, unique name); deprecated providers and operations add a plan warning with since, removal version and replacement. Policy in docs/providers/LIFECYCLE.md."
   - code: INT
     name: "Integration Catalog"
     source: "v6 §28; v7 §10"

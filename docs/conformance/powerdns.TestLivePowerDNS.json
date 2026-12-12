@@ -1,0 +1,124 @@
+{
+  "provider": "powerdns",
+  "version": "0.1.0",
+  "contract_version": "1.0",
+  "tested_versions": [
+    "PowerDNS Authoritative 4.9 (gsqlite3)"
+  ],
+  "test": "TestLivePowerDNS",
+  "run_at": "2026-12-12T00:17:55.844469938Z",
+  "results": [
+    {
+      "check": "auth_failure",
+      "passed": true,
+      "detail": "error the API refused the credentials, code auth_failed"
+    },
+    {
+      "check": "verified",
+      "operation": "dns.create_zone",
+      "passed": true,
+      "detail": "outcome verified, expected verified"
+    },
+    {
+      "check": "idempotent",
+      "operation": "dns.create_zone",
+      "passed": true,
+      "detail": "re-plan noop=true, mutating changes=false"
+    },
+    {
+      "check": "verified",
+      "operation": "dns.upsert_rrset",
+      "passed": true,
+      "detail": "outcome verified, expected verified"
+    },
+    {
+      "check": "idempotent",
+      "operation": "dns.upsert_rrset",
+      "passed": true,
+      "detail": "re-plan noop=true, mutating changes=false"
+    },
+    {
+      "check": "verified",
+      "operation": "dns.upsert_rrset",
+      "passed": true,
+      "detail": "outcome verified, expected verified"
+    },
+    {
+      "check": "idempotent",
+      "operation": "dns.upsert_rrset",
+      "passed": true,
+      "detail": "re-plan noop=true, mutating changes=false"
+    },
+    {
+      "check": "verified",
+      "operation": "dns.upsert_rrset",
+      "passed": true,
+      "detail": "outcome verified, expected verified"
+    },
+    {
+      "check": "idempotent",
+      "operation": "dns.upsert_rrset",
+      "passed": true,
+      "detail": "re-plan noop=true, mutating changes=false"
+    },
+    {
+      "check": "verified",
+      "operation": "dns.upsert_rrset",
+      "passed": true,
+      "detail": "outcome verified, expected verified"
+    },
+    {
+      "check": "idempotent",
+      "operation": "dns.upsert_rrset",
+      "passed": true,
+      "detail": "re-plan noop=true, mutating changes=false"
+    },
+    {
+      "check": "verified",
+      "operation": "dns.upsert_rrset",
+      "passed": true,
+      "detail": "outcome verified, expected verified"
+    },
+    {
+      "check": "idempotent",
+      "operation": "dns.upsert_rrset",
+      "passed": true,
+      "detail": "re-plan noop=true, mutating changes=false"
+    },
+    {
+      "check": "verified",
+      "operation": "dns.upsert_rrset",
+      "passed": true,
+      "detail": "outcome verified, expected verified"
+    },
+    {
+      "check": "idempotent",
+      "operation": "dns.upsert_rrset",
+      "passed": true,
+      "detail": "re-plan noop=true, mutating changes=false"
+    },
+    {
+      "check": "refuses_invalid",
+      "operation": "dns.upsert_rrset",
+      "passed": true,
+      "detail": "class business, code conflict"
+    },
+    {
+      "check": "refuses_invalid",
+      "operation": "dns.upsert_rrset",
+      "passed": true,
+      "detail": "class business, code conflict"
+    },
+    {
+      "check": "discovery",
+      "passed": true,
+      "detail": "9 entities, 8 relationships"
+    },
+    {
+      "check": "verified",
+      "operation": "dns.delete_rrset",
+      "passed": true,
+      "detail": "outcome verified, expected verified"
+    }
+  ]
+}

@@ -22,9 +22,7 @@ func TestLiveMongo(t *testing.T) {
 	ctx := context.Background()
 	bad := conn
 	bad.Secret = "wrong"
-	if err := p.Health(ctx, bad); provider.Normalize(err).Code != provider.CodeAuth {
-		t.Fatalf("wrong password: %v", err)
-	}
+	providertest.AuthRefused(t, p, bad)
 	cl, _, err := open(ctx, conn)
 	if err != nil {
 		t.Fatal(err)

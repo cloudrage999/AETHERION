@@ -10,6 +10,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strconv"
+	"strings"
 	"time"
 )
 
@@ -37,17 +39,66 @@ type ParamSpec struct {
 
 // OperationSpec declares one change operation.
 type OperationSpec struct {
-	Name        string      `json:"name"`
-	Title       string      `json:"title"`
-	Description string      `json:"description"`
-	Support     Support     `json:"support"`
-	Destructive bool        `json:"destructive"`
-	BaseRisk    string      `json:"base_risk"` // low | medium | high | critical
-	Idempotent  bool        `json:"idempotent"`
-	PlanExact   bool        `json:"plan_exact"`
-	Rollback    string      `json:"rollback"` // how (or whether) the change can be undone
-	Params      []ParamSpec `json:"params"`
-	Limitations []string    `json:"limitations,omitempty"`
+	Name        string       `json:"name"`
+	Title       string       `json:"title"`
+	Description string       `json:"description"`
+	Support     Support      `json:"support"`
+	Destructive bool         `json:"destructive"`
+	BaseRisk    string       `json:"base_risk"` // low | medium | high | critical
+	Idempotent  bool         `json:"idempotent"`
+	PlanExact   bool         `json:"plan_exact"`
+	Rollback    string       `json:"rollback"` // how (or whether) the change can be undone
+	Params      []ParamSpec  `json:"params"`
+	Limitations []string     `json:"limitations,omitempty"`
+	Deprecated  *Deprecation `json:"deprecated,omitempty"`
+}
+
+// Deprecation marks a provider or operation that is being retired (CAP-PRV-010). The host
+// keeps it working until RemovedIn, warns on every plan that uses it, and lists it as
+// deprecated; see docs/providers/LIFECYCLE.md.
+type Deprecation struct {
+	Since       string `json:"since"`                 // provider version that deprecated it
+	RemovedIn   string `json:"removed_in,omitempty"`  // provider version that will remove it
+	Replacement string `json:"replacement,omitempty"` // operation or provider to use instead
+	Note        string `json:"note"`
+}
+
+// DeprecationWarnings returns the plan warnings for using op of a provider declared as c.
+func DeprecationWarnings(c Capabilities, op OperationSpec) []string {
+	var out []string
+	add := func(what string, d *Deprecation) {
+		w := what + " is deprecated since " + d.Since
+		if d.RemovedIn != "" {
+			w += " and will be removed in " + d.RemovedIn
+		}
+		if d.Replacement != "" {
+			w += "; use " + d.Replacement + " instead"
+		}
+		out = append(out, w+": "+d.Note)
+	}
+	if c.Deprecated != nil {
+		add("provider "+c.Name, c.Deprecated)
+	}
+	if op.Deprecated != nil {
+		add("operation "+op.Name, op.Deprecated)
+	}
+	return out
+}
+
+// Compatible reports whether a provider built for contract version v can be hosted: the
+// major version must match and the minor version must not be newer than the host's.
+func Compatible(v string) error {
+	hm, hn, _ := strings.Cut(ContractVersion, ".")
+	m, n, ok := strings.Cut(v, ".")
+	if !ok || m != hm {
+		return fmt.Errorf("provider contract %q is incompatible with host contract %s (major versions differ)", v, ContractVersion)
+	}
+	pn, err1 := strconv.Atoi(n)
+	hostN, err2 := strconv.Atoi(hn)
+	if err1 != nil || err2 != nil || pn > hostN {
+		return fmt.Errorf("provider contract %q is newer than host contract %s", v, ContractVersion)
+	}
+	return nil
 }
 
 // Capabilities is the honest capability declaration of a provider.
@@ -68,6 +119,7 @@ type Capabilities struct {
 	Limitations     []string        `json:"limitations"`
 	CatalogIDs      []string        `json:"catalog_ids"`
 	Backup          *BackupSupport  `json:"backup,omitempty"`
+	Deprecated      *Deprecation    `json:"deprecated,omitempty"`
 }
 
 // Operation finds an operation declaration.

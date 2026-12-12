@@ -306,6 +306,7 @@ func (s *Service) onPlanned(ctx context.Context, tx pgx.Tx, job *workflow.Job, r
 	}
 	caps, _ := s.Registry.Describe(in.Connection.Provider)
 	op, supported := caps.Operation(in.Request.Operation)
+	plan.Warnings = append(plan.Warnings, provider.DeprecationWarnings(caps, op)...) // CAP-PRV-010
 
 	var impact *nexus.Impact
 	var targetID *string

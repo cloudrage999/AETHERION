@@ -1,0 +1,29 @@
+{
+  "provider": "ansible",
+  "version": "0.1.0",
+  "contract_version": "1.0",
+  "tested_versions": [
+    "ansible-core 2.17 against Ubuntu 24.04 over OpenSSH"
+  ],
+  "test": "TestLiveAnsible",
+  "run_at": "2026-12-12T00:17:33.27978691Z",
+  "results": [
+    {
+      "check": "discovery",
+      "passed": true,
+      "detail": "1 entities, 0 relationships"
+    },
+    {
+      "check": "verified",
+      "operation": "ansible.run_playbook",
+      "passed": true,
+      "detail": "outcome verified, expected verified"
+    },
+    {
+      "check": "refuses_invalid",
+      "operation": "ansible.run_playbook",
+      "passed": true,
+      "detail": "class business, code conflict"
+    }
+  ]
+}

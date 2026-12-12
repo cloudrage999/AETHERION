@@ -93,8 +93,11 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-PRV-002` | Capability declarations per operation with limitations and tested versions | 🟡 prototype |  | `internal/api/e2e_test.go#TestVerticalSlice` |
 | `CAP-PRV-003` | Provider registry and connection management | 🟡 prototype |  | `internal/api/e2e_test.go#TestVerticalSlice` |
 | `CAP-PRV-004` | Credential references for connections (never returned to clients) | 🟡 prototype |  | `internal/api/e2e_test.go#TestVerticalSlice` |
+| `CAP-PRV-006` | Provider conformance kit | 🟡 prototype |  | `pkg/provider/providertest/conformance_test.go#TestConformanceRecording`<br/>`docs/conformance/alertmanager.TestLiveAlertmanager.json` |
+| `CAP-PRV-007` | Capability matrix generated from conformance results | 🟡 prototype |  | `tools/providermatrix/main.go`<br/>`docs/PROVIDER_MATRIX.md` |
 | `CAP-PRV-008` | Labeled simulated provider for demos and CI | 🟡 prototype |  | `internal/api/e2e_test.go#TestVerticalSlice` |
 | `CAP-PRV-009` | Error normalization, rate-limit and retry semantics per provider | 🟡 prototype |  | `pkg/provider/provider.go`<br/>`providers/postgres/classify_test.go#TestClassify`<br/>`internal/workflow/reliability_test.go#TestDeadLetterReplay` |
+| `CAP-PRV-010` | Provider upgrade and deprecation policy | 🟡 prototype |  | `internal/providers/lifecycle_test.go#TestRegistryContract`<br/>`pkg/provider/lifecycle_test.go#TestDeprecationWarnings` |
 | `CAP-INT-001` | Keycloak identity provider | 🟡 prototype |  | `internal/federation/federation.go`<br/>`internal/federation/jwt.go`<br/>`internal/api/federation_e2e_test.go#TestIdentityFederation` |
 | `CAP-INT-002` | Generic OIDC providers | 🟡 prototype |  | `internal/federation/federation.go`<br/>`internal/federation/jwt.go`<br/>`internal/api/federation_e2e_test.go#TestIdentityFederation`<br/>`internal/federation/jwt_test.go#TestVerifyIDToken` |
 | `CAP-INT-004` | LDAP directories | 🟡 prototype |  | `internal/api/ldap_e2e_test.go#TestLDAPLogin`<br/>`internal/federation/ldap.go` |
@@ -439,10 +442,10 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 
 - **Phase 0** (1): CAP-REL-009
 - **Phase 1** (1): CAP-CMD-001
-- **Phase 2** (4): CAP-KRN-003, CAP-PRV-006, CAP-INT-026, CAP-INF-016
-- **Phase 3** (9): CAP-SEC-017, CAP-SEC-018, CAP-PRV-005, CAP-PRV-007, CAP-INT-015, CAP-UXW-001, CAP-DEL-012, CAP-DEL-016, CAP-DPL-002
+- **Phase 2** (3): CAP-KRN-003, CAP-INT-026, CAP-INF-016
+- **Phase 3** (8): CAP-SEC-017, CAP-SEC-018, CAP-PRV-005, CAP-INT-015, CAP-UXW-001, CAP-DEL-012, CAP-DEL-016, CAP-DPL-002
 - **Phase 4** (21): CAP-INT-007, CAP-INT-010, CAP-INT-017, CAP-RPF-001, CAP-RPF-005, CAP-RPF-006, CAP-RPF-010, CAP-RPF-011, CAP-S2P-005, CAP-S2P-008, CAP-S2P-009, CAP-INF-003, CAP-INF-009, CAP-INF-011, CAP-INF-012, CAP-INF-014, CAP-ENV-007, CAP-ENV-008, CAP-ENV-009, CAP-ENV-011, CAP-DEV-012
-- **Phase 5** (26): CAP-PRV-010, CAP-INT-028, CAP-INT-029, CAP-INT-030, CAP-INT-076, CAP-INT-082, CAP-INT-083, CAP-INT-088, CAP-S2P-006, CAP-S2P-007, CAP-S2P-011, CAP-S2P-013, CAP-S2P-014, CAP-S2P-015, CAP-DEV-003, CAP-DEV-008, CAP-DEV-009, CAP-DEV-010, CAP-DEV-011, CAP-DEV-013, CAP-DEV-020, CAP-CQS-014, CAP-CQS-017, CAP-DEL-003, CAP-DEL-005, CAP-DPL-009
+- **Phase 5** (25): CAP-INT-028, CAP-INT-029, CAP-INT-030, CAP-INT-076, CAP-INT-082, CAP-INT-083, CAP-INT-088, CAP-S2P-006, CAP-S2P-007, CAP-S2P-011, CAP-S2P-013, CAP-S2P-014, CAP-S2P-015, CAP-DEV-003, CAP-DEV-008, CAP-DEV-009, CAP-DEV-010, CAP-DEV-011, CAP-DEV-013, CAP-DEV-020, CAP-CQS-014, CAP-CQS-017, CAP-DEL-003, CAP-DEL-005, CAP-DPL-009
 - **Phase 6** (11): CAP-INT-050, CAP-INT-059, CAP-INT-061, CAP-MIG-011, CAP-MIG-018, CAP-MIG-020, CAP-MIG-021, CAP-MIG-022, CAP-MIG-025, CAP-MIG-026, CAP-MIG-027
 - **Phase 7** (7): CAP-SEC-015, CAP-SEC-019, CAP-INT-041, CAP-INT-043, CAP-S2P-016, CAP-INF-013, CAP-OBS-002
 - **Phase 8** (7): CAP-TEN-009, CAP-INT-003, CAP-INT-100, CAP-MIG-032, CAP-BDR-007, CAP-BDR-014, CAP-XPR-008

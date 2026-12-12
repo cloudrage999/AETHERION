@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/aetherion/aetherion/pkg/provider"
+	"github.com/aetherion/aetherion/pkg/provider/providertest"
 )
 
 func TestParseManifest(t *testing.T) {
@@ -86,9 +87,7 @@ func TestLiveCluster(t *testing.T) {
 	}
 	bad := conn
 	bad.Secret = "not-a-token"
-	if err := p.Health(ctx, bad); provider.Normalize(err).Code != provider.CodeAuth {
-		t.Fatalf("a bad token must be an auth failure: %v", err)
-	}
+	providertest.AuthRefused(t, p, bad)
 
 	run := func(op string, params map[string]any, want string) (*provider.Plan, *provider.VerifyResult) {
 		t.Helper()

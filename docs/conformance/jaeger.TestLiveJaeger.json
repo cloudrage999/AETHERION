@@ -1,0 +1,21 @@
+{
+  "provider": "jaeger",
+  "version": "0.1.0",
+  "contract_version": "1.0",
+  "tested_versions": [
+    "Jaeger 1.62 (query API)"
+  ],
+  "test": "TestLiveJaeger",
+  "run_at": "2026-12-12T00:17:32.250016674Z",
+  "results": [
+    {
+      "check": "declaration",
+      "passed": true
+    },
+    {
+      "check": "discovery",
+      "passed": true,
+      "detail": "8 entities, 9 relationships"
+    }
+  ]
+}
