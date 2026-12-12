@@ -721,9 +721,15 @@ domains:
         title: "Encryption in transit and at rest"
         mode: native
         phase: 3
-        status: planned
+        status: prototype
         security: critical
         airgap: full
+        evidence:
+          - "cmd/aetherd/tls_test.go#TestServesTLS"
+          - "internal/api/workload_e2e_test.go#TestWorkerIdentity"
+          - "internal/api/kms_e2e_test.go#TestCustomerManagedKeys"
+          - "internal/api/backups_e2e_test.go#TestDatabaseBackups"
+        notes: "In transit: aetherd serves HTTPS itself (TLS 1.2+, HTTP/2; older versions and plain HTTP refused; tested on the real binary), workers can be held to mTLS, HTTP providers refuse plain http unless allow_http is set. At rest: stored secrets are AES-256-GCM under the master key or a customer-managed key, backup artifacts are encrypted, CA and signing keys are sealed. The PostgreSQL volume and blob disk are not encrypted by AETHERION: use encrypted storage in the deployment."
       - id: CAP-SEC-018
         title: "Network segmentation and egress controls for execution"
         mode: native
