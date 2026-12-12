@@ -285,6 +285,8 @@ type Step struct {
 	Note          string     `json:"note,omitempty"`
 	CompletedAt   *time.Time `json:"completed_at,omitempty"`
 	HealthChecked *string    `json:"health_checked,omitempty"`
+	// VerificationID is the external verification that decided the step (CAP-DEL-012).
+	VerificationID *string `json:"verification_id,omitempty"`
 }
 
 // Gate is one pre-deployment check.
@@ -594,6 +596,8 @@ func (s *Service) Deploy(ctx context.Context, tx pgx.Tx, tenantID, cellID, actor
 type AdvanceInput struct {
 	Outcome string `json:"outcome"` // succeeded | failed
 	Note    string `json:"note"`
+	// verification is set when an external verification reports the outcome.
+	verification string
 }
 
 // Advance completes the current step. A failed step fails the deployment and rolls back to
@@ -616,6 +620,10 @@ func (s *Service) Advance(ctx context.Context, tx pgx.Tx, tenantID, cellID, acto
 	now := s.now()
 	st := &d.Steps[d.StepIndex]
 	st.Note, st.CompletedAt = in.Note, &now
+	if in.verification != "" {
+		v := in.verification
+		st.VerificationID = &v
+	}
 	if in.Outcome == "failed" {
 		st.Status = "failed"
 		return s.fail(ctx, tx, tenantID, cellID, actor, d, "step "+st.Name+" failed: "+in.Note)

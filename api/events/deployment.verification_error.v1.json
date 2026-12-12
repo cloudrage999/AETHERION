@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["verification_id", "deployment_id", "error", "class"],
+  "properties": {
+    "verification_id": { "type": "string" },
+    "deployment_id": { "type": "string" },
+    "error": { "type": "string" },
+    "class": { "type": "string" }
+  },
+  "title": "deployment.verification_error",
+  "description": "Payload of the deployment.verification_error event (schema version 1)."
+}

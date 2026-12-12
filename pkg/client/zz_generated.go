@@ -1829,6 +1829,13 @@ func (c *Client) GetTransferSettings(ctx context.Context, org string, query url.
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/transfer-settings", query, nil)
 }
 
+// GetVerification: Read one external verification
+//
+// GET /orgs/{org}/deployments/{id}/verifications/{vid}
+func (c *Client) GetVerification(ctx context.Context, org string, id string, vid string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/deployments/"+url.PathEscape(id)+"/verifications/"+url.PathEscape(vid)+"", query, nil)
+}
+
 // GetWorkspace: Read a workspace with its snapshots
 //
 // GET /orgs/{org}/workspaces/{id}
@@ -2737,6 +2744,13 @@ func (c *Client) ListTransfers(ctx context.Context, org string, query url.Values
 // GET /orgs/{org}/unknowns
 func (c *Client) ListUnknowns(ctx context.Context, org string, query url.Values) (*Response, error) {
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/unknowns", query, nil)
+}
+
+// ListVerifications: List a deployment's external verifications with their probe results
+//
+// GET /orgs/{org}/deployments/{id}/verifications
+func (c *Client) ListVerifications(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/deployments/"+url.PathEscape(id)+"/verifications", query, nil)
 }
 
 // ListVulnExceptions: Time-boxed vulnerability risk acceptances
@@ -4081,6 +4095,13 @@ func (c *Client) VerifyBlueprint(ctx context.Context, org string, id string, que
 // GET /orgs/{org}/change-ledger/verify
 func (c *Client) VerifyChangeLedger(ctx context.Context, org string, query url.Values) (*Response, error) {
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/change-ledger/verify", query, nil)
+}
+
+// VerifyDeployment: Verify a deployment from outside the cluster: HTTP probes run on a worker; with advance, the result completes or fails the current step (failure rolls back)
+//
+// POST /orgs/{org}/deployments/{id}/verifications
+func (c *Client) VerifyDeployment(ctx context.Context, org string, id string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/deployments/"+url.PathEscape(id)+"/verifications", query, body)
 }
 
 // VerifyExtNamespace: Mark a publisher verified (platform administrators)

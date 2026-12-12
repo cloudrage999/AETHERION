@@ -8,6 +8,7 @@ import (
 
 	"github.com/aetherion/aetherion/internal/authz"
 	"github.com/aetherion/aetherion/internal/delivery"
+	"github.com/aetherion/aetherion/internal/platform/db"
 	"github.com/aetherion/aetherion/internal/platform/httpx"
 )
 
@@ -294,5 +295,35 @@ func (s *Server) pipelineTemplate(w http.ResponseWriter, r *http.Request) {
 	s.opsTx(w, r, authz.DeliveryRead, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
 		path, content, err := delivery.Template(in)
 		return map[string]any{"path": path, "content": content}, err
+	})
+}
+
+// ---- external deployment verification (CAP-DEL-012) ----
+
+func (s *Server) verifyDeployment(w http.ResponseWriter, r *http.Request) {
+	in, ok := decodeInto[delivery.VerifyInput](w, r)
+	if !ok {
+		return
+	}
+	s.opsTx(w, r, authz.DeliveryDeploy, 202, func(t *tenantCtx, tx pgx.Tx) (any, error) {
+		v, err := s.Delivery.Verify(r.Context(), tx, t.Org.ID, t.Org.CellID, t.actor(), r.PathValue("id"), in)
+		return map[string]any{"verification": v}, err
+	})
+}
+
+func (s *Server) listVerifications(w http.ResponseWriter, r *http.Request) {
+	s.opsTx(w, r, authz.DeliveryRead, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
+		v, err := s.Delivery.Verifications(r.Context(), tx, r.PathValue("id"))
+		return map[string]any{"items": v}, err
+	})
+}
+
+func (s *Server) getVerification(w http.ResponseWriter, r *http.Request) {
+	s.opsTx(w, r, authz.DeliveryRead, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
+		v, err := s.Delivery.GetVerification(r.Context(), tx, r.PathValue("vid"))
+		if err == nil && v.DeploymentID != r.PathValue("id") {
+			v, err = nil, db.ErrNotFound
+		}
+		return map[string]any{"verification": v}, err
 	})
 }
