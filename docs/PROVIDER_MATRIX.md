@@ -16,7 +16,7 @@ input is refused at plan time with a business error), **verified** (apply then v
 | `ansible` | configuration | 0.1.0 | ansible-core 2.17 against Ubuntu 24.04 over OpenSSH | supported | 1 | 1/1 |  | 1/1 | 1/1 |  | 1/1 | 2026-12-12 |
 | `clickhouse` | database | 0.1.0 | ClickHouse 24.8 | supported | 2 | 1/1 | 1/1 | 2/2 | 2/2 | 2/2 | 1/1 | 2026-12-12 |
 | `docker` | compute | 0.1.0 | Docker Engine 29 (API 1.44 requested) | supported | 5 | 1/1 |  | 3/3 | 5/5 | 4/4 | 1/1 | 2026-12-12 |
-| `grafana` | observability | 0.1.0 | Grafana 11.3 | supported | 2 | 1/1 | 1/1 | 1/1 | 3/3 | 3/3 | 1/1 | 2026-12-12 |
+| `grafana` | observability | 0.1.0 | Grafana 11.3 | supported | 2 | 1/1 | 1/1 | 1/1 | 4/4 | 4/4 | 1/1 | 2026-12-12 |
 | `helm` | compute | 0.1.0 | Helm SDK 3.22 on k3s 1.31 | supported | 3 | 1/1 |  | 3/3 | 4/4 | 2/2 | 1/1 | 2026-12-12 |
 | `jaeger` | observability | 0.1.0 | Jaeger 1.62 (query API) | supported_with_limits | 0 | 1/1 |  |  |  |  | 1/1 | 2026-12-12 |
 | `jenkins` | ci | 0.1.0 | Jenkins 2.4xx LTS (JDK 21) | supported | 3 | 1/1 | 1/1 | 3/3 | 3/3 | 2/2 | 1/1 | 2026-12-12 |
