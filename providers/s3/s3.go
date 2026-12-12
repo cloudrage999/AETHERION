@@ -19,6 +19,7 @@ import (
 	"time"
 
 	"github.com/aetherion/aetherion/pkg/provider"
+	"github.com/aetherion/aetherion/pkg/provider/filebackup"
 )
 
 // Name is the provider identifier.
@@ -152,7 +153,8 @@ func (p *Provider) Describe() provider.Capabilities {
 		},
 		Limitations: []string{"Object counts stop at 10,000 per bucket and are then reported as a lower bound.", "Policies, lifecycle rules, encryption and bucket replication are not managed yet.", "Immutable (object-locked) copies are single PUTs of at most 5 GiB.",
 			"Tested against the SeaweedFS S3 gateway; Amazon S3 and MinIO are not tested here."},
-		CatalogIDs: []string{"CAP-INT-060", "CAP-BDR-003"},
+		Backup:     filebackup.Support("in transit when the endpoint is https", "Scopes are a bucket or bucket/prefix; object metadata, tags and versions are not kept."),
+		CatalogIDs: []string{"CAP-INT-060", "CAP-BDR-003", "CAP-BDR-007"},
 	}
 }
 

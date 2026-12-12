@@ -4650,9 +4650,14 @@ domains:
         title: "Object and file backups"
         mode: connected
         phase: 8
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/api/filebackup_e2e_test.go#TestFileBackups"
+          - "pkg/provider/filebackup/filebackup_test.go#TestRoundTripAndSafety"
+          - "docs/guides/file-backups.md"
+        notes: "Directory and bucket/prefix backups for SFTP, SMB, WebDAV and S3 through the backup service: per-file size and SHA-256 manifest, encrypted at rest, automatic restore test into a scratch directory that is compared file by file and removed, real restores only into empty targets, archive path traversal refused. Tested live against OpenSSH SFTP, an S3-compatible store, Apache WebDAV and Samba. Links, permissions, empty directories and S3 metadata/versions are not kept."
       - id: CAP-BDR-008
         title: "Encryption and retention policies"
         mode: native

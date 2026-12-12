@@ -63,3 +63,16 @@ func CleanFilePath(p string) (string, error) {
 	}
 	return path.Clean(p), nil
 }
+
+// FileEntry is one file found by List.
+type FileEntry struct {
+	Path string // relative to the listed directory
+	Size int64
+}
+
+// FileLister is implemented by sessions that can list a directory tree (CAP-BDR-007). List
+// returns the files (not directories) under dir, recursively, at most max of them; a
+// missing directory lists as empty.
+type FileLister interface {
+	List(ctx context.Context, dir string, max int) ([]FileEntry, error)
+}
