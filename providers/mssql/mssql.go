@@ -8,6 +8,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"github.com/aetherion/aetherion/pkg/provider/netguard"
 	"net"
 	"net/url"
 	"regexp"
@@ -109,6 +110,7 @@ func open(ctx context.Context, conn provider.Connection) (*sql.DB, config, error
 	if err != nil {
 		return nil, c, provider.Permanent("invalid connection settings", err)
 	}
+	connector.Dialer = netguard.Dialer(10 * time.Second)
 	d := sql.OpenDB(connector)
 	d.SetMaxOpenConns(2)
 	if err := d.PingContext(ctx); err != nil {

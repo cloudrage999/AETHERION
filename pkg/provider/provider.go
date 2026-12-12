@@ -10,6 +10,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/aetherion/aetherion/pkg/provider/netguard"
 	"strconv"
 	"strings"
 	"time"
@@ -258,6 +259,8 @@ const (
 	CodeTimeout     = "timeout"
 	CodeInvalid     = "invalid"
 	CodeInternal    = "internal"
+	// CodeEgressDenied: the worker egress policy refused the destination (CAP-SEC-018).
+	CodeEgressDenied = "egress_denied"
 )
 
 // Error is a classified provider error.
@@ -307,6 +310,12 @@ func WithCode(err error, code string) error {
 // Normalize returns the classified view of any error: deadline and cancellation are
 // transient timeouts, unclassified errors are permanent internal errors.
 func Normalize(err error) Error {
+	// A destination refused by the egress policy is never retried, whatever the provider
+	// made of the dial error.
+	var refused *netguard.Refused
+	if errors.As(err, &refused) {
+		return Error{Class: ClassPermanent, Code: CodeEgressDenied, Msg: refused.Error(), Err: err}
+	}
 	var e *Error
 	if errors.As(err, &e) {
 		n := *e

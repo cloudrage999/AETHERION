@@ -40,6 +40,13 @@ worker:
   replicas: 2
   concurrency: 4
   pools: discovery,changes,backups,migrations,data,extensions,transfers
+  # Execution egress (CAP-SEC-018). By default workers may reach only aetherd and cluster DNS:
+  # list the networks your connections live in. The same list becomes the worker's own
+  # AETHER_WORKER_EGRESS_ALLOW, so the process refuses what the NetworkPolicy would drop.
+  egress:
+    cidrs: []        # e.g. [10.20.0.0/16, 192.168.50.10/32]
+    allowAll: false  # any address except link-local and cloud metadata
+    dnsNamespace: kube-system
   resources:
     requests: {cpu: 100m, memory: 128Mi}
     limits: {memory: 1Gi}

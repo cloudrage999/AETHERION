@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/aetherion/aetherion/pkg/provider/netguard"
 	"net"
 	"net/url"
 	"regexp"
@@ -160,7 +161,12 @@ func (p *Provider) connect(ctx context.Context, c provider.Connection, database 
 	if !validDBName(database) {
 		return nil, pc, provider.Permanent("invalid database name", nil)
 	}
-	conn, err := pgx.Connect(ctx, pc.dsn(c.Secret, database))
+	cc, err := pgx.ParseConfig(pc.dsn(c.Secret, database))
+	if err != nil {
+		return nil, pc, provider.Permanent("invalid connection settings", err)
+	}
+	cc.DialFunc = netguard.DialContext
+	conn, err := pgx.ConnectConfig(ctx, cc)
 	if err != nil {
 		return nil, pc, classify("connect", err)
 	}

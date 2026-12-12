@@ -49,6 +49,8 @@ services:
       AETHER_WORKER_TOKEN: ${AETHER_WORKER_TOKEN}
       AETHER_WORKER_POOLS: discovery,changes,backups,migrations,data,extensions,transfers
       AETHER_WORKER_CONCURRENCY: "4"
+      # Execution egress allowlist (CIDRs). Empty: anything except metadata and link-local.
+      AETHER_WORKER_EGRESS_ALLOW: ${AETHER_WORKER_EGRESS_ALLOW:-}
     restart: unless-stopped
     deploy:
       replicas: 2

@@ -9,6 +9,7 @@ import (
 	"crypto/tls"
 	"errors"
 	"fmt"
+	"github.com/aetherion/aetherion/pkg/provider/netguard"
 	"net"
 	"regexp"
 	"slices"
@@ -134,7 +135,7 @@ func open(ctx context.Context, cn provider.Connection, extra ...kgo.Opt) (*kadm.
 	if err != nil {
 		return nil, nil, c, provider.Permanent("invalid connection configuration", err)
 	}
-	opts := []kgo.Opt{kgo.SeedBrokers(c.brokers...), kgo.DialTimeout(10 * time.Second), kgo.RequestTimeoutOverhead(10 * time.Second), kgo.ClientID("aetherion")}
+	opts := []kgo.Opt{kgo.SeedBrokers(c.brokers...), kgo.Dialer(netguard.Dialer(10 * time.Second).DialContext), kgo.RequestTimeoutOverhead(10 * time.Second), kgo.ClientID("aetherion")}
 	if c.tls {
 		opts = append(opts, kgo.DialTLSConfig(&tls.Config{MinVersion: tls.VersionTLS12}))
 	}
