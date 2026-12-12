@@ -1539,10 +1539,13 @@ domains:
         title: "Zabbix"
         mode: connected
         phase: 7
-        status: planned
+        status: prototype
         security: low
         airgap: full
         providers: ["Zabbix"]
+        evidence:
+          - "providers/zabbix/zabbix_test.go#TestLiveZabbix"
+        notes: "Hosts, groups, problems and maintenance discovered over the JSON-RPC API; one-time maintenance windows and host monitoring status managed with read-back verification. Tested against Zabbix 7.0 LTS with an API token."
       - id: CAP-INT-041
         title: "Nagios Core"
         mode: connected

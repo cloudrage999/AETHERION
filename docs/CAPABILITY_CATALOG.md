@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 425 |
-| ⚪ planned | 169 |
+| 🟡 prototype | 426 |
+| ⚪ planned | 168 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -20,7 +20,7 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [SEC — Security & Governance](#sec-security--governance) (30, 24 started)
 - [RES — Unified Resource Model & Inventory](#res-unified-resource-model--inventory) (13, 12 started)
 - [PRV — Provider Framework](#prv-provider-framework) (10, 6 started)
-- [INT — Integration Catalog](#int-integration-catalog) (104, 76 started)
+- [INT — Integration Catalog](#int-integration-catalog) (104, 77 started)
 - [CMD — Command Center](#cmd-command-center) (4, 3 started)
 - [UXW — Unified User Experience](#uxw-unified-user-experience) (6, 0 started)
 - [PRJ — Products & Projects](#prj-products--projects) (4, 4 started)
@@ -232,7 +232,7 @@ _Source: v6 §28; v7 §10_
 | `CAP-INT-037` | Jaeger<br/><sub>Read-only: traced services, operations and the service call graph as runtime-observed relationships, from the Jaeger 1.62 query API (documented by Jaeger as internal). Tested with traces sent over OTLP to a real Jaeger.</sub> | connected | 7 | 🟡 prototype | low | Jaeger |
 | `CAP-INT-038` | VictoriaMetrics<br/><sub>VictoriaMetrics serves the same Prometheus query_range API and uses the same source type; tested only against a fake Prometheus-compatible endpoint, not a real VictoriaMetrics.</sub> | connected | 7 | 🟡 prototype | low | VictoriaMetrics |
 | `CAP-INT-039` | Alertmanager<br/><sub>Discovery of cluster status, receivers, alerts (including suppressed state) and silences; equality-matcher silences of at most 7 days with a required comment, plans listing the alerts they will mute, and expiry, all verified. Tested against Alertmanager 0.27.</sub> | connected | 7 | 🟡 prototype | low | Alertmanager |
-| `CAP-INT-040` | Zabbix | connected | 7 | ⚪ planned | low | Zabbix |
+| `CAP-INT-040` | Zabbix<br/><sub>Hosts, groups, problems and maintenance discovered over the JSON-RPC API; one-time maintenance windows and host monitoring status managed with read-back verification. Tested against Zabbix 7.0 LTS with an API token.</sub> | connected | 7 | 🟡 prototype | low | Zabbix |
 | `CAP-INT-041` | Nagios Core | connected | 7 | ⚪ planned | low | Nagios |
 | `CAP-INT-042` | Apache Guacamole<br/><sub>guacamole-auth-json payload signing/encryption, POST /api/tokens login and token logout. Tested against a stand-in implementing the documented API, not yet against a live Guacamole.</sub> | connected | 7 | 🟡 prototype | critical | Guacamole |
 | `CAP-INT-043` | MeshCentral | connected | 7 | ⚪ planned | critical | MeshCentral |
