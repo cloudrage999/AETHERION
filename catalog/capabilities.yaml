@@ -710,9 +710,13 @@ domains:
         title: "Customer-managed keys (BYOK)"
         mode: native
         phase: 14
-        status: planned
+        status: prototype
         security: critical
         airgap: full
+        evidence:
+          - "internal/api/kms_e2e_test.go#TestCustomerManagedKeys"
+          - "internal/secrets/byok.go"
+        notes: "Per-org data key wrapped by the customer's Transit key (OpenBao/Vault); local secrets re-encrypted on enable, rewrapped on rotation, moved back on disable; fail-closed when the customer restricts the key; token sealed, never returned. Tested against Vault 1.18 Transit. Covers stored secrets only; other platform-held keys stay under the master key."
       - id: CAP-SEC-017
         title: "Encryption in transit and at rest"
         mode: native

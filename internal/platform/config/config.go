@@ -47,7 +47,9 @@ type Config struct {
 	TLSKeyFile  string
 	// WorkerAuth is how workers authenticate: "token" (the shared worker token), "mtls"
 	// (workload certificates only) or "mtls+token" (either, for migrating).
-	WorkerAuth    string
+	WorkerAuth string
+	// KMSAllowHTTP accepts plain-http customer key services (BYOK); testing only.
+	KMSAllowHTTP  bool
 	WorkerCertTTL time.Duration
 }
 
@@ -79,6 +81,7 @@ func Load() (*Config, error) {
 		WorkerAuth:        env("AETHER_WORKER_AUTH", "token"),
 		WorkerCertTTL:     envDuration("AETHER_WORKER_CERT_TTL", 24*time.Hour),
 		AIEnabled:         env("AETHER_AI_ENABLED", "false") == "true",
+		KMSAllowHTTP:      env("AETHER_KMS_ALLOW_HTTP", "false") == "true",
 		DemoSeed:          env("AETHER_DEMO_SEED", "false") == "true",
 		TTLReconcileSec:   envInt("AETHER_TTL_RECONCILE_SECONDS", 30),
 		BackupTickSec:     envInt("AETHER_BACKUP_TICK_SECONDS", 30),

@@ -588,6 +588,10 @@ class _Operations:
         """Delete a change policy (reason required, audited with its hash) (DELETE /orgs/{org}/change-policies/{id})"""
         return self.request("DELETE", f"/orgs/{_q(org, safe='')}/change-policies/{_q(id, safe='')}", query, body)
 
+    def delete_k_m_s(self, org, query=None):
+        """Disable BYOK: re-encrypt the org's secrets under the platform key (needs the customer key once more) (DELETE /orgs/{org}/kms)"""
+        return self.request("DELETE", f"/orgs/{_q(org, safe='')}/kms", query, None)
+
     def delete_memory_link(self, org, id, query=None):
         """Remove a link (DELETE /orgs/{org}/memory/links/{id})"""
         return self.request("DELETE", f"/orgs/{_q(org, safe='')}/memory/links/{_q(id, safe='')}", query, None)
@@ -919,6 +923,10 @@ class _Operations:
     def get_item(self, org, key, query=None):
         """Get a work item by key or id (GET /orgs/{org}/work/items/{key})"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/work/items/{_q(key, safe='')}", query, None)
+
+    def get_k_m_s(self, org, query=None):
+        """Customer-managed key status: key service, key version, last unwrap result, and how many secrets each key protects (never the token) (GET /orgs/{org}/kms)"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/kms", query, None)
 
     def get_l_d_a_p(self, org, query=None):
         """The organization's LDAP directory configuration (bind password only as a secret reference) (GET /orgs/{org}/ldap)"""
@@ -1752,6 +1760,10 @@ class _Operations:
         """Set the second-approval threshold and price staleness (PUT /orgs/{org}/brokerage/settings)"""
         return self.request("PUT", f"/orgs/{_q(org, safe='')}/brokerage/settings", query, body)
 
+    def put_k_m_s(self, org, query=None, body=None):
+        """Enable BYOK with a Transit-compatible key service: proves wrap and unwrap, creates a data key wrapped by the customer key and re-encrypts the org's secrets under it (PUT /orgs/{org}/kms)"""
+        return self.request("PUT", f"/orgs/{_q(org, safe='')}/kms", query, body)
+
     def put_l_d_a_p(self, org, query=None, body=None):
         """Configure sign-in with an LDAP directory and group-to-role mapping (LDAPS or StartTLS; plain LDAP only to loopback) (PUT /orgs/{org}/ldap)"""
         return self.request("PUT", f"/orgs/{_q(org, safe='')}/ldap", query, body)
@@ -2003,6 +2015,10 @@ class _Operations:
     def rollback_migration(self, org, id, query=None, body=None):
         """Clear the migrated target tables (partial rollbacks need acknowledge_partial) (POST /orgs/{org}/migrations/{id}/rollback)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/migrations/{_q(id, safe='')}/rollback", query, body)
+
+    def rotate_k_m_s(self, org, query=None):
+        """Rewrap the org's data key under the newest version of the customer key (POST /orgs/{org}/kms/rotate)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/kms/rotate", query, None)
 
     def run_backup_policy(self, org, id, query=None):
         """Start a backup of the policy now (returns the running one if any) (POST /orgs/{org}/backup-policies/{id}/run)"""
