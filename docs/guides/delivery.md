@@ -90,6 +90,46 @@ The CD system reports each step with
 - **Evidence.** Every finished deployment stores an evidence bundle containing the release,
   the gates and the steps.
 
+## Verification from outside the cluster
+
+A CD system that reports "the pods are ready" has only checked the inside of the cluster.
+`POST /orgs/{org}/deployments/{id}/verifications` checks what users reach: a worker in the
+`delivery` pool, placed wherever you run it (another region, another network, a laptop on the
+office VPN), sends HTTP probes to the service's public URLs, through DNS, load balancers,
+ingress and TLS. The control plane never makes these requests.
+
+```json
+{
+  "advance": true,
+  "timeout_ms": 10000,
+  "probes": [
+    { "name": "health", "url": "https://shop.example.com/healthz", "body_contains": "\"status\":\"ok\"",
+      "max_latency_ms": 800, "samples": 5, "min_tls_days": 14 },
+    { "name": "home", "url": "https://shop.example.com/", "expect_status": [200, 301] }
+  ]
+}
+```
+
+Each probe sends `samples` requests (3 by default, GET or HEAD) and records every status, the
+p50 and maximum latency, the TLS version and how many days the certificate has left. A sample
+fails on an unexpected status (any 2xx by default; redirects are reported, never followed), a
+missing body string, a latency over the limit or a certificate that expires too soon. A probe
+passes only when every sample does.
+
+- Without `advance` the verification only reports, which is useful between steps.
+- With `advance` it decides the current step: a pass completes it (a canary still checks the
+  service's health before taking more traffic), a failure fails the deployment and starts the
+  automatic rollback. Only one deciding verification can run per step, and if the step has
+  moved on by the time the probes finish, the result is recorded with outcome `step_moved`.
+- A verification that cannot run, for example because the worker's
+  [egress policy](worker-egress.md) refuses the destination, ends as `error` and changes
+  nothing: AETHERION does not invent a verdict.
+
+Every finished verification saves an evidence bundle with the probes and results, writes
+`deployment.verification_passed`, `deployment.verification_failed` or
+`deployment.verification_error` to the audit log and the event bus, and the decided step
+carries its `verification_id`. Probe URLs cannot carry credentials.
+
 ## Lineage and service context
 
 - `aeth lineage --commit <sha>` and `--artifact <id or digest>` walk from the commit through

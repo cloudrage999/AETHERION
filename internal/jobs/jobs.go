@@ -244,3 +244,50 @@ type TransferProgress struct {
 	ResumedFrom int64 `json:"resumed_from"`
 	BPS         int64 `json:"bps"`
 }
+
+// KindDeliveryProbe runs a deployment's verification probes from a worker, outside the
+// cluster the release runs in (CAP-DEL-012). The control plane never makes the requests.
+const KindDeliveryProbe = "delivery.probe"
+
+// PoolDelivery is the worker pool for deployment verification probes.
+const PoolDelivery = "delivery"
+
+// Probe is one HTTP check of a deployed service, as a user of it would see it.
+type Probe struct {
+	Name         string `json:"name"`
+	URL          string `json:"url"`
+	Method       string `json:"method,omitempty"`        // GET (default) or HEAD
+	ExpectStatus []int  `json:"expect_status,omitempty"` // default: any 2xx
+	BodyContains string `json:"body_contains,omitempty"`
+	MaxLatencyMS int    `json:"max_latency_ms,omitempty"` // 0 = no latency limit
+	Samples      int    `json:"samples,omitempty"`        // requests per probe, default 3
+	MinTLSDays   int    `json:"min_tls_days,omitempty"`   // https only: the certificate must last this long
+}
+
+// ProbeInput is the input of delivery.probe.
+type ProbeInput struct {
+	VerificationID string  `json:"verification_id"`
+	Probes         []Probe `json:"probes"`
+	TimeoutMS      int     `json:"timeout_ms"`
+}
+
+// ProbeOutcome is what one probe observed.
+type ProbeOutcome struct {
+	Name        string   `json:"name"`
+	URL         string   `json:"url"`
+	Passed      bool     `json:"passed"`
+	Samples     int      `json:"samples"`
+	Failures    int      `json:"failures"`
+	Statuses    []int    `json:"statuses"`
+	P50MS       float64  `json:"p50_ms"`
+	MaxMS       float64  `json:"max_ms"`
+	TLSVersion  string   `json:"tls_version,omitempty"`
+	TLSDaysLeft *int     `json:"tls_days_left,omitempty"`
+	Errors      []string `json:"errors,omitempty"`
+}
+
+// ProbeResult is the result of delivery.probe.
+type ProbeResult struct {
+	Passed bool           `json:"passed"`
+	Probes []ProbeOutcome `json:"probes"`
+}

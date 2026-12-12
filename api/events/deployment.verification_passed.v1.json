@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["verification_id", "deployment_id", "step_index", "status", "summary", "outcome", "evidence_id"],
+  "properties": {
+    "verification_id": { "type": "string" },
+    "deployment_id": { "type": "string" },
+    "step_index": { "type": "integer" },
+    "status": { "type": "string", "enum": ["passed"] },
+    "summary": { "type": "string" },
+    "outcome": { "type": "string", "enum": ["advanced", "failed", "step_moved", "not_advanced"] },
+    "evidence_id": { "type": "string" }
+  },
+  "title": "deployment.verification_passed",
+  "description": "Payload of the deployment.verification_passed event (schema version 1)."
+}

@@ -1357,6 +1357,11 @@ export class AetherionClient {
     return this.request("GET", `/orgs/${enc(org)}/transfer-settings`, query, undefined);
   }
 
+  /** Read one external verification (GET /orgs/{org}/deployments/{id}/verifications/{vid}) */
+  getVerification(org: string, id: string, vid: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/deployments/${enc(id)}/verifications/${enc(vid)}`, query, undefined);
+  }
+
   /** Read a workspace with its snapshots (GET /orgs/{org}/workspaces/{id}) */
   getWorkspace(org: string, id: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/workspaces/${enc(id)}`, query, undefined);
@@ -2005,6 +2010,11 @@ export class AetherionClient {
   /** Known-unknowns register (GET /orgs/{org}/unknowns) */
   listUnknowns(org: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/unknowns`, query, undefined);
+  }
+
+  /** List a deployment's external verifications with their probe results (GET /orgs/{org}/deployments/{id}/verifications) */
+  listVerifications(org: string, id: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/deployments/${enc(id)}/verifications`, query, undefined);
   }
 
   /** Time-boxed vulnerability risk acceptances (GET /orgs/{org}/vulnerability-exceptions) */
@@ -2965,6 +2975,11 @@ export class AetherionClient {
   /** Recompute the change ledger hash chain (GET /orgs/{org}/change-ledger/verify) */
   verifyChangeLedger(org: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/change-ledger/verify`, query, undefined);
+  }
+
+  /** Verify a deployment from outside the cluster: HTTP probes run on a worker; with advance, the result completes or fails the current step (failure rolls back) (POST /orgs/{org}/deployments/{id}/verifications) */
+  verifyDeployment(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/deployments/${enc(id)}/verifications`, query, body);
   }
 
   /** Mark a publisher verified (platform administrators) (POST /orgs/{org}/extensions/namespaces/{name}/verify) */

@@ -3696,9 +3696,13 @@ domains:
         title: "Deployment verification from outside the cluster"
         mode: native
         phase: 3
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/api/verify_e2e_test.go#TestDeploymentVerification"
+          - "internal/worker/probe_test.go#TestProbes"
+        notes: "Deployment verification runs HTTP probes from a worker in the delivery pool (status, body, latency, TLS version and certificate lifetime over several samples, redirects reported, through the egress policy); report-only or deciding, where a pass completes the step and a failure fails the deployment and rolls it back automatically; a verification the worker cannot run records an error and never a verdict. Evidence bundle, audit and events per verification."
       - id: CAP-DEL-013
         title: "Database migration gates"
         mode: native

@@ -1,7 +1,7 @@
 // Package delivery records CI pipelines and their runs (from webhooks or the API), test
 // reports, releases, promotion paths and gated deployments with rolling, blue-green and canary
 // strategies and rollback, and answers commit-to-runtime lineage questions
-// (CAP-DEL-001/002/004/006/007/008/009/010/011/013/014/015, CAP-PRJ-002/003, CAP-DEV-017).
+// (CAP-DEL-001/002/004/006/007/008/009/010/011/012/013/014/015, CAP-PRJ-002/003, CAP-DEV-017).
 //
 // AETHERION does not run builds or push to clusters itself: CI systems report runs, and the
 // CD system (Argo CD, Flux, a script) reports each deployment step back. AETHERION decides
@@ -29,6 +29,7 @@ import (
 	"github.com/aetherion/aetherion/internal/quality"
 	"github.com/aetherion/aetherion/internal/secrets"
 	"github.com/aetherion/aetherion/internal/supplychain"
+	"github.com/aetherion/aetherion/internal/workflow"
 )
 
 // Error is a typed failure with an HTTP-like status.
@@ -55,6 +56,7 @@ type Service struct {
 	Backups     *backup.Service
 	FinOps      *finops.Service
 	Quality     *quality.Service
+	Engine      *workflow.Engine
 	Log         *slog.Logger
 	Now         func() time.Time
 }

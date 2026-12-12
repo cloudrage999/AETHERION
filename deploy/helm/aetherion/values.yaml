@@ -39,7 +39,7 @@ aetherd:
 worker:
   replicas: 2
   concurrency: 4
-  pools: discovery,changes,backups,migrations,data,extensions,transfers
+  pools: discovery,changes,backups,migrations,data,extensions,transfers,delivery
   # Execution egress (CAP-SEC-018). By default workers may reach only aetherd and cluster DNS:
   # list the networks your connections live in. The same list becomes the worker's own
   # AETHER_WORKER_EGRESS_ALLOW, so the process refuses what the NetworkPolicy would drop.
