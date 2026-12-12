@@ -159,6 +159,26 @@ func get(ctx context.Context, c *restclient.Client, uid string) (*dashboard, err
 	return &d, nil
 }
 
+// titleClash returns the uid of another dashboard with the same title in the same folder.
+// Grafana's save with overwrite matches on title too, so saving would silently replace that
+// other dashboard instead of creating this one.
+func titleClash(ctx context.Context, c *restclient.Client, title, folder, uid string) (string, error) {
+	var hits []struct {
+		UID       string `json:"uid"`
+		Title     string `json:"title"`
+		FolderUID string `json:"folderUid"`
+	}
+	if _, err := c.Do(ctx, "GET", "/api/search?type=dash-db&limit=5000&query="+url.QueryEscape(title), nil, &hits); err != nil {
+		return "", err
+	}
+	for _, h := range hits {
+		if h.Title == title && h.FolderUID == folder && h.UID != uid {
+			return h.UID, nil
+		}
+	}
+	return "", nil
+}
+
 // desired builds the dashboard model AETHERION will write.
 func desired(r provider.ChangeRequest) (map[string]any, string, error) {
 	uid, title := provider.StringParam(r.Params, "uid"), provider.StringParam(r.Params, "title")
@@ -233,6 +253,11 @@ func (p *Provider) Plan(ctx context.Context, cn provider.Connection, r provider.
 			return nil, err
 		}
 		ref := "grafana:dashboard/" + uid
+		if other, err := titleClash(ctx, c, want["title"].(string), folder, uid); err != nil {
+			return nil, err
+		} else if other != "" {
+			return nil, provider.Business("dashboard %s already has the title %q in this folder; Grafana would overwrite it instead of saving %s", other, want["title"], uid)
+		}
 		pl := &provider.Plan{Exact: true, TargetRef: ref, Facts: map[string]any{"content_hash": contentHash(normalize(want))}}
 		if live == nil {
 			pl.Changes = []provider.PlannedChange{{Action: "create", Type: "grafana.dashboard", ProviderRef: ref, Detail: want["title"].(string)}}
@@ -283,8 +308,14 @@ func (p *Provider) Apply(ctx context.Context, cn provider.Connection, r provider
 			Status  string `json:"status"`
 		}
 		body := map[string]any{"dashboard": want, "overwrite": true, "message": "saved by AETHERION"}
-		if f := provider.StringParam(r.Params, "folder_uid"); f != "" {
+		f := provider.StringParam(r.Params, "folder_uid")
+		if f != "" {
 			body["folderUid"] = f
+		}
+		if other, err := titleClash(ctx, c, want["title"].(string), f, uid); err != nil {
+			return nil, err
+		} else if other != "" {
+			return nil, provider.Business("dashboard %s already has the title %q in this folder; refusing to overwrite it", other, want["title"])
 		}
 		if _, err := c.Do(ctx, "POST", "/api/dashboards/db", body, &out); err != nil {
 			return nil, err
