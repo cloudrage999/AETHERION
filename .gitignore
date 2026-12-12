@@ -4,7 +4,8 @@
 *.exe
 *.test
 *.out
-coverage.*
+/coverage.*
+*.coverprofile
 
 # Go
 /vendor/
