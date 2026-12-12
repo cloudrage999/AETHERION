@@ -112,7 +112,7 @@ function DriftCard() {
                 <td><Link className="text-ink-100 hover:text-aether-300" to={`${base}/inventory/${d.entity_id}`}>{d.name}</Link><div><Mono className="text-[11px] text-ink-500">{d.type}</Mono></div></td>
                 <td><ul className="space-y-0.5 text-[12px]">{d.fields.map((f) => <li key={f.key}><Mono className="text-ink-300">{f.key}</Mono>: want {show(f.desired)}, observed {show(f.observed)}</li>)}</ul></td>
                 <td>{d.automatable ? <span className="inline-flex items-center gap-2"><Mono>{d.operation}</Mono>{d.destructive && <Badge tone="danger">destructive</Badge>}</span> : <span className="text-[12px] text-ink-500">{d.reason}</span>}</td>
-                <td className="text-right">{d.automatable && can("change:create") && <Button size="sm" variant="primary" loading={fix.isPending && fix.variables === d.entity_id} onClick={() => fix.mutate(d.entity_id)}>Remediate</Button>}</td>
+                <td className="text-end">{d.automatable && can("change:create") && <Button size="sm" variant="primary" loading={fix.isPending && fix.variables === d.entity_id} onClick={() => fix.mutate(d.entity_id)}>Remediate</Button>}</td>
               </tr>
             ))}
           </tbody>

@@ -82,7 +82,7 @@ function Frameworks() {
             <td className="font-mono text-[12px]">{c.clause}</td>
             <td><Badge tone={tone(c.status)} dot>{statusLabel[c.status] ?? c.status}</Badge></td>
             <td className="text-ink-100">{c.title}</td>
-            <td className="text-[11px]">{Object.entries(c.controls).map(([k, v]) => <Badge key={k} tone={tone(v)} className="mr-1">{k}</Badge>)}</td>
+            <td className="text-[11px]">{Object.entries(c.controls).map(([k, v]) => <Badge key={k} tone={tone(v)} className="me-1">{k}</Badge>)}</td>
           </tr>
         ))}</tbody>
       </table>
@@ -133,10 +133,10 @@ function Assessments() {
     <Card title="Assessments" subtitle="Point-in-time evidence collection; a control that newly fails raises an alert. A daily run happens automatically." bodyClass="p-0">
       {q.isPending ? <Spinner /> : q.error ? <ErrorBox error={q.error} /> : !q.data.items.length ? <Empty icon={<FileCheck2 className="size-5" />} title="No assessments yet" /> : (
         <table className="table-base">
-          <thead><tr><th>When</th><th className="text-right">Score</th><th className="text-right">Pass</th><th className="text-right">Fail</th><th>By</th><th>Evidence</th></tr></thead>
+          <thead><tr><th>When</th><th className="text-end">Score</th><th className="text-end">Pass</th><th className="text-end">Fail</th><th>By</th><th>Evidence</th></tr></thead>
           <tbody>{q.data.items.map((a) => (
-            <tr key={a.id}><td title={dateTime(a.created_at)}>{timeAgo(a.created_at)}</td><td className="text-right tabular-nums">{a.summary.score}%</td>
-              <td className="text-right tabular-nums">{a.summary.pass}</td><td className="text-right tabular-nums">{a.summary.fail}</td><td>{a.requested_by}</td>
+            <tr key={a.id}><td title={dateTime(a.created_at)}>{timeAgo(a.created_at)}</td><td className="text-end tabular-nums">{a.summary.score}%</td>
+              <td className="text-end tabular-nums">{a.summary.pass}</td><td className="text-end tabular-nums">{a.summary.fail}</td><td>{a.requested_by}</td>
               <td>{a.evidence_id && <Mono>{a.evidence_id.slice(0, 8)}</Mono>}</td></tr>
           ))}</tbody>
         </table>

@@ -27,8 +27,8 @@ export default function MigrationsPage() {
         <Card title="Migrations" bodyClass="p-0">
           {q.isPending ? <Spinner /> : (q.data?.items ?? []).length === 0 ? <Empty icon={<ArrowRightLeft className="size-5" />} title="No migrations yet" /> : (
             <ul>{q.data!.items.map((m) => (
-              <li key={m.id}><button className={`w-full border-b border-white/[0.04] px-4 py-3 text-left hover:bg-white/[0.02] ${sel === m.id ? "bg-white/[0.04]" : ""}`} onClick={() => setSel(m.id)}>
-                <div className="flex items-center gap-2"><span className="text-[13.5px] text-ink-100">{m.name}</span><span className="ml-auto"><StatusBadge status={m.status} /></span></div>
+              <li key={m.id}><button className={`w-full border-b border-white/[0.04] px-4 py-3 text-start hover:bg-white/[0.02] ${sel === m.id ? "bg-white/[0.04]" : ""}`} onClick={() => setSel(m.id)}>
+                <div className="flex items-center gap-2"><span className="text-[13.5px] text-ink-100">{m.name}</span><span className="ms-auto"><StatusBadge status={m.status} /></span></div>
                 <div className="mt-0.5 font-mono text-[11px] text-ink-500">{m.source_connection}:{m.source_schema} → {m.target_connection}:{m.target_schema}</div>
               </button></li>
             ))}</ul>
@@ -97,11 +97,11 @@ function MigrationDetail({ id }: { id: string }) {
             <div className="flex flex-wrap gap-4 text-ink-300"><span>{a.tables.length} tables</span><span>{a.total_rows.toLocaleString()} rows</span><span>order: {a.dependency_levels.map((l) => l.join(", ")).join(" → ")}</span>{a.compare.identical && <Badge tone="success">schemas identical</Badge>}</div>
             {a.blockers.length > 0 && <div className="rounded-md border border-rose-400/20 bg-rose-400/5 px-3 py-2 text-rose-200">{a.blockers.map((b) => <div key={b}>Blocker: {b}</div>)}</div>}
             <table className="table-base">
-              <thead><tr><th>Table</th><th className="text-right">Rows</th><th>Chunking</th><th>Columns</th><th>Notes</th></tr></thead>
+              <thead><tr><th>Table</th><th className="text-end">Rows</th><th>Chunking</th><th>Columns</th><th>Notes</th></tr></thead>
               <tbody>{a.tables.map((t) => (
                 <tr key={t.table}>
                   <td className="font-mono text-[12px]">{t.table}</td>
-                  <td className="text-right tabular-nums">{t.rows.toLocaleString()}</td>
+                  <td className="text-end tabular-nums">{t.rows.toLocaleString()}</td>
                   <td>{t.chunked ? <Badge tone="info">by {t.key}</Badge> : <Badge tone="warning">unchunked</Badge>}</td>
                   <td><div className="flex flex-wrap gap-1">{t.columns.filter((c) => c.compat !== "same").map((c) => <Badge key={c.column} tone={compatTone[c.compat as keyof typeof compatTone] ?? "neutral"} title={c.note}>{c.column}: {c.compat.replace("_", " ")}</Badge>)}{t.columns.every((c) => c.compat === "same") && <span className="text-ink-500">all identical</span>}</div></td>
                   <td className="max-w-[260px] text-[11.5px] text-ink-500">{[...t.blockers, ...t.warnings].join(" · ")}</td>
@@ -128,7 +128,7 @@ function MigrationDetail({ id }: { id: string }) {
           {pending.map((p) => (
             <div key={p.id} className="flex items-center gap-3 text-[12.5px]">
               <Badge tone="warning">{p.kind}</Badge><span className="text-ink-200">{p.reason}</span><span className="text-ink-500">requested by {p.requested_by}</span>
-              {can("migration:approve") && <span className="ml-auto flex gap-1"><Button size="sm" icon={<CheckCircle2 className="size-3.5" />} onClick={() => act.mutate([`/approvals/${p.id}/decide`, { decision: "approve" }])}>Approve</Button><Button size="sm" variant="ghost" icon={<XCircle className="size-3.5" />} onClick={() => act.mutate([`/approvals/${p.id}/decide`, { decision: "reject" }])}>Reject</Button></span>}
+              {can("migration:approve") && <span className="ms-auto flex gap-1"><Button size="sm" icon={<CheckCircle2 className="size-3.5" />} onClick={() => act.mutate([`/approvals/${p.id}/decide`, { decision: "approve" }])}>Approve</Button><Button size="sm" variant="ghost" icon={<XCircle className="size-3.5" />} onClick={() => act.mutate([`/approvals/${p.id}/decide`, { decision: "reject" }])}>Reject</Button></span>}
             </div>
           ))}
         </Card>
@@ -161,7 +161,7 @@ function Waves({ m, waves, runs, act }: { m: Migration; waves: MigrationWave[]; 
                 <span className="font-mono text-[11.5px] text-ink-500">{w.tables.join(", ")}</span>
                 <span className="text-[11px] text-ink-500">max {w.acceptance.max_rejected} rejects{w.window_end ? ` · window until ${new Date(w.window_end).toLocaleString()}` : ""}</span>
                 {can("migration:write") && m.status === "assessed" && (
-                  <span className="ml-auto flex gap-1">
+                  <span className="ms-auto flex gap-1">
                     {!active && <Button size="sm" variant="ghost" icon={<FlaskConical className="size-3.5" />} onClick={() => act(`/waves/${w.id}/runs`, { kind: "dry_run", sample: 100 })}>Dry run</Button>}
                     {!active && w.status !== "accepted" && <Button size="sm" icon={<Play className="size-3.5" />} onClick={() => { if (window.confirm("Confirm writes to the source tables are stopped for this copy (offline mode).")) act(`/waves/${w.id}/runs`, { kind: "copy", confirm_source_quiesced: true }); }}>Copy</Button>}
                     {active?.status === "running" && <Button size="sm" variant="ghost" icon={<Pause className="size-3.5" />} onClick={() => act(`/runs/${active.id}/pause`)}>Pause</Button>}
@@ -171,9 +171,9 @@ function Waves({ m, waves, runs, act }: { m: Migration; waves: MigrationWave[]; 
                 )}
               </div>
               <div className="mt-2 flex flex-wrap gap-2">{wr.map((r) => (
-                <button key={r.id} onClick={() => setSelRun(selRun === r.id ? null : r.id)} className="rounded-md border border-white/[0.06] px-2 py-1 text-left text-[11.5px] hover:bg-white/[0.03]">
-                  <span className="text-ink-200">{r.kind.replace("_", " ")}</span> <StatusBadge status={r.status} />{r.accepted != null && <Badge tone={r.accepted ? "success" : "danger"} className="ml-1">{r.accepted ? "accepted" : "not accepted"}</Badge>}
-                  <span className="ml-1 text-ink-500">{r.summary?.totals ? `${r.summary.totals.rows.toLocaleString()} rows · ${r.summary.totals.rejected} rejected` : ""} · {timeAgo(r.started_at)}</span>
+                <button key={r.id} onClick={() => setSelRun(selRun === r.id ? null : r.id)} className="rounded-md border border-white/[0.06] px-2 py-1 text-start text-[11.5px] hover:bg-white/[0.03]">
+                  <span className="text-ink-200">{r.kind.replace("_", " ")}</span> <StatusBadge status={r.status} />{r.accepted != null && <Badge tone={r.accepted ? "success" : "danger"} className="ms-1">{r.accepted ? "accepted" : "not accepted"}</Badge>}
+                  <span className="ms-1 text-ink-500">{r.summary?.totals ? `${r.summary.totals.rows.toLocaleString()} rows · ${r.summary.totals.rejected} rejected` : ""} · {timeAgo(r.started_at)}</span>
                 </button>
               ))}</div>
               {selRun && wr.some((r) => r.id === selRun) && <RunDetail migID={m.id} runID={selRun} />}
@@ -199,8 +199,8 @@ function RunDetail({ migID, runID }: { migID: string; runID: string }) {
           className={`h-3 w-5 rounded-sm ${c.status === "succeeded" ? (c.rejected ? "bg-amber-400/70" : "bg-emerald-400/70") : c.status === "failed" ? "bg-rose-400/80" : c.status === "queued" ? "animate-pulse bg-sky-400/60" : "bg-white/10"}`} />
       ))}</div>
       {r.validation && (
-        <table className="table-base"><thead><tr><th>Table</th><th className="text-right">Source</th><th className="text-right">Target</th><th className="text-right">Expected</th><th>Sample</th><th>Result</th></tr></thead>
-          <tbody>{r.validation.map((v) => <tr key={v.table}><td className="font-mono">{v.table}</td><td className="text-right tabular-nums">{v.source_rows}</td><td className="text-right tabular-nums">{v.target_rows}</td><td className="text-right tabular-nums">{v.expected_rows}</td><td>{v.sampled} rows{v.sample_mismatches.length > 0 && <span className="text-rose-300"> · {v.sample_mismatches.length} differ</span>}</td><td>{v.ok ? <Badge tone="success">ok</Badge> : <Badge tone="danger" title={v.notes.join(" ")}>failed</Badge>}</td></tr>)}</tbody></table>
+        <table className="table-base"><thead><tr><th>Table</th><th className="text-end">Source</th><th className="text-end">Target</th><th className="text-end">Expected</th><th>Sample</th><th>Result</th></tr></thead>
+          <tbody>{r.validation.map((v) => <tr key={v.table}><td className="font-mono">{v.table}</td><td className="text-end tabular-nums">{v.source_rows}</td><td className="text-end tabular-nums">{v.target_rows}</td><td className="text-end tabular-nums">{v.expected_rows}</td><td>{v.sampled} rows{v.sample_mismatches.length > 0 && <span className="text-rose-300"> · {v.sample_mismatches.length} differ</span>}</td><td>{v.ok ? <Badge tone="success">ok</Badge> : <Badge tone="danger" title={v.notes.join(" ")}>failed</Badge>}</td></tr>)}</tbody></table>
       )}
     </div>
   );
@@ -220,8 +220,8 @@ function Rollback({ id }: { id: string }) {
         {!plan.data ? <Spinner /> : (
           <div className="space-y-3 text-[12.5px]">
             <div>Feasibility: <Badge tone={plan.data.plan.feasibility === "full" ? "success" : plan.data.plan.feasibility === "partial" ? "warning" : "danger"}>{plan.data.plan.feasibility}</Badge></div>
-            <ul className="list-disc pl-4 text-ink-300">{plan.data.plan.steps.map((s) => <li key={s}>{s}</li>)}</ul>
-            {plan.data.plan.caveats.length > 0 && <ul className="list-disc pl-4 text-amber-200">{plan.data.plan.caveats.map((s) => <li key={s}>{s}</li>)}</ul>}
+            <ul className="list-disc ps-4 text-ink-300">{plan.data.plan.steps.map((s) => <li key={s}>{s}</li>)}</ul>
+            {plan.data.plan.caveats.length > 0 && <ul className="list-disc ps-4 text-amber-200">{plan.data.plan.caveats.map((s) => <li key={s}>{s}</li>)}</ul>}
             <label className="block"><span className="label">Reason</span><input className="input" value={reason} onChange={(e) => setReason(e.target.value)} /></label>
             {run.error && <ErrorBox error={run.error} />}
           </div>

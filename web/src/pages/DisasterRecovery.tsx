@@ -71,9 +71,9 @@ export default function DisasterRecoveryPage() {
               <tr key={p.id}>
                 <td className="text-ink-100">{p.name}<div className="text-[11px] text-ink-500">{p.policy_ids.length} backup polic{p.policy_ids.length === 1 ? "y" : "ies"}{p.runbook_id ? " · recovery runbook" : ""}</div></td>
                 <td className="tabular-nums text-[12px]">RPO {p.rpo_minutes} min · RTO {p.rto_minutes} min</td>
-                <td>{p.last_drill ? <button className="text-left" onClick={() => setDrill(p.last_drill!.id)}><Badge tone={tone(p.last_drill.status)} dot>{p.last_drill.status}</Badge> <span className="text-[11px] text-ink-500">{timeAgo(p.last_drill.started_at)}</span></button> : <span className="text-ink-500">never</span>}</td>
+                <td>{p.last_drill ? <button className="text-start" onClick={() => setDrill(p.last_drill!.id)}><Badge tone={tone(p.last_drill.status)} dot>{p.last_drill.status}</Badge> <span className="text-[11px] text-ink-500">{timeAgo(p.last_drill.started_at)}</span></button> : <span className="text-ink-500">never</span>}</td>
                 <td>{p.drill_overdue ? <Badge tone="warning">overdue</Badge> : <span className="text-[12px] text-ink-300">{dateTime(p.next_drill_due)}</span>}</td>
-                <td className="text-right">{can("backup:write") && <Button size="sm" variant="secondary" icon={<Play className="size-3.5" />} loading={start.isPending && start.variables === p.id} disabled={p.last_drill?.status === "running"} onClick={() => start.mutate(p.id)}>Run drill</Button>}</td>
+                <td className="text-end">{can("backup:write") && <Button size="sm" variant="secondary" icon={<Play className="size-3.5" />} loading={start.isPending && start.variables === p.id} disabled={p.last_drill?.status === "running"} onClick={() => start.mutate(p.id)}>Run drill</Button>}</td>
               </tr>
             ))}</tbody>
           </table>

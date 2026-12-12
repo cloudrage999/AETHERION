@@ -11,7 +11,7 @@ export function BarList({ rows, format = (n) => n.toLocaleString(), onSelect }: 
     <ul className="space-y-2.5" aria-label="bar list">
       {rows.map((r) => (
         <li key={r.label} title={`${r.label}: ${format(r.value)}`}>
-          <button type="button" disabled={!onSelect} onClick={() => onSelect?.(r.label)} className={cx("group w-full text-left", onSelect && "cursor-pointer")}>
+          <button type="button" disabled={!onSelect} onClick={() => onSelect?.(r.label)} className={cx("group w-full text-start", onSelect && "cursor-pointer")}>
             <div className="mb-1 flex items-center justify-between gap-3 text-[12.5px]">
               <span className="flex min-w-0 items-center gap-2 truncate text-ink-200 group-hover:text-white">
                 {r.icon}
