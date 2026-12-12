@@ -268,6 +268,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-DEL-009` | Deployment strategies: blue-green | 🟡 prototype |  | `internal/delivery/releases.go`<br/>`internal/api/delivery_e2e_test.go#TestDelivery` |
 | `CAP-DEL-010` | Deployment strategies: canary and progressive delivery | 🟡 prototype |  | `internal/delivery/releases.go`<br/>`internal/api/delivery_e2e_test.go#TestDelivery` |
 | `CAP-DEL-011` | Rollback orchestration and compensation | 🟡 prototype |  | `internal/delivery/releases.go`<br/>`internal/api/delivery_e2e_test.go#TestDelivery` |
+| `CAP-DEL-012` | Deployment verification from outside the cluster | 🟡 prototype |  | `internal/api/verify_e2e_test.go#TestDeploymentVerification`<br/>`internal/worker/probe_test.go#TestProbes` |
 | `CAP-DEL-013` | Database migration gates | 🟡 prototype |  | `internal/delivery/releases.go`<br/>`internal/api/delivery_e2e_test.go#TestDelivery` |
 | `CAP-DEL-014` | Reproducible build guidance and pinned dependencies | 🟡 prototype |  | `internal/delivery/lineage.go`<br/>`internal/api/delivery_e2e_test.go#TestDelivery` |
 | `CAP-DEL-015` | Software supply-chain security gates (SBOM, signature, provenance) | 🟡 prototype |  | `internal/delivery/releases.go`<br/>`internal/supplychain/trust.go`<br/>`internal/api/delivery_e2e_test.go#TestDelivery` |
@@ -454,7 +455,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 
 - **Phase 0** (1): CAP-REL-009
 - **Phase 2** (2): CAP-KRN-003, CAP-INT-026
-- **Phase 3** (5): CAP-PRV-005, CAP-INT-015, CAP-DEL-012, CAP-DEL-016, CAP-DPL-002
+- **Phase 3** (4): CAP-PRV-005, CAP-INT-015, CAP-DEL-016, CAP-DPL-002
 - **Phase 4** (20): CAP-INT-007, CAP-INT-010, CAP-INT-017, CAP-RPF-005, CAP-RPF-006, CAP-RPF-010, CAP-RPF-011, CAP-S2P-005, CAP-S2P-008, CAP-S2P-009, CAP-INF-003, CAP-INF-009, CAP-INF-011, CAP-INF-012, CAP-INF-014, CAP-ENV-007, CAP-ENV-008, CAP-ENV-009, CAP-ENV-011, CAP-DEV-012
 - **Phase 5** (25): CAP-INT-028, CAP-INT-029, CAP-INT-030, CAP-INT-076, CAP-INT-082, CAP-INT-083, CAP-INT-088, CAP-S2P-006, CAP-S2P-007, CAP-S2P-011, CAP-S2P-013, CAP-S2P-014, CAP-S2P-015, CAP-DEV-003, CAP-DEV-008, CAP-DEV-009, CAP-DEV-010, CAP-DEV-011, CAP-DEV-013, CAP-DEV-020, CAP-CQS-014, CAP-CQS-017, CAP-DEL-003, CAP-DEL-005, CAP-DPL-009
 - **Phase 6** (11): CAP-INT-050, CAP-INT-059, CAP-INT-061, CAP-MIG-011, CAP-MIG-018, CAP-MIG-020, CAP-MIG-021, CAP-MIG-022, CAP-MIG-025, CAP-MIG-026, CAP-MIG-027
