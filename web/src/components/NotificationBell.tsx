@@ -46,16 +46,16 @@ export function NotificationBell() {
       <button aria-label={`Notifications${unread ? ` (${unread} unread)` : ""}`} onClick={() => setOpen(!open)}
         className="relative grid size-8 place-items-center rounded-lg border border-white/[0.07] bg-white/[0.03] text-ink-300 transition hover:border-white/15 hover:text-ink-100">
         <Bell className="size-4" />
-        {unread > 0 && <span className="absolute -right-1 -top-1 grid h-4 min-w-4 place-items-center rounded-full bg-violet-500 px-1 text-[10px] font-semibold text-white">{unread > 99 ? "99+" : unread}</span>}
+        {unread > 0 && <span className="absolute -end-1 -top-1 grid h-4 min-w-4 place-items-center rounded-full bg-violet-500 px-1 text-[10px] font-semibold text-white">{unread > 99 ? "99+" : unread}</span>}
       </button>
       {open && (
-        <div className="absolute right-0 top-10 z-40 w-[380px] overflow-hidden rounded-xl border border-white/10 bg-ink-900/95 shadow-2xl backdrop-blur-xl">
+        <div className="absolute end-0 top-10 z-40 w-[380px] overflow-hidden rounded-xl border border-white/10 bg-ink-900/95 shadow-2xl backdrop-blur-xl">
           <div className="flex items-center gap-1 border-b border-white/[0.06] px-2 py-1.5">
             {(["inbox", "activity"] as const).map((t) => (
               <button key={t} onClick={() => setTab(t)} className={cx("rounded-md px-2.5 py-1 text-[12px] capitalize", tab === t ? "bg-white/[0.08] text-ink-100" : "text-ink-400 hover:text-ink-200")}>{t === "inbox" ? `Inbox${unread ? ` · ${unread}` : ""}` : "Activity"}</button>
             ))}
             {tab === "inbox" && unread > 0 && (
-              <button onClick={() => readAll.mutate()} className="ml-auto flex items-center gap-1 rounded-md px-2 py-1 text-[11.5px] text-ink-400 hover:text-ink-100"><CheckCheck className="size-3.5" />Mark all read</button>
+              <button onClick={() => readAll.mutate()} className="ms-auto flex items-center gap-1 rounded-md px-2 py-1 text-[11.5px] text-ink-400 hover:text-ink-100"><CheckCheck className="size-3.5" />Mark all read</button>
             )}
           </div>
           <div className="max-h-[420px] overflow-y-auto">
@@ -63,7 +63,7 @@ export function NotificationBell() {
               (inbox.data?.items ?? []).length === 0 ? <p className="p-6 text-center text-[12.5px] text-ink-500">Nothing yet. Approvals, finished changes and environment events land here.</p> :
               inbox.data!.items.map((n) => (
                 <button key={n.id} onClick={() => { if (!n.read_at) readOne.mutate(n.id); setOpen(false); nav(`/orgs/${slug}/${n.link}`); }}
-                  className="flex w-full gap-2.5 border-b border-white/[0.04] px-3 py-2.5 text-left hover:bg-white/[0.03]">
+                  className="flex w-full gap-2.5 border-b border-white/[0.04] px-3 py-2.5 text-start hover:bg-white/[0.03]">
                   <span className={cx("mt-1.5 size-1.5 shrink-0 rounded-full", n.read_at ? "bg-transparent" : "bg-violet-400")} />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[12.5px] text-ink-100">{n.title}</span>
@@ -75,7 +75,7 @@ export function NotificationBell() {
             ) : (
               (feed.data?.items ?? []).map((a) => (
                 <div key={a.seq} className="border-b border-white/[0.04] px-3 py-2">
-                  <div className="flex items-center gap-2 text-[12px]"><span className="font-mono text-violet-300">{a.action}</span><span className="ml-auto text-[10.5px] text-ink-600">{timeAgo(a.at)}</span></div>
+                  <div className="flex items-center gap-2 text-[12px]"><span className="font-mono text-violet-300">{a.action}</span><span className="ms-auto text-[10.5px] text-ink-600">{timeAgo(a.at)}</span></div>
                   <div className="truncate text-[11.5px] text-ink-500">{a.actor} · {a.target}</div>
                 </div>
               ))

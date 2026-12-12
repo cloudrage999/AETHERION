@@ -28,7 +28,7 @@ export default function Providers() {
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="font-medium text-ink-100">{o.title}</span>
                           <Mono className="text-[11px] text-ink-500">{o.name}</Mono>
-                          <span className="ml-auto flex flex-wrap gap-1.5">
+                          <span className="ms-auto flex flex-wrap gap-1.5">
                             <Badge tone={o.support === "supported" ? "success" : "warning"}>{humanize(o.support)}</Badge>
                             <RiskBadge level={o.base_risk} />
                             {o.destructive && <Badge tone="danger">destructive</Badge>}

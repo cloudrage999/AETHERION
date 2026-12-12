@@ -65,8 +65,8 @@ export default function Inventory() {
         <Card bodyClass="p-0">
           <div className="flex items-center gap-3 border-b border-white/[0.05] p-3">
             <div className="relative flex-1">
-              <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink-500" />
-              <input className="input pl-9" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by name or provider reference…" />
+              <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-ink-500" />
+              <input className="input ps-9" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by name or provider reference…" />
             </div>
             {list.data && <span className="whitespace-nowrap text-xs text-ink-400">{list.data.total?.toLocaleString()} entities</span>}
           </div>
@@ -115,7 +115,7 @@ export default function Inventory() {
 
 function FacetButton({ active, onClick, label, count, icon }: { active: boolean; onClick: () => void; label: string; count?: number; icon?: React.ReactNode }) {
   return (
-    <button onClick={onClick} className={cx("flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[12.5px] transition", active ? "bg-white/[0.07] text-white" : "text-ink-300 hover:bg-white/[0.04]")}>
+    <button onClick={onClick} className={cx("flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-start text-[12.5px] transition", active ? "bg-white/[0.07] text-white" : "text-ink-300 hover:bg-white/[0.04]")}>
       {icon}
       <span className="flex-1 truncate font-mono text-[12px]">{label}</span>
       {count !== undefined && <span className="tabular-nums text-[11px] text-ink-500">{count}</span>}

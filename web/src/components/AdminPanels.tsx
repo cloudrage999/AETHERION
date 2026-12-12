@@ -139,7 +139,7 @@ export function ServiceAccountsPanel() {
                   </div>
                 </td>
                 <td>{a.disabled_at ? <Badge tone="danger">disabled</Badge> : <Badge tone="success" dot>active</Badge>}</td>
-                <td className="text-right">
+                <td className="text-end">
                   {!a.disabled_at && <div className="flex justify-end gap-1">
                     <Button size="sm" variant="ghost" icon={<Plus className="size-3.5" />} onClick={() => setTokFor(a)}>Token</Button>
                     <Button size="sm" variant="ghost" icon={<Ban className="size-3.5" />} onClick={() => disable.mutate(a.id)}>Disable</Button>
@@ -197,7 +197,7 @@ export function SessionsPanel() {
                 <td className="text-xs text-ink-400">{dateTime(s.created_at)}</td>
                 <td className="text-xs text-ink-400">{timeAgo(s.last_seen_at)}</td>
                 <td>{s.current ? <Badge tone="violet" dot>this session</Badge> : s.revoked_at ? <Badge title={s.revoke_reason ?? ""}>revoked</Badge> : new Date(s.expires_at) < new Date() ? <Badge>expired</Badge> : <Badge tone="success" dot>active</Badge>}</td>
-                <td className="text-right">{!s.current && !s.revoked_at && new Date(s.expires_at) > new Date() && <Button size="sm" variant="ghost" onClick={() => revoke.mutate(s.id)}>Revoke</Button>}</td>
+                <td className="text-end">{!s.current && !s.revoked_at && new Date(s.expires_at) > new Date() && <Button size="sm" variant="ghost" onClick={() => revoke.mutate(s.id)}>Revoke</Button>}</td>
               </tr>
             ))}
           </tbody>
@@ -225,8 +225,8 @@ export function AccessReviewsPanel() {
       <Card title="Campaigns" actions={<Button size="sm" variant="primary" icon={<Plus className="size-3.5" />} loading={start.isPending} onClick={() => start.mutate()}>Start review</Button>} bodyClass="p-0">
         {q.isPending ? <Spinner /> : (q.data?.items ?? []).length === 0 ? <Empty icon={<ClipboardCheck className="size-5" />} title="No reviews yet" /> : (
           <ul>{q.data!.items.map((r) => (
-            <li key={r.id}><button onClick={() => setSel(r.id)} className={`w-full border-b border-white/[0.04] px-4 py-3 text-left hover:bg-white/[0.03] ${sel === r.id ? "bg-white/[0.04]" : ""}`}>
-              <div className="flex items-center gap-2 text-[13px] text-ink-100">{r.name}<Badge tone={r.status === "completed" ? "success" : "warning"} className="ml-auto">{r.status}</Badge></div>
+            <li key={r.id}><button onClick={() => setSel(r.id)} className={`w-full border-b border-white/[0.04] px-4 py-3 text-start hover:bg-white/[0.03] ${sel === r.id ? "bg-white/[0.04]" : ""}`}>
+              <div className="flex items-center gap-2 text-[13px] text-ink-100">{r.name}<Badge tone={r.status === "completed" ? "success" : "warning"} className="ms-auto">{r.status}</Badge></div>
               <div className="mt-1 h-1 overflow-hidden rounded bg-white/[0.06]"><div className="h-full bg-violet-400" style={{ width: `${r.total ? (100 * r.decided) / r.total : 0}%` }} /></div>
               <div className="mt-1 text-[11px] text-ink-500">{r.decided}/{r.total} decided · {r.revoke} to revoke · {timeAgo(r.created_at)}</div>
             </button></li>
@@ -291,7 +291,7 @@ export function ProjectAdmin({ id, onClose }: { id: string | null; onClose: () =
             <ul className="mt-1 divide-y divide-white/[0.05] rounded-lg border border-white/[0.07]">
               {(q.data?.members ?? []).length === 0 && <li className="px-3 py-2 text-[12px] text-ink-500">No project members. Open projects admit every organisation member their role allows.</li>}
               {(q.data?.members ?? []).map((m) => (
-                <li key={m.user_id} className="flex items-center gap-2 px-3 py-2 text-[12.5px]"><span className="text-ink-100">{m.email}</span><Badge className="ml-auto" tone={m.role === "lead" ? "violet" : "neutral"}>{m.role}</Badge><button aria-label="Remove member" className="text-ink-500 hover:text-rose-300" onClick={() => del.mutate(m.user_id)}><Trash2 className="size-3.5" /></button></li>
+                <li key={m.user_id} className="flex items-center gap-2 px-3 py-2 text-[12.5px]"><span className="text-ink-100">{m.email}</span><Badge className="ms-auto" tone={m.role === "lead" ? "violet" : "neutral"}>{m.role}</Badge><button aria-label="Remove member" className="text-ink-500 hover:text-rose-300" onClick={() => del.mutate(m.user_id)}><Trash2 className="size-3.5" /></button></li>
               ))}
             </ul>
             <div className="mt-2 flex gap-2">

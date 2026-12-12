@@ -73,8 +73,8 @@ function Spend() {
       </Card>
       <Card title="Table view" bodyClass="p-0">
         <table className="table-base">
-          <thead><tr><th>{by}</th><th className="text-right">Actual</th><th className="text-right">Estimate</th></tr></thead>
-          <tbody>{(q.data?.items ?? []).map((r) => <tr key={r.key + r.currency}><td className="max-w-[140px] truncate font-mono text-[12px]">{r.key}</td><td className="text-right tabular-nums">{fmt(r.actual, r.currency)}</td><td className="text-right tabular-nums text-violet-300">{fmt(r.estimate)}</td></tr>)}</tbody>
+          <thead><tr><th>{by}</th><th className="text-end">Actual</th><th className="text-end">Estimate</th></tr></thead>
+          <tbody>{(q.data?.items ?? []).map((r) => <tr key={r.key + r.currency}><td className="max-w-[140px] truncate font-mono text-[12px]">{r.key}</td><td className="text-end tabular-nums">{fmt(r.actual, r.currency)}</td><td className="text-end tabular-nums text-violet-300">{fmt(r.estimate)}</td></tr>)}</tbody>
         </table>
       </Card>
     </div>
@@ -87,8 +87,8 @@ function Meter({ b }: { b: Budget }) {
   const tone = b.status === "over" ? "bg-rose-400" : b.status === "warning" ? "bg-amber-400" : "bg-aether-400";
   return (
     <div className="relative h-2 rounded-full bg-white/[0.06]" title={`${b.percent_used}% used, forecast ${fmt(b.forecast, b.currency)}`}>
-      <div className="absolute inset-y-0 left-0 rounded-full bg-white/[0.08]" style={{ width: `${fpct}%` }} />
-      <div className={`absolute inset-y-0 left-0 rounded-[4px] ${tone}`} style={{ width: `${pct}%` }} />
+      <div className="absolute inset-y-0 start-0 rounded-full bg-white/[0.08]" style={{ width: `${fpct}%` }} />
+      <div className={`absolute inset-y-0 start-0 rounded-[4px] ${tone}`} style={{ width: `${pct}%` }} />
       {b.thresholds.filter((t) => t <= 100).map((t) => <span key={t} className="absolute -top-0.5 h-3 w-px bg-ink-400/60" style={{ left: `${t}%` }} />)}
     </div>
   );
@@ -114,13 +114,13 @@ function Budgets() {
         {q.isPending ? <Spinner /> : (q.data?.items ?? []).length === 0 ? <Empty icon={<Wallet className="size-5" />} title="No budgets yet" /> : (
           <div className="space-y-5">
             {(q.data?.items ?? []).map((b) => (
-              <div key={b.id} className={b.parent_id ? "ml-6 border-l border-white/[0.06] pl-4" : ""}>
+              <div key={b.id} className={b.parent_id ? "ms-6 border-s border-white/[0.06] ps-4" : ""}>
                 <div className="mb-1.5 flex flex-wrap items-center gap-2 text-[13px]">
                   <span className="font-medium text-ink-100">{b.name}</span>
                   <Badge>{b.scope_kind}: {b.scope_label}</Badge>
                   {b.enforce && <Badge tone="violet">enforced</Badge>}
                   {b.status !== "ok" && <Badge tone={b.status === "over" ? "danger" : "warning"} dot>{b.status === "over" ? "over budget" : "at risk"}</Badge>}
-                  <span className="ml-auto tabular-nums text-ink-300">{fmt(b.spent)} / {fmt(b.amount, b.currency)}</span>
+                  <span className="ms-auto tabular-nums text-ink-300">{fmt(b.spent)} / {fmt(b.amount, b.currency)}</span>
                   {can("cost:write") && <button aria-label="Archive budget" className="text-ink-500 hover:text-rose-300" onClick={() => archive.mutate(b.id)}><Trash2 className="size-3.5" /></button>}
                 </div>
                 <Meter b={b} />
@@ -134,7 +134,7 @@ function Budgets() {
         {(alerts.data?.items ?? []).length === 0 ? <Empty title="No alerts" /> : (
           <ul>{alerts.data!.items.map((a) => (
             <li key={a.budget_id + a.period_key + a.threshold} className="border-b border-white/[0.04] px-4 py-2.5">
-              <div className="flex items-center gap-2 text-[12.5px]"><AlertTriangle className={`size-3.5 ${a.threshold >= 100 ? "text-rose-300" : "text-amber-300"}`} /><span className="text-ink-100">{a.budget}</span><span className="ml-auto text-ink-400">{a.threshold}%</span></div>
+              <div className="flex items-center gap-2 text-[12.5px]"><AlertTriangle className={`size-3.5 ${a.threshold >= 100 ? "text-rose-300" : "text-amber-300"}`} /><span className="text-ink-100">{a.budget}</span><span className="ms-auto text-ink-400">{a.threshold}%</span></div>
               <div className="text-[11px] text-ink-500">{fmt(a.spent)} of {fmt(a.amount, a.currency)} · {timeAgo(a.fired_at)}</div>
             </li>
           ))}</ul>
@@ -181,7 +181,7 @@ function Recommendations() {
               <span className="text-[13.5px] font-medium text-ink-100">{r.title}</span>
               <Badge tone={riskTone[r.risk]}>risk {r.risk}</Badge><Badge>change cost {r.change_cost}</Badge>
               {r.status !== "open" && <Badge tone={r.status === "accepted" ? "violet" : "neutral"}>{r.status}</Badge>}
-              <span className="ml-auto tabular-nums text-emerald-300">{r.impact_monthly > 0 ? `${fmt(r.impact_monthly, r.currency)}/mo` : "attribution"}</span>
+              <span className="ms-auto tabular-nums text-emerald-300">{r.impact_monthly > 0 ? `${fmt(r.impact_monthly, r.currency)}/mo` : "attribution"}</span>
             </div>
             <p className="mt-1.5 text-[12px] text-ink-400"><span className="text-ink-500">Rollback:</span> {r.rollback}</p>
             <p className="mt-0.5 text-[11.5px] text-ink-500">Evidence: {String((r.evidence.finding as CostFinding | undefined)?.basis ?? "")} · {r.subject}{r.action.path ? <> · action <Mono>{r.action.method} {r.action.path}</Mono></> : null}{r.decision_note ? ` · note: ${r.decision_note}` : ""}</p>
@@ -207,9 +207,9 @@ function Waste() {
       actions={<label className="flex items-center gap-2 text-[12px] text-ink-400">idle after<input className="input h-8 w-16 py-0" type="number" min={0} value={idle} onChange={(e) => setIdle(Number(e.target.value))} />days</label>} bodyClass="p-0">
       {q.isPending ? <Spinner /> : (q.data?.items ?? []).length === 0 ? <Empty icon={<CheckCircle2 className="size-5" />} title="No waste found" /> : (
         <table className="table-base">
-          <thead><tr><th>Finding</th><th>Subject</th><th className="text-right">Monthly</th><th>Basis</th></tr></thead>
+          <thead><tr><th>Finding</th><th>Subject</th><th className="text-end">Monthly</th><th>Basis</th></tr></thead>
           <tbody>{q.data!.items.map((f) => (
-            <tr key={f.kind + f.subject}><td><Badge tone={f.kind === "orphan_cost" ? "danger" : f.kind === "unattributed_cost" ? "warning" : "neutral"}>{f.kind.replace(/_/g, " ")}</Badge></td><td className="text-ink-100">{f.label}</td><td className="text-right tabular-nums">{fmt(f.monthly, f.currency)}</td><td className="text-xs text-ink-400">{f.basis}</td></tr>
+            <tr key={f.kind + f.subject}><td><Badge tone={f.kind === "orphan_cost" ? "danger" : f.kind === "unattributed_cost" ? "warning" : "neutral"}>{f.kind.replace(/_/g, " ")}</Badge></td><td className="text-ink-100">{f.label}</td><td className="text-end tabular-nums">{fmt(f.monthly, f.currency)}</td><td className="text-xs text-ink-400">{f.basis}</td></tr>
           ))}</tbody>
         </table>
       )}
@@ -282,10 +282,10 @@ function Rates() {
   return (
     <Card title="Rate card" subtitle="Monthly price of what one provider operation creates. Used only for estimates; it never changes actuals." bodyClass="p-0">
       <table className="table-base">
-        <thead><tr><th>Provider</th><th>Operation</th><th className="text-right">Monthly</th><th>Updated</th><th /></tr></thead>
+        <thead><tr><th>Provider</th><th>Operation</th><th className="text-end">Monthly</th><th>Updated</th><th /></tr></thead>
         <tbody>
           {(q.data?.items ?? []).map((r) => (
-            <tr key={r.id}><td><Mono>{r.provider}</Mono></td><td><Mono>{r.operation}</Mono></td><td className="text-right tabular-nums">{fmt(r.monthly, r.currency)}</td><td className="text-xs text-ink-400">{timeAgo(r.updated_at)}</td><td className="text-right">{can("cost:write") && <button aria-label="Delete rate" className="text-ink-500 hover:text-rose-300" onClick={() => del.mutate(r.id)}><Trash2 className="size-3.5" /></button>}</td></tr>
+            <tr key={r.id}><td><Mono>{r.provider}</Mono></td><td><Mono>{r.operation}</Mono></td><td className="text-end tabular-nums">{fmt(r.monthly, r.currency)}</td><td className="text-xs text-ink-400">{timeAgo(r.updated_at)}</td><td className="text-end">{can("cost:write") && <button aria-label="Delete rate" className="text-ink-500 hover:text-rose-300" onClick={() => del.mutate(r.id)}><Trash2 className="size-3.5" /></button>}</td></tr>
           ))}
           {can("cost:write") && (
             <tr>

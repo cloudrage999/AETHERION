@@ -120,7 +120,7 @@ export function Stat({ label, value, hint, icon, tone = "info", to }: { label: s
   const glow = { info: "from-aether-400/20", violet: "from-nebula-400/20", success: "from-emerald-400/20", warning: "from-amber-400/20", danger: "from-rose-400/20" }[tone];
   const inner = (
     <div className={cx("panel panel-hover relative overflow-hidden p-4", to && "cursor-pointer")}>
-      <div className={cx("pointer-events-none absolute -right-8 -top-8 size-28 rounded-full bg-gradient-to-br to-transparent blur-2xl", glow)} />
+      <div className={cx("pointer-events-none absolute -end-8 -top-8 size-28 rounded-full bg-gradient-to-br to-transparent blur-2xl", glow)} />
       <div className="flex items-center justify-between">
         <span className="text-[11px] font-medium uppercase tracking-wider text-ink-400">{label}</span>
         <span className="text-ink-400">{icon}</span>
@@ -200,7 +200,7 @@ export function JsonView({ value, className }: { value: unknown; className?: str
   return (
     <div className={cx("group relative", className)}>
       <pre className="max-h-[420px] overflow-auto rounded-lg border border-white/[0.06] bg-ink-950/70 p-3 text-[12px] leading-relaxed text-ink-200">{highlight(text)}</pre>
-      <CopyButton value={text} className="absolute right-2 top-2 opacity-0 group-hover:opacity-100" />
+      <CopyButton value={text} className="absolute end-2 top-2 opacity-0 group-hover:opacity-100" />
     </div>
   );
 }

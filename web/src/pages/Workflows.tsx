@@ -59,7 +59,7 @@ function DeadLetters({ items, loading, error }: { items?: DeadLetter[]; loading:
                 <td>{d.run_id ? <Link className="hover:text-aether-300" to={`${base}/workflows/${d.run_id}`}><Mono className="text-[11px]">{d.run_kind} · {d.run_subject}</Mono></Link> : "—"}</td>
                 <td className="max-w-[380px] text-[12px] text-rose-200/90">{d.error}</td>
                 <td className="text-xs text-ink-400">{d.finished_at ? timeAgo(d.finished_at) : ""}</td>
-                <td className="text-right">
+                <td className="text-end">
                   {d.replayed_at ? <span className="text-[11.5px] text-ink-400">replayed {timeAgo(d.replayed_at)} by {d.replayed_by}</span>
                     : d.replayable ? (can("workflow:operate") && <Button size="sm" variant="primary" icon={<RotateCcw className="size-3.5" />} onClick={() => setTarget(d)}>Replay</Button>)
                     : <span className="text-[11.5px] text-ink-500" title="This kind advances a state machine that has already settled; start a new request instead">not replayable</span>}
@@ -146,7 +146,7 @@ function RunDetail({ id }: { id: string }) {
                 {r.saga!.map((s) => (
                   <li key={s.seq} className="flex items-center gap-2"><span className="w-6 text-ink-500">#{s.seq}</span><span className="text-ink-100">{s.name}</span>
                     {s.compensable ? <Mono className="text-[11px] text-ink-500">{s.compensation_kind}</Mono> : <Badge tone="warning">not compensable</Badge>}
-                    <span className="ml-auto"><StatusBadge status={s.status} /></span></li>
+                    <span className="ms-auto"><StatusBadge status={s.status} /></span></li>
                 ))}
               </ol>
             </Card>

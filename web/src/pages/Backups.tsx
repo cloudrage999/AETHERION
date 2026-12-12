@@ -52,14 +52,14 @@ function Backups() {
       <Card title="Backups" subtitle="Completed means the artifact is stored; verified means a restore test matched every table." bodyClass="p-0">
         {q.isPending ? <Spinner /> : q.error ? <ErrorBox error={q.error} /> : q.data.items.length === 0 ? <Empty icon={<DatabaseBackup className="size-5" />} title="No backups yet">Create a policy, or run <Mono>aeth backups run</Mono>.</Empty> : (
           <table className="table-base">
-            <thead><tr><th>Status</th><th>Connection</th><th>Schemas</th><th>Trigger</th><th className="text-right">Size</th><th>Started</th><th /></tr></thead>
+            <thead><tr><th>Status</th><th>Connection</th><th>Schemas</th><th>Trigger</th><th className="text-end">Size</th><th>Started</th><th /></tr></thead>
             <tbody>{q.data.items.map((b) => (
               <tr key={b.id} className={sel === b.id ? "bg-white/[0.03]" : "cursor-pointer"} onClick={() => setSel(b.id)}>
                 <td><StatusBadge status={b.status} /></td>
                 <td className="text-ink-100">{b.connection}{b.policy && <div className="text-[11px] text-ink-500">{b.policy}</div>}</td>
                 <td className="font-mono text-[12px]">{b.schemas.join(", ")}</td>
                 <td>{b.trigger}</td>
-                <td className="text-right tabular-nums">{size(b.size_bytes)}</td>
+                <td className="text-end tabular-nums">{size(b.size_bytes)}</td>
                 <td title={dateTime(b.started_at)}>{timeAgo(b.started_at)}</td>
                 <td>{can("backup:write") && ["completed", "verified", "verification_failed"].includes(b.status) && <Button size="sm" variant="ghost" icon={<FlaskConical className="size-3.5" />} onClick={(e) => { e.stopPropagation(); verify.mutate(b.id); }}>Test</Button>}</td>
               </tr>
@@ -96,8 +96,8 @@ function BackupDetail({ id }: { id: string }) {
           <div>
             <div className="mb-1.5 text-[11px] uppercase tracking-wider text-ink-500">Manifest v{m.format_version} · {Object.entries(m.objects).map(([k, v]) => `${v} ${k}`).join(" · ")}</div>
             <table className="table-base">
-              <thead><tr><th>Table</th><th className="text-right">Rows</th><th>Checksum</th></tr></thead>
-              <tbody>{m.tables.map((t) => <tr key={t.schema + t.name}><td className="font-mono text-[12px]">{t.schema}.{t.name}</td><td className="text-right tabular-nums">{t.rows}</td><td className="font-mono text-[11px] text-ink-500">{t.sha256.slice(0, 16)}…</td></tr>)}</tbody>
+              <thead><tr><th>Table</th><th className="text-end">Rows</th><th>Checksum</th></tr></thead>
+              <tbody>{m.tables.map((t) => <tr key={t.schema + t.name}><td className="font-mono text-[12px]">{t.schema}.{t.name}</td><td className="text-end tabular-nums">{t.rows}</td><td className="font-mono text-[11px] text-ink-500">{t.sha256.slice(0, 16)}…</td></tr>)}</tbody>
             </table>
           </div>
         )}
@@ -106,7 +106,7 @@ function BackupDetail({ id }: { id: string }) {
           {(b.restores ?? []).length === 0 ? <div className="text-ink-500">None yet.</div> : <ul className="space-y-2">{b.restores!.map((r) => <RestoreItem key={r.id} r={r} />)}</ul>}
         </div>
         {m && m.limitations.length > 0 && (
-          <details className="text-[11.5px] text-ink-400"><summary className="cursor-pointer text-ink-500">What this backup does not include</summary><ul className="mt-1 list-disc pl-4">{m.limitations.map((l) => <li key={l}>{l}</li>)}</ul></details>
+          <details className="text-[11.5px] text-ink-400"><summary className="cursor-pointer text-ink-500">What this backup does not include</summary><ul className="mt-1 list-disc ps-4">{m.limitations.map((l) => <li key={l}>{l}</li>)}</ul></details>
         )}
       </div>
       <RestoreModal open={open} onClose={() => setOpen(false)} b={b} />
@@ -120,7 +120,7 @@ function RestoreItem({ r }: { r: RestoreRun }) {
       <div className="flex items-center gap-2">
         <Badge tone={r.purpose === "test" ? "violet" : "info"}>{r.purpose === "test" ? "restore test" : "restore"}</Badge>
         <StatusBadge status={r.status} />
-        <span className="ml-auto text-[11px] text-ink-500">{r.duration_ms != null ? `${(r.duration_ms / 1000).toFixed(2)} s` : timeAgo(r.started_at)}</span>
+        <span className="ms-auto text-[11px] text-ink-500">{r.duration_ms != null ? `${(r.duration_ms / 1000).toFixed(2)} s` : timeAgo(r.started_at)}</span>
       </div>
       <div className="mt-1 font-mono text-[11px] text-ink-500">{Object.entries(r.schema_map).map(([a, b]) => `${a} → ${b}`).join(", ")}</div>
       {r.comparison && <div className="mt-1 text-[11.5px] text-ink-400">{r.comparison.matched} tables matched{r.comparison.mismatched > 0 && <span className="text-rose-300"> · {r.comparison.mismatched} mismatched ({r.comparison.tables.filter((t) => !t.match).map((t) => `${t.restored_as}: ${t.problem}`).join("; ")})</span>}</div>}
@@ -175,7 +175,7 @@ function Policies() {
           <thead><tr><th>Name</th><th>Connection</th><th>Schemas</th><th>Every</th><th>Retention</th><th>RPO / RTO</th><th>Next run</th><th /></tr></thead>
           <tbody>{q.data!.items.map((p) => (
             <tr key={p.id}>
-              <td className="text-ink-100">{p.name}{!p.enabled && <Badge className="ml-2">disabled</Badge>}{!p.verify && <Badge tone="warning" className="ml-2">no restore tests</Badge>}</td>
+              <td className="text-ink-100">{p.name}{!p.enabled && <Badge className="ms-2">disabled</Badge>}{!p.verify && <Badge tone="warning" className="ms-2">no restore tests</Badge>}</td>
               <td>{p.connection}</td>
               <td className="font-mono text-[12px]">{p.schemas.join(", ")}</td>
               <td>{p.interval_hours} h</td>
@@ -246,12 +246,12 @@ function Coverage({ data, pending }: { data?: BackupCoverage[]; pending: boolean
             <div className="flex items-center gap-2">
               <span className="text-[13.5px] text-ink-100">{c.connection}</span><Badge>{c.provider}</Badge>
               <Badge tone={coverageTone[c.status as keyof typeof coverageTone] ?? "neutral"} dot>{c.status}</Badge>
-              <span className="ml-auto text-[11.5px] text-ink-500">{c.enabled_policies} enabled {c.enabled_policies === 1 ? "policy" : "policies"}{c.last_verified_at && ` · verified ${timeAgo(c.last_verified_at)}`}</span>
+              <span className="ms-auto text-[11.5px] text-ink-500">{c.enabled_policies} enabled {c.enabled_policies === 1 ? "policy" : "policies"}{c.last_verified_at && ` · verified ${timeAgo(c.last_verified_at)}`}</span>
             </div>
             {c.backup_support ? (
               <details className="mt-1 text-[11.5px] text-ink-400">
                 <summary className="cursor-pointer">{c.backup_support.method} · {c.backup_support.consistency.replace("_", " ")} · {c.backup_support.scope}</summary>
-                <ul className="mt-1 list-disc pl-4">{c.backup_support.limitations.map((l) => <li key={l}>{l}</li>)}</ul>
+                <ul className="mt-1 list-disc ps-4">{c.backup_support.limitations.map((l) => <li key={l}>{l}</li>)}</ul>
                 <div className="mt-1 text-ink-500">Details: <Mono>{c.backup_support.docs}</Mono></div>
               </details>
             ) : <div className="mt-1 text-[11.5px] text-ink-500">This provider does not take backups.</div>}

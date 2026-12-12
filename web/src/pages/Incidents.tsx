@@ -63,16 +63,16 @@ function Incidents({ items, pending, error }: { items?: Incident[]; pending: boo
       <Card title="Incidents" subtitle="Newest first. Sev1 and sev2 need a published postmortem before they close." bodyClass="p-0">
         {pending ? <Spinner /> : error ? <ErrorBox error={error} /> : !items?.length ? <Empty icon={<CheckCircle2 className="size-5" />} title="No incidents">Route alerts with a rule, or run <Mono>aeth incidents open</Mono>.</Empty> : (
           <table className="table-base">
-            <thead><tr><th>#</th><th>Severity</th><th>Status</th><th>Title</th><th>Service</th><th>Started</th><th className="text-right">TTA</th></tr></thead>
+            <thead><tr><th>#</th><th>Severity</th><th>Status</th><th>Title</th><th>Service</th><th>Started</th><th className="text-end">TTA</th></tr></thead>
             <tbody>{items.map((i) => (
               <tr key={i.id} className={sel === i.id ? "bg-white/[0.03]" : "cursor-pointer"} onClick={() => setSel(i.id)}>
                 <td className="tabular-nums text-ink-400">#{i.number}</td>
                 <td><Badge tone={sevTone(i.severity)}>{i.severity}</Badge></td>
                 <td><StatusBadge status={i.status} /></td>
-                <td className="text-ink-100">{i.title}{i.impact === "outage" && <Badge tone="danger" className="ml-2">outage</Badge>}</td>
+                <td className="text-ink-100">{i.title}{i.impact === "outage" && <Badge tone="danger" className="ms-2">outage</Badge>}</td>
                 <td>{i.service ?? "—"}</td>
                 <td title={dateTime(i.started_at)}>{timeAgo(i.started_at)}</td>
-                <td className="text-right tabular-nums">{dur(i.time_to_ack_seconds)}</td>
+                <td className="text-end tabular-nums">{dur(i.time_to_ack_seconds)}</td>
               </tr>
             ))}</tbody>
           </table>
@@ -167,12 +167,12 @@ function Alerts() {
       actions={<Tabs value={status} onChange={setStatus} tabs={[{ id: "firing", label: "Firing" }, { id: "suppressed", label: "Suppressed" }, { id: "resolved", label: "Resolved" }]} />} bodyClass="p-0">
       {q.isPending ? <Spinner /> : q.error ? <ErrorBox error={q.error} /> : !q.data.items.length ? <Empty icon={<BellRing className="size-5" />} title={`No ${status} alerts`}>Send alerts to <Mono>POST /alerts</Mono> or point Alertmanager at <Mono>/alerts/alertmanager</Mono>.</Empty> : (
         <table className="table-base">
-          <thead><tr><th>Severity</th><th>Title</th><th>Source</th><th>Service</th><th>Rule</th><th className="text-right">Count</th><th>Last</th></tr></thead>
+          <thead><tr><th>Severity</th><th>Title</th><th>Source</th><th>Service</th><th>Rule</th><th className="text-end">Count</th><th>Last</th></tr></thead>
           <tbody>{q.data.items.map((a) => (
             <tr key={a.id}>
               <td><Badge tone={a.severity === "critical" ? "danger" : a.severity === "high" ? "warning" : a.severity === "warning" ? "info" : "neutral"}>{a.severity}</Badge></td>
               <td className="text-ink-100">{a.title}</td><td>{a.source}</td><td>{a.service ?? "—"}</td><td>{a.rule ?? "—"}</td>
-              <td className="text-right tabular-nums">{a.occurrences}</td><td title={dateTime(a.last_at)}>{timeAgo(a.last_at)}</td>
+              <td className="text-end tabular-nums">{a.occurrences}</td><td title={dateTime(a.last_at)}>{timeAgo(a.last_at)}</td>
             </tr>
           ))}</tbody>
         </table>
@@ -189,7 +189,7 @@ function HealthView({ items, pending }: { items?: Health[]; pending: boolean }) 
       <Card key={h.service_id} title={h.title} subtitle={`${h.name} · tier ${h.tier}`} actions={<StatusBadge status={h.state} />}>
         <div className="space-y-2 text-[12px]">
           <div className="flex gap-4 text-ink-400"><span>{h.open_incidents} incident(s)</span><span>{h.firing_alerts} firing alert(s)</span></div>
-          {h.slos.map((s) => <div key={s.name} className="flex items-center justify-between"><span className="text-ink-300"><Target className="mr-1 inline size-3.5" />{s.name}</span><span className="flex items-center gap-2">{s.attainment != null && <span className="tabular-nums">{s.attainment.toFixed(3)}%</span>}<StatusBadge status={s.state} /></span></div>)}
+          {h.slos.map((s) => <div key={s.name} className="flex items-center justify-between"><span className="text-ink-300"><Target className="me-1 inline size-3.5" />{s.name}</span><span className="flex items-center gap-2">{s.attainment != null && <span className="tabular-nums">{s.attainment.toFixed(3)}%</span>}<StatusBadge status={s.state} /></span></div>)}
           {h.signals.map((s, k) => <div key={k} className="text-ink-500">• {s}</div>)}
         </div>
       </Card>
@@ -221,14 +221,14 @@ function SLOs() {
     <Card title="Service level objectives" subtitle="Multiwindow burn-rate alerts: fast (1h and 5m at 14.4x) pages, slow (6h and 30m at 6x) warns." bodyClass="p-0">
       {q.isPending ? <Spinner /> : q.error ? <ErrorBox error={q.error} /> : !q.data.items.length ? <Empty icon={<Target className="size-5" />} title="No SLOs">Define one and push good/total samples to <Mono>/slos/ID/samples</Mono>.</Empty> : (
         <table className="table-base">
-          <thead><tr><th>Service</th><th>SLO</th><th className="text-right">Objective</th><th className="text-right">Attainment</th><th className="text-right">Budget left</th><th className="text-right">Burn 1h</th><th>State</th></tr></thead>
+          <thead><tr><th>Service</th><th>SLO</th><th className="text-end">Objective</th><th className="text-end">Attainment</th><th className="text-end">Budget left</th><th className="text-end">Burn 1h</th><th>State</th></tr></thead>
           <tbody>{q.data.items.map((o) => (
             <tr key={o.id}>
               <td>{o.service}</td><td className="text-ink-100" title={o.sli}>{o.name}</td>
-              <td className="text-right tabular-nums">{o.objective}% / {o.window_days}d</td>
-              <td className="text-right tabular-nums">{o.status.attainment != null ? `${o.status.attainment.toFixed(3)}%` : "—"}</td>
-              <td className="text-right tabular-nums">{o.status.budget_remaining_pct != null ? `${o.status.budget_remaining_pct.toFixed(1)}%` : "—"}</td>
-              <td className="text-right tabular-nums">{o.status.burn_rates["1h"] != null ? `${o.status.burn_rates["1h"]}x` : "—"}</td>
+              <td className="text-end tabular-nums">{o.objective}% / {o.window_days}d</td>
+              <td className="text-end tabular-nums">{o.status.attainment != null ? `${o.status.attainment.toFixed(3)}%` : "—"}</td>
+              <td className="text-end tabular-nums">{o.status.budget_remaining_pct != null ? `${o.status.budget_remaining_pct.toFixed(1)}%` : "—"}</td>
+              <td className="text-end tabular-nums">{o.status.burn_rates["1h"] != null ? `${o.status.burn_rates["1h"]}x` : "—"}</td>
               <td><StatusBadge status={o.status.state} /></td>
             </tr>
           ))}</tbody>

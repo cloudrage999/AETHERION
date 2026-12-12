@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "@fontsource-variable/inter";
 @import "@fontsource-variable/jetbrains-mono";
+@import "@fontsource-variable/vazirmatn";
 
 @custom-variant dark (&:where(.dark, .dark *));
 
@@ -81,3 +82,9 @@
 .react-flow__minimap { @apply overflow-hidden rounded-lg border border-white/10 bg-ink-900; }
 .react-flow__edge-path { stroke-linecap: round; }
 .react-flow__attribution { display: none; }
+
+/* Persian (CAP-UXW-004): Vazirmatn for Persian text, no letter-spacing (it breaks joined
+   letters), and graphs that keep their left-to-right geometry. */
+:lang(fa) body, :lang(fa) .font-sans { font-family: "Vazirmatn Variable", "Inter Variable", ui-sans-serif, system-ui, sans-serif; }
+:lang(fa) [class*="tracking-"] { letter-spacing: 0 !important; }
+:lang(fa) .uppercase { text-transform: none; }

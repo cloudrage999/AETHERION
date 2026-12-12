@@ -82,7 +82,7 @@ export default function SupplyChainPage() {
         <Card title="Artifacts" bodyClass="p-0">
           {arts.isPending ? <Spinner /> : arts.error ? <ErrorBox error={arts.error} /> : items.length === 0 ? <Empty title="No artifacts yet">Register one with <Mono>aeth artifact register</Mono>.</Empty> : (
             <ul className="divide-y divide-white/[0.04]">{items.map((a) => (
-              <li key={a.id}><button onClick={() => setSel(a.id)} className={`w-full px-4 py-3 text-left hover:bg-white/[0.03] ${selected?.id === a.id ? "bg-white/[0.04]" : ""}`}>
+              <li key={a.id}><button onClick={() => setSel(a.id)} className={`w-full px-4 py-3 text-start hover:bg-white/[0.03] ${selected?.id === a.id ? "bg-white/[0.04]" : ""}`}>
                 <div className="flex items-center gap-2 text-ink-100">{a.sbom ? <BadgeCheck className="size-3.5 text-emerald-400" /> : <ShieldAlert className="size-3.5 text-amber-400" />}<span className="truncate">{a.name}</span></div>
                 <div className="truncate font-mono text-[11px] text-ink-500">{a.digest}</div>
               </button></li>
