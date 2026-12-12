@@ -30,6 +30,9 @@ spec:
             - {name: AETHER_WORKER_CONCURRENCY, value: {{ .Values.worker.concurrency | quote }}}
             - {name: AETHER_LOG_FORMAT, value: json}
             - {name: AETHER_WORKER_ID, valueFrom: {fieldRef: {fieldPath: metadata.name}}}
+            {{- if and (not .Values.worker.egress.allowAll) .Values.worker.egress.cidrs }}
+            - {name: AETHER_WORKER_EGRESS_ALLOW, value: {{ join "," .Values.worker.egress.cidrs | quote }}}
+            {{- end }}
           resources: {{- toYaml .Values.worker.resources | nindent 12 }}
           volumeMounts: [{name: tmp, mountPath: /tmp}]
       volumes: [{name: tmp, emptyDir: {}}]

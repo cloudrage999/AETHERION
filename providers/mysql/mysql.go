@@ -8,6 +8,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"github.com/aetherion/aetherion/pkg/provider/netguard"
 	"net"
 	"regexp"
 	"strconv"
@@ -102,6 +103,7 @@ func open(ctx context.Context, conn provider.Connection) (*sql.DB, config, error
 	dc.User, dc.Passwd, dc.Net, dc.Addr, dc.TLSConfig = c.user, conn.Secret, "tcp", c.addr, c.tls
 	dc.Timeout, dc.ReadTimeout, dc.WriteTimeout = 10*time.Second, 60*time.Second, 60*time.Second
 	dc.AllowNativePasswords = true
+	dc.DialFunc = netguard.Dialer(10 * time.Second).DialContext
 	connector, err := drv.NewConnector(dc)
 	if err != nil {
 		return nil, c, provider.Permanent("invalid connection settings", err)

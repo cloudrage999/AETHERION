@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/aetherion/aetherion/pkg/provider/netguard"
 	"net"
 	"strconv"
 	"strings"
@@ -68,7 +69,7 @@ func Dial(ctx context.Context, t Target, secret string) (*Session, error) {
 	}
 	cc := &xssh.ClientConfig{User: t.User, Auth: []xssh.AuthMethod{xssh.PublicKeys(signer)}, HostKeyCallback: xssh.FixedHostKey(t.HostKey),
 		Timeout: 15 * time.Second, HostKeyAlgorithms: []string{t.HostKey.Type()}}
-	d := net.Dialer{Timeout: 15 * time.Second}
+	d := net.Dialer{Timeout: 15 * time.Second, Control: netguard.Control}
 	nc, err := d.DialContext(ctx, "tcp", t.Addr)
 	if err != nil {
 		return nil, provider.WithCode(provider.Transient("host unreachable", err), provider.CodeUnavailable)

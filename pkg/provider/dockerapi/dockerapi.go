@@ -8,6 +8,7 @@ import (
 	"crypto/tls"
 	"crypto/x509"
 	"encoding/json"
+	"github.com/aetherion/aetherion/pkg/provider/netguard"
 	"io"
 	"net"
 	"net/http"
@@ -78,7 +79,7 @@ func New(cn provider.Connection) (*Client, error) {
 			}
 			cfg.Certificates = []tls.Certificate{kp}
 		}
-		return &Client{base: "https://" + u.Host + "/" + APIVersion, http: &http.Client{Timeout: 120 * time.Second, Transport: &http.Transport{TLSClientConfig: cfg}}}, nil
+		return &Client{base: "https://" + u.Host + "/" + APIVersion, http: &http.Client{Timeout: 120 * time.Second, Transport: &http.Transport{DialContext: netguard.DialContext, TLSClientConfig: cfg}}}, nil
 	}
 	return nil, provider.Permanent("host must be unix:///var/run/docker.sock or tcp://host:2376", nil)
 }

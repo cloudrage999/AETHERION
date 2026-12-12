@@ -9,6 +9,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"github.com/aetherion/aetherion/pkg/provider/netguard"
 	"io"
 	"net/http"
 	"net/url"
@@ -58,7 +59,7 @@ func newClient(cn provider.Connection) (*client, error) {
 		return nil, provider.Permanent("plain http registries need allow_http (credentials and manifests would travel unencrypted)", nil)
 	}
 	return &client{base: u, user: provider.StringParam(cn.Config, "user"), pass: cn.Secret, tokens: map[string]string{},
-		http: &http.Client{Timeout: 60 * time.Second, Transport: &http.Transport{Proxy: http.ProxyFromEnvironment}}}, nil
+		http: &http.Client{Timeout: 60 * time.Second, Transport: &http.Transport{Proxy: http.ProxyFromEnvironment, DialContext: netguard.DialContext}}}, nil
 }
 
 // do sends a request, following the Bearer token challenge when the registry asks for one.

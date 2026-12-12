@@ -7,6 +7,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"github.com/aetherion/aetherion/pkg/provider/netguard"
 
 	"fmt"
 	"io"
@@ -45,7 +46,7 @@ func newClient(cn provider.Connection) (*client, error) {
 	if user == "" {
 		return nil, provider.Permanent("user is required", nil)
 	}
-	return &client{base: u, user: user, pass: cn.Secret, http: &http.Client{Timeout: 30 * time.Second, Transport: &http.Transport{Proxy: nil}}}, nil
+	return &client{base: u, user: user, pass: cn.Secret, http: &http.Client{Timeout: 30 * time.Second, Transport: &http.Transport{Proxy: nil, DialContext: netguard.DialContext}}}, nil
 }
 
 func (c *client) do(ctx context.Context, method, path string, body any, out any) (int, error) {

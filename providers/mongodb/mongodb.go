@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/aetherion/aetherion/pkg/provider/netguard"
 	"net"
 	"regexp"
 	"strconv"
@@ -97,7 +98,7 @@ func open(ctx context.Context, cn provider.Connection) (*mongo.Client, config, e
 	if err != nil {
 		return nil, c, provider.Permanent("invalid connection configuration", err)
 	}
-	o := options.Client().SetHosts([]string{c.addr}).SetConnectTimeout(10 * time.Second).SetServerSelectionTimeout(10 * time.Second).SetAppName("aetherion")
+	o := options.Client().SetHosts([]string{c.addr}).SetConnectTimeout(10 * time.Second).SetServerSelectionTimeout(10 * time.Second).SetAppName("aetherion").SetDialer(netguard.Dialer(10 * time.Second))
 	if c.replicaSet == "" {
 		o.SetDirect(true)
 	} else {

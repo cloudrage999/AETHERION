@@ -6,6 +6,7 @@ import (
 	"crypto/tls"
 	"errors"
 	"fmt"
+	"github.com/aetherion/aetherion/pkg/provider/netguard"
 	"io"
 	"net"
 	"strconv"
@@ -25,7 +26,7 @@ type respError string
 func (e respError) Error() string { return string(e) }
 
 func dialRESP(ctx context.Context, addr string, useTLS bool, serverName string) (*conn, error) {
-	d := net.Dialer{Timeout: 10 * time.Second}
+	d := net.Dialer{Timeout: 10 * time.Second, Control: netguard.Control}
 	var nc net.Conn
 	var err error
 	if useTLS {
