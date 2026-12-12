@@ -215,7 +215,8 @@ up_workspaces() {
   echo "export AETHER_TEST_DOCKER_HOST=unix:///var/run/docker.sock AETHER_TEST_WS_FORWARDER_IMAGE=aetherion/aeth-worker:ws-test AETHER_TEST_CODE_SERVER_IMAGE=codercom/code-server:4.96.4"
 }
 
-# Infrastructure and security targets: the DMTF Redfish mockup server (a BMC stand-in) and OpenFGA.
+# Infrastructure, security and monitoring targets: the DMTF Redfish mockup server (a BMC
+# stand-in), OpenFGA and Zabbix.
 up_infra() {
   docker rm -f aeth-redfish >/dev/null 2>&1 || true
   docker run -d --name aeth-redfish "${NET_ARGS[@]}" --entrypoint python dmtf/redfish-mockup-server:latest \
@@ -228,6 +229,27 @@ up_infra() {
     --playground-enabled=false --metrics-enabled=false --authn-method preshared --authn-preshared-keys aeth-fga-key >/dev/null
   for _ in $(seq 1 30); do curl -sf http://127.0.0.1:8095/healthz >/dev/null 2>&1 && break; sleep 1; done
   echo "export AETHER_TEST_OPENFGA=http://127.0.0.1:8095 AETHER_TEST_OPENFGA_KEY=aeth-fga-key"
+  up_zabbix
+}
+
+# Zabbix 7.0: its own PostgreSQL, the server, and the web frontend (which serves the API).
+# The frontend runs on the bridge network because its nginx always binds 8080.
+up_zabbix() {
+  local z=http://127.0.0.1:8097/api_jsonrpc.php env=(-e POSTGRES_USER=zabbix -e POSTGRES_PASSWORD=zabbix -e POSTGRES_DB=zabbix -e DB_SERVER_PORT=5434)
+  docker rm -f aeth-zabbix-web aeth-zabbix aeth-zbx-db >/dev/null 2>&1 || true
+  docker run -d --name aeth-zbx-db "${NET_ARGS[@]}" "${env[@]}" -e PGPORT=5434 postgres:17-alpine -c "listen_addresses=127.0.0.1,172.17.0.1" >/dev/null
+  sleep 5
+  docker run -d --name aeth-zabbix "${NET_ARGS[@]}" "${env[@]}" -e DB_SERVER_HOST=127.0.0.1 zabbix/zabbix-server-pgsql:alpine-7.0-latest >/dev/null
+  sleep 20
+  docker run -d --name aeth-zabbix-web -p 127.0.0.1:8097:8080 "${env[@]}" -e DB_SERVER_HOST=172.17.0.1 -e ZBX_SERVER_HOST=172.17.0.1 -e PHP_TZ=UTC \
+    zabbix/zabbix-web-nginx-pgsql:alpine-7.0-latest >/dev/null
+  rpc() { curl -s -X POST -H 'Content-Type: application/json-rpc' ${2:+-H "Authorization: Bearer $2"} -d "$1" "$z"; }
+  for _ in $(seq 1 60); do rpc '{"jsonrpc":"2.0","method":"apiinfo.version","params":{},"id":1}' | grep -q result && break; sleep 2; done
+  local sess tid
+  sess=$(rpc '{"jsonrpc":"2.0","method":"user.login","params":{"username":"Admin","password":"zabbix"},"id":1}' | sed -E 's/.*"result":"([0-9a-f]+)".*/\1/')
+  tid=$(rpc '{"jsonrpc":"2.0","method":"token.create","params":{"name":"aeth-test-'"$(date +%s)"'","userid":"1"},"id":1}' "$sess" | sed -E 's/.*"tokenids":\["([0-9]+)"\].*/\1/')
+  rpc '{"jsonrpc":"2.0","method":"token.generate","params":["'"$tid"'"],"id":1}' "$sess" | sed -E 's/.*"token":"([0-9a-f]+)".*/\1/' >"$DIR/zabbix-token"
+  echo "export AETHER_TEST_ZABBIX=http://127.0.0.1:8097 AETHER_TEST_ZABBIX_TOKEN=$DIR/zabbix-token"
 }
 
 case "${1:-up}" in
@@ -243,6 +265,6 @@ case "${1:-up}" in
   data) up_data ;;
   k3s) up_k3s ;;
   sshd) up_sshd ;;
-  down) docker rm -f aeth-k3s aeth-sshd aeth-mysql aeth-valkey aeth-mongo aeth-redpanda aeth-kafka aeth-rabbitmq aeth-clickhouse aeth-s3 aeth-mssql aeth-webdav aeth-smb aeth-nats aeth-registry aeth-jaeger aeth-grafana aeth-loki aeth-alertmanager aeth-tempo aeth-jenkins aeth-pulsar aeth-ansible-host aeth-pdns aeth-pg-host aeth-redfish aeth-openfga >/dev/null 2>&1 || true ;;
+  down) docker rm -f aeth-k3s aeth-sshd aeth-mysql aeth-valkey aeth-mongo aeth-redpanda aeth-kafka aeth-rabbitmq aeth-clickhouse aeth-s3 aeth-mssql aeth-webdav aeth-smb aeth-nats aeth-registry aeth-jaeger aeth-grafana aeth-loki aeth-alertmanager aeth-tempo aeth-jenkins aeth-pulsar aeth-ansible-host aeth-pdns aeth-pg-host aeth-redfish aeth-openfga aeth-zabbix-web aeth-zabbix aeth-zbx-db >/dev/null 2>&1 || true ;;
   *) echo "usage: $0 up|k3s|sshd|data|observability|delivery|ansible|dns|pgbackrest|workspaces|infra|chart-images|down" >&2; exit 2 ;;
 esac

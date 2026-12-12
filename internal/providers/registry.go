@@ -40,6 +40,7 @@ import (
 	sshprov "github.com/aetherion/aetherion/providers/ssh"
 	"github.com/aetherion/aetherion/providers/tempo"
 	"github.com/aetherion/aetherion/providers/webdav"
+	"github.com/aetherion/aetherion/providers/zabbix"
 )
 
 // Registry holds provider implementations by name.
@@ -75,6 +76,7 @@ func Default() *Registry {
 	r.Register(s3.New())
 	r.Register(redfish.New())
 	r.Register(openfga.New())
+	r.Register(zabbix.New())
 	r.Register(webdav.New())
 	r.Register(smb.New())
 	r.Register(sftp.New())
