@@ -20,8 +20,8 @@ export function ImpactView({ impact, base }: { impact: Impact; base: string }) {
         {impact.freshness?.max_age_seconds != null && <Badge tone={impact.freshness.max_age_seconds > 86400 ? "warning" : "neutral"}>data age {Math.round(impact.freshness.max_age_seconds / 60)}m</Badge>}
       </div>
 
-      <div className="relative pl-4">
-        <div className="absolute bottom-2 left-[22px] top-6 w-px bg-gradient-to-b from-aether-400/50 via-nebula-400/30 to-transparent" />
+      <div className="relative ps-4">
+        <div className="absolute bottom-2 start-[22px] top-6 w-px bg-gradient-to-b from-aether-400/50 via-nebula-400/30 to-transparent" />
         <div className="relative mb-3 flex items-center gap-3">
           <span className="grid size-7 place-items-center rounded-lg bg-aether-400/15 ring-1 ring-aether-400/40"><ts.icon className="size-3.5" style={{ color: ts.color }} /></span>
           <Link to={`${base}/inventory/${impact.target.id}`} className="font-medium text-white hover:underline">{impact.target.name}</Link>
@@ -29,7 +29,7 @@ export function ImpactView({ impact, base }: { impact: Impact; base: string }) {
           <Badge tone="info">target</Badge>
         </div>
         {[...byDepth.entries()].sort((a, b) => a[0] - b[0]).map(([depth, nodes]) => (
-          <div key={depth} className="mb-3 ml-9">
+          <div key={depth} className="mb-3 ms-9">
             <div className="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-ink-500">Hop {depth}</div>
             <ul className="space-y-1.5">
               {nodes.map((n) => {
@@ -42,7 +42,7 @@ export function ImpactView({ impact, base }: { impact: Impact; base: string }) {
                     <span className="text-[11px] text-ink-500">via {n.via}</span>
                     {n.methods?.map((m) => <Badge key={m} tone={m === "inferred" ? "warning" : "neutral"}>{humanize(m)}</Badge>)}
                     {n.simulated && <SimulatedBadge />}
-                    <span className="ml-auto"><ConfidenceBar value={n.confidence} /></span>
+                    <span className="ms-auto"><ConfidenceBar value={n.confidence} /></span>
                   </li>
                 );
               })}

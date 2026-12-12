@@ -186,7 +186,7 @@ export default function ChangeDetail() {
                       <StatusBadge status={a.decision === "approve" ? "approved" : "rejected"} />
                       <span className="text-ink-100">{a.email}</span>
                       {a.comment && <span className="text-ink-400">“{a.comment}”</span>}
-                      <span className="ml-auto text-xs text-ink-500">{dateTime(a.decided_at)}</span>
+                      <span className="ms-auto text-xs text-ink-500">{dateTime(a.decided_at)}</span>
                     </li>
                   ))}
                 </ul>
@@ -267,15 +267,15 @@ export default function ChangeDetail() {
 
       {tab === "timeline" && (
         <Card title="State transitions">
-          <ol className="relative ml-2 border-l border-white/10">
+          <ol className="relative ms-2 border-s border-white/10">
             {c.timeline?.map((e, i) => (
-              <li key={i} className="mb-5 ml-5">
-                <span className="absolute -left-[5px] mt-1.5 size-2.5 rounded-full bg-gradient-to-br from-aether-300 to-nebula-400 ring-4 ring-ink-900" />
+              <li key={i} className="mb-5 ms-5">
+                <span className="absolute -start-[5px] mt-1.5 size-2.5 rounded-full bg-gradient-to-br from-aether-300 to-nebula-400 ring-4 ring-ink-900" />
                 <div className="flex flex-wrap items-center gap-2 text-[13px]">
                   {e.from && <><StatusBadge status={e.from} /><span className="text-ink-500">→</span></>}
                   <StatusBadge status={e.to} />
                   <span className="text-xs text-ink-400">by <Mono>{e.actor}</Mono></span>
-                  <span className="ml-auto text-xs text-ink-500">{dateTime(e.at)}</span>
+                  <span className="ms-auto text-xs text-ink-500">{dateTime(e.at)}</span>
                 </div>
                 {e.note && <p className="mt-1 text-[12.5px] text-ink-300">{e.note}</p>}
               </li>

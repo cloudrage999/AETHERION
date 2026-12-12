@@ -64,11 +64,11 @@ export default function Blueprints() {
                 <div className="mt-2 space-y-1">
                   {versions.map((v) => (
                     <button key={v.id} onClick={() => navigate(`${base}/blueprints/${v.id}`)}
-                      className={cx("flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[12.5px] transition",
+                      className={cx("flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-start text-[12.5px] transition",
                         v.id === selected ? "bg-aether-400/10 text-white ring-1 ring-inset ring-aether-400/30" : "text-ink-300 hover:bg-white/[0.04]")}>
                       <span className="font-mono">v{v.version}</span>
                       {v.signature && <Stamp className="size-3 text-emerald-300" />}
-                      <span className="ml-auto"><StatusBadge status={v.status} /></span>
+                      <span className="ms-auto"><StatusBadge status={v.status} /></span>
                     </button>
                   ))}
                 </div>
@@ -228,7 +228,7 @@ function TestRuns({ id }: { id: string }) {
           <tbody>{items.map((t) => (
             <tr key={t.id}>
               <td className="text-ink-300">{dateTime(t.created_at)}</td>
-              <td><StatusBadge status={t.status === "passed" ? "succeeded" : t.status === "running" ? "running" : "failed"} /><span className="ml-2 text-[11px] text-ink-500">{t.status === "running" ? t.stage.replace("_", " ") : t.status}</span></td>
+              <td><StatusBadge status={t.status === "passed" ? "succeeded" : t.status === "running" ? "running" : "failed"} /><span className="ms-2 text-[11px] text-ink-500">{t.status === "running" ? t.stage.replace("_", " ") : t.status}</span></td>
               <td>{t.applied == null ? "—" : t.applied ? <Badge tone="success">ok</Badge> : <Badge tone="danger">failed</Badge>}</td>
               <td>{t.torn_down == null ? "—" : t.torn_down ? <Badge tone="success">ok</Badge> : <Badge tone="danger">incomplete</Badge>}</td>
               <td>{t.environment_id ? <Link className="font-mono text-[12px] hover:text-aether-300" to={`${base}/environments/${t.environment_id}`}>{t.environment_name}</Link> : "—"}</td>

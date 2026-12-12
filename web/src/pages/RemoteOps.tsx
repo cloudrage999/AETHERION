@@ -58,7 +58,7 @@ export default function RemoteOpsPage() {
                   <td><Badge tone={t.tier === "production" ? "danger" : t.tier === "staging" ? "warning" : "neutral"}>{t.tier}</Badge></td>
                   <td className="text-[12px]">{t.credential_mode === "ssh_ca" ? "SSH certificate" : t.credential_mode === "secret" ? "brokered by gateway" : "none"}</td>
                   <td className="text-[12px] text-ink-400">{t.max_minutes} min{t.require_approval ? " · approval" : ""}{t.record ? " · recorded" : ""}</td>
-                  <td className="text-right">{can("remote:request") && <Button size="sm" variant="ghost" onClick={() => request.mutate(t)}>Request access</Button>}</td>
+                  <td className="text-end">{can("remote:request") && <Button size="sm" variant="ghost" onClick={() => request.mutate(t)}>Request access</Button>}</td>
                 </tr>
               ))}</tbody></table>
           )}
@@ -75,7 +75,7 @@ export default function RemoteOpsPage() {
                   <td className="max-w-xs text-[12px] text-ink-300">{x.reason}</td>
                   <td><Badge tone={tone(x.status)} dot>{x.status}</Badge>{x.decided_by && <div className="text-[11px] text-ink-500">{x.decided_by}</div>}</td>
                   <td className="text-[12px] text-ink-500">{x.expires_at ? new Date(x.expires_at).toLocaleTimeString() : "—"}</td>
-                  <td className="space-x-1 text-right">
+                  <td className="space-x-1 text-end">
                     {x.status === "pending" && can("remote:approve") && <><Button size="sm" onClick={() => decide.mutate({ id: x.id, action: "approve" })}>Approve</Button><Button size="sm" variant="ghost" onClick={() => decide.mutate({ id: x.id, action: "deny" })}>Deny</Button></>}
                     {x.status === "approved" && can("remote:request") && <Button size="sm" variant="ghost" onClick={() => open.mutate(x.id)}>Open session</Button>}
                   </td>
@@ -96,7 +96,7 @@ export default function RemoteOpsPage() {
                   <td><Badge tone={tone(x.status)} dot>{x.status}</Badge>{x.end_reason && <div className="max-w-[16rem] truncate text-[11px] text-ink-500">{x.end_reason}</div>}</td>
                   <td className="text-[12px] text-ink-400">{timeAgo(x.started_at)} → {new Date(x.expires_at).toLocaleTimeString()}</td>
                   <td>{x.recording ? <Mono>{x.recording.split("/").slice(-1)[0].slice(0, 8)}</Mono> : <span className="text-[12px] text-ink-500">—</span>}</td>
-                  <td className="text-right">{x.status === "active" && can("remote:approve") && <Button size="sm" variant="ghost" onClick={() => revoke.mutate(x.id)}>Revoke</Button>}</td>
+                  <td className="text-end">{x.status === "active" && can("remote:approve") && <Button size="sm" variant="ghost" onClick={() => revoke.mutate(x.id)}>Revoke</Button>}</td>
                 </tr>
               ))}</tbody></table>
           )}

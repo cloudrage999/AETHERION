@@ -118,7 +118,7 @@ export default function GraphPage() {
         {g.isPending ? <Spinner label="Loading graph…" /> : g.error ? <div className="p-4"><ErrorBox error={g.error} /></div> : g.data.nodes.length === 0 ? (
           <Empty icon={<Network className="size-5" />} title={asOf ? "Nothing existed at that time" : "The graph is empty"}>Connect a system and run discovery to populate the graph.</Empty>
         ) : (
-          <ReactFlow
+          <ReactFlow dir="ltr"
             nodes={nodes}
             edges={laid.edges}
             nodeTypes={nodeTypes}
@@ -137,7 +137,7 @@ export default function GraphPage() {
           </ReactFlow>
         )}
 
-        <div className="absolute left-3 top-3 flex flex-wrap items-center gap-2">
+        <div className="absolute start-3 top-3 flex flex-wrap items-center gap-2">
           <Legend />
           {g.data?.truncated && <Badge tone="warning">truncated</Badge>}
           {g.isFetching && <Badge tone="info">updating…</Badge>}
@@ -157,7 +157,7 @@ export default function GraphPage() {
         </div>
 
         {selNode && (
-          <aside className="panel absolute bottom-3 right-3 top-3 w-[min(440px,calc(100%-1.5rem))] animate-fade-in overflow-y-auto bg-ink-900/95">
+          <aside className="panel absolute bottom-3 end-3 top-3 w-[min(440px,calc(100%-1.5rem))] animate-fade-in overflow-y-auto bg-ink-900/95">
             <header className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-white/[0.06] bg-ink-900/95 px-4 py-3">
               <div className="min-w-0">
                 <div className="flex items-center gap-2"><span className="truncate font-semibold text-white">{selNode.name}</span>{selNode.simulated && <SimulatedBadge />}</div>
