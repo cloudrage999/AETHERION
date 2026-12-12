@@ -37,7 +37,7 @@ real PostgreSQL. Still open in Phase 4: masked transfer out of production-tier s
 the exit criterion), budgets, and product provisioning and delivery workflows. See the README
 "Status" section for exactly what is implemented, partial or planned.
 
-Later phases are underway as tested slices (443 of 594 capabilities at `prototype`):
+Later phases are underway as tested slices (444 of 594 capabilities at `prototype`):
 
 - **Phase 5:** the software supply chain. This covers SBOM ingest and tracking, OSV
   vulnerability matching, org-key signing, in-toto/DSSE attestations with SLSA provenance,
