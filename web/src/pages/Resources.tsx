@@ -195,6 +195,7 @@ function RequestModal({ r, onClose }: { r: ManagedResource; onClose: () => void 
 
 function OnboardModal({ onClose }: { onClose: (id?: string) => void }) {
   const { slug } = useOrg();
+  const qc = useQueryClient();
   const conns = useQuery({ queryKey: [slug, "connections"], queryFn: () => api.get<Page<Connection>>(`/orgs/${slug}/connections`) });
   const [f, setF] = useState({ connection_id: "", name: "", kind: "infrastructure", owner_party: "", owner_contact: "", description: "", ip: "", data: "", infrastructure: "", notes: "", max: "" });
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
@@ -204,7 +205,7 @@ function OnboardModal({ onClose }: { onClose: (id?: string) => void }) {
       connection_id: conn, name: f.name, kind: f.kind, owner_party: f.owner_party, owner_contact: f.owner_contact, description: f.description,
       rights: { ip: f.ip, data: f.data, infrastructure: f.infrastructure, notes: f.notes || undefined }, max_allocations: f.max ? parseInt(f.max, 10) : undefined,
     }),
-    onSuccess: (r) => { toast.success("Resource onboarded", { description: "Environments on this connection now need an approved allocation." }); onClose(r.id); },
+    onSuccess: (r) => { toast.success("Resource onboarded", { description: "Environments on this connection now need an approved allocation." }); void qc.invalidateQueries({ queryKey: [slug, "resources"] }); onClose(r.id); },
   });
   const step = (n: number, title: string) => <div className="mb-2 flex items-center gap-2 text-[13px] font-medium text-white"><span className="grid size-5 place-items-center rounded-full bg-aether-400/15 text-[11px] text-aether-300">{n}</span>{title}</div>;
   return (

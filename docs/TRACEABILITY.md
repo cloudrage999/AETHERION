@@ -178,13 +178,17 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-INT-099` | pgBackRest | 🟡 prototype |  | `providers/pgbackrest/pgbackrest_test.go#TestLivePgBackRest`<br/>`providers/pgbackrest/pgbackrest_test.go#TestConfig` |
 | `CAP-INT-103` | Jira / ServiceNow and ticketing systems | 🟡 prototype |  | `internal/api/pm_e2e_test.go#TestProjectManagement` |
 | `CAP-INT-104` | Chat platforms (Slack, Microsoft Teams, Mattermost) | 🟡 prototype |  | `internal/api/pm_e2e_test.go#TestProjectManagement` |
+| `CAP-CMD-001` | Unified command center dashboard with platform, inventory and change health | 🟡 prototype |  | `web/e2e/workspace.spec.ts`<br/>`web/src/pages/Dashboard.tsx`<br/>`scripts/ui-e2e-server.sh` |
 | `CAP-CMD-002` | Role-aware contextual navigation | 🟡 prototype |  | `web/src/components/navFilter.test.ts`<br/>`web/src/components/navFilter.ts`<br/>`web/src/components/Layout.tsx` |
 | `CAP-CMD-003` | Activity feed and notifications | 🟡 prototype |  | `internal/api/identity_e2e_test.go#TestIdentityAdmin`<br/>`internal/notify/notify.go` |
 | `CAP-CMD-004` | Global search across resources, changes and documentation | 🟡 prototype |  | `internal/api/memory_e2e_test.go#TestEngineeringMemory`<br/>`internal/memory/search.go` |
+| `CAP-UXW-001` | Enterprise workspace (dashboard, inventory, discovery, graph, migration, governance, cost, change intelligence) | 🟡 prototype |  | `web/e2e/workspace.spec.ts` |
+| `CAP-UXW-005` | Accessibility audit (WCAG 2.2 AA) | 🟡 prototype |  | `web/e2e/a11y.spec.ts` |
 | `CAP-PRJ-001` | Projects and products with ownership | 🟡 prototype |  | `internal/api/identity_e2e_test.go#TestIdentityAdmin`<br/>`internal/tenancy/admin.go` |
 | `CAP-PRJ-002` | Services with unified context (repo, pipelines, artifacts, deployments, environments, SLOs, incidents, costs) | 🟡 prototype |  | `internal/delivery/lineage.go`<br/>`internal/api/delivery_e2e_test.go#TestDelivery` |
 | `CAP-PRJ-003` | Service catalog with owners and on-call | 🟡 prototype |  | `internal/ops/oncall.go`<br/>`internal/delivery/lineage.go`<br/>`internal/api/delivery_e2e_test.go#TestDelivery`<br/>`internal/api/ops_e2e_test.go#TestOperationsIncidents` |
 | `CAP-PRJ-004` | Project membership and roles | 🟡 prototype |  | `internal/api/identity_e2e_test.go#TestIdentityAdmin`<br/>`internal/tenancy/admin.go` |
+| `CAP-RPF-001` | Resource onboarding wizard | 🟡 prototype |  | `web/e2e/workspace.spec.ts`<br/>`internal/api/resources_e2e_test.go` |
 | `CAP-RPF-002` | Resource inventory and ownership records | 🟡 prototype |  | `internal/api/resources_e2e_test.go#TestResourceFactory` |
 | `CAP-RPF-003` | Resource availability tracking | 🟡 prototype |  | `internal/api/resources_e2e_test.go#TestResourceFactory` |
 | `CAP-RPF-004` | Resource allocation to projects under explicit authorization | 🟡 prototype |  | `internal/api/resources_e2e_test.go#TestResourceFactory` |
@@ -211,6 +215,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-INF-008` | Infrastructure as code plan/apply in sandboxed runners | 🟡 prototype |  | `providers/opentofu/opentofu_test.go#TestApplyWithRealTofu`<br/>`internal/api/infra_e2e_test.go#TestLiveInfrastructure`<br/>`providers/opentofu/opentofu.go` |
 | `CAP-INF-010` | DNS management | 🟡 prototype |  | `providers/powerdns/powerdns_test.go#TestLivePowerDNS`<br/>`providers/powerdns/powerdns_test.go#TestConfig` |
 | `CAP-INF-015` | Capacity and quota management | 🟡 prototype |  | `providers/kubernetes/kubernetes_test.go#TestLiveCluster`<br/>`internal/api/infra_e2e_test.go#TestLiveInfrastructure`<br/>`providers/kubernetes/kubernetes.go` |
+| `CAP-INF-016` | Topology and inventory views | 🟡 prototype |  | `web/e2e/workspace.spec.ts`<br/>`web/src/pages/Graph.tsx`<br/>`web/src/pages/Inventory.tsx` |
 | `CAP-INF-017` | Distinguish discover, connect, provision, manage and replace | 🟡 prototype |  | `internal/inventory/governance.go`<br/>`internal/resource/resource.go`<br/>`internal/api/governance_e2e_test.go#TestInventoryGovernance` |
 | `CAP-INF-018` | Never execute privileged changes from untrusted pull requests | 🟡 prototype |  | `providers/opentofu/opentofu_test.go#TestApplyWithRealTofu`<br/>`internal/api/infra_e2e_test.go#TestLiveInfrastructure`<br/>`providers/opentofu/opentofu.go` |
 | `CAP-ENV-001` | Blueprint package specification (identity, semver, inputs, constraints, graph, health, lifecycle) | 🟡 prototype |  | `internal/blueprint/spec_test.go#TestExamplesValidate`<br/>`internal/blueprint/spec_test.go#TestValidateRejectsBadSpecs`<br/>`internal/api/environments_e2e_test.go#TestBlueprintEnvironmentLifecycle` |
@@ -444,10 +449,9 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 ## Planned capabilities by phase
 
 - **Phase 0** (1): CAP-REL-009
-- **Phase 1** (1): CAP-CMD-001
-- **Phase 2** (3): CAP-KRN-003, CAP-INT-026, CAP-INF-016
-- **Phase 3** (7): CAP-SEC-017, CAP-PRV-005, CAP-INT-015, CAP-UXW-001, CAP-DEL-012, CAP-DEL-016, CAP-DPL-002
-- **Phase 4** (21): CAP-INT-007, CAP-INT-010, CAP-INT-017, CAP-RPF-001, CAP-RPF-005, CAP-RPF-006, CAP-RPF-010, CAP-RPF-011, CAP-S2P-005, CAP-S2P-008, CAP-S2P-009, CAP-INF-003, CAP-INF-009, CAP-INF-011, CAP-INF-012, CAP-INF-014, CAP-ENV-007, CAP-ENV-008, CAP-ENV-009, CAP-ENV-011, CAP-DEV-012
+- **Phase 2** (2): CAP-KRN-003, CAP-INT-026
+- **Phase 3** (6): CAP-SEC-017, CAP-PRV-005, CAP-INT-015, CAP-DEL-012, CAP-DEL-016, CAP-DPL-002
+- **Phase 4** (20): CAP-INT-007, CAP-INT-010, CAP-INT-017, CAP-RPF-005, CAP-RPF-006, CAP-RPF-010, CAP-RPF-011, CAP-S2P-005, CAP-S2P-008, CAP-S2P-009, CAP-INF-003, CAP-INF-009, CAP-INF-011, CAP-INF-012, CAP-INF-014, CAP-ENV-007, CAP-ENV-008, CAP-ENV-009, CAP-ENV-011, CAP-DEV-012
 - **Phase 5** (25): CAP-INT-028, CAP-INT-029, CAP-INT-030, CAP-INT-076, CAP-INT-082, CAP-INT-083, CAP-INT-088, CAP-S2P-006, CAP-S2P-007, CAP-S2P-011, CAP-S2P-013, CAP-S2P-014, CAP-S2P-015, CAP-DEV-003, CAP-DEV-008, CAP-DEV-009, CAP-DEV-010, CAP-DEV-011, CAP-DEV-013, CAP-DEV-020, CAP-CQS-014, CAP-CQS-017, CAP-DEL-003, CAP-DEL-005, CAP-DPL-009
 - **Phase 6** (11): CAP-INT-050, CAP-INT-059, CAP-INT-061, CAP-MIG-011, CAP-MIG-018, CAP-MIG-020, CAP-MIG-021, CAP-MIG-022, CAP-MIG-025, CAP-MIG-026, CAP-MIG-027
 - **Phase 7** (6): CAP-SEC-015, CAP-INT-041, CAP-INT-043, CAP-S2P-016, CAP-INF-013, CAP-OBS-002
@@ -458,4 +462,4 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 - **Phase 12** (22): CAP-INT-102, CAP-UXW-002, CAP-S2P-001, CAP-S2P-002, CAP-S2P-003, CAP-S2P-004, CAP-AIC-001, CAP-AIC-002, CAP-AIC-003, CAP-AIC-004, CAP-AIC-007, CAP-AIC-008, CAP-AIC-009, CAP-AIC-010, CAP-AIC-011, CAP-AIC-012, CAP-AIC-013, CAP-AIC-016, CAP-AIF-009, CAP-AIF-011, CAP-AIF-012, CAP-AIF-013
 - **Phase 13** (3): CAP-EXT-006, CAP-EXT-009, CAP-EXT-014
 - **Phase 14** (13): CAP-KRN-005, CAP-TEN-016, CAP-SEC-005, CAP-INF-005, CAP-ADM-005, CAP-ADM-006, CAP-DPL-003, CAP-DPL-004, CAP-DPL-005, CAP-DPL-006, CAP-DPL-007, CAP-DPL-008, CAP-DPL-010
-- **Phase 15** (24): CAP-RES-013, CAP-INT-008, CAP-INT-009, CAP-INT-012, CAP-INT-018, CAP-INT-089, CAP-UXW-004, CAP-UXW-005, CAP-UXW-006, CAP-BRK-012, CAP-INF-002, CAP-INF-004, CAP-DAT-013, CAP-DAT-014, CAP-MIG-023, CAP-MIG-024, CAP-MIG-028, CAP-MIG-029, CAP-MIG-030, CAP-MIG-031, CAP-MIG-033, CAP-MIG-034, CAP-NEX-038, CAP-XPR-004
+- **Phase 15** (23): CAP-RES-013, CAP-INT-008, CAP-INT-009, CAP-INT-012, CAP-INT-018, CAP-INT-089, CAP-UXW-004, CAP-UXW-006, CAP-BRK-012, CAP-INF-002, CAP-INF-004, CAP-DAT-013, CAP-DAT-014, CAP-MIG-023, CAP-MIG-024, CAP-MIG-028, CAP-MIG-029, CAP-MIG-030, CAP-MIG-031, CAP-MIG-033, CAP-MIG-034, CAP-NEX-038, CAP-XPR-004

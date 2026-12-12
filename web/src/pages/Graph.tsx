@@ -108,7 +108,7 @@ export default function GraphPage() {
         title="Resource Graph"
         subtitle="Entities and evidence-backed relationships. Select a node to see its blast radius."
         actions={
-          <select className="input h-8 w-48 text-xs" value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)}>
+          <select aria-label="Entity type" className="input h-8 w-48 text-xs" value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)}>
             <option value="">All types</option>
             {types.map((t) => <option key={t}>{t}</option>)}
           </select>
