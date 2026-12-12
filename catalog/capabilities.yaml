@@ -4788,9 +4788,14 @@ domains:
         title: "Quotas"
         mode: native
         phase: 11
-        status: planned
+        status: prototype
         security: medium
         airgap: full
+        evidence:
+          - "internal/api/orgquota_e2e_test.go#TestOrgQuotas"
+          - "internal/quota/quota.go"
+          - "internal/api/quota_e2e_test.go#TestEnvironmentQuotas"
+        notes: "Operator-set organization quotas for connections, secrets, workspaces, backup storage bytes and concurrent jobs, enforced at creation, artifact storage and job claim (serialized per org and kind), visible to members with usage, settable only by platform administrators, audited. Complements organization-managed environment quotas and enforced budgets."
       - id: CAP-FIN-006
         title: "Resource utilization"
         mode: native

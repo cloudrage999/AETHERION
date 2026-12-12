@@ -22,6 +22,7 @@ import (
 	"github.com/aetherion/aetherion/internal/platform/ids"
 	"github.com/aetherion/aetherion/internal/platform/logx"
 	"github.com/aetherion/aetherion/internal/providers"
+	"github.com/aetherion/aetherion/internal/quota"
 	"github.com/aetherion/aetherion/internal/secrets"
 	"github.com/aetherion/aetherion/internal/tenancy"
 	"github.com/aetherion/aetherion/internal/workflow"
@@ -490,6 +491,9 @@ func (s *Server) putSecret(w http.ResponseWriter, r *http.Request) {
 	err := s.tx(r, t, func(tx pgx.Tx) error {
 		var err error
 		if ref, err = s.Secrets.Put(r.Context(), tx, t.Org.ID, t.Org.CellID, in.Name, in.Value); err != nil {
+			if quota.IsExceeded(err) || errors.Is(err, secrets.ErrKeyUnavailable) {
+				return err
+			}
 			return &change.ErrInvalid{Msg: err.Error()}
 		}
 		return s.auditTx(r, tx, t, "secret.put", "secret:"+in.Name, nil) // never the value

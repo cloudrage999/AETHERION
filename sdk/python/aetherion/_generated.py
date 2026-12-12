@@ -1684,6 +1684,10 @@ class _Operations:
         """Record the purchase order your procurement team placed (POST /orgs/{org}/brokerage/requests/{id}/order)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/brokerage/requests/{_q(id, safe='')}/order", query, body)
 
+    def org_quotas(self, org, query=None):
+        """The organization's quotas (set by platform operators) and current usage: connections, secrets, workspaces, backup storage, concurrent jobs (GET /orgs/{org}/quotas)"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/quotas", query, None)
+
     def pause_migration_run(self, org, id, rid, query=None):
         """Pause a run; chunks already handed to workers finish (POST /orgs/{org}/migrations/{id}/runs/{rid}/pause)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/migrations/{_q(id, safe='')}/runs/{_q(rid, safe='')}/pause", query, None)
@@ -2083,6 +2087,10 @@ class _Operations:
     def set_incident_status(self, org, id, query=None, body=None):
         """Set incident status (POST /orgs/{org}/incidents/{id}/status)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/incidents/{_q(id, safe='')}/status", query, body)
+
+    def set_org_quotas(self, org, query=None, body=None):
+        """Set or remove an organization's quotas (platform administrators); null removes a limit (PUT /platform/orgs/{org}/quotas)"""
+        return self.request("PUT", f"/platform/orgs/{_q(org, safe='')}/quotas", query, body)
 
     def set_p_m_settings(self, org, query=None, body=None):
         """Set the work item key prefix (PUT /orgs/{org}/work/settings)"""

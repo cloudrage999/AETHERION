@@ -12,6 +12,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/aetherion/aetherion/internal/quota"
 	"io"
 	"log/slog"
 	"os"
@@ -488,13 +489,29 @@ func (s *Service) artifactPath(tenantID, backupID string) string {
 // plaintext checksum and size, which the worker compares with what it sent.
 func (s *Service) StoreArtifact(ctx context.Context, tenantID, backupID string, r io.Reader) (string, int64, error) {
 	var status string
+	room, qLimit, qUsed := int64(-1), int64(0), int64(0)
 	if err := s.DB.InTenant(ctx, tenantID, func(tx pgx.Tx) error {
-		return tx.QueryRow(ctx, `SELECT status FROM backups WHERE id=$1`, backupID).Scan(&status)
+		if err := tx.QueryRow(ctx, `SELECT status FROM backups WHERE id=$1`, backupID).Scan(&status); err != nil {
+			return err
+		}
+		l, err := quota.Limit(ctx, tx, tenantID, "backup_storage_bytes")
+		if err != nil || l < 0 {
+			return err
+		}
+		if qUsed, err = quota.Usage(ctx, tx, tenantID, "backup_storage_bytes"); err != nil {
+			return err
+		}
+		qLimit, room = l, max(0, l-qUsed)
+		return nil
 	}); err != nil {
 		return "", 0, db.NotFound(err)
 	}
 	if status != StatusRunning {
 		return "", 0, conflict("backup is %s; artifacts can only be stored while it runs", status)
+	}
+	limit := int64(MaxArtifactBytes)
+	if room >= 0 && room < limit {
+		limit = room // backup storage quota (CAP-FIN-005)
 	}
 	path := s.artifactPath(tenantID, backupID)
 	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
@@ -506,9 +523,13 @@ func (s *Service) StoreArtifact(ctx context.Context, tenantID, backupID string, 
 	}
 	defer os.Remove(f.Name())
 	ch := sha256.New()
-	sum, n, err := Encrypt(TenantKey(s.Master, tenantID), backupID, io.MultiWriter(f, ch), io.LimitReader(r, MaxArtifactBytes+1))
-	if err == nil && n > MaxArtifactBytes {
-		err = bad("artifact exceeds %d bytes", int64(MaxArtifactBytes))
+	sum, n, err := Encrypt(TenantKey(s.Master, tenantID), backupID, io.MultiWriter(f, ch), io.LimitReader(r, limit+1))
+	if err == nil && n > limit {
+		if limit < MaxArtifactBytes {
+			err = &quota.Exceeded{Kind: "backup_storage_bytes", Limit: qLimit, Usage: qUsed}
+		} else {
+			err = bad("artifact exceeds %d bytes", int64(MaxArtifactBytes))
+		}
 	}
 	if err == nil {
 		err = f.Sync()

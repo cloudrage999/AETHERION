@@ -223,7 +223,8 @@ func (e *Engine) Claim(ctx context.Context, pools []string, workerID string, lea
 			  WHERE pool = ANY($1)
 			    AND ((status='queued' AND next_run_at <= now())
 			      OR (status='leased' AND lease_expires_at < now() AND attempt < max_attempts))
-			    AND (SELECT count(*) FROM jobs l WHERE l.tenant_id=j.tenant_id AND l.status='leased' AND l.lease_expires_at >= now()) < $4
+			    AND (SELECT count(*) FROM jobs l WHERE l.tenant_id=j.tenant_id AND l.status='leased' AND l.lease_expires_at >= now())
+			      < COALESCE((SELECT q.limit_value FROM org_quotas q WHERE q.tenant_id=j.tenant_id AND q.kind='concurrent_jobs'), $4)
 			  -- per-tenant fairness: the tenant with the fewest jobs in flight goes first
 			  ORDER BY (SELECT count(*) FROM jobs l WHERE l.tenant_id=j.tenant_id AND l.status='leased' AND l.lease_expires_at >= now()), next_run_at
 			  FOR UPDATE SKIP LOCKED
