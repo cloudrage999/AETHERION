@@ -1,0 +1,74 @@
+{
+  "provider": "jenkins",
+  "version": "0.1.0",
+  "contract_version": "1.0",
+  "tested_versions": [
+    "Jenkins 2.4xx LTS (JDK 21)"
+  ],
+  "test": "TestLiveJenkins",
+  "run_at": "2026-12-12T00:17:32.777411302Z",
+  "results": [
+    {
+      "check": "declaration",
+      "passed": true
+    },
+    {
+      "check": "auth_failure",
+      "passed": true,
+      "detail": "error the API refused the credentials, code auth_failed"
+    },
+    {
+      "check": "refuses_invalid",
+      "operation": "jenkins.build",
+      "passed": true,
+      "detail": "class business, code conflict"
+    },
+    {
+      "check": "refuses_invalid",
+      "operation": "jenkins.build",
+      "passed": true,
+      "detail": "class business, code conflict"
+    },
+    {
+      "check": "verified",
+      "operation": "jenkins.build",
+      "passed": true,
+      "detail": "outcome verified, expected verified"
+    },
+    {
+      "check": "verified",
+      "operation": "jenkins.disable_job",
+      "passed": true,
+      "detail": "outcome verified, expected verified"
+    },
+    {
+      "check": "idempotent",
+      "operation": "jenkins.disable_job",
+      "passed": true,
+      "detail": "re-plan noop=true, mutating changes=false"
+    },
+    {
+      "check": "refuses_invalid",
+      "operation": "jenkins.build",
+      "passed": true,
+      "detail": "class business, code conflict"
+    },
+    {
+      "check": "verified",
+      "operation": "jenkins.enable_job",
+      "passed": true,
+      "detail": "outcome verified, expected verified"
+    },
+    {
+      "check": "idempotent",
+      "operation": "jenkins.enable_job",
+      "passed": true,
+      "detail": "re-plan noop=true, mutating changes=false"
+    },
+    {
+      "check": "discovery",
+      "passed": true,
+      "detail": "6 entities, 5 relationships"
+    }
+  ]
+}

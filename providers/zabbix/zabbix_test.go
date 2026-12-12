@@ -31,9 +31,7 @@ func TestLiveZabbix(t *testing.T) {
 	}
 	bad := conn
 	bad.Secret = strings.Repeat("0", 64)
-	if err := p.Health(ctx, bad); provider.Normalize(err).Code != provider.CodeAuth {
-		t.Fatalf("a wrong token must be an auth failure: %v", err)
-	}
+	providertest.AuthRefused(t, p, bad)
 
 	// A host to manage.
 	a, _ := client(conn)

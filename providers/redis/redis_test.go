@@ -23,9 +23,7 @@ func TestLiveValkey(t *testing.T) {
 	ctx := context.Background()
 	bad := conn
 	bad.Secret = ""
-	if err := p.Health(ctx, bad); provider.Normalize(err).Code != provider.CodeAuth {
-		t.Fatalf("no password: %v", err)
-	}
+	providertest.AuthRefused(t, p, bad)
 	rc, _, err := open(ctx, conn)
 	if err != nil {
 		t.Fatal(err)

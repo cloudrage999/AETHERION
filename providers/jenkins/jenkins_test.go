@@ -41,9 +41,7 @@ func TestLiveJenkins(t *testing.T) {
 	}
 	bad := conn
 	bad.Secret = "11000000000000000000000000000000ff"
-	if err := p.Health(ctx, bad); err == nil || provider.Normalize(err).Code != provider.CodeAuth {
-		t.Fatalf("bad token: %v", err)
-	}
+	providertest.AuthRefused(t, p, bad)
 	c, _ := client(conn)
 	job := fmt.Sprintf("deploy-checkout-%d", time.Now().UnixNano()%1e6)
 	if code, b, err := c.Raw(ctx, "POST", "/createItem?name="+job, []byte(jobXML), "application/xml"); err != nil || code != 200 {

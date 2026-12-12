@@ -1,0 +1,74 @@
+{
+  "provider": "mongodb",
+  "version": "0.1.0",
+  "contract_version": "1.0",
+  "tested_versions": [
+    "MongoDB 7"
+  ],
+  "test": "TestLiveMongo",
+  "run_at": "2026-12-12T00:17:52.244284351Z",
+  "results": [
+    {
+      "check": "declaration",
+      "passed": true
+    },
+    {
+      "check": "auth_failure",
+      "passed": true,
+      "detail": "error not authorized: connection() error occurred during connection handshake: auth error: unable to authenticate using mechanism \"SCRAM-SHA-256\": (AuthenticationFailed) Authentication failed., code auth_failed"
+    },
+    {
+      "check": "refuses_invalid",
+      "operation": "mongodb.create_index",
+      "passed": true,
+      "detail": "class business, code conflict"
+    },
+    {
+      "check": "refuses_invalid",
+      "operation": "mongodb.drop_index",
+      "passed": true,
+      "detail": "class business, code conflict"
+    },
+    {
+      "check": "refuses_invalid",
+      "operation": "mongodb.create_index",
+      "passed": true,
+      "detail": "class business, code conflict"
+    },
+    {
+      "check": "verified",
+      "operation": "mongodb.create_index",
+      "passed": true,
+      "detail": "outcome verified, expected verified"
+    },
+    {
+      "check": "idempotent",
+      "operation": "mongodb.create_index",
+      "passed": true,
+      "detail": "re-plan noop=true, mutating changes=false"
+    },
+    {
+      "check": "refuses_invalid",
+      "operation": "mongodb.create_index",
+      "passed": true,
+      "detail": "class business, code conflict"
+    },
+    {
+      "check": "discovery",
+      "passed": true,
+      "detail": "3 entities, 2 relationships"
+    },
+    {
+      "check": "verified",
+      "operation": "mongodb.drop_index",
+      "passed": true,
+      "detail": "outcome verified, expected verified"
+    },
+    {
+      "check": "idempotent",
+      "operation": "mongodb.drop_index",
+      "passed": true,
+      "detail": "re-plan noop=true, mutating changes=false"
+    }
+  ]
+}

@@ -39,9 +39,7 @@ func TestLiveOpenFGA(t *testing.T) {
 	}
 	bad := conn
 	bad.Secret = "wrong"
-	if err := p.Health(ctx, bad); provider.Normalize(err).Code != provider.CodeAuth {
-		t.Fatalf("a wrong key must be an auth failure: %v", err)
-	}
+	providertest.AuthRefused(t, p, bad)
 	store := "aeth-" + time.Now().UTC().Format("150405.000")
 	providertest.Cycle(t, p, conn, "openfga.create_store", map[string]any{"name": store}, provider.Verified)
 	if pl := providertest.Plan(t, p, conn, "openfga.create_store", map[string]any{"name": store}); !pl.Noop {

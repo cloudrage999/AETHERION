@@ -1,0 +1,93 @@
+{
+  "provider": "docker",
+  "version": "0.1.0",
+  "contract_version": "1.0",
+  "tested_versions": [
+    "Docker Engine 29 (API 1.44 requested)"
+  ],
+  "test": "TestLiveDocker",
+  "run_at": "2026-12-12T00:17:27.886421867Z",
+  "results": [
+    {
+      "check": "declaration",
+      "passed": true
+    },
+    {
+      "check": "verified",
+      "operation": "docker.run_container",
+      "passed": true,
+      "detail": "outcome verified, expected verified"
+    },
+    {
+      "check": "idempotent",
+      "operation": "docker.run_container",
+      "passed": true,
+      "detail": "re-plan noop=true, mutating changes=false"
+    },
+    {
+      "check": "refuses_invalid",
+      "operation": "docker.run_container",
+      "passed": true,
+      "detail": "class business, code conflict"
+    },
+    {
+      "check": "discovery",
+      "passed": true,
+      "detail": "129 entities, 217 relationships"
+    },
+    {
+      "check": "refuses_invalid",
+      "operation": "docker.remove_container",
+      "passed": true,
+      "detail": "class business, code conflict"
+    },
+    {
+      "check": "verified",
+      "operation": "docker.restart_container",
+      "passed": true,
+      "detail": "outcome verified, expected verified"
+    },
+    {
+      "check": "verified",
+      "operation": "docker.stop_container",
+      "passed": true,
+      "detail": "outcome verified, expected verified"
+    },
+    {
+      "check": "idempotent",
+      "operation": "docker.stop_container",
+      "passed": true,
+      "detail": "re-plan noop=true, mutating changes=false"
+    },
+    {
+      "check": "verified",
+      "operation": "docker.start_container",
+      "passed": true,
+      "detail": "outcome verified, expected verified"
+    },
+    {
+      "check": "idempotent",
+      "operation": "docker.start_container",
+      "passed": true,
+      "detail": "re-plan noop=true, mutating changes=false"
+    },
+    {
+      "check": "verified",
+      "operation": "docker.remove_container",
+      "passed": true,
+      "detail": "outcome verified, expected verified"
+    },
+    {
+      "check": "idempotent",
+      "operation": "docker.remove_container",
+      "passed": true,
+      "detail": "re-plan noop=true, mutating changes=false"
+    },
+    {
+      "check": "refuses_invalid",
+      "operation": "docker.remove_container",
+      "passed": true,
+      "detail": "class business, code conflict"
+    }
+  ]
+}

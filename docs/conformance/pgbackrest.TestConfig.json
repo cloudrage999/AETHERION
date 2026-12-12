@@ -1,0 +1,16 @@
+{
+  "provider": "pgbackrest",
+  "version": "0.1.0",
+  "contract_version": "1.0",
+  "tested_versions": [
+    "pgBackRest 2.50 with PostgreSQL 16 (Ubuntu 24.04)"
+  ],
+  "test": "TestConfig",
+  "run_at": "2026-12-12T00:17:53.728580384Z",
+  "results": [
+    {
+      "check": "declaration",
+      "passed": true
+    }
+  ]
+}

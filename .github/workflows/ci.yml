@@ -45,6 +45,8 @@ jobs:
         run: make archlint
       - name: Test disclosure is current
         run: go run ./tools/testdisclosure -check
+      - name: Provider capability matrix is current
+        run: go run ./tools/providermatrix -check
       - name: Generated SDKs match the OpenAPI spec
         run: go run ./tools/sdkgen -check
       - name: Event schema compatibility vs base

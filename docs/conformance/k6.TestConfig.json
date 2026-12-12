@@ -1,0 +1,16 @@
+{
+  "provider": "k6",
+  "version": "0.1.0",
+  "contract_version": "1.0",
+  "tested_versions": [
+    "k6 0.54"
+  ],
+  "test": "TestConfig",
+  "run_at": "2026-12-12T00:17:35.133296915Z",
+  "results": [
+    {
+      "check": "declaration",
+      "passed": true
+    }
+  ]
+}

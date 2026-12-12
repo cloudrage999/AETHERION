@@ -1,0 +1,71 @@
+{
+  "provider": "helm",
+  "version": "0.1.0",
+  "contract_version": "1.0",
+  "tested_versions": [
+    "Helm SDK 3.22 on k3s 1.31"
+  ],
+  "test": "TestLiveHelm",
+  "run_at": "2026-12-12T00:17:32.218927437Z",
+  "results": [
+    {
+      "check": "refuses_invalid",
+      "operation": "helm.upgrade",
+      "passed": true,
+      "detail": "class business, code conflict"
+    },
+    {
+      "check": "refuses_invalid",
+      "operation": "helm.upgrade",
+      "passed": true,
+      "detail": "class business, code conflict"
+    },
+    {
+      "check": "refuses_invalid",
+      "operation": "helm.upgrade",
+      "passed": true,
+      "detail": "class business, code conflict"
+    },
+    {
+      "check": "verified",
+      "operation": "helm.upgrade",
+      "passed": true,
+      "detail": "outcome verified, expected verified"
+    },
+    {
+      "check": "idempotent",
+      "operation": "helm.upgrade",
+      "passed": true,
+      "detail": "re-plan noop=true, mutating changes=false"
+    },
+    {
+      "check": "verified",
+      "operation": "helm.upgrade",
+      "passed": true,
+      "detail": "outcome verified, expected verified"
+    },
+    {
+      "check": "idempotent",
+      "operation": "helm.upgrade",
+      "passed": true,
+      "detail": "re-plan noop=true, mutating changes=false"
+    },
+    {
+      "check": "verified",
+      "operation": "helm.rollback",
+      "passed": true,
+      "detail": "outcome verified, expected verified"
+    },
+    {
+      "check": "discovery",
+      "passed": true,
+      "detail": "4 entities, 4 relationships; 4 relationship end(s) outside the observation: k8s:service/default/shop--97161, k8s:service/default/shop-238573, k8s:service/default/shop-539489, ..."
+    },
+    {
+      "check": "verified",
+      "operation": "helm.uninstall",
+      "passed": true,
+      "detail": "outcome verified, expected verified"
+    }
+  ]
+}

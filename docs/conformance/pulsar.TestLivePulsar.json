@@ -1,0 +1,75 @@
+{
+  "provider": "pulsar",
+  "version": "0.1.0",
+  "contract_version": "1.0",
+  "tested_versions": [
+    "Apache Pulsar 4.0 (standalone)"
+  ],
+  "test": "TestLivePulsar",
+  "run_at": "2026-12-12T00:17:56.352314648Z",
+  "results": [
+    {
+      "check": "declaration",
+      "passed": true
+    },
+    {
+      "check": "refuses_invalid",
+      "operation": "pulsar.create_namespace",
+      "passed": true,
+      "detail": "class business, code conflict"
+    },
+    {
+      "check": "verified",
+      "operation": "pulsar.create_namespace",
+      "passed": true,
+      "detail": "outcome verified, expected verified"
+    },
+    {
+      "check": "idempotent",
+      "operation": "pulsar.create_namespace",
+      "passed": true,
+      "detail": "re-plan noop=true, mutating changes=false"
+    },
+    {
+      "check": "verified",
+      "operation": "pulsar.create_topic",
+      "passed": true,
+      "detail": "outcome verified, expected verified"
+    },
+    {
+      "check": "idempotent",
+      "operation": "pulsar.create_topic",
+      "passed": true,
+      "detail": "re-plan noop=true, mutating changes=false"
+    },
+    {
+      "check": "refuses_invalid",
+      "operation": "pulsar.create_topic",
+      "passed": true,
+      "detail": "class business, code conflict"
+    },
+    {
+      "check": "verified",
+      "operation": "pulsar.set_retention",
+      "passed": true,
+      "detail": "outcome verified, expected verified"
+    },
+    {
+      "check": "idempotent",
+      "operation": "pulsar.set_retention",
+      "passed": true,
+      "detail": "re-plan noop=true, mutating changes=false"
+    },
+    {
+      "check": "discovery",
+      "passed": true,
+      "detail": "11 entities, 10 relationships"
+    },
+    {
+      "check": "verified",
+      "operation": "pulsar.delete_topic",
+      "passed": true,
+      "detail": "outcome verified, expected verified"
+    }
+  ]
+}

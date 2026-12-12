@@ -55,9 +55,7 @@ func TestLiveS3(t *testing.T) {
 	}
 	bad := conn
 	bad.Secret = `{"access_key":"aethtestkey","secret_key":"wrong"}`
-	if err := p.Health(ctx, bad); provider.Normalize(err).Code != provider.CodeAuth {
-		t.Fatalf("a wrong secret key must be an auth failure: %v", err)
-	}
+	providertest.AuthRefused(t, p, bad)
 	bucket := "aeth-" + time.Now().UTC().Format("150405")
 	providertest.Refused(t, p, conn, "s3.create_bucket", map[string]any{"bucket": "Bad_Name"})
 	pl, _ := providertest.Cycle(t, p, conn, "s3.create_bucket", map[string]any{"bucket": bucket}, provider.Verified)

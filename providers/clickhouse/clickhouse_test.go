@@ -19,9 +19,7 @@ func TestLiveClickHouse(t *testing.T) {
 	ctx := context.Background()
 	bad := conn
 	bad.Secret = "wrong"
-	if err := p.Health(ctx, bad); provider.Normalize(err).Code != provider.CodeAuth {
-		t.Fatalf("wrong password: %v", err)
-	}
+	providertest.AuthRefused(t, p, bad)
 	providertest.Refused(t, p, conn, "clickhouse.create_database", map[string]any{"database": "system"})
 	pl, _ := providertest.Cycle(t, p, conn, "clickhouse.create_database", map[string]any{"database": "analytics"}, provider.Verified)
 	if pl.Changes[0].Action != "create" {

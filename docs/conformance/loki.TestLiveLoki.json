@@ -1,0 +1,21 @@
+{
+  "provider": "loki",
+  "version": "0.1.0",
+  "contract_version": "1.0",
+  "tested_versions": [
+    "Loki 3.2"
+  ],
+  "test": "TestLiveLoki",
+  "run_at": "2026-12-12T00:17:52.013348106Z",
+  "results": [
+    {
+      "check": "declaration",
+      "passed": true
+    },
+    {
+      "check": "discovery",
+      "passed": true,
+      "detail": "3 entities, 2 relationships"
+    }
+  ]
+}

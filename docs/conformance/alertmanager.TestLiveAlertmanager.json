@@ -1,0 +1,57 @@
+{
+  "provider": "alertmanager",
+  "version": "0.1.0",
+  "contract_version": "1.0",
+  "tested_versions": [
+    "Alertmanager 0.27"
+  ],
+  "test": "TestLiveAlertmanager",
+  "run_at": "2026-12-12T00:17:27.665234194Z",
+  "results": [
+    {
+      "check": "declaration",
+      "passed": true
+    },
+    {
+      "check": "refuses_invalid",
+      "operation": "alertmanager.create_silence",
+      "passed": true,
+      "detail": "class business, code conflict"
+    },
+    {
+      "check": "refuses_invalid",
+      "operation": "alertmanager.create_silence",
+      "passed": true,
+      "detail": "class business, code conflict"
+    },
+    {
+      "check": "verified",
+      "operation": "alertmanager.create_silence",
+      "passed": true,
+      "detail": "outcome verified, expected verified"
+    },
+    {
+      "check": "idempotent",
+      "operation": "alertmanager.create_silence",
+      "passed": true,
+      "detail": "re-plan noop=true, mutating changes=false"
+    },
+    {
+      "check": "discovery",
+      "passed": true,
+      "detail": "5 entities, 3 relationships"
+    },
+    {
+      "check": "verified",
+      "operation": "alertmanager.expire_silence",
+      "passed": true,
+      "detail": "outcome verified, expected verified"
+    },
+    {
+      "check": "idempotent",
+      "operation": "alertmanager.expire_silence",
+      "passed": true,
+      "detail": "re-plan noop=true, mutating changes=false"
+    }
+  ]
+}

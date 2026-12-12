@@ -1,0 +1,69 @@
+{
+  "provider": "redfish",
+  "version": "0.1.0",
+  "contract_version": "1.0",
+  "tested_versions": [
+    "DMTF Redfish Mockup Server 1.3 (public-rackmount1 mockup)"
+  ],
+  "test": "TestLiveRedfish",
+  "run_at": "2026-12-12T00:17:59.29661059Z",
+  "results": [
+    {
+      "check": "declaration",
+      "passed": true
+    },
+    {
+      "check": "discovery",
+      "passed": true,
+      "detail": "4 entities, 5 relationships"
+    },
+    {
+      "check": "refuses_invalid",
+      "operation": "redfish.set_boot_override",
+      "passed": true,
+      "detail": "class business, code conflict"
+    },
+    {
+      "check": "refuses_invalid",
+      "operation": "redfish.set_boot_override",
+      "passed": true,
+      "detail": "class business, code conflict"
+    },
+    {
+      "check": "refuses_invalid",
+      "operation": "redfish.power",
+      "passed": true,
+      "detail": "class business, code conflict"
+    },
+    {
+      "check": "verified",
+      "operation": "redfish.set_boot_override",
+      "passed": true,
+      "detail": "outcome verified, expected verified"
+    },
+    {
+      "check": "idempotent",
+      "operation": "redfish.set_boot_override",
+      "passed": true,
+      "detail": "re-plan noop=true, mutating changes=false"
+    },
+    {
+      "check": "verified",
+      "operation": "redfish.set_boot_override",
+      "passed": true,
+      "detail": "outcome verified, expected verified"
+    },
+    {
+      "check": "idempotent",
+      "operation": "redfish.set_boot_override",
+      "passed": true,
+      "detail": "re-plan noop=true, mutating changes=false"
+    },
+    {
+      "check": "verified",
+      "operation": "redfish.power",
+      "passed": true,
+      "detail": "outcome failed, expected failed"
+    }
+  ]
+}
