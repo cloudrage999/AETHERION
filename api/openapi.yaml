@@ -5674,6 +5674,29 @@ paths:
       x-permission: backup:restore
       responses:
         "202": { description: OK }
+  /platform/workers:
+    get:
+      operationId: listWorkers
+      tags: [platform]
+      summary: "List this cell's enrolled workers, the worker authentication mode and the workload CA certificate (platform administrators)"
+      responses:
+        "200": { description: OK }
+  /platform/workers/enrollments:
+    post:
+      operationId: createWorkerEnrollment
+      tags: [platform]
+      summary: "Issue a single-use, short-lived enrollment token for one worker id (platform administrators)"
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "201": { description: OK }
+  /platform/workers/{id}/revoke:
+    parameters: [{ $ref: "#/components/parameters/id" }]
+    post:
+      operationId: revokeWorker
+      tags: [platform]
+      summary: "Revoke a worker: its certificates stop working on its next request (platform administrators)"
+      responses:
+        "200": { description: OK }
 components:
   securitySchemes:
     bearer:
