@@ -10,6 +10,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 |---|---|---|---|---|
 | `CAP-KRN-001` | Single control-plane binary (aetherd) with enforced module boundaries | 🟡 prototype |  | `tools/archlint/main.go`<br/>`internal/api/e2e_test.go#TestVerticalSlice` |
 | `CAP-KRN-002` | Separate execution plane worker (aeth-worker) with job pools | 🟡 prototype |  | `internal/api/e2e_test.go#TestVerticalSlice`<br/>`tools/archlint/main.go` |
+| `CAP-KRN-003` | Edge agent with outbound-only connection for hybrid and restricted networks | 🟡 prototype |  | `internal/api/edge_e2e_test.go#TestEdgeAgents`<br/>`docs/guides/edge-agents.md` |
 | `CAP-KRN-004` | Durable workflow engine on PostgreSQL (leases, retries with jitter, cancellation) | 🟡 prototype |  | `internal/workflow/workflow_test.go#TestCrashResumeNoDuplicateSideEffects`<br/>`internal/workflow/workflow_test.go#TestTransientRetryBackoffAndBudget` |
 | `CAP-KRN-006` | Transactional outbox and inbox deduplication | 🟡 prototype |  | `internal/api/e2e_test.go#TestVerticalSlice` |
 | `CAP-KRN-007` | Event envelope with correlation, causation, schema version, tenant and cell | 🟡 prototype |  | `internal/api/e2e_test.go#TestVerticalSlice` |
@@ -454,7 +455,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 ## Planned capabilities by phase
 
 - **Phase 0** (1): CAP-REL-009
-- **Phase 2** (2): CAP-KRN-003, CAP-INT-026
+- **Phase 2** (1): CAP-INT-026
 - **Phase 3** (4): CAP-PRV-005, CAP-INT-015, CAP-DEL-016, CAP-DPL-002
 - **Phase 4** (20): CAP-INT-007, CAP-INT-010, CAP-INT-017, CAP-RPF-005, CAP-RPF-006, CAP-RPF-010, CAP-RPF-011, CAP-S2P-005, CAP-S2P-008, CAP-S2P-009, CAP-INF-003, CAP-INF-009, CAP-INF-011, CAP-INF-012, CAP-INF-014, CAP-ENV-007, CAP-ENV-008, CAP-ENV-009, CAP-ENV-011, CAP-DEV-012
 - **Phase 5** (25): CAP-INT-028, CAP-INT-029, CAP-INT-030, CAP-INT-076, CAP-INT-082, CAP-INT-083, CAP-INT-088, CAP-S2P-006, CAP-S2P-007, CAP-S2P-011, CAP-S2P-013, CAP-S2P-014, CAP-S2P-015, CAP-DEV-003, CAP-DEV-008, CAP-DEV-009, CAP-DEV-010, CAP-DEV-011, CAP-DEV-013, CAP-DEV-020, CAP-CQS-014, CAP-CQS-017, CAP-DEL-003, CAP-DEL-005, CAP-DPL-009

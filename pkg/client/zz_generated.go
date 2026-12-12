@@ -681,6 +681,13 @@ func (c *Client) CreateDoc(ctx context.Context, org string, query url.Values, bo
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/knowledge", query, body)
 }
 
+// CreateEdgeEnrollment: Issue a single-use enrollment token for an edge agent of one site; connections pinned to the site run only there
+//
+// POST /orgs/{org}/edge-agents/enrollments
+func (c *Client) CreateEdgeEnrollment(ctx context.Context, org string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/edge-agents/enrollments", query, body)
+}
+
 // CreateEnvironment: Install a published, signature-verified blueprint as an environment
 //
 // POST /orgs/{org}/environments
@@ -2333,6 +2340,13 @@ func (c *Client) ListDrift(ctx context.Context, org string, query url.Values) (*
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/drift", query, nil)
 }
 
+// ListEdgeAgents: List the organization's edge agents (outbound-only workers enrolled for one site) with their certificate state
+//
+// GET /orgs/{org}/edge-agents
+func (c *Client) ListEdgeAgents(ctx context.Context, org string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/edge-agents", query, nil)
+}
+
 // ListEntities: Search entities
 //
 // GET /orgs/{org}/entities
@@ -3430,6 +3444,13 @@ func (c *Client) RevokeAIAgent(ctx context.Context, org string, id string, query
 // POST /orgs/{org}/remote/access-requests/{id}/revoke
 func (c *Client) RevokeAccess(ctx context.Context, org string, id string, query url.Values, body any) (*Response, error) {
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/remote/access-requests/"+url.PathEscape(id)+"/revoke", query, body)
+}
+
+// RevokeEdgeAgent: Revoke one of the organization's edge agents
+//
+// POST /orgs/{org}/edge-agents/{id}/revoke
+func (c *Client) RevokeEdgeAgent(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/edge-agents/"+url.PathEscape(id)+"/revoke", query, nil)
 }
 
 // RevokeExtension: Revoke a version; every install in every organization is revoked

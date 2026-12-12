@@ -739,6 +739,9 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/v1/platform/workers", s.authn(s.listWorkers))
 	mux.HandleFunc("POST /api/v1/platform/workers/enrollments", s.authn(s.createWorkerEnrollment))
 	mux.HandleFunc("POST /api/v1/platform/workers/{id}/revoke", s.authn(s.revokeWorker))
+	mux.HandleFunc("GET "+o+"/edge-agents", s.authn(s.listEdgeAgents))
+	mux.HandleFunc("POST "+o+"/edge-agents/enrollments", s.authn(s.createEdgeEnrollment))
+	mux.HandleFunc("POST "+o+"/edge-agents/{id}/revoke", s.authn(s.revokeEdgeAgent))
 	mux.HandleFunc("POST /worker/v1/claim", s.worker(s.workerClaim))
 	mux.HandleFunc("POST /worker/v1/jobs/{id}/heartbeat", s.worker(s.workerHeartbeat))
 	mux.HandleFunc("POST /worker/v1/jobs/{id}/credentials", s.worker(s.workerCredentials))
@@ -1039,7 +1042,7 @@ func (s *Server) worker(next http.HandlerFunc) http.HandlerFunc {
 				httpx.Fail(w, r, httpx.Errorf(403, "forbidden", "the certificate belongs to worker %s", id))
 				return
 			}
-			next(w, r)
+			next(w, r.WithContext(context.WithValue(r.Context(), certWorkerKey{}, id)))
 			return
 		}
 		tok := bearer(r)

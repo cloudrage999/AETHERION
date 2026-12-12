@@ -221,7 +221,7 @@ control plane. See the [SDK guide](docs/guides/sdks.md).
 
 AETHERION is **pre-alpha**. The [vision](docs/PRODUCT_VISION.md) is very large: it runs from idea to production
 and continuous evolution. This repository implements a deep, tested vertical slice of it, and tracks everything
-else in the [capability catalog](docs/CAPABILITY_CATALOG.md). **442 of 594** capabilities are at `prototype`, and
+else in the [capability catalog](docs/CAPABILITY_CATALOG.md). **443 of 594** capabilities are at `prototype`, and
 each one cites the tests that prove it. The rest are `planned`, and none are hidden.
 
 ### Implemented and tested
@@ -229,7 +229,7 @@ each one cites the tests that prove it. The rest are `planned`, and none are hid
 | Area | What you get | Evidence |
 |---|---|---|
 | Control plane | `aetherd` modular monolith; module boundaries enforced by `tools/archlint` | CI |
-| Execution plane | `aeth-worker` claims jobs over a worker API, gets per-job credentials, and links **no** control-plane DB code | e2e, archlint |
+| Execution plane | `aeth-worker` claims jobs over a worker API, gets per-job credentials, and links **no** control-plane DB code; edge agents enrolled for one site run the jobs of connections pinned there and nothing else, connecting outbound only | e2e, archlint, `TestEdgeAgents` |
 | Workflows | Durable runs and jobs on PostgreSQL: `SKIP LOCKED` leases, crash-resume, error classes, jittered backoff, idempotent enqueue | `workflow_test.go` |
 | Identity and tenancy | Argon2id passwords, revocable sessions, scoped API tokens; organisations with forced PostgreSQL row-level security | unit, `TestTenantIsolation` |
 | Single sign-on and provisioning | OpenID Connect sign-in (PKCE, RS256/ES256 tokens checked against the provider's keys) with group-to-role mapping; LDAP directory sign-in (LDAPS/StartTLS, group-to-role mapping, lockout); SCIM 2.0 users and groups; deactivating someone revokes their access at once | `TestIdentityFederation` against a Keycloak-shaped provider, `TestLDAPLogin` against OpenLDAP |
@@ -400,6 +400,7 @@ docs/           vision, ADRs, architecture, security, guides, generated catalog
 - [OpenFGA stores, models and tuples](docs/guides/openfga.md)
 - [Worker identity with mTLS](docs/guides/worker-identity.md)
 - [Worker egress controls](docs/guides/worker-egress.md)
+- [Edge agents for restricted networks](docs/guides/edge-agents.md)
 - [Customer-managed keys (BYOK)](docs/guides/customer-managed-keys.md)
 - [Console browser tests](docs/guides/console-tests.md)
 - [Organization quotas](docs/guides/org-quotas.md)
