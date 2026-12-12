@@ -7,6 +7,9 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/jackc/pgx/v5"
+
+	"github.com/aetherion/aetherion/internal/authz"
 	"github.com/aetherion/aetherion/internal/platform/httpx"
 	"github.com/aetherion/aetherion/internal/workload"
 )
@@ -137,4 +140,72 @@ func (s *Server) revokeWorker(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httpx.JSON(w, 200, map[string]any{"revoked": r.PathValue("id")})
+}
+
+// ---- edge agents (CAP-KRN-003) ----
+
+func (s *Server) listEdgeAgents(w http.ResponseWriter, r *http.Request) {
+	t := s.org(w, r, authz.OrgAdmin)
+	if t == nil {
+		return
+	}
+	ws, err := s.Workload.EdgeAgents(r.Context(), t.Org.ID)
+	if err != nil {
+		httpx.Fail(w, r, err)
+		return
+	}
+	if ws == nil {
+		ws = []workload.Worker{}
+	}
+	httpx.JSON(w, 200, map[string]any{"items": ws})
+}
+
+func (s *Server) createEdgeEnrollment(w http.ResponseWriter, r *http.Request) {
+	t := s.org(w, r, authz.OrgAdmin)
+	if t == nil {
+		return
+	}
+	in, ok := decodeInto[struct {
+		WorkerID   string `json:"worker_id"`
+		Site       string `json:"site"`
+		TTLMinutes int    `json:"ttl_minutes"`
+	}](w, r)
+	if !ok {
+		return
+	}
+	if in.TTLMinutes == 0 {
+		in.TTLMinutes = 60
+	}
+	e, err := s.Workload.CreateEdgeEnrollment(r.Context(), t.actor(), t.Org.ID, in.Site, in.WorkerID, time.Duration(in.TTLMinutes)*time.Minute)
+	if err != nil {
+		httpx.Fail(w, r, workloadErr(err))
+		return
+	}
+	if err := s.tx(r, t, func(tx pgx.Tx) error {
+		return s.auditTx(r, tx, t, "edge_agent.enrollment_created", "worker:"+in.WorkerID, map[string]any{"site": in.Site, "expires_at": e.ExpiresAt})
+	}); err != nil {
+		httpx.Fail(w, r, err)
+		return
+	}
+	w.Header().Set("Cache-Control", "no-store")
+	httpx.JSON(w, 201, map[string]any{"enrollment": e})
+}
+
+func (s *Server) revokeEdgeAgent(w http.ResponseWriter, r *http.Request) {
+	t := s.org(w, r, authz.OrgAdmin)
+	if t == nil {
+		return
+	}
+	id := r.PathValue("id")
+	if err := s.Workload.RevokeEdge(r.Context(), t.actor(), t.Org.ID, id); err != nil {
+		httpx.Fail(w, r, workloadErr(err))
+		return
+	}
+	if err := s.tx(r, t, func(tx pgx.Tx) error {
+		return s.auditTx(r, tx, t, "edge_agent.revoked", "worker:"+id, nil)
+	}); err != nil {
+		httpx.Fail(w, r, err)
+		return
+	}
+	httpx.JSON(w, 200, map[string]any{"revoked": id})
 }

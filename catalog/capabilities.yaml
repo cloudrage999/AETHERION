@@ -33,9 +33,13 @@ domains:
         title: "Edge agent with outbound-only connection for hybrid and restricted networks"
         mode: native
         phase: 2
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/api/edge_e2e_test.go#TestEdgeAgents"
+          - "docs/guides/edge-agents.md"
+        notes: "Edge agents are outbound-only aeth-worker processes enrolled with workload identity (mTLS) for one organization and site. Connections pinned to a site put the site on their jobs; only that organization's agents for that site claim them, central workers never do, a token-authenticated worker cannot pose as an agent, agents never claim central or other organizations' work, and a job spanning two sites is refused. Organization admins enroll, list and revoke their own agents; deployment verification probes can run from a site."
       - id: CAP-KRN-004
         title: "Durable workflow engine on PostgreSQL (leases, retries with jitter, cancellation)"
         mode: native
