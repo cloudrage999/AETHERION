@@ -362,6 +362,8 @@ func (w *Worker) executeJob(ctx context.Context, job *jobs.Job) (any, error) {
 		return w.runFaultExperiment(ctx, job)
 	case jobs.KindSecretReissue:
 		return w.runSecretReissue(ctx, job)
+	case jobs.KindEvidenceVaultCopy, jobs.KindEvidenceVaultVerify:
+		return w.runEvidenceVault(ctx, job)
 	}
 	return nil, provider.Permanent("unknown job kind "+job.Kind, nil)
 }

@@ -499,6 +499,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-XPR-005` | Capability maturity scoring and connector conformance scorecards | 🟡 prototype |  | `internal/api/devportal_e2e_test.go#TestDeveloperPortal`<br/>`internal/catalog/catalog_test.go#TestMaturity`<br/>`internal/providers/scorecard_test.go#TestScoreDefaultProviders` |
 | `CAP-XPR-006` | Integration health and freshness score | 🟡 prototype |  | `internal/api/memory_e2e_test.go#TestEngineeringMemory`<br/>`internal/memory/detect.go` |
 | `CAP-XPR-007` | Tenant portability and export formats to reduce lock-in | 🟡 prototype |  | `internal/api/devportal_e2e_test.go#TestDeveloperPortal`<br/>`internal/devportal/trace.go` |
+| `CAP-XPR-008` | Customer-controlled evidence vault for regulated deployments | 🟡 prototype |  | `internal/api/evidencevault_e2e_test.go#TestEvidenceVault` |
 
 ## Planned capabilities by phase
 
@@ -509,7 +510,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 - **Phase 5** (16): CAP-INT-028, CAP-INT-029, CAP-INT-030, CAP-INT-076, CAP-INT-088, CAP-S2P-006, CAP-S2P-007, CAP-S2P-011, CAP-S2P-013, CAP-S2P-015, CAP-DEV-003, CAP-DEV-009, CAP-DEV-010, CAP-DEV-013, CAP-DEL-005, CAP-DPL-009
 - **Phase 6** (7): CAP-INT-050, CAP-INT-059, CAP-INT-061, CAP-MIG-011, CAP-MIG-018, CAP-MIG-020, CAP-MIG-027
 - **Phase 7** (2): CAP-INT-043, CAP-S2P-016
-- **Phase 8** (2): CAP-INT-100, CAP-XPR-008
+- **Phase 8** (1): CAP-INT-100
 - **Phase 9** (4): CAP-DAT-012, CAP-NEX-012, CAP-NEX-016, CAP-XPR-001
 - **Phase 10** (1): CAP-INT-096
 - **Phase 11** (5): CAP-INT-101, CAP-UXW-003, CAP-S2P-017, CAP-BRK-008, CAP-FIN-012
