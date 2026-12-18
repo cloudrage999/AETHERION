@@ -345,6 +345,8 @@ func (w *Worker) executeJob(ctx context.Context, job *jobs.Job) (any, error) {
 		return w.runProbe(ctx, job)
 	case jobs.KindTreeInventory, jobs.KindTreeCopy, jobs.KindTreeVerify:
 		return w.runTree(ctx, job)
+	case jobs.KindRegistrySync, jobs.KindRegistryVerify:
+		return w.runRegistry(ctx, job)
 	case jobs.KindObsCorrelate:
 		return w.runCorrelate(ctx, job)
 	}

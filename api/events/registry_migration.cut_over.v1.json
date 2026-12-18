@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["registry_migration_id", "tags", "repositories", "passes", "evidence_id"],
+  "properties": {
+    "registry_migration_id": { "type": "string" },
+    "tags": { "type": "integer" },
+    "repositories": { "type": "integer" },
+    "passes": { "type": "integer" },
+    "all_verified": { "type": "boolean" },
+    "evidence_id": { "type": "string" }
+  },
+  "title": "registry_migration.cut_over",
+  "description": "A registry migration's cutover was approved by a second person after a clean verification (schema version 1). The source registry is left in place."
+}
