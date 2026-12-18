@@ -293,12 +293,12 @@ func (s *Server) getEnvironment(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) teardownEnvironment(w http.ResponseWriter, r *http.Request) {
-	t := s.org(w, r, authz.EnvironmentWrite)
-	if t == nil {
-		return
-	}
 	id, ok := s.entityID(w, r)
 	if !ok {
+		return
+	}
+	t := s.orgRel(w, r, authz.EnvironmentWrite, "operator", "environment:"+id)
+	if t == nil {
 		return
 	}
 	var in struct {
@@ -327,12 +327,12 @@ func (s *Server) teardownEnvironment(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) extendEnvironment(w http.ResponseWriter, r *http.Request) {
-	t := s.org(w, r, authz.EnvironmentWrite)
-	if t == nil {
-		return
-	}
 	id, ok := s.entityID(w, r)
 	if !ok {
+		return
+	}
+	t := s.orgRel(w, r, authz.EnvironmentWrite, "operator", "environment:"+id)
+	if t == nil {
 		return
 	}
 	var in struct {

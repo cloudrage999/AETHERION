@@ -67,6 +67,7 @@ import (
 	"github.com/aetherion/aetherion/internal/quota"
 	"github.com/aetherion/aetherion/internal/readiness"
 	"github.com/aetherion/aetherion/internal/reconcile"
+	"github.com/aetherion/aetherion/internal/relauthz"
 	"github.com/aetherion/aetherion/internal/remote"
 	"github.com/aetherion/aetherion/internal/resource"
 	"github.com/aetherion/aetherion/internal/secretmig"
@@ -131,6 +132,7 @@ type Server struct {
 	SecretMigrations *secretmig.Service
 	Previews         *preview.Service
 	EvidenceVault    *evidencevault.Service
+	RelAuthz         *relauthz.Service
 	Benchmarks       *benchmark.Service
 	Workspaces       *workspace.Service
 	Workload         *workload.Service
@@ -330,6 +332,12 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST "+o+"/evidence-vault/backfill", s.authn(s.backfillEvidenceVault))
 	mux.HandleFunc("POST "+o+"/evidence-vault/verify", s.authn(s.verifyEvidenceVault))
 	mux.HandleFunc("GET "+o+"/evidence/{id}/vault", s.authn(s.getEvidenceVaultCopy))
+	mux.HandleFunc("GET "+o+"/relationship-authz", s.authn(s.getRelAuthz))
+	mux.HandleFunc("PUT "+o+"/relationship-authz", s.authn(s.putRelAuthz))
+	mux.HandleFunc("GET "+o+"/relationship-grants", s.authn(s.listRelGrants))
+	mux.HandleFunc("POST "+o+"/relationship-grants", s.authn(s.addRelGrant))
+	mux.HandleFunc("DELETE "+o+"/relationship-grants/{id}", s.authn(s.removeRelGrant))
+	mux.HandleFunc("GET "+o+"/relationship-check", s.authn(s.checkRelation))
 	mux.HandleFunc("GET "+o+"/pipelines/{id}/previews", s.authn(s.listPreviews))
 	mux.HandleFunc("GET "+o+"/pipelines/{id}/preview-settings", s.authn(s.getPreviewSettings))
 	mux.HandleFunc("PUT "+o+"/pipelines/{id}/preview-settings", s.authn(s.putPreviewSettings))
@@ -931,6 +939,22 @@ func (t *tenantCtx) scopes() []string {
 // org resolves the {org} path segment and checks perm. On denial it writes the response,
 // audits the denial and returns nil.
 func (s *Server) org(w http.ResponseWriter, r *http.Request, perm string) *tenantCtx {
+	t := s.member(w, r)
+	if t == nil {
+		return nil
+	}
+	d := authz.Check(authz.Subject{Role: t.Role, Scopes: t.scopes()}, perm)
+	metrics.AuthzDecisions.WithLabelValues(perm, map[bool]string{true: "allow", false: "deny"}[d.Allowed]).Inc()
+	if !d.Allowed {
+		s.deny(w, r, t, perm, d.Reason, 403)
+		return nil
+	}
+	return t
+}
+
+// member resolves the caller's membership in the path's organization without checking a
+// permission; callers must decide. Non-members get 404.
+func (s *Server) member(w http.ResponseWriter, r *http.Request) *tenantCtx {
 	p := principal(r)
 	var o *tenancy.Org
 	err := s.DB.System(r.Context(), func(tx pgx.Tx) error {
@@ -946,24 +970,23 @@ func (s *Server) org(w http.ResponseWriter, r *http.Request, perm string) *tenan
 		httpx.Fail(w, r, httpx.ErrNotFound)
 		return nil
 	}
-	var scopes []string
-	if p.Kind == "api_token" {
-		scopes = p.Scopes
-	}
-	d := authz.Check(authz.Subject{Role: o.Role, Scopes: scopes}, perm)
-	metrics.AuthzDecisions.WithLabelValues(perm, map[bool]string{true: "allow", false: "deny"}[d.Allowed]).Inc()
-	if !d.Allowed {
-		_ = s.DB.InTenant(r.Context(), o.ID, func(tx pgx.Tx) error {
-			_, err := audit.Append(r.Context(), tx, o.ID, o.CellID, audit.Entry{Actor: p.Actor(), ActorKind: p.Kind, Action: "authz.denied",
-				Target: r.Method + " " + r.URL.Path, Outcome: "denied", RequestID: logx.RequestID(r.Context()), Payload: map[string]any{"permission": perm, "reason": d.Reason}})
-			return err
-		})
-		e := httpx.Errorf(403, "forbidden", "%s", d.Reason)
-		e.Details = map[string]any{"permission": perm}
-		httpx.Fail(w, r, e)
-		return nil
-	}
 	return &tenantCtx{Org: o, P: p, Role: o.Role}
+}
+
+// deny audits and writes an authorization refusal.
+func (s *Server) deny(w http.ResponseWriter, r *http.Request, t *tenantCtx, perm, reason string, code int) {
+	_ = s.DB.InTenant(r.Context(), t.Org.ID, func(tx pgx.Tx) error {
+		_, err := audit.Append(r.Context(), tx, t.Org.ID, t.Org.CellID, audit.Entry{Actor: t.P.Actor(), ActorKind: t.P.Kind, Action: "authz.denied",
+			Target: r.Method + " " + r.URL.Path, Outcome: "denied", RequestID: logx.RequestID(r.Context()), Payload: map[string]any{"permission": perm, "reason": reason}})
+		return err
+	})
+	kind := "forbidden"
+	if code == 503 {
+		kind = "unavailable"
+	}
+	e := httpx.Errorf(code, kind, "%s", reason)
+	e.Details = map[string]any{"permission": perm}
+	httpx.Fail(w, r, e)
 }
 
 // tx runs fn in the tenant's RLS-scoped transaction.
@@ -1020,6 +1043,7 @@ func mapErr(err error) error {
 	var smerr *secretmig.Error
 	var pverr *preview.Error
 	var evverr *evidencevault.Error
+	var rerr2 *relauthz.Error
 	var bmerr *benchmark.Error
 	var wserr *workspace.Error
 	var polerr *policy.Error
@@ -1057,6 +1081,8 @@ func mapErr(err error) error {
 		return httpx.Errorf(pverr.Code, errCode(pverr.Code), "%s", pverr.Msg)
 	case errors.As(err, &evverr):
 		return httpx.Errorf(evverr.Code, errCode(evverr.Code), "%s", evverr.Msg)
+	case errors.As(err, &rerr2):
+		return httpx.Errorf(rerr2.Code, errCode(rerr2.Code), "%s", rerr2.Msg)
 	case errors.As(err, &anerr):
 		return httpx.Errorf(anerr.Code, errCode(anerr.Code), "%s", anerr.Msg)
 	case errors.As(err, &foerr):
