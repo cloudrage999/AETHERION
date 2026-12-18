@@ -11,7 +11,7 @@ import (
 
 func usageQuality() {
 	fmt.Fprintln(os.Stderr, `usage:
-  aeth quality upload FILE [--format sarif|sonarqube|clang-tidy|sanitizer|valgrind|format-list] [--tool T] [--category C] [TARGET]
+  aeth quality upload FILE [--format sarif|sonarqube|clang-tidy|sanitizer|valgrind|format-list|fuzz] [--tool T] [--category C] [TARGET]
   aeth quality coverage FILE [TARGET]                     Cobertura XML, LCOV or Go cover profile
   aeth quality findings [TARGET] [--severity S] [--status open|suppressed|tool_suppressed] [--new]
   aeth quality suppress REPO (--fingerprint FP | --rule RULE [--path PREFIX]) --reason TEXT [--days N]
