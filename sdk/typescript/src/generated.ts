@@ -2417,6 +2417,11 @@ export class AetherionClient {
     return this.request("GET", `/orgs/${enc(org)}/work/sprints`, query, undefined);
   }
 
+  /** Supported technology stack profiles with what each is good for and its trade-offs (GET /orgs/{org}/stack-profiles) */
+  listStackProfiles(org: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/stack-profiles`, query, undefined);
+  }
+
   /** List API tokens (metadata only) (GET /orgs/{org}/tokens) */
   listTokens(org: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/tokens`, query, undefined);
@@ -2820,6 +2825,11 @@ export class AetherionClient {
   /** Reclaim an allocation; completes when the project's environments on the resource are gone (POST /orgs/{org}/resource-allocations/{id}/reclaim) */
   reclaimAllocation(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/resource-allocations/${enc(id)}/reclaim`, query, body);
+  }
+
+  /** Rank stack profiles for stated requirements with every scoring reason, and return a repository-init spec for the winner (POST /orgs/{org}/stack-recommendations) */
+  recommendStack(org: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/stack-recommendations`, query, body);
   }
 
   /** Rebuild an incident from recorded facts with candidate causes and evidence-backed counterfactuals (GET /orgs/{org}/incidents/{id}/reconstruction) */

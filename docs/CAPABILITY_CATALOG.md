@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 499 |
-| ⚪ planned | 95 |
+| 🟡 prototype | 500 |
+| ⚪ planned | 94 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -25,7 +25,7 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [UXW — Unified User Experience](#uxw-unified-user-experience) (6, 3 started)
 - [PRJ — Products & Projects](#prj-products--projects) (4, 4 started)
 - [RPF — Resource & Product Factory](#rpf-resource--product-factory) (13, 10 started)
-- [S2P — Startup-to-Production Factory](#s2p-startup-to-production-factory) (17, 5 started)
+- [S2P — Startup-to-Production Factory](#s2p-startup-to-production-factory) (17, 6 started)
 - [BRK — Cloud Resource Brokerage & Marketplace](#brk-cloud-resource-brokerage--marketplace) (12, 10 started)
 - [INF — Infrastructure & Cloud Orchestration](#inf-infrastructure--cloud-orchestration) (18, 15 started)
 - [ENV — Blueprint Engine & Environment Factory](#env-blueprint-engine--environment-factory) (15, 11 started)
@@ -363,7 +363,7 @@ _Source: v7 §4.2; v6 §2.3_
 | `CAP-S2P-002` | Requirements discovery | native | 12 | ⚪ planned | low |  |
 | `CAP-S2P-003` | Product specification | native | 12 | ⚪ planned | low |  |
 | `CAP-S2P-004` | Architecture proposals | native | 12 | ⚪ planned | low |  |
-| `CAP-S2P-005` | Technology stack recommendations (stack profiles) | native | 4 | ⚪ planned | low |  |
+| `CAP-S2P-005` | Technology stack recommendations (stack profiles)<br/><sub>Stack profiles (Go, Python, Node, generic) with strengths and trade-offs; recommendations are a transparent rule score over workload, team languages, latency, throughput, real-time and footprint, with every point explained, and hand a repository-init spec to repository initialization. Rule-based, not AI.</sub> | native | 4 | 🟡 prototype | low |  |
 | `CAP-S2P-006` | Repository initialization<br/><sub>Empty repositories on a Git connection get a generated first commit (Go, Python, Node or generic skeleton, Makefile, Dockerfile, CI for GitHub Actions or GitLab CI, CODEOWNERS, README) pushed by a worker; repositories with history are refused and the pushed ref is verified. Tested against a real Gitea.</sub> | native | 5 | 🟡 prototype | low |  |
 | `CAP-S2P-007` | Development workspace provisioning | native | 5 | ⚪ planned | low |  |
 | `CAP-S2P-008` | Database and API setup | native | 4 | ⚪ planned | low |  |

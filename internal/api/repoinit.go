@@ -50,3 +50,28 @@ func (s *Server) getRepoInit(w http.ResponseWriter, r *http.Request) {
 		return s.RepoInits.Get(r.Context(), tx, r.PathValue("id"))
 	})
 }
+
+// Stack profiles and recommendations (CAP-S2P-005).
+
+func (s *Server) listStackProfiles(w http.ResponseWriter, r *http.Request) {
+	if t := s.org(w, r, authz.DeliveryRead); t == nil {
+		return
+	}
+	httpx.JSON(w, 200, map[string]any{"items": repoinit.Profiles})
+}
+
+func (s *Server) recommendStack(w http.ResponseWriter, r *http.Request) {
+	in, ok := decodeInto[repoinit.Requirements](w, r)
+	if !ok {
+		return
+	}
+	if t := s.org(w, r, authz.DeliveryRead); t == nil {
+		return
+	}
+	out, err := repoinit.Recommend(in)
+	if err != nil {
+		httpx.Fail(w, r, mapErr(err))
+		return
+	}
+	httpx.JSON(w, 200, out)
+}

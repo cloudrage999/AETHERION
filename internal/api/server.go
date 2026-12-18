@@ -350,6 +350,8 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST "+o+"/repository-inits", s.authn(s.createRepoInit))
 	mux.HandleFunc("GET "+o+"/repository-inits", s.authn(s.listRepoInits))
 	mux.HandleFunc("GET "+o+"/repository-inits/{id}", s.authn(s.getRepoInit))
+	mux.HandleFunc("GET "+o+"/stack-profiles", s.authn(s.listStackProfiles))
+	mux.HandleFunc("POST "+o+"/stack-recommendations", s.authn(s.recommendStack))
 	mux.HandleFunc("GET "+o+"/pipelines/{id}/previews", s.authn(s.listPreviews))
 	mux.HandleFunc("GET "+o+"/pipelines/{id}/preview-settings", s.authn(s.getPreviewSettings))
 	mux.HandleFunc("PUT "+o+"/pipelines/{id}/preview-settings", s.authn(s.putPreviewSettings))
