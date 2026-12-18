@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 456 |
-| ⚪ planned | 138 |
+| 🟡 prototype | 457 |
+| ⚪ planned | 137 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -35,7 +35,7 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [OBS — Operate & Observe](#obs-operate--observe) (15, 15 started)
 - [ROC — Remote Operations Center](#roc-remote-operations-center) (6, 6 started)
 - [DAT — Data Services, Messaging, API & Data Studio](#dat-data-services-messaging-api--data-studio) (17, 14 started)
-- [MIG — Migration & Consolidation Center](#mig-migration--consolidation-center) (34, 20 started)
+- [MIG — Migration & Consolidation Center](#mig-migration--consolidation-center) (34, 21 started)
 - [TRF — Universal Transfer & Knowledge Center](#trf-universal-transfer--knowledge-center) (6, 6 started)
 - [BDR — Backup & Disaster Recovery](#bdr-backup--disaster-recovery) (16, 15 started)
 - [FIN — FinOps & Capacity Intelligence](#fin-finops--capacity-intelligence) (14, 10 started)
@@ -607,7 +607,7 @@ _Source: v6 §16; v7 §4.7_
 | `CAP-MIG-022` | Type: file and object storage<br/><sub>Directory trees between SFTP, SMB, WebDAV and S3 connections: repeatable sync passes (inventory, then worker batches of verified copies of new, resized, failed and mismatched files), SHA-256 verification of every file on both sides, cutover only after a clean verification and a second person's approval with a manifest evidence bundle; nothing is deleted on either side. Tested SFTP to S3. Not carried over: permissions, owners, timestamps; NFS and MinIO untested; at most 100,000 files per migration.</sub> | native | 6 | 🟡 prototype | medium |  |
 | `CAP-MIG-023` | Type: VM and workload | native | 15 | ⚪ planned | high |  |
 | `CAP-MIG-024` | Type: Kubernetes workloads | native | 15 | ⚪ planned | high |  |
-| `CAP-MIG-025` | Type: source control | native | 6 | ⚪ planned | medium |  |
+| `CAP-MIG-025` | Type: source control<br/><sub>Git repositories (branches and tags) move between any two smart-HTTP Git servers in repeatable worker passes: objects are fetched into a temporary bare store and only changed refs are pushed (nothing in the repository is executed), verification compares every ref hash, and cutover needs a second person's approval with evidence. Pull requests, issues, wikis and LFS objects are not migrated. Tested between two real Gitea 1.22 servers.</sub> | native | 6 | 🟡 prototype | medium |  |
 | `CAP-MIG-026` | Type: artifact repositories<br/><sub>OCI registry to registry migrations: repeatable sync passes in a worker copy every tag by content (streamed, digest-checked blobs; byte-identical manifests and image indexes; unchanged tags skipped), verification compares every tag's digest and checks every referenced blob on the target, and cutover needs a clean verification and a second person's approval with an evidence bundle. Tested between two real registry:2 servers.</sub> | native | 6 | 🟡 prototype | medium |  |
 | `CAP-MIG-027` | Type: CI/CD pipelines | native | 6 | ⚪ planned | medium |  |
 | `CAP-MIG-028` | Type: identity and access | native | 15 | ⚪ planned | critical |  |

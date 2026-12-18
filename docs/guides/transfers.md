@@ -112,3 +112,23 @@ One pass handles at most 2,000 tags; larger registries are split into several mi
 Credentials stay secret references and are brokered to the worker for each job. Tested
 between two real `registry:2` servers, including a 12 MiB layer and a two-platform image
 index (`providers/ociregistry/copy_test.go`, `internal/api/registrymig_e2e_test.go`).
+
+## Migrating source control (CAP-MIG-025)
+
+`/api/v1/orgs/{org}/git-migrations` works like registry migrations, between two connections
+of the `git` provider (any server that speaks Git smart HTTP: Gitea, Forgejo, GitLab,
+GitHub). Name the repositories as `owner/name`; `target_prefix` sets the owner on the target.
+
+- **Sync** runs in a worker: it lists the branches and tags on both servers, fetches the
+  objects into a temporary bare store and pushes only the refs that differ (force-updating
+  them), then reads the target's refs back. Nothing from the repository is checked out or
+  executed, so hooks and build scripts never run; the store is deleted after each pass.
+  Refs that exist only on the target are kept and reported as `target_only`.
+- **Verify** compares every branch and tag hash on both servers. A push to the source after
+  the last sync makes verification fail until another sync.
+- **Cutover** is the same two-person decision, and its evidence lists every ref and hash.
+
+The target repository must exist or the server must allow push-to-create. Pull requests,
+issues, wikis, CI settings and Git LFS objects are not migrated. Tested between two real
+Gitea 1.22 servers with private repositories (`providers/git/git_test.go`,
+`internal/api/gitmig_e2e_test.go`).

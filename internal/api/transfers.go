@@ -133,64 +133,98 @@ func (s *Server) decideTreeCutover(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// ---- artifact repository migrations (CAP-MIG-026) ----
+// ---- artifact repository (CAP-MIG-026) and source-control (CAP-MIG-025) migrations ----
 
-func (s *Server) listRegistryMigrations(w http.ResponseWriter, r *http.Request) {
-	s.opsTx(w, r, authz.TransferRead, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
-		out, err := s.Transfers.ListRegistries(r.Context(), tx)
-		return map[string]any{"items": out}, err
-	})
-}
-
-func (s *Server) createRegistryMigration(w http.ResponseWriter, r *http.Request) {
-	in, ok := decodeInto[transfer.RegistryInput](w, r)
-	if !ok {
-		return
+// repoMigration loads a repository migration of the route's kind; other kinds are not found.
+func (s *Server) repoMigration(r *http.Request, tx pgx.Tx, kind string) error {
+	m, err := s.Transfers.GetRegistry(r.Context(), tx, r.PathValue("id"))
+	if err != nil {
+		return err
 	}
-	s.opsTx(w, r, authz.TransferWrite, 201, func(t *tenantCtx, tx pgx.Tx) (any, error) {
-		return s.Transfers.CreateRegistry(r.Context(), tx, t.Org.ID, t.Org.CellID, t.actor(), in)
-	})
-}
-
-func (s *Server) getRegistryMigration(w http.ResponseWriter, r *http.Request) {
-	s.opsTx(w, r, authz.TransferRead, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
-		return s.Transfers.GetRegistry(r.Context(), tx, r.PathValue("id"))
-	})
-}
-
-func (s *Server) syncRegistryMigration(w http.ResponseWriter, r *http.Request) {
-	s.opsTx(w, r, authz.TransferWrite, 202, func(t *tenantCtx, tx pgx.Tx) (any, error) {
-		return s.Transfers.StartRegistrySync(r.Context(), tx, t.Org.ID, t.Org.CellID, t.actor(), r.PathValue("id"))
-	})
-}
-
-func (s *Server) verifyRegistryMigration(w http.ResponseWriter, r *http.Request) {
-	s.opsTx(w, r, authz.TransferWrite, 202, func(t *tenantCtx, tx pgx.Tx) (any, error) {
-		return s.Transfers.StartRegistryVerify(r.Context(), tx, t.Org.ID, t.Org.CellID, t.actor(), r.PathValue("id"))
-	})
-}
-
-func (s *Server) cutoverRegistryMigration(w http.ResponseWriter, r *http.Request) {
-	in, ok := decodeInto[struct {
-		Reason string `json:"reason"`
-	}](w, r)
-	if !ok {
-		return
+	if m.Kind != kind {
+		return &transfer.Error{Code: 404, Msg: "migration not found"}
 	}
-	s.opsTx(w, r, authz.TransferWrite, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
-		return s.Transfers.RequestRegistryCutover(r.Context(), tx, t.Org.ID, t.Org.CellID, t.actor(), r.PathValue("id"), in.Reason)
-	})
+	return nil
 }
 
-func (s *Server) decideRegistryCutover(w http.ResponseWriter, r *http.Request) {
-	in, ok := decodeInto[struct {
-		Approve bool   `json:"approve"`
-		Note    string `json:"note"`
-	}](w, r)
-	if !ok {
-		return
+func (s *Server) listRepoMigrations(kind string) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		s.opsTx(w, r, authz.TransferRead, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
+			out, err := s.Transfers.ListRegistries(r.Context(), tx, kind)
+			return map[string]any{"items": out}, err
+		})
 	}
-	s.opsTx(w, r, authz.MigrationApprove, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
-		return s.Transfers.DecideRegistryCutover(r.Context(), tx, t.Org.ID, t.Org.CellID, t.actor(), r.PathValue("id"), in.Approve, in.Note)
-	})
+}
+
+func (s *Server) createRepoMigration(kind string) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		in, ok := decodeInto[transfer.RegistryInput](w, r)
+		if !ok {
+			return
+		}
+		in.Kind = kind
+		s.opsTx(w, r, authz.TransferWrite, 201, func(t *tenantCtx, tx pgx.Tx) (any, error) {
+			return s.Transfers.CreateRegistry(r.Context(), tx, t.Org.ID, t.Org.CellID, t.actor(), in)
+		})
+	}
+}
+
+func (s *Server) getRepoMigration(kind string) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		s.opsTx(w, r, authz.TransferRead, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
+			if err := s.repoMigration(r, tx, kind); err != nil {
+				return nil, err
+			}
+			return s.Transfers.GetRegistry(r.Context(), tx, r.PathValue("id"))
+		})
+	}
+}
+
+func (s *Server) passRepoMigration(kind string, verify bool) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		s.opsTx(w, r, authz.TransferWrite, 202, func(t *tenantCtx, tx pgx.Tx) (any, error) {
+			if err := s.repoMigration(r, tx, kind); err != nil {
+				return nil, err
+			}
+			if verify {
+				return s.Transfers.StartRegistryVerify(r.Context(), tx, t.Org.ID, t.Org.CellID, t.actor(), r.PathValue("id"))
+			}
+			return s.Transfers.StartRegistrySync(r.Context(), tx, t.Org.ID, t.Org.CellID, t.actor(), r.PathValue("id"))
+		})
+	}
+}
+
+func (s *Server) cutoverRepoMigration(kind string) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		in, ok := decodeInto[struct {
+			Reason string `json:"reason"`
+		}](w, r)
+		if !ok {
+			return
+		}
+		s.opsTx(w, r, authz.TransferWrite, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
+			if err := s.repoMigration(r, tx, kind); err != nil {
+				return nil, err
+			}
+			return s.Transfers.RequestRegistryCutover(r.Context(), tx, t.Org.ID, t.Org.CellID, t.actor(), r.PathValue("id"), in.Reason)
+		})
+	}
+}
+
+func (s *Server) decideRepoMigration(kind string) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		in, ok := decodeInto[struct {
+			Approve bool   `json:"approve"`
+			Note    string `json:"note"`
+		}](w, r)
+		if !ok {
+			return
+		}
+		s.opsTx(w, r, authz.MigrationApprove, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
+			if err := s.repoMigration(r, tx, kind); err != nil {
+				return nil, err
+			}
+			return s.Transfers.DecideRegistryCutover(r.Context(), tx, t.Org.ID, t.Org.CellID, t.actor(), r.PathValue("id"), in.Approve, in.Note)
+		})
+	}
 }

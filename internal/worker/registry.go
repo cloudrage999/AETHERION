@@ -3,9 +3,12 @@ package worker
 import (
 	"context"
 	"encoding/json"
+	"path"
+	"sort"
 
 	"github.com/aetherion/aetherion/internal/jobs"
 	"github.com/aetherion/aetherion/pkg/provider"
+	"github.com/aetherion/aetherion/providers/git"
 	"github.com/aetherion/aetherion/providers/ociregistry"
 )
 
@@ -26,8 +29,11 @@ func (w *Worker) runRegistry(ctx context.Context, job *jobs.Job) (any, error) {
 	if err != nil {
 		return nil, err
 	}
+	if sp.Describe().Name == git.Name && tp.Describe().Name == git.Name {
+		return GitPass(ctx, job.Kind == jobs.KindRegistryVerify, sconn, tconn, in, "")
+	}
 	if sp.Describe().Name != ociregistry.Name || tp.Describe().Name != ociregistry.Name {
-		return nil, provider.Permanent("both connections must be OCI registries", nil)
+		return nil, provider.Permanent("both connections must be OCI registries, or both Git servers", nil)
 	}
 	src, err := ociregistry.Open(sconn)
 	if err != nil {
@@ -102,5 +108,66 @@ func Registry(ctx context.Context, verify bool, src, dst *ociregistry.Registry, 
 	}
 	bad := res.Counts["failed"] + res.Counts["mismatch"] + res.Counts["missing_blobs"]
 	res.OK = bad == 0 && !res.Truncated
+	return res, nil
+}
+
+// GitPass mirrors (or verifies) the branches and tags of each repository between two Git
+// servers (CAP-MIG-025). Results reuse the registry shape: Tag holds the ref name and Digest
+// the object hash. Refs that exist only on the target are reported but do not fail.
+func GitPass(ctx context.Context, verify bool, src, dst provider.Connection, in jobs.RegistryInput, workdir string) (*jobs.RegistryResult, error) {
+	res := &jobs.RegistryResult{Repositories: len(in.Repositories), Tags: []jobs.RegistryTag{}, Counts: map[string]int{}}
+	for _, repo := range in.Repositories {
+		target := repo
+		if in.TargetPrefix != "" {
+			target = in.TargetPrefix + "/" + path.Base(repo)
+		}
+		add := func(rt jobs.RegistryTag) {
+			res.Counts[rt.Status]++
+			res.Tags = append(res.Tags, rt)
+		}
+		if !verify {
+			refs, err := git.Mirror(ctx, src, dst, repo, target, workdir)
+			if err != nil {
+				if ctx.Err() != nil {
+					return nil, ctx.Err()
+				}
+				add(jobs.RegistryTag{Repository: repo, TargetRepository: target, Status: "failed", Error: err.Error()})
+				continue
+			}
+			for _, r := range refs {
+				add(jobs.RegistryTag{Repository: repo, Tag: r.Ref, TargetRepository: target, Digest: r.Hash, TargetDigest: r.Hash, Status: r.Status})
+			}
+			continue
+		}
+		a, err := git.Refs(ctx, src, repo, false)
+		if err != nil {
+			add(jobs.RegistryTag{Repository: repo, TargetRepository: target, Status: "failed", Error: err.Error()})
+			continue
+		}
+		b, err := git.Refs(ctx, dst, target, true)
+		if err != nil {
+			add(jobs.RegistryTag{Repository: repo, TargetRepository: target, Status: "failed", Error: err.Error()})
+			continue
+		}
+		names := make([]string, 0, len(a))
+		for n := range a {
+			names = append(names, n)
+		}
+		sort.Strings(names)
+		for _, n := range names {
+			st := "match"
+			if b[n] != a[n] {
+				st = "mismatch"
+			}
+			add(jobs.RegistryTag{Repository: repo, Tag: n, TargetRepository: target, Digest: a[n], TargetDigest: b[n], Status: st})
+		}
+		for n, h := range b {
+			if _, ok := a[n]; !ok {
+				add(jobs.RegistryTag{Repository: repo, Tag: n, TargetRepository: target, TargetDigest: h, Status: "target_only"})
+			}
+		}
+	}
+	bad := res.Counts["failed"] + res.Counts["mismatch"]
+	res.OK = bad == 0
 	return res, nil
 }
