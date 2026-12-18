@@ -5884,6 +5884,26 @@ paths:
       requestBody: { content: { application/json: { schema: { type: object } } } }
       responses:
         "200": { description: OK }
+  /platform/license:
+    get:
+      operationId: getLicense
+      tags: [platform]
+      summary: "The installation's subscription: state (community, valid, expiring, expired, not_yet_valid), usage against subscribed limits, warnings and history; never enforced (platform administrators)"
+      responses:
+        "200": { description: OK }
+    put:
+      operationId: putLicense
+      tags: [platform]
+      summary: "Install a signed subscription document; refused when the signature is not from a trusted key (AETHER_LICENSE_PUBKEYS), the content was changed, or it has expired (platform administrators)"
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+    delete:
+      operationId: deleteLicense
+      tags: [platform]
+      summary: "Remove the installed subscription; the installation returns to community use (platform administrators)"
+      responses:
+        "200": { description: OK }
 components:
   securitySchemes:
     bearer:

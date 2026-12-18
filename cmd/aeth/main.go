@@ -263,6 +263,7 @@ Usage:
   aeth audit [--limit N] | aeth audit verify
   aeth evidence [list] | evidence download ID [-o FILE] | evidence verify FILE
   aeth offline keygen|build|verify|apply|rollback|status   signed offline update bundles
+  aeth license sign|verify|show|install|remove           installation subscription (never switches features off)
   aeth version
 
 Global flags: --json (raw JSON output). Environment: AETH_URL, AETH_TOKEN, AETH_ORG, AETH_CONFIG.
@@ -284,6 +285,9 @@ func main() {
 	}
 	if rest[0] == "offline" { // air-gapped hosts have no control plane to talk to
 		cmdOffline(rest[1:])
+		return
+	}
+	if rest[0] == "license" && len(rest) > 1 && licenseOffline(rest[1:]) {
 		return
 	}
 	cfg = loadConfig()
@@ -472,6 +476,8 @@ func main() {
 		cmdDeadLetters(rest)
 	case "ledger":
 		cmdLedger(rest)
+	case "license":
+		cmdLicense(rest)
 	case "diagnostics":
 		cmdDiagnostics(rest)
 	case "drift":
