@@ -5551,9 +5551,14 @@ domains:
         title: "License and subscription management (non-billing)"
         mode: native
         phase: 14
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/license/license_test.go#TestSignVerifyEvaluate"
+          - "internal/api/license_e2e_test.go#TestLicense"
+          - "docs/guides/subscription.md"
+        notes: "Ed25519-signed subscription documents (customer, edition, support level, dates, limits for organizations, users, connections and workers) issued offline with aeth license sign, installed by platform administrators against trusted keys, re-verified on every read, reported as community/valid/expiring/expired/not_yet_valid with usage and per-limit warnings and an install/remove history. Never enforced and no billing."
       - id: CAP-ADM-006
         title: "Offline signed updates"
         mode: native

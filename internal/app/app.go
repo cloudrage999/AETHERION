@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io/fs"
 	"log/slog"
+	"os"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -37,6 +38,7 @@ import (
 	"github.com/aetherion/aetherion/internal/federation"
 	"github.com/aetherion/aetherion/internal/finops"
 	"github.com/aetherion/aetherion/internal/identity"
+	"github.com/aetherion/aetherion/internal/license"
 	"github.com/aetherion/aetherion/internal/memory"
 	"github.com/aetherion/aetherion/internal/migration"
 	"github.com/aetherion/aetherion/internal/notify"
@@ -57,6 +59,7 @@ import (
 	"github.com/aetherion/aetherion/internal/workflow"
 	"github.com/aetherion/aetherion/internal/workload"
 	"github.com/aetherion/aetherion/internal/workspace"
+	"github.com/aetherion/aetherion/pkg/offline"
 )
 
 // Build wires the server from config and an open database.
@@ -102,6 +105,16 @@ func Build(cfg *config.Config, d *db.DB, log *slog.Logger) (*api.Server, error) 
 	ext.Register(disp)
 	comp := &compliance.Service{DB: d, Evidence: ev, Blueprints: bps, Ops: opsSvc, Log: log}
 	trf := &transfer.Service{DB: d, Engine: eng, Discovery: disc, Registry: reg, Evidence: ev}
+	lic := &license.Service{DB: d}
+	if cfg.LicensePubKeys != "" {
+		b, err := os.ReadFile(cfg.LicensePubKeys)
+		if err != nil {
+			return nil, fmt.Errorf("AETHER_LICENSE_PUBKEYS: %w", err)
+		}
+		if lic.Trusted, err = offline.ParsePublicKeys(b); err != nil {
+			return nil, fmt.Errorf("AETHER_LICENSE_PUBKEYS: %w", err)
+		}
+	}
 	trf.Register()
 	bm := &benchmark.Service{DB: d, Engine: eng, Registry: reg}
 	bm.Register()
@@ -111,7 +124,7 @@ func Build(cfg *config.Config, d *db.DB, log *slog.Logger) (*api.Server, error) 
 	dlv.Register()
 	return &api.Server{Cfg: cfg, DB: d, Log: log, Identity: idn, Engine: eng, Registry: reg, Evidence: ev,
 		Secrets: sec, Discovery: disc, Changes: chg, Blueprints: bps, Environments: envs, Resources: res,
-		Dispatcher: disp, Catalog: cat, Access: &access.Service{Evidence: ev}, FinOps: fin, Backups: bk, Migrations: mig, Ops: opsSvc, Compliance: comp, DR: &dr.Service{DB: d, Evidence: ev, Backups: bk, Ops: opsSvc, Log: log}, SupplyChain: sc, Quality: qs, Federation: &federation.Service{DB: d, Identity: idn, Secrets: sec, SessionTTL: cfg.SessionTTL, Log: log}, Oracle: &oracle.Service{DB: d, Secrets: sec, Log: log}, Memory: &memory.Service{DB: d}, DevPortal: dp, Data: dx, PM: pmSvc, Extensions: ext, AI: &ai.Service{DB: d, Identity: idn, Secrets: sec}, Brokerage: &brokerage.Service{DB: d, Resources: res}, Transfers: trf, Benchmarks: bm, Workspaces: wsp, Workload: &workload.Service{DB: d, Sealer: sec, CellID: cfg.CellID, CertTTL: cfg.WorkerCertTTL}, Policies: pol, Remote: &remote.Service{DB: d, Evidence: ev, Secrets: sec, Log: log}, Delivery: dlv, StartedAt: time.Now().UTC()}, nil
+		Dispatcher: disp, Catalog: cat, Access: &access.Service{Evidence: ev}, FinOps: fin, Backups: bk, Migrations: mig, Ops: opsSvc, Compliance: comp, DR: &dr.Service{DB: d, Evidence: ev, Backups: bk, Ops: opsSvc, Log: log}, SupplyChain: sc, Quality: qs, Federation: &federation.Service{DB: d, Identity: idn, Secrets: sec, SessionTTL: cfg.SessionTTL, Log: log}, Oracle: &oracle.Service{DB: d, Secrets: sec, Log: log}, Memory: &memory.Service{DB: d}, DevPortal: dp, Data: dx, PM: pmSvc, Extensions: ext, AI: &ai.Service{DB: d, Identity: idn, Secrets: sec}, Brokerage: &brokerage.Service{DB: d, Resources: res}, Transfers: trf, Benchmarks: bm, Workspaces: wsp, Workload: &workload.Service{DB: d, Sealer: sec, CellID: cfg.CellID, CertTTL: cfg.WorkerCertTTL}, Policies: pol, Remote: &remote.Service{DB: d, Evidence: ev, Secrets: sec, Log: log}, Delivery: dlv, License: lic, StartedAt: time.Now().UTC()}, nil
 }
 
 // Bootstrap registers the local cell and, when configured, the bootstrap admin and org.

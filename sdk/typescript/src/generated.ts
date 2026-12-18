@@ -807,6 +807,11 @@ export class AetherionClient {
     return this.request("DELETE", `/orgs/${enc(org)}/kms`, query, undefined);
   }
 
+  /** Remove the installed subscription; the installation returns to community use (platform administrators) (DELETE /platform/license) */
+  deleteLicense(query?: Query): Promise<any> {
+    return this.request("DELETE", `/platform/license`, query, undefined);
+  }
+
   /** Remove a link (DELETE /orgs/{org}/memory/links/{id}) */
   deleteMemoryLink(org: string, id: string, query?: Query): Promise<any> {
     return this.request("DELETE", `/orgs/${enc(org)}/memory/links/${enc(id)}`, query, undefined);
@@ -1230,6 +1235,11 @@ export class AetherionClient {
   /** The organization's LDAP directory configuration (bind password only as a secret reference) (GET /orgs/{org}/ldap) */
   getLDAP(org: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/ldap`, query, undefined);
+  }
+
+  /** The installation's subscription: state (community, valid, expiring, expired, not_yet_valid), usage against subscribed limits, warnings and history; never enforced (platform administrators) (GET /platform/license) */
+  getLicense(query?: Query): Promise<any> {
+    return this.request("GET", `/platform/license`, query, undefined);
   }
 
   /** Get a series with its latest forecast (GET /orgs/{org}/metrics/series/{id}) */
@@ -2310,6 +2320,11 @@ export class AetherionClient {
   /** Configure sign-in with an LDAP directory and group-to-role mapping (LDAPS or StartTLS; plain LDAP only to loopback) (PUT /orgs/{org}/ldap) */
   putLDAP(org: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("PUT", `/orgs/${enc(org)}/ldap`, query, body);
+  }
+
+  /** Install a signed subscription document; refused when the signature is not from a trusted key (AETHER_LICENSE_PUBKEYS), the content was changed, or it has expired (platform administrators) (PUT /platform/license) */
+  putLicense(query?: Query, body?: unknown): Promise<any> {
+    return this.request("PUT", `/platform/license`, query, body);
   }
 
   /** Save a new mapping version (tables, key, columns and transforms); validated against the assessment (PUT /orgs/{org}/migrations/{id}/mapping) */

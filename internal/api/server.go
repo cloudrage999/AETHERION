@@ -63,6 +63,7 @@ import (
 	"github.com/aetherion/aetherion/internal/secrets"
 	"github.com/aetherion/aetherion/internal/supplychain"
 	"github.com/aetherion/aetherion/internal/tenancy"
+	"github.com/aetherion/aetherion/internal/license"
 	"github.com/aetherion/aetherion/internal/transfer"
 	"github.com/aetherion/aetherion/internal/workflow"
 	"github.com/aetherion/aetherion/internal/workload"
@@ -111,6 +112,7 @@ type Server struct {
 	AI           *ai.Service
 	Brokerage    *brokerage.Service
 	Transfers    *transfer.Service
+	License      *license.Service
 	Benchmarks   *benchmark.Service
 	Workspaces   *workspace.Service
 	Workload     *workload.Service
@@ -745,6 +747,9 @@ func (s *Server) Handler() http.Handler {
 	// Worker API (execution plane → control plane).
 	mux.HandleFunc("POST /worker/v1/enroll", s.workerEnroll)
 	mux.HandleFunc("POST /worker/v1/renew", s.workerRenew)
+	mux.HandleFunc("GET /api/v1/platform/license", s.authn(s.getLicense))
+	mux.HandleFunc("PUT /api/v1/platform/license", s.authn(s.putLicense))
+	mux.HandleFunc("DELETE /api/v1/platform/license", s.authn(s.deleteLicense))
 	mux.HandleFunc("GET /api/v1/platform/workers", s.authn(s.listWorkers))
 	mux.HandleFunc("POST /api/v1/platform/workers/enrollments", s.authn(s.createWorkerEnrollment))
 	mux.HandleFunc("POST /api/v1/platform/workers/{id}/revoke", s.authn(s.revokeWorker))

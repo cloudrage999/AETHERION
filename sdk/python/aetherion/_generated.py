@@ -608,6 +608,10 @@ class _Operations:
         """Disable BYOK: re-encrypt the org's secrets under the platform key (needs the customer key once more) (DELETE /orgs/{org}/kms)"""
         return self.request("DELETE", f"/orgs/{_q(org, safe='')}/kms", query, None)
 
+    def delete_license(self, query=None):
+        """Remove the installed subscription; the installation returns to community use (platform administrators) (DELETE /platform/license)"""
+        return self.request("DELETE", f"/platform/license", query, None)
+
     def delete_memory_link(self, org, id, query=None):
         """Remove a link (DELETE /orgs/{org}/memory/links/{id})"""
         return self.request("DELETE", f"/orgs/{_q(org, safe='')}/memory/links/{_q(id, safe='')}", query, None)
@@ -947,6 +951,10 @@ class _Operations:
     def get_l_d_a_p(self, org, query=None):
         """The organization's LDAP directory configuration (bind password only as a secret reference) (GET /orgs/{org}/ldap)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/ldap", query, None)
+
+    def get_license(self, query=None):
+        """The installation's subscription: state (community, valid, expiring, expired, not_yet_valid), usage against subscribed limits, warnings and history; never enforced (platform administrators) (GET /platform/license)"""
+        return self.request("GET", f"/platform/license", query, None)
 
     def get_metric_series(self, org, id, query=None):
         """Get a series with its latest forecast (GET /orgs/{org}/metrics/series/{id})"""
@@ -1811,6 +1819,10 @@ class _Operations:
     def put_l_d_a_p(self, org, query=None, body=None):
         """Configure sign-in with an LDAP directory and group-to-role mapping (LDAPS or StartTLS; plain LDAP only to loopback) (PUT /orgs/{org}/ldap)"""
         return self.request("PUT", f"/orgs/{_q(org, safe='')}/ldap", query, body)
+
+    def put_license(self, query=None, body=None):
+        """Install a signed subscription document; refused when the signature is not from a trusted key (AETHER_LICENSE_PUBKEYS), the content was changed, or it has expired (platform administrators) (PUT /platform/license)"""
+        return self.request("PUT", f"/platform/license", query, body)
 
     def put_mapping(self, org, id, query=None, body=None):
         """Save a new mapping version (tables, key, columns and transforms); validated against the assessment (PUT /orgs/{org}/migrations/{id}/mapping)"""

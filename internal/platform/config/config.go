@@ -51,6 +51,9 @@ type Config struct {
 	// KMSAllowHTTP accepts plain-http customer key services (BYOK); testing only.
 	KMSAllowHTTP  bool
 	WorkerCertTTL time.Duration
+	// LicensePubKeys is a PEM file of the Ed25519 keys whose license documents are trusted
+	// (CAP-ADM-005). Without it no subscription can be installed.
+	LicensePubKeys string
 }
 
 // Load reads AETHER_* environment variables.
@@ -79,6 +82,7 @@ func Load() (*Config, error) {
 		TLSCertFile:       os.Getenv("AETHER_TLS_CERT_FILE"),
 		TLSKeyFile:        os.Getenv("AETHER_TLS_KEY_FILE"),
 		WorkerAuth:        env("AETHER_WORKER_AUTH", "token"),
+		LicensePubKeys:    os.Getenv("AETHER_LICENSE_PUBKEYS"),
 		WorkerCertTTL:     envDuration("AETHER_WORKER_CERT_TTL", 24*time.Hour),
 		AIEnabled:         env("AETHER_AI_ENABLED", "false") == "true",
 		KMSAllowHTTP:      env("AETHER_KMS_ALLOW_HTTP", "false") == "true",
