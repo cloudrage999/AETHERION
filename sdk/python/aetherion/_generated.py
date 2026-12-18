@@ -1152,6 +1152,10 @@ class _Operations:
         """Get postmortem (GET /orgs/{org}/incidents/{id}/postmortem)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/incidents/{_q(id, safe='')}/postmortem", query, None)
 
+    def get_preview_settings(self, org, id, query=None):
+        """Preview environment settings of a pipeline (GET /orgs/{org}/pipelines/{id}/preview-settings)"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/pipelines/{_q(id, safe='')}/preview-settings", query, None)
+
     def get_project(self, org, id, query=None):
         """Project or product with members (GET /orgs/{org}/projects/{id})"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/projects/{_q(id, safe='')}", query, None)
@@ -1708,6 +1712,10 @@ class _Operations:
         """CI pipelines with last run and success rate (GET /orgs/{org}/pipelines)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/pipelines", query, None)
 
+    def list_previews(self, org, id, query=None):
+        """Preview environments of a pipeline's pull or merge requests (?number= for one) (GET /orgs/{org}/pipelines/{id}/previews)"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/pipelines/{_q(id, safe='')}/previews", query, None)
+
     def list_projects(self, org, query=None):
         """List projects (GET /orgs/{org}/projects)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/projects", query, None)
@@ -2071,6 +2079,10 @@ class _Operations:
     def put_mapping(self, org, id, query=None, body=None):
         """Save a new mapping version (tables, key, columns and transforms); validated against the assessment (PUT /orgs/{org}/migrations/{id}/mapping)"""
         return self.request("PUT", f"/orgs/{_q(org, safe='')}/migrations/{_q(id, safe='')}/mapping", query, body)
+
+    def put_preview_settings(self, org, id, query=None, body=None):
+        """Enable previews: a published blueprint allowing the preview type, bindings, inputs and TTL (PUT /orgs/{org}/pipelines/{id}/preview-settings)"""
+        return self.request("PUT", f"/orgs/{_q(org, safe='')}/pipelines/{_q(id, safe='')}/preview-settings", query, body)
 
     def put_project_member(self, org, id, user_id, query=None, body=None):
         """Set a project role (lead, contributor, viewer) (PUT /orgs/{org}/projects/{id}/members/{user_id})"""
