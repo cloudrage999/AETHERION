@@ -6728,6 +6728,58 @@ paths:
       x-permission: compliance:read
       responses:
         "200": { description: OK }
+  /orgs/{org}/relationship-authz:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      operationId: getRelAuthz
+      tags: [identity]
+      summary: "Relationship-based authorization settings (OpenFGA store, model and mode); the API key is only a reference"
+      x-permission: org:admin
+      responses:
+        "200": { description: OK }
+    put:
+      operationId: putRelAuthz
+      tags: [identity]
+      summary: "Configure OpenFGA: creates the organization's store and writes AETHERION's model; mode grant or restrict"
+      x-permission: org:admin
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/relationship-grants:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      operationId: listRelGrants
+      tags: [identity]
+      summary: "Relationship grants written by AETHERION, optionally for one object"
+      x-permission: members:manage
+      responses:
+        "200": { description: OK }
+    post:
+      operationId: addRelGrant
+      tags: [identity]
+      summary: "Grant a user or team a relation on a team, project or environment (validated against the model and the organization)"
+      x-permission: members:manage
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "201": { description: OK }
+  /orgs/{org}/relationship-grants/{id}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    delete:
+      operationId: removeRelGrant
+      tags: [identity]
+      summary: "Revoke a relationship grant"
+      x-permission: members:manage
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/relationship-check:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      operationId: checkRelation
+      tags: [identity]
+      summary: "Ask OpenFGA whether a user has a relation on an object (follows team, project and environment links)"
+      x-permission: members:manage
+      responses:
+        "200": { description: OK }
 components:
   securitySchemes:
     bearer:
