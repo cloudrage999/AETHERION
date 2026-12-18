@@ -4836,9 +4836,16 @@ domains:
         title: "Failover and failback workflows"
         mode: native
         phase: 8
-        status: planned
+        status: prototype
         security: critical
         airgap: full
+        evidence:
+          - "providers/postgres/replication.go"
+          - "internal/failover/failover.go"
+          - "internal/api/failover_e2e_test.go"
+          - "providers/postgres/replication_test.go"
+          - "docs/guides/failover.md"
+        notes: "Failover/failback plans: provider steps run as change requests (policy, approval, independent verification) with $step.fact parameters and manual confirmation steps. PostgreSQL fence (read-only + session termination) and promote (refuses unless the standby replayed the fenced primary's final LSN). Tested live on a PostgreSQL 17 streaming pair: failover and failback with RPO 0. PostgreSQL only; re-seeding is manual."
       - id: CAP-BDR-015
         title: "Recovery runbooks and evidence"
         mode: native
@@ -5957,9 +5964,14 @@ domains:
         title: "RESILIENCE LAB: failover rehearsal and RTO/RPO validation"
         mode: native
         phase: 10
-        status: planned
+        status: prototype
         security: critical
         airgap: full
+        evidence:
+          - "internal/failover/failover.go"
+          - "internal/api/failover_e2e_test.go"
+          - "docs/guides/failover.md"
+        notes: "Rehearsal runs measure RTO (start to service-restoring step verified, including approval wait) and RPO (bytes the promoted standby lacked) against plan targets; RPO is not claimed when unmeasured; evidence kind failover_rehearsal. Live tested on a real replication pair."
       - id: CAP-NEX-031
         title: "ENGINEERING BENCHMARK: API, database, broker, network, CPU/memory/storage benchmarks with full conditions"
         mode: native

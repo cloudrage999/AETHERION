@@ -37,6 +37,12 @@ isolated restore test succeeds:
 A real restore can only target schemas that don't exist yet, and it needs a reason. Restoring a
 backup that isn't `verified` also needs `allow_unverified: true`.
 
+## Failover (CAP-BDR-014)
+
+`postgres.set_read_only` fences a primary and reports its final WAL position; `postgres.promote` promotes a
+streaming standby only once it has replayed that position. Failover plans chain them with approvals,
+manual steps and RTO/RPO measurement: see [failover](../guides/failover.md).
+
 ## Limitations
 
 - Functions, procedures and triggers are not included. Recreate them from source control.
