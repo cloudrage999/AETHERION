@@ -20,7 +20,7 @@ spec:
       securityContext: {seccompProfile: {type: RuntimeDefault}}
       containers:
         - name: postgresql
-          image: {{ .Values.postgresql.image }}
+          image: {{ with .Values.global.imageRegistry }}{{ trimSuffix "/" . }}/{{ end }}{{ .Values.postgresql.image }}
           securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL], add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]}}
           env:
             - {name: POSTGRES_USER, value: aether}
