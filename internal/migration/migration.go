@@ -88,6 +88,9 @@ type Migration struct {
 	RolledBackAt       *time.Time  `json:"rolled_back_at,omitempty"`
 	DecommissionedAt   *time.Time  `json:"decommissioned_at,omitempty"`
 	EvidenceID         *string     `json:"evidence_id,omitempty"`
+	// Provision is the result of creating the target schema from the source (CAP-MIG-021).
+	Provision      *provider.ProvisionResult `json:"provision,omitempty"`
+	ProvisionError *string                   `json:"provision_error,omitempty"`
 }
 
 // CreateInput creates a migration.
@@ -206,15 +209,19 @@ func (s *Service) audit(ctx context.Context, tx pgx.Tx, tenantID, cellID, actor,
 
 const migCols = `m.id,m.name,m.source_connection_id,sc.name,m.target_connection_id,tc.name,m.source_schema,m.target_schema,m.mode,m.status,m.chunk_rows,
 	m.max_parallel,m.rows_per_second,m.target_chunk_ms,m.assessment,m.assessed_at,m.assess_error,m.owner_id::text,m.created_by,m.created_at,m.cutover_at,
-	m.rolled_back_at,m.decommissioned_at,m.evidence_id::text`
+	m.rolled_back_at,m.decommissioned_at,m.evidence_id::text,m.provision,m.provision_error`
 const migFrom = ` FROM migrations m JOIN connections sc ON sc.id=m.source_connection_id JOIN connections tc ON tc.id=m.target_connection_id`
 
 func scanMig(r pgx.Row) (*Migration, error) {
 	m := &Migration{}
-	var assess []byte
+	var assess, prov []byte
 	err := r.Scan(&m.ID, &m.Name, &m.SourceConnectionID, &m.SourceConnection, &m.TargetConnectionID, &m.TargetConnection, &m.SourceSchema, &m.TargetSchema,
 		&m.Mode, &m.Status, &m.ChunkRows, &m.MaxParallel, &m.RowsPerSecond, &m.TargetChunkMS, &assess, &m.AssessedAt, &m.AssessError, &m.OwnerID,
-		&m.CreatedBy, &m.CreatedAt, &m.CutoverAt, &m.RolledBackAt, &m.DecommissionedAt, &m.EvidenceID)
+		&m.CreatedBy, &m.CreatedAt, &m.CutoverAt, &m.RolledBackAt, &m.DecommissionedAt, &m.EvidenceID, &prov, &m.ProvisionError)
+	if err == nil && len(prov) > 0 {
+		m.Provision = &provider.ProvisionResult{}
+		err = json.Unmarshal(prov, m.Provision)
+	}
 	if err == nil && len(assess) > 0 {
 		m.Assessment = &Assessment{}
 		err = json.Unmarshal(assess, m.Assessment)

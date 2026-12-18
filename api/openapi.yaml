@@ -5930,6 +5930,16 @@ paths:
       x-permission: ops:read
       responses:
         "200": { description: OK }
+  /orgs/{org}/migrations/{id}/provision-target:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      operationId: provisionMigrationTarget
+      tags: [migrations]
+      summary: "Create the target schema and the source's missing tables (columns, keys, checks, foreign keys, indexes) on the target in one transaction, then re-assess; existing tables are never changed; refused once data was copied"
+      x-permission: migration:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "202": { description: OK }
 components:
   securitySchemes:
     bearer:
