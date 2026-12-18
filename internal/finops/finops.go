@@ -11,6 +11,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"math"
 	"regexp"
 	"strconv"
@@ -21,6 +22,7 @@ import (
 
 	"github.com/aetherion/aetherion/internal/audit"
 	"github.com/aetherion/aetherion/internal/events"
+	"github.com/aetherion/aetherion/internal/platform/db"
 	"github.com/aetherion/aetherion/internal/platform/ids"
 )
 
@@ -93,7 +95,12 @@ type ImportResult struct {
 }
 
 // Service is the finops module.
-type Service struct{}
+type Service struct {
+	// DB and TeardownEnvironment are needed only for automatic remediation (CAP-FIN-014).
+	DB                  *db.DB
+	TeardownEnvironment func(ctx context.Context, tx pgx.Tx, tenantID, cellID, envID, actor, reason, requestID string) (status string, err error)
+	Log                 *slog.Logger
+}
 
 // ParseCSV reads cost rows with a header. Recognised columns: key, period_start, period_end,
 // amount, currency, confidence, entity_id, resource_id, connection_id, environment_id,

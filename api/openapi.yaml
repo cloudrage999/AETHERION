@@ -6508,6 +6508,42 @@ paths:
       summary: "Assertion consumer service (HTTP-POST binding); redirects to the console with a one-time code to exchange at /auth/oidc/exchange"
       responses:
         "303": { description: OK }
+  /orgs/{org}/cost-remediation-policies:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      operationId: listRemediationPolicies
+      tags: [finops]
+      summary: "Automatic cost remediation policies and the recommendation kinds that may be automated"
+      x-permission: cost:read
+      responses:
+        "200": { description: OK }
+    post:
+      operationId: proposeRemediationPolicy
+      tags: [finops]
+      summary: "Propose a policy pre-approving automatic action on a low-risk recommendation kind (never production)"
+      x-permission: cost:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "201": { description: OK }
+  /orgs/{org}/cost-remediation-policies/{id}/decide:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      operationId: decideRemediationPolicy
+      tags: [finops]
+      summary: "Approve or reject (a different admin or owner) or disable a policy"
+      x-permission: cost:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/cost-recommendations/auto-remediate:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    post:
+      operationId: autoRemediate
+      tags: [finops]
+      summary: "Refresh recommendations and run active policies now; dry_run=true only reports"
+      x-permission: cost:write
+      responses:
+        "200": { description: OK }
 components:
   securitySchemes:
     bearer:

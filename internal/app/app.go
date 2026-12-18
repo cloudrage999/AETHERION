@@ -102,8 +102,15 @@ func Build(cfg *config.Config, d *db.DB, log *slog.Logger) (*api.Server, error) 
 	}
 	bps := &blueprint.Service{DB: d, Registry: reg, Keys: sec}
 	res := &resource.Service{DB: d}
-	fin := &finops.Service{}
+	fin := &finops.Service{DB: d, Log: log}
 	envs := &environment.Service{DB: d, Blueprints: bps, Changes: chg, Discovery: disc, Registry: reg, Evidence: ev, Resources: res, Budget: budgetGuard{fin}, Log: log}
+	fin.TeardownEnvironment = func(ctx context.Context, tx pgx.Tx, tenantID, cellID, envID, actor, reason, requestID string) (string, error) {
+		e, err := envs.Teardown(ctx, tx, tenantID, cellID, envID, actor, "system", reason, requestID)
+		if err != nil {
+			return "", err
+		}
+		return e.Status, nil
+	}
 	bk := &backup.Service{DB: d, Engine: eng, Registry: reg, Evidence: ev, Discovery: disc, Dir: cfg.BlobDir, Master: cfg.MasterKey, Log: log}
 	bk.Register()
 	mig := &migration.Service{DB: d, Engine: eng, Registry: reg, Evidence: ev, Discovery: disc, Log: log}

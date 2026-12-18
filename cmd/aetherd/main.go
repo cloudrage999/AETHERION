@@ -93,6 +93,9 @@ func main() {
 	if cfg.TTLReconcileSec > 0 {
 		go srv.Environments.RunReconciler(ctx, time.Duration(cfg.TTLReconcileSec)*time.Second)
 	}
+	if cfg.OpsTickSec > 0 {
+		go srv.FinOps.RunAutoRemediation(ctx, 5*time.Minute)
+	}
 
 	if cfg.BackupTickSec > 0 {
 		go srv.Backups.RunScheduler(ctx, time.Duration(cfg.BackupTickSec)*time.Second)

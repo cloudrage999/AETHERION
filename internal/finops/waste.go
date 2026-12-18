@@ -123,6 +123,7 @@ type Recommendation struct {
 	DecidedBy    *string        `json:"decided_by,omitempty"`
 	DecidedAt    *time.Time     `json:"decided_at,omitempty"`
 	DecisionNote *string        `json:"decision_note,omitempty"`
+	Remediation  map[string]any `json:"remediation,omitempty"`
 	CreatedAt    time.Time      `json:"created_at"`
 	UpdatedAt    time.Time      `json:"updated_at"`
 }
@@ -177,7 +178,7 @@ func (s *Service) Refresh(ctx context.Context, tx pgx.Tx, tenantID, cellID strin
 		var inserted bool
 		if err := tx.QueryRow(ctx, `INSERT INTO cost_recommendations(id,tenant_id,cell_id,kind,subject,title,evidence,impact,currency,risk,change_cost,rollback,action)
 			VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)
-			ON CONFLICT (tenant_id,kind,subject) WHERE status IN ('open','accepted') DO UPDATE SET evidence=EXCLUDED.evidence, impact=EXCLUDED.impact,
+			ON CONFLICT (tenant_id,kind,subject) WHERE status IN ('open','accepted','remediating') DO UPDATE SET evidence=EXCLUDED.evidence, impact=EXCLUDED.impact,
 				currency=EXCLUDED.currency, title=EXCLUDED.title, updated_at=now()
 			RETURNING (xmax = 0)`, ids.New(), tenantID, cellID, r.Kind, r.Subject, r.Title, r.Evidence, r.Impact, r.Currency, r.Risk, r.ChangeCost, r.Rollback, r.Action).Scan(&inserted); err != nil {
 			return 0, 0, err
@@ -211,18 +212,18 @@ func (s *Service) Refresh(ctx context.Context, tx pgx.Tx, tenantID, cellID strin
 	return opened, resolved, nil
 }
 
-const recCols = `id,kind,subject,title,evidence,impact::float8,currency,risk,change_cost,rollback,action,status,decided_by,decided_at,decision_note,created_at,updated_at`
+const recCols = `id,kind,subject,title,evidence,impact::float8,currency,risk,change_cost,rollback,action,status,decided_by,decided_at,decision_note,remediation,created_at,updated_at`
 
 func scanRec(r pgx.CollectableRow) (Recommendation, error) {
 	var x Recommendation
 	err := r.Scan(&x.ID, &x.Kind, &x.Subject, &x.Title, &x.Evidence, &x.Impact, &x.Currency, &x.Risk, &x.ChangeCost, &x.Rollback, &x.Action, &x.Status,
-		&x.DecidedBy, &x.DecidedAt, &x.DecisionNote, &x.CreatedAt, &x.UpdatedAt)
+		&x.DecidedBy, &x.DecidedAt, &x.DecisionNote, &x.Remediation, &x.CreatedAt, &x.UpdatedAt)
 	return x, err
 }
 
 // Recommendations lists recommendations by status ("" = open and accepted).
 func (s *Service) Recommendations(ctx context.Context, tx pgx.Tx, status string) ([]Recommendation, error) {
-	rows, err := tx.Query(ctx, `SELECT `+recCols+` FROM cost_recommendations WHERE ($1 = '' AND status IN ('open','accepted')) OR status=$1
+	rows, err := tx.Query(ctx, `SELECT `+recCols+` FROM cost_recommendations WHERE ($1 = '' AND status IN ('open','accepted','remediating')) OR status=$1
 		ORDER BY impact DESC, created_at LIMIT 200`, status)
 	if err != nil {
 		return nil, err

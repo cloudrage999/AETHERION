@@ -148,6 +148,10 @@ class _Operations:
         """Sign an in-toto attestation (DSSE), e.g. SLSA provenance (POST /orgs/{org}/artifacts/{id}/attestations)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/artifacts/{_q(id, safe='')}/attestations", query, body)
 
+    def auto_remediate(self, org, query=None):
+        """Refresh recommendations and run active policies now; dry_run=true only reports (POST /orgs/{org}/cost-recommendations/auto-remediate)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/cost-recommendations/auto-remediate", query, None)
+
     def backup_coverage(self, org, query=None):
         """Backup support, documented limitations and protection status per connection (GET /orgs/{org}/backup-coverage)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/backup-coverage", query, None)
@@ -659,6 +663,10 @@ class _Operations:
     def decide_registry_cutover(self, org, id, query=None, body=None):
         """Approve or reject cutover (a second person; approval writes an evidence bundle listing every tag and digest) (POST /orgs/{org}/registry-migrations/{id}/cutover/decision)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/registry-migrations/{_q(id, safe='')}/cutover/decision", query, body)
+
+    def decide_remediation_policy(self, org, id, query=None, body=None):
+        """Approve or reject (a different admin or owner) or disable a policy (POST /orgs/{org}/cost-remediation-policies/{id}/decide)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/cost-remediation-policies/{_q(id, safe='')}/decide", query, body)
 
     def decide_tree_cutover(self, org, id, query=None, body=None):
         """Approve or reject a requested cutover (not by the requester); approval saves an evidence bundle with the file manifest (POST /orgs/{org}/tree-migrations/{id}/cutover/decision)"""
@@ -1712,6 +1720,10 @@ class _Operations:
         """Releases (GET /orgs/{org}/releases)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/releases", query, None)
 
+    def list_remediation_policies(self, org, query=None):
+        """Automatic cost remediation policies and the recommendation kinds that may be automated (GET /orgs/{org}/cost-remediation-policies)"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/cost-remediation-policies", query, None)
+
     def list_remote_sessions(self, org, query=None):
         """List sessions (mine, target, grant, status) (GET /orgs/{org}/remote/sessions)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/remote/sessions", query, None)
@@ -1951,6 +1963,10 @@ class _Operations:
     def promote_extension(self, org, id, query=None):
         """Promote the canary version (POST /orgs/{org}/extensions/installs/{id}/promote)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/extensions/installs/{_q(id, safe='')}/promote", query, None)
+
+    def propose_remediation_policy(self, org, query=None, body=None):
+        """Propose a policy pre-approving automatic action on a low-risk recommendation kind (never production) (POST /orgs/{org}/cost-remediation-policies)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/cost-remediation-policies", query, body)
 
     def provider_scorecards(self, query=None):
         """Conformance scorecard of every provider's capability declaration (GET /providers/scorecards)"""
