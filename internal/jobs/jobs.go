@@ -691,3 +691,22 @@ type EvidenceVaultResult struct {
 	Bytes          int64                    `json:"bytes"`
 	ReadBackSHA256 string                   `json:"read_back_sha256"`
 }
+
+// Repository initialization (CAP-S2P-006, CAP-S2P-011).
+const KindRepoInit = "git.init_repository"
+
+// RepoInitInput is the input of git.init_repository: the generated files to commit.
+type RepoInitInput struct {
+	InitID     string            `json:"init_id"`
+	Connection ConnectionRef     `json:"connection"`
+	Repository string            `json:"repository"`
+	Branch     string            `json:"branch"`
+	Message    string            `json:"message"`
+	Files      map[string]string `json:"files"`
+}
+
+// RepoInitResult reports the pushed commit.
+type RepoInitResult struct {
+	Commit string `json:"commit"`
+	Files  int    `json:"files"`
+}
