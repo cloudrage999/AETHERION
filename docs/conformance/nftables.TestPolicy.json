@@ -1,0 +1,16 @@
+{
+  "provider": "nftables",
+  "version": "0.1.0",
+  "contract_version": "1.0",
+  "tested_versions": [
+    "nftables 1.0.9 on Ubuntu 24.04"
+  ],
+  "test": "TestPolicy",
+  "run_at": "2026-12-18T09:20:34.474843228Z",
+  "results": [
+    {
+      "check": "declaration",
+      "passed": true
+    }
+  ]
+}
