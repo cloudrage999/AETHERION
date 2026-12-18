@@ -60,3 +60,75 @@ func (s *Server) putTransferSettings(w http.ResponseWriter, r *http.Request) {
 		return s.Transfers.PutSettings(r.Context(), tx, t.Org.ID, t.Org.CellID, t.actor(), in)
 	})
 }
+
+// ---- tree migrations: file and object storage (CAP-MIG-022) ----
+
+func (s *Server) listTreeMigrations(w http.ResponseWriter, r *http.Request) {
+	s.opsTx(w, r, authz.TransferRead, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
+		out, err := s.Transfers.ListTrees(r.Context(), tx)
+		return map[string]any{"items": out}, err
+	})
+}
+
+func (s *Server) createTreeMigration(w http.ResponseWriter, r *http.Request) {
+	in, ok := decodeInto[transfer.TreeInput](w, r)
+	if !ok {
+		return
+	}
+	s.opsTx(w, r, authz.TransferWrite, 201, func(t *tenantCtx, tx pgx.Tx) (any, error) {
+		return s.Transfers.CreateTree(r.Context(), tx, t.Org.ID, t.Org.CellID, t.actor(), in)
+	})
+}
+
+func (s *Server) getTreeMigration(w http.ResponseWriter, r *http.Request) {
+	s.opsTx(w, r, authz.TransferRead, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
+		return s.Transfers.GetTree(r.Context(), tx, r.PathValue("id"))
+	})
+}
+
+func (s *Server) treeMigrationFiles(w http.ResponseWriter, r *http.Request) {
+	s.opsTx(w, r, authz.TransferRead, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
+		if _, err := s.Transfers.GetTree(r.Context(), tx, r.PathValue("id")); err != nil {
+			return nil, err
+		}
+		out, err := s.Transfers.TreeFiles(r.Context(), tx, r.PathValue("id"), r.URL.Query().Get("state"), httpx.QueryInt(r, "limit", 500, 1, 5000))
+		return map[string]any{"items": out}, err
+	})
+}
+
+func (s *Server) syncTreeMigration(w http.ResponseWriter, r *http.Request) {
+	s.opsTx(w, r, authz.TransferWrite, 202, func(t *tenantCtx, tx pgx.Tx) (any, error) {
+		return s.Transfers.StartTreeSync(r.Context(), tx, t.Org.ID, t.Org.CellID, t.actor(), r.PathValue("id"))
+	})
+}
+
+func (s *Server) verifyTreeMigration(w http.ResponseWriter, r *http.Request) {
+	s.opsTx(w, r, authz.TransferWrite, 202, func(t *tenantCtx, tx pgx.Tx) (any, error) {
+		return s.Transfers.StartTreeVerify(r.Context(), tx, t.Org.ID, t.Org.CellID, t.actor(), r.PathValue("id"))
+	})
+}
+
+func (s *Server) cutoverTreeMigration(w http.ResponseWriter, r *http.Request) {
+	in, ok := decodeInto[struct {
+		Reason string `json:"reason"`
+	}](w, r)
+	if !ok {
+		return
+	}
+	s.opsTx(w, r, authz.TransferWrite, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
+		return s.Transfers.RequestTreeCutover(r.Context(), tx, t.Org.ID, t.Org.CellID, t.actor(), r.PathValue("id"), in.Reason)
+	})
+}
+
+func (s *Server) decideTreeCutover(w http.ResponseWriter, r *http.Request) {
+	in, ok := decodeInto[struct {
+		Approve bool   `json:"approve"`
+		Note    string `json:"note"`
+	}](w, r)
+	if !ok {
+		return
+	}
+	s.opsTx(w, r, authz.MigrationApprove, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
+		return s.Transfers.DecideTreeCutover(r.Context(), tx, t.Org.ID, t.Org.CellID, t.actor(), r.PathValue("id"), in.Approve, in.Note)
+	})
+}
