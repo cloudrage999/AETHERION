@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aetherion/aetherion/internal/license"
+	"github.com/aetherion/aetherion/pkg/license"
 	"github.com/aetherion/aetherion/pkg/offline"
 )
 
