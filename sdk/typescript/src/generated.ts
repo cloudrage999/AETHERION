@@ -932,6 +932,11 @@ export class AetherionClient {
     return this.request("DELETE", `/orgs/${enc(org)}/remote/targets/${enc(id)}`, query, undefined);
   }
 
+  /** Remove the SAML configuration (DELETE /orgs/{org}/sso/saml) */
+  deleteSAML(org: string, query?: Query): Promise<any> {
+    return this.request("DELETE", `/orgs/${enc(org)}/sso/saml`, query, undefined);
+  }
+
   /** Delete a saved statement (DELETE /orgs/{org}/data/profiles/{id}/saved/{saved}) */
   deleteSavedDataQuery(org: string, id: string, saved: string, query?: Query): Promise<any> {
     return this.request("DELETE", `/orgs/${enc(org)}/data/profiles/${enc(id)}/saved/${enc(saved)}`, query, undefined);
@@ -1510,6 +1515,11 @@ export class AetherionClient {
   /** Get runbook (GET /orgs/{org}/runbooks/{id}) */
   getRunbook(org: string, id: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/runbooks/${enc(id)}`, query, undefined);
+  }
+
+  /** The organization's SAML identity provider configuration and the service provider endpoints to register with it (GET /orgs/{org}/sso/saml) */
+  getSAML(org: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/sso/saml`, query, undefined);
   }
 
   /** Get s l o (GET /orgs/{org}/slos/{id}) */
@@ -2582,6 +2592,11 @@ export class AetherionClient {
     return this.request("PUT", `/orgs/${enc(org)}/compliance/retention`, query, body);
   }
 
+  /** Configure SAML 2.0 sign-in from pasted IdP metadata, with attribute and group-to-role mapping (PUT /orgs/{org}/sso/saml) */
+  putSAML(org: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("PUT", `/orgs/${enc(org)}/sso/saml`, query, body);
+  }
+
   /** Configure OIDC single sign-on (issuer, client, secret reference, group-to-role mapping, domains, JIT) (PUT /orgs/{org}/sso) */
   putSSO(org: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("PUT", `/orgs/${enc(org)}/sso`, query, body);
@@ -2885,6 +2900,21 @@ export class AetherionClient {
   /** Re-run a saved scenario against the current graph: cascade waves and what changed since the previous run (POST /orgs/{org}/resilience/scenarios/{id}/run) */
   runScenario(org: string, id: string, query?: Query): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/resilience/scenarios/${enc(id)}/run`, query, undefined);
+  }
+
+  /** Assertion consumer service (HTTP-POST binding); redirects to the console with a one-time code to exchange at /auth/oidc/exchange (POST /auth/saml/{org}/acs) */
+  samlACS(org: string, query?: Query): Promise<any> {
+    return this.request("POST", `/auth/saml/${enc(org)}/acs`, query, undefined);
+  }
+
+  /** Service provider metadata XML for the organization (GET /auth/saml/{org}/metadata) */
+  samlMetadata(org: string, query?: Query): Promise<any> {
+    return this.request("GET", `/auth/saml/${enc(org)}/metadata`, query, undefined);
+  }
+
+  /** Start SP-initiated SAML sign-in; redirects to the IdP (HTTP-Redirect binding) (GET /auth/saml/{org}/start) */
+  samlStart(org: string, query?: Query): Promise<any> {
+    return this.request("GET", `/auth/saml/${enc(org)}/start`, query, undefined);
   }
 
   /** Save a named statement (POST /orgs/{org}/data/profiles/{id}/saved) */
