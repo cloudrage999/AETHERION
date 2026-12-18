@@ -44,6 +44,9 @@ func (w *Worker) runDocBuild(ctx context.Context, job *jobs.Job) (any, error) {
 	}
 	cmd := jobs.DocCommand(in.Tool, in.Path)
 	if cmd == nil {
+		cmd = jobs.ToolchainCommand(in.Tool, in.Path)
+	}
+	if cmd == nil {
 		return nil, provider.Permanent("unknown tool "+in.Tool, nil)
 	}
 	res, err := b.Build(ctx, bc, provider.BuildRequest{Image: in.Image, Command: cmd, Source: src.Tar, OutputDir: "out",

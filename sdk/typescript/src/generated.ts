@@ -982,6 +982,11 @@ export class AetherionClient {
     return this.request("GET", `/orgs/${enc(org)}/work/attachments/${enc(id)}`, query, undefined);
   }
 
+  /** Download the build's artifacts (gzip tar), checked against the recorded SHA-256 (GET /orgs/{org}/builds/{id}/artifact) */
+  downloadBuildArtifact(org: string, id: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/builds/${enc(id)}/artifact`, query, undefined);
+  }
+
   /** Download the generated site (gzip tar), checked against its recorded SHA-256 (GET /orgs/{org}/doc-builds/{id}/site) */
   downloadDocBuild(org: string, id: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/doc-builds/${enc(id)}/site`, query, undefined);
@@ -1190,6 +1195,11 @@ export class AetherionClient {
   /** Budget with its alerts (GET /orgs/{org}/budgets/{id}) */
   getBudget(org: string, id: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/budgets/${enc(id)}`, query, undefined);
+  }
+
+  /** Get a build with its commit, log, sandbox settings and artifact checksum (GET /orgs/{org}/builds/{id}) */
+  getBuild(org: string, id: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/builds/${enc(id)}`, query, undefined);
   }
 
   /** Get a capacity item with forecast range and exhaustion window (GET /orgs/{org}/capacity/{id}) */
@@ -1790,6 +1800,11 @@ export class AetherionClient {
   /** Budgets with spend, forecast and status for the current period (GET /orgs/{org}/budgets) */
   listBudgets(org: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/budgets`, query, undefined);
+  }
+
+  /** List isolated builds (documentation and toolchain); logs are left out (GET /orgs/{org}/builds) */
+  listBuilds(org: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/builds`, query, undefined);
   }
 
   /** List tracked capacity items with exhaustion forecasts (GET /orgs/{org}/capacity) */
@@ -2950,6 +2965,11 @@ export class AetherionClient {
   /** Test a blueprint version (drafts included) in an ephemeral environment (POST /orgs/{org}/blueprints/{id}/tests) */
   startBlueprintTest(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/blueprints/${enc(id)}/tests`, query, body);
+  }
+
+  /** Compile and test a repository path with a toolchain profile (c-cpp, java, dotnet, go, python, node, rust) or build documentation, in an isolated sandbox on a build host (no network, no credentials, unprivileged, limited) (POST /orgs/{org}/builds) */
+  startBuild(org: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/builds`, query, body);
   }
 
   /** Correlate an incident window across Prometheus, Loki and Tempo connections (exemplars, trace spans, trace-linked logs, metric series); runs on a worker (POST /orgs/{org}/correlations) */

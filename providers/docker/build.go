@@ -44,8 +44,8 @@ func clampBuild(r *provider.BuildRequest) error {
 		}
 	}
 	out := path.Clean(r.OutputDir)
-	if r.OutputDir == "" || path.IsAbs(out) || out == "." || out == "src" || strings.HasPrefix(out, "..") || strings.HasPrefix(out, "src/") {
-		return provider.Business("output_dir must be a relative directory under /work other than src")
+	if r.OutputDir == "" || path.IsAbs(out) || out == "." || out == "src" || out == "tmp" || strings.HasPrefix(out, "..") || strings.HasPrefix(out, "src/") || strings.HasPrefix(out, "tmp/") {
+		return provider.Business("output_dir must be a relative directory under /work other than src and tmp")
 	}
 	r.OutputDir = out
 	if len(r.Source) > maxSourceBytes {
@@ -70,8 +70,9 @@ func clampBuild(r *provider.BuildRequest) error {
 	return nil
 }
 
-// workspaceTar wraps the source tree as /work/src and adds the empty output directory, every
-// entry owned by the sandbox user. Links and special files in the source are refused.
+// workspaceTar wraps the source tree as /work/src and adds the empty output directory and a
+// scratch directory /work/tmp (on the volume, so compilers can run what they build there; /tmp
+// is a noexec tmpfs), every entry owned by the sandbox user. Links and special files in the source are refused.
 func workspaceTar(src []byte, outDir string) ([]byte, error) {
 	var buf bytes.Buffer
 	tw := tar.NewWriter(&buf)
@@ -80,6 +81,9 @@ func workspaceTar(src []byte, outDir string) ([]byte, error) {
 		return tw.WriteHeader(&tar.Header{Typeflag: tar.TypeDir, Name: name + "/", Mode: 0o755, Uid: sandboxUser, Gid: sandboxUser, ModTime: now})
 	}
 	if err := dir("src"); err != nil {
+		return nil, err
+	}
+	if err := dir("tmp"); err != nil {
 		return nil, err
 	}
 	parts := strings.Split(outDir, "/")
