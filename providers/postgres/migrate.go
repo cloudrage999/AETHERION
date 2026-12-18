@@ -56,6 +56,18 @@ func (p *Provider) Snapshot(ctx context.Context, c provider.Connection, schema s
 		FROM pg_database WHERE datname=current_database()`).Scan(&s.VersionNum, &s.Encoding, &s.Collation, &s.CType); err != nil {
 		return nil, classify("database", err)
 	}
+	// Encryption in transit of this very session, as the server sees it (CAP-MIG-011).
+	var tr provider.Transport
+	var proto, cipher *string
+	if err := tx.QueryRow(ctx, `SELECT ssl, version, cipher FROM pg_stat_ssl WHERE pid=pg_backend_pid()`).Scan(&tr.Encrypted, &proto, &cipher); err == nil {
+		if proto != nil {
+			tr.Protocol = *proto
+		}
+		if cipher != nil {
+			tr.Cipher = *cipher
+		}
+		s.Transport = &tr
+	}
 	s.LocaleProvider = "libc"
 	if s.VersionNum >= 150000 {
 		if err := tx.QueryRow(ctx, `SELECT CASE datlocprovider WHEN 'i' THEN 'icu' WHEN 'b' THEN 'builtin' ELSE 'libc' END FROM pg_database WHERE datname=current_database()`).

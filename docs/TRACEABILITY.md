@@ -332,6 +332,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-DAT-009` | Topic/queue exploration and payload inspection | 🟡 prototype |  | `providers/kafka/messaging_test.go#TestLiveMessaging`<br/>`providers/rabbitmq/messaging_test.go#TestLiveMessaging`<br/>`internal/api/messaging_e2e_test.go#TestMessagingExplorer` |
 | `CAP-DAT-010` | Consumer lag, DLQ management and controlled replay | 🟡 prototype |  | `providers/kafka/messaging_test.go#TestLiveMessaging`<br/>`providers/rabbitmq/messaging_test.go#TestLiveMessaging`<br/>`internal/api/messaging_e2e_test.go#TestMessagingExplorer` |
 | `CAP-DAT-011` | API catalog, OpenAPI import, API testing and contract testing | 🟡 prototype |  | `internal/api/devportal_e2e_test.go#TestDeveloperPortal`<br/>`internal/devportal/openapi_test.go`<br/>`internal/devportal/openapi.go` |
+| `CAP-DAT-012` | Data lineage across sources, pipelines, tables, objects and consumers | 🟡 prototype |  | `internal/api/lineage_e2e_test.go#TestLineage` |
 | `CAP-DAT-013` | Data analysis: CSV, XLSX, JSON, JSONL, XML, Parquet, Arrow, databases, telemetry, APIs, object storage | 🟡 prototype |  | `internal/analysis/analysis.go`<br/>`internal/jobs/analyze/analyze.py`<br/>`internal/api/analysis_e2e_test.go` |
 | `CAP-DAT-014` | DuckDB / ClickHouse analytics where justified | 🟡 prototype |  | `internal/analysis/analysis.go`<br/>`internal/api/analysis_e2e_test.go`<br/>`docs/guides/data-analysis.md` |
 | `CAP-DAT-015` | Database discovery (databases, schemas, tables, objects) | 🟡 prototype |  | `providers/postgres/postgres.go`<br/>`internal/api/e2e_test.go#TestVerticalSlice` |
@@ -347,6 +348,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-MIG-008` | Bounded retries with exponential backoff and jitter | 🟡 prototype |  | `internal/migration/runs.go`<br/>`internal/workflow/workflow.go`<br/>`internal/api/migration_e2e_test.go` |
 | `CAP-MIG-009` | Rate limiting and adaptive source/target load protection | 🟡 prototype |  | `providers/postgres/migrate.go`<br/>`internal/migration/runs.go`<br/>`internal/api/migration_e2e_test.go` |
 | `CAP-MIG-010` | Rejected-record dead-letter store with re-drive | 🟡 prototype |  | `providers/postgres/migrate.go`<br/>`internal/migration/runs.go`<br/>`internal/api/migration_e2e_test.go` |
+| `CAP-MIG-011` | Data lineage and encryption in transit | 🟡 prototype |  | `internal/api/lineage_e2e_test.go#TestLineage` |
 | `CAP-MIG-012` | Validation (row counts, aggregates, sampled deep comparison) | 🟡 prototype |  | `providers/postgres/migrate.go`<br/>`internal/migration/runs.go`<br/>`internal/api/migration_e2e_test.go` |
 | `CAP-MIG-013` | Explicit consistency modes (offline, snapshot, full-load + CDC, replication, app-supported dual read/write) | 🟡 prototype |  | `pkg/provider/migrate.go`<br/>`internal/migration/migration.go`<br/>`internal/api/migration_e2e_test.go` |
 | `CAP-MIG-014` | Cutover management | 🟡 prototype |  | `internal/migration/cutover.go`<br/>`internal/api/migration_e2e_test.go` |
@@ -511,10 +513,10 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 - **Phase 3** (1): CAP-INT-015
 - **Phase 4** (14): CAP-INT-007, CAP-INT-010, CAP-INT-017, CAP-RPF-005, CAP-RPF-006, CAP-RPF-010, CAP-S2P-005, CAP-S2P-008, CAP-S2P-009, CAP-INF-003, CAP-ENV-007, CAP-ENV-008, CAP-ENV-009, CAP-ENV-011
 - **Phase 5** (16): CAP-INT-028, CAP-INT-029, CAP-INT-030, CAP-INT-076, CAP-INT-088, CAP-S2P-006, CAP-S2P-007, CAP-S2P-011, CAP-S2P-013, CAP-S2P-015, CAP-DEV-003, CAP-DEV-009, CAP-DEV-010, CAP-DEV-013, CAP-DEL-005, CAP-DPL-009
-- **Phase 6** (7): CAP-INT-050, CAP-INT-059, CAP-INT-061, CAP-MIG-011, CAP-MIG-018, CAP-MIG-020, CAP-MIG-027
+- **Phase 6** (6): CAP-INT-050, CAP-INT-059, CAP-INT-061, CAP-MIG-018, CAP-MIG-020, CAP-MIG-027
 - **Phase 7** (2): CAP-INT-043, CAP-S2P-016
 - **Phase 8** (1): CAP-INT-100
-- **Phase 9** (4): CAP-DAT-012, CAP-NEX-012, CAP-NEX-016, CAP-XPR-001
+- **Phase 9** (3): CAP-NEX-012, CAP-NEX-016, CAP-XPR-001
 - **Phase 10** (1): CAP-INT-096
 - **Phase 11** (3): CAP-UXW-003, CAP-S2P-017, CAP-BRK-008
 - **Phase 12** (22): CAP-INT-102, CAP-UXW-002, CAP-S2P-001, CAP-S2P-002, CAP-S2P-003, CAP-S2P-004, CAP-AIC-001, CAP-AIC-002, CAP-AIC-003, CAP-AIC-004, CAP-AIC-007, CAP-AIC-008, CAP-AIC-009, CAP-AIC-010, CAP-AIC-011, CAP-AIC-012, CAP-AIC-013, CAP-AIC-016, CAP-AIF-009, CAP-AIF-011, CAP-AIF-012, CAP-AIF-013

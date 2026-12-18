@@ -1340,6 +1340,10 @@ class _Operations:
         """Incident correlation (GET /orgs/{org}/incidents/{id}/correlation)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/incidents/{_q(id, safe='')}/correlation", query, None)
 
+    def ingest_lineage(self, org, query=None, body=None):
+        """Ingest an OpenLineage run event (COMPLETE records datasets, edges and column lineage; FAIL and ABORT mark the job; redelivery is ignored) (POST /orgs/{org}/lineage/events)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/lineage/events", query, body)
+
     def install_extension(self, org, query=None, body=None):
         """Install: resolve dependencies, admit through supply-chain policy, write the lockfile (POST /orgs/{org}/extensions/installs)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/extensions/installs", query, body)
@@ -1375,6 +1379,14 @@ class _Operations:
     def lineage(self, org, query=None):
         """Commit or artifact lineage to deployments and runtime (GET /orgs/{org}/lineage)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/lineage", query, None)
+
+    def lineage_datasets(self, org, query=None):
+        """Datasets known to lineage, filtered by a substring (GET /orgs/{org}/lineage/datasets)"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/lineage/datasets", query, None)
+
+    def lineage_graph(self, org, query=None):
+        """Walk lineage from a dataset upstream, downstream or both, including migrations (with encryption in transit) and transfers (GET /orgs/{org}/lineage/graph)"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/lineage/graph", query, None)
 
     def link_run_artifact(self, org, id, query=None, body=None):
         """Link an artifact the run produced (POST /orgs/{org}/pipeline-runs/{id}/artifacts)"""

@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 495 |
-| ⚪ planned | 99 |
+| 🟡 prototype | 497 |
+| ⚪ planned | 97 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -34,8 +34,8 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [DEL — DevOps, CI/CD, Artifacts & Release](#del-devops-cicd-artifacts--release) (16, 15 started)
 - [OBS — Operate & Observe](#obs-operate--observe) (15, 15 started)
 - [ROC — Remote Operations Center](#roc-remote-operations-center) (6, 6 started)
-- [DAT — Data Services, Messaging, API & Data Studio](#dat-data-services-messaging-api--data-studio) (17, 16 started)
-- [MIG — Migration & Consolidation Center](#mig-migration--consolidation-center) (34, 24 started)
+- [DAT — Data Services, Messaging, API & Data Studio](#dat-data-services-messaging-api--data-studio) (17, 17 started)
+- [MIG — Migration & Consolidation Center](#mig-migration--consolidation-center) (34, 25 started)
 - [TRF — Universal Transfer & Knowledge Center](#trf-universal-transfer--knowledge-center) (6, 6 started)
 - [BDR — Backup & Disaster Recovery](#bdr-backup--disaster-recovery) (16, 16 started)
 - [FIN — FinOps & Capacity Intelligence](#fin-finops--capacity-intelligence) (14, 14 started)
@@ -570,7 +570,7 @@ _Source: v6 §13_
 | `CAP-DAT-009` | Topic/queue exploration and payload inspection<br/><sub>Kafka/Redpanda and RabbitMQ: overview of topics or queues with counts, consumers and dead-letter routes, and audited peeks with truncated payloads (Kafka without a consumer group; RabbitMQ via get with requeue, which marks messages redelivered). Pulsar and NATS are not covered. API only, no console page.</sub> | connected | 15 | 🟡 prototype | high |  |
 | `CAP-DAT-010` | Consumer lag, DLQ management and controlled replay<br/><sub>Consumer-group lag per partition (Kafka), ready/unacked depth (RabbitMQ), dead-letter routes, kafka.replay (idempotent by replay header, verified in the target) and rabbitmq.redrive (publisher confirms, at-least-once) as changes through the pipeline. Pulsar and NATS replay are not implemented.</sub> | connected | 15 | 🟡 prototype | high |  |
 | `CAP-DAT-011` | API catalog, OpenAPI import, API testing and contract testing<br/><sub>OpenAPI import with breaking-change detection (removed operations or success responses, new required parameters or bodies, parameter type changes) that CI can gate on; contract testing of recorded request/response interactions against the contract. AETHERION never calls the API itself.</sub> | connected | 5 | 🟡 prototype | low |  |
-| `CAP-DAT-012` | Data lineage across sources, pipelines, tables, objects and consumers | connected | 9 | ⚪ planned | low |  |
+| `CAP-DAT-012` | Data lineage across sources, pipelines, tables, objects and consumers<br/><sub>OpenLineage run events (datasets, job edges, column lineage, failures, idempotent redelivery) plus lineage derived from AETHERION's own migrations (table and column edges from the mapping) and transfers, on OpenLineage dataset naming so external jobs and migrations share nodes; upstream/downstream walks with depth and edge caps. Tested with a real PostgreSQL migration and OpenLineage events; the transfer edge was seeded.</sub> | connected | 9 | 🟡 prototype | low |  |
 | `CAP-DAT-013` | Data analysis: CSV, XLSX, JSON, JSONL, XML, Parquet, Arrow, databases, telemetry, APIs, object storage<br/><sub>Analysis of CSV, TSV, JSON, JSONL, Parquet, Arrow IPC, XLSX and XML from file stores and S3-compatible object storage with per-input profiles (rows, types, nulls, approx distinct). Tested live on SeaweedFS S3. Databases/telemetry/APIs not loaded directly (data explorer covers databases).</sub> | connected | 15 | 🟡 prototype | low |  |
 | `CAP-DAT-014` | DuckDB / ClickHouse analytics where justified<br/><sub>DuckDB analytics over files with evidence; ClickHouse already reachable via its provider. Tested live.</sub> | connected | 15 | 🟡 prototype | low |  |
 | `CAP-DAT-015` | Database discovery (databases, schemas, tables, objects)<br/><sub>PostgreSQL discovery of server, roles, databases, schemas, tables, views, materialized views, extensions and foreign keys, against a real database in e2e.</sub> | native | 2 | 🟡 prototype | medium |  |
@@ -593,7 +593,7 @@ _Source: v6 §16; v7 §4.7_
 | `CAP-MIG-008` | Bounded retries with exponential backoff and jitter<br/><sub>Chunk jobs carry an attempt budget with classified transient/permanent errors and exponential backoff with full jitter from the workflow engine; attempts are recorded per chunk.</sub> | native | 6 | 🟡 prototype | medium |  |
 | `CAP-MIG-009` | Rate limiting and adaptive source/target load protection<br/><sub>A rows-per-second budget split across parallel chunks throttles each chunk; parallelism adapts per chunk (slower than 2x target lowers it, faster than half raises it up to max_parallel) with every adjustment recorded.</sub> | native | 6 | 🟡 prototype | high |  |
 | `CAP-MIG-010` | Rejected-record dead-letter store with re-drive<br/><sub>Rows the target refuses (data/constraint errors) are isolated row by row and stored with key, reason and row; re-drive re-runs the affected chunks and resolves records that now load.</sub> | native | 6 | 🟡 prototype | medium |  |
-| `CAP-MIG-011` | Data lineage and encryption in transit | native | 6 | ⚪ planned | high |  |
+| `CAP-MIG-011` | Data lineage and encryption in transit<br/><sub>Every migration's table and column lineage is in the lineage graph, with encryption in transit for both sides: the configured sslmode and the TLS state measured on the server (pg_stat_ssl) at assessment; the assessment warns when either side is unencrypted. Transfers report measured encryption. Measured once per assessment, not on every copy session.</sub> | native | 6 | 🟡 prototype | high |  |
 | `CAP-MIG-012` | Validation (row counts, aggregates, sampled deep comparison)<br/><sub>Validation compares row counts adjusted for rejects, sum/min/max of numeric identity columns and a random sample of transformed rows; offline-mode drift (source changed after copy) fails validation.</sub> | native | 6 | 🟡 prototype | high |  |
 | `CAP-MIG-013` | Explicit consistency modes (offline, snapshot, full-load + CDC, replication, app-supported dual read/write)<br/><sub>Explicit modes with honest support: offline is supported (requires a per-run quiescence attestation plus drift detection); snapshot, full_load_cdc, replication and dual_write are listed as unsupported with reasons and refused.</sub> | native | 6 | 🟡 prototype | high |  |
 | `CAP-MIG-014` | Cutover management<br/><sub>Cutover requires every mapped table in an accepted wave, runs a final validation of all tables and opens an approval the requester cannot decide; approval is refused while the final check fails.</sub> | native | 6 | 🟡 prototype | critical |  |
