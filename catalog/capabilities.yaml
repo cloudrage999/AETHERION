@@ -3563,9 +3563,15 @@ domains:
         title: "Contract testing"
         mode: connected
         phase: 5
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/api/contract_e2e_test.go#TestContracts"
+          - "pkg/contract/contract_test.go#TestLiveContractGitea"
+          - "pkg/contract/contract_test.go#TestDiff"
+          - "docs/guides/contract-testing.md"
+        notes: "OpenAPI 3 and Swagger 2.0 contracts (JSON/YAML) are diffed for breaking changes per repository and name, stored with evidence, and enforced by the quality gate (require_compatible_contracts). Providers are verified with GET-only calls whose JSON responses are validated against the documented schema. Tested with AETHERION's own contract against the running server and with Gitea 1.22's real Swagger contract against a live Gitea. No request bodies are generated, oneOf/anyOf are not validated, no Pact broker."
       - id: CAP-CQS-015
         title: "Fuzzing"
         mode: connected

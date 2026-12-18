@@ -560,25 +560,26 @@ func (s *Service) CoverageTrend(ctx context.Context, tx pgx.Tx, repo string, lim
 
 // Gate is the organization's quality gate.
 type Gate struct {
-	BlockSeverity       string     `json:"block_severity"`
-	BlockCategories     []string   `json:"block_categories"`
-	BlockSecrets        bool       `json:"block_secrets"`
-	MaxNewFindings      int        `json:"max_new_findings"` // -1 disables
-	MinCoverage         *float64   `json:"min_coverage,omitempty"`
-	RequiredCategories  []string   `json:"required_categories"`
-	RequireLoadTest     bool       `json:"require_load_test"`
-	MaxP95RegressionPct *float64   `json:"max_p95_regression_pct,omitempty"`
-	Configured          bool       `json:"configured"`
-	UpdatedBy           string     `json:"updated_by,omitempty"`
-	UpdatedAt           *time.Time `json:"updated_at,omitempty"`
+	BlockSeverity              string     `json:"block_severity"`
+	BlockCategories            []string   `json:"block_categories"`
+	BlockSecrets               bool       `json:"block_secrets"`
+	MaxNewFindings             int        `json:"max_new_findings"` // -1 disables
+	MinCoverage                *float64   `json:"min_coverage,omitempty"`
+	RequiredCategories         []string   `json:"required_categories"`
+	RequireLoadTest            bool       `json:"require_load_test"`
+	MaxP95RegressionPct        *float64   `json:"max_p95_regression_pct,omitempty"`
+	RequireCompatibleContracts bool       `json:"require_compatible_contracts"`
+	Configured                 bool       `json:"configured"`
+	UpdatedBy                  string     `json:"updated_by,omitempty"`
+	UpdatedAt                  *time.Time `json:"updated_at,omitempty"`
 }
 
 // GetGate returns the configured gate; Configured is false when none is set (deployments then
 // skip the quality check and say so).
 func (s *Service) GetGate(ctx context.Context, tx pgx.Tx) (*Gate, error) {
 	g := &Gate{}
-	err := tx.QueryRow(ctx, `SELECT block_severity, block_categories, block_secrets, max_new_findings, min_coverage::float8, required_categories, require_load_test, max_p95_regression_pct, updated_by, updated_at FROM cq_gates`).
-		Scan(&g.BlockSeverity, &g.BlockCategories, &g.BlockSecrets, &g.MaxNewFindings, &g.MinCoverage, &g.RequiredCategories, &g.RequireLoadTest, &g.MaxP95RegressionPct, &g.UpdatedBy, &g.UpdatedAt)
+	err := tx.QueryRow(ctx, `SELECT block_severity, block_categories, block_secrets, max_new_findings, min_coverage::float8, required_categories, require_load_test, max_p95_regression_pct, require_compatible_contracts, updated_by, updated_at FROM cq_gates`).
+		Scan(&g.BlockSeverity, &g.BlockCategories, &g.BlockSecrets, &g.MaxNewFindings, &g.MinCoverage, &g.RequiredCategories, &g.RequireLoadTest, &g.MaxP95RegressionPct, &g.RequireCompatibleContracts, &g.UpdatedBy, &g.UpdatedAt)
 	if err == pgx.ErrNoRows {
 		return &Gate{BlockSeverity: "high", BlockCategories: []string{"sast", "secrets", "sca", "container", "iac", "runtime"}, BlockSecrets: true, MaxNewFindings: -1, RequiredCategories: []string{}}, nil
 	}
@@ -611,11 +612,11 @@ func (s *Service) PutGate(ctx context.Context, tx pgx.Tx, tenantID, cellID, acto
 	if in.RequiredCategories == nil {
 		in.RequiredCategories = []string{}
 	}
-	if _, err := tx.Exec(ctx, `INSERT INTO cq_gates (tenant_id, cell_id, block_severity, block_categories, block_secrets, max_new_findings, min_coverage, required_categories, updated_by, require_load_test, max_p95_regression_pct) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
+	if _, err := tx.Exec(ctx, `INSERT INTO cq_gates (tenant_id, cell_id, block_severity, block_categories, block_secrets, max_new_findings, min_coverage, required_categories, updated_by, require_load_test, max_p95_regression_pct, require_compatible_contracts) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
 		ON CONFLICT (tenant_id) DO UPDATE SET block_severity=EXCLUDED.block_severity, block_categories=EXCLUDED.block_categories, block_secrets=EXCLUDED.block_secrets,
 		  max_new_findings=EXCLUDED.max_new_findings, min_coverage=EXCLUDED.min_coverage, required_categories=EXCLUDED.required_categories, updated_by=EXCLUDED.updated_by, updated_at=now(),
-		  require_load_test=EXCLUDED.require_load_test, max_p95_regression_pct=EXCLUDED.max_p95_regression_pct`,
-		tenantID, cellID, in.BlockSeverity, in.BlockCategories, in.BlockSecrets, in.MaxNewFindings, in.MinCoverage, in.RequiredCategories, actor, in.RequireLoadTest, in.MaxP95RegressionPct); err != nil {
+		  require_load_test=EXCLUDED.require_load_test, max_p95_regression_pct=EXCLUDED.max_p95_regression_pct, require_compatible_contracts=EXCLUDED.require_compatible_contracts`,
+		tenantID, cellID, in.BlockSeverity, in.BlockCategories, in.BlockSecrets, in.MaxNewFindings, in.MinCoverage, in.RequiredCategories, actor, in.RequireLoadTest, in.MaxP95RegressionPct, in.RequireCompatibleContracts); err != nil {
 		return nil, err
 	}
 	if err := s.audit(ctx, tx, tenantID, cellID, actor, "quality.gate_updated", "quality_gate", map[string]any{"block_severity": in.BlockSeverity, "max_new_findings": in.MaxNewFindings, "min_coverage": in.MinCoverage}); err != nil {
@@ -722,6 +723,9 @@ func (s *Service) Evaluate(ctx context.Context, tx pgx.Tx, repo, commit string) 
 		}
 	}
 	if err := s.loadTestChecks(ctx, tx, g, t, add); err != nil {
+		return nil, err
+	}
+	if err := s.contractChecks(ctx, tx, g, t, add); err != nil {
 		return nil, err
 	}
 	res.Passed = !slices.ContainsFunc(res.Checks, func(c Check) bool { return c.Status == "fail" })
