@@ -967,6 +967,11 @@ export class AetherionClient {
     return this.request("GET", `/orgs/${enc(org)}/work/attachments/${enc(id)}`, query, undefined);
   }
 
+  /** Download the generated site (gzip tar), checked against its recorded SHA-256 (GET /orgs/{org}/doc-builds/{id}/site) */
+  downloadDocBuild(org: string, id: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/doc-builds/${enc(id)}/site`, query, undefined);
+  }
+
   /** Raw bundle bytes for offline verification (`aeth evidence verify`) (GET /orgs/{org}/evidence/{id}/download) */
   downloadEvidence(org: string, id: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/evidence/${enc(id)}/download`, query, undefined);
@@ -1240,6 +1245,11 @@ export class AetherionClient {
   /** Read a document (?version= for history) (GET /orgs/{org}/knowledge/{slug}) */
   getDoc(org: string, slug: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/knowledge/${enc(slug)}`, query, undefined);
+  }
+
+  /** Get a documentation build with its commit, log, sandbox settings and site checksum (GET /orgs/{org}/doc-builds/{id}) */
+  getDocBuild(org: string, id: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/doc-builds/${enc(id)}`, query, undefined);
   }
 
   /** Entity with its live relationships (GET /orgs/{org}/entities/{id}) */
@@ -1850,6 +1860,11 @@ export class AetherionClient {
   /** Deployments (GET /orgs/{org}/deployments) */
   listDeployments(org: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/deployments`, query, undefined);
+  }
+
+  /** List documentation builds (query repository); logs are left out (GET /orgs/{org}/doc-builds) */
+  listDocBuilds(org: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/doc-builds`, query, undefined);
   }
 
   /** Knowledge center: list or search documents you can read (GET /orgs/{org}/knowledge) */
@@ -2915,6 +2930,11 @@ export class AetherionClient {
   /** Start a DR drill: isolated restore tests with measured RPO/RTO (POST /orgs/{org}/dr/plans/{id}/drills) */
   startDRDrill(org: string, id: string, query?: Query): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/dr/plans/${enc(id)}/drills`, query, undefined);
+  }
+
+  /** Build documentation from a repository branch or tag with Sphinx, Doxygen, MkDocs, Graphviz or Structurizr (C4) in an isolated sandbox on a build host (no network, no credentials, unprivileged, limited) (POST /orgs/{org}/doc-builds) */
+  startDocBuild(org: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/doc-builds`, query, body);
   }
 
   /** Start incident runbook (POST /orgs/{org}/incidents/{id}/runbooks) */

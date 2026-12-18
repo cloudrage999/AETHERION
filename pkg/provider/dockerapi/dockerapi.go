@@ -156,3 +156,45 @@ func (c *Client) Pull(ctx context.Context, image string) error {
 	_, err := c.Do(ctx, "POST", "/images/create?"+q.Encode(), nil, nil)
 	return err
 }
+
+// Raw sends a request with a raw body and returns at most limit bytes of the response. It has
+// no client-side timeout of its own (the context bounds it), for archives and long waits.
+func (c *Client) Raw(ctx context.Context, method, path, contentType string, body io.Reader, limit int64) (int, []byte, error) {
+	req, err := http.NewRequestWithContext(ctx, method, c.base+path, body)
+	if err != nil {
+		return 0, nil, err
+	}
+	if contentType != "" {
+		req.Header.Set("Content-Type", contentType)
+	}
+	hc := *c.http
+	hc.Timeout = 0
+	resp, err := hc.Do(req)
+	if err != nil {
+		if ctx.Err() != nil {
+			return 0, nil, ctx.Err()
+		}
+		return 0, nil, provider.WithCode(provider.Transient("docker engine unreachable", err), provider.CodeUnavailable)
+	}
+	defer resp.Body.Close()
+	b, err := io.ReadAll(io.LimitReader(resp.Body, limit+1))
+	if err != nil {
+		return resp.StatusCode, nil, provider.Transient("docker engine response", err)
+	}
+	if resp.StatusCode >= 400 {
+		if resp.StatusCode >= 500 {
+			return resp.StatusCode, nil, provider.Transient("docker engine error: "+msg(b), nil)
+		}
+		return resp.StatusCode, nil, provider.Business("docker engine %d: %s", resp.StatusCode, msg(b))
+	}
+	if int64(len(b)) > limit {
+		return resp.StatusCode, b[:limit], errTooLarge
+	}
+	return resp.StatusCode, b, nil
+}
+
+// ErrTooLarge is returned by Raw when the response exceeds the limit.
+var errTooLarge = provider.Business("response larger than the limit")
+
+// IsTooLarge reports whether err is Raw's size-limit error.
+func IsTooLarge(err error) bool { return err == errTooLarge }
