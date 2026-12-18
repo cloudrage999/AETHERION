@@ -398,6 +398,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-ADM-002` | User and role administration | 🟡 prototype |  | `internal/api/identity_e2e_test.go#TestIdentityAdmin`<br/>`internal/api/cli_e2e_test.go#TestCLI` |
 | `CAP-ADM-003` | Connection and provider administration | 🟡 prototype |  | `internal/api/identity_e2e_test.go#TestIdentityAdmin`<br/>`internal/discovery/admin.go` |
 | `CAP-ADM-004` | Platform diagnostics bundle | 🟡 prototype |  | `internal/api/diagnostics.go`<br/>`internal/api/kernel_e2e_test.go#TestDiagnosticsBundle` |
+| `CAP-ADM-006` | Offline signed updates | 🟡 prototype |  | `pkg/offline/offline_test.go#TestVerifyRejects`<br/>`pkg/offline/offline_test.go#TestApplyAndRollback`<br/>`pkg/offline/offline_test.go#TestLiveImagePush` |
 | `CAP-NEX-001` | Living System Model: temporal resource graph with canonical IDs | 🟡 prototype |  | `internal/api/e2e_test.go#TestVerticalSlice` |
 | `CAP-NEX-002` | Living System Model: graph freshness and coverage indicators | 🟡 prototype |  | `internal/nexus/health.go`<br/>`internal/api/governance_e2e_test.go#TestInventoryGovernance` |
 | `CAP-NEX-003` | Change Intelligence: dependency and impact analysis | 🟡 prototype |  | `internal/api/e2e_test.go#TestVerticalSlice` |
@@ -440,6 +441,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-CHG-008` | Engineering change ledger (immutable record of proposed, approved, executed, verified changes) | 🟡 prototype |  | `internal/change/ledger.go`<br/>`internal/api/kernel_e2e_test.go#TestChangeLedgerAndCancellation` |
 | `CAP-CHG-009` | Cancellation semantics (cancel after non-compensable step yields partially_applied) | 🟡 prototype |  | `internal/change/cancel.go`<br/>`internal/api/kernel_e2e_test.go#TestChangeLedgerAndCancellation` |
 | `CAP-DPL-001` | Local evaluation profile (single node / Compose, explicitly non-HA) | 🟡 prototype |  | `scripts/compose-smoke.sh`<br/>`deploy/compose/compose.yaml` |
+| `CAP-DPL-006` | Air-gapped and restricted profile with signed offline bundles and local registries | 🟡 prototype |  | `pkg/offline/offline_test.go#TestLiveImagePush`<br/>`deploy/helm/chart_test.go#TestChartRenders`<br/>`docs/guides/offline-updates.md` |
 | `CAP-REL-001` | Circuit breakers, bulkheads, load shedding, timeouts and retry budgets | 🟡 prototype |  | `internal/worker/breaker.go`<br/>`internal/worker/breaker_test.go#TestBreaker`<br/>`internal/platform/httpx/shed_test.go#TestLoadShedder`<br/>`internal/workflow/workflow.go` |
 | `CAP-REL-002` | SPOF register with failure modes, detection, degraded behavior and recovery | 🟡 prototype |  | `internal/api/memory_e2e_test.go#TestEngineeringMemory`<br/>`internal/memory/detect.go` |
 | `CAP-REL-003` | Reproducible benchmark reports (hardware, versions, workload, p50/p95/p99, errors, resources) | 🟡 prototype |  | `internal/api/benchmark_e2e_test.go#TestBenchmarks` |
@@ -469,5 +471,5 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 - **Phase 11** (9): CAP-INT-101, CAP-UXW-003, CAP-S2P-017, CAP-BRK-008, CAP-FIN-010, CAP-FIN-011, CAP-FIN-012, CAP-FIN-014, CAP-NEX-035
 - **Phase 12** (22): CAP-INT-102, CAP-UXW-002, CAP-S2P-001, CAP-S2P-002, CAP-S2P-003, CAP-S2P-004, CAP-AIC-001, CAP-AIC-002, CAP-AIC-003, CAP-AIC-004, CAP-AIC-007, CAP-AIC-008, CAP-AIC-009, CAP-AIC-010, CAP-AIC-011, CAP-AIC-012, CAP-AIC-013, CAP-AIC-016, CAP-AIF-009, CAP-AIF-011, CAP-AIF-012, CAP-AIF-013
 - **Phase 13** (3): CAP-EXT-006, CAP-EXT-009, CAP-EXT-014
-- **Phase 14** (13): CAP-KRN-005, CAP-TEN-016, CAP-SEC-005, CAP-INF-005, CAP-ADM-005, CAP-ADM-006, CAP-DPL-003, CAP-DPL-004, CAP-DPL-005, CAP-DPL-006, CAP-DPL-007, CAP-DPL-008, CAP-DPL-010
+- **Phase 14** (11): CAP-KRN-005, CAP-TEN-016, CAP-SEC-005, CAP-INF-005, CAP-ADM-005, CAP-DPL-003, CAP-DPL-004, CAP-DPL-005, CAP-DPL-007, CAP-DPL-008, CAP-DPL-010
 - **Phase 15** (22): CAP-RES-013, CAP-INT-008, CAP-INT-009, CAP-INT-012, CAP-INT-018, CAP-INT-089, CAP-UXW-006, CAP-BRK-012, CAP-INF-002, CAP-INF-004, CAP-DAT-013, CAP-DAT-014, CAP-MIG-023, CAP-MIG-024, CAP-MIG-028, CAP-MIG-029, CAP-MIG-030, CAP-MIG-031, CAP-MIG-033, CAP-MIG-034, CAP-NEX-038, CAP-XPR-004
