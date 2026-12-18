@@ -5064,9 +5064,12 @@ domains:
         title: "Auto-remediation only for low-risk pre-approved cases"
         mode: native
         phase: 11
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/api/costremediation_e2e_test.go#TestCostAutoRemediation"
+        notes: "Policies pre-approve automatic action per recommendation kind; only low-risk kinds with a verified action (expired_environment teardown) are eligible, production is excluded by validation, a DB constraint and an execution-time check. Proposer and approver must differ and the approver must be admin/owner. Runs are bounded (max_impact, max_per_run), support dry run, settle only on verified teardown, and never retry a failed remediation. Background loop in aetherd with a per-org advisory lock. The failed-teardown path is not exercised (simulated provider)."
   - code: PMC
     name: "Project Management, Collaboration & ITSM"
     source: "v6 §18; v7 §4.13"

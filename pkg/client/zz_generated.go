@@ -254,6 +254,13 @@ func (c *Client) AttestArtifact(ctx context.Context, org string, id string, quer
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/artifacts/"+url.PathEscape(id)+"/attestations", query, body)
 }
 
+// AutoRemediate: Refresh recommendations and run active policies now; dry_run=true only reports
+//
+// POST /orgs/{org}/cost-recommendations/auto-remediate
+func (c *Client) AutoRemediate(ctx context.Context, org string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/cost-recommendations/auto-remediate", query, nil)
+}
+
 // BackupCoverage: Backup support, documented limitations and protection status per connection
 //
 // GET /orgs/{org}/backup-coverage
@@ -1148,6 +1155,13 @@ func (c *Client) DecideRecommendation(ctx context.Context, org string, id string
 // POST /orgs/{org}/registry-migrations/{id}/cutover/decision
 func (c *Client) DecideRegistryCutover(ctx context.Context, org string, id string, query url.Values, body any) (*Response, error) {
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/registry-migrations/"+url.PathEscape(id)+"/cutover/decision", query, body)
+}
+
+// DecideRemediationPolicy: Approve or reject (a different admin or owner) or disable a policy
+//
+// POST /orgs/{org}/cost-remediation-policies/{id}/decide
+func (c *Client) DecideRemediationPolicy(ctx context.Context, org string, id string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/cost-remediation-policies/"+url.PathEscape(id)+"/decide", query, body)
 }
 
 // DecideTreeCutover: Approve or reject a requested cutover (not by the requester); approval saves an evidence bundle with the file manifest
@@ -2991,6 +3005,13 @@ func (c *Client) ListReleases(ctx context.Context, org string, query url.Values)
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/releases", query, nil)
 }
 
+// ListRemediationPolicies: Automatic cost remediation policies and the recommendation kinds that may be automated
+//
+// GET /orgs/{org}/cost-remediation-policies
+func (c *Client) ListRemediationPolicies(ctx context.Context, org string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/cost-remediation-policies", query, nil)
+}
+
 // ListRemoteSessions: List sessions (mine, target, grant, status)
 //
 // GET /orgs/{org}/remote/sessions
@@ -3409,6 +3430,13 @@ func (c *Client) PromoteEnvironment(ctx context.Context, org string, id string, 
 // POST /orgs/{org}/extensions/installs/{id}/promote
 func (c *Client) PromoteExtension(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/extensions/installs/"+url.PathEscape(id)+"/promote", query, nil)
+}
+
+// ProposeRemediationPolicy: Propose a policy pre-approving automatic action on a low-risk recommendation kind (never production)
+//
+// POST /orgs/{org}/cost-remediation-policies
+func (c *Client) ProposeRemediationPolicy(ctx context.Context, org string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/cost-remediation-policies", query, body)
 }
 
 // ProviderScorecards: Conformance scorecard of every provider's capability declaration
