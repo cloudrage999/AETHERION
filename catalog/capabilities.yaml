@@ -4473,9 +4473,15 @@ domains:
         title: "Type: source control"
         mode: native
         phase: 6
-        status: planned
+        status: prototype
         security: medium
         airgap: full
+        evidence:
+          - "internal/api/gitmig_e2e_test.go#TestGitMigration"
+          - "providers/git/git_test.go#TestLiveGit"
+          - "internal/worker/registry.go"
+          - "docs/guides/transfers.md"
+        notes: "Git repositories (branches and tags) move between any two smart-HTTP Git servers in repeatable worker passes: objects are fetched into a temporary bare store and only changed refs are pushed (nothing in the repository is executed), verification compares every ref hash, and cutover needs a second person's approval with evidence. Pull requests, issues, wikis and LFS objects are not migrated. Tested between two real Gitea 1.22 servers."
       - id: CAP-MIG-026
         title: "Type: artifact repositories"
         mode: native

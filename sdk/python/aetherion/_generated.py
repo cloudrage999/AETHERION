@@ -484,6 +484,10 @@ class _Operations:
         """Add an SSH, RDP or VNC target (POST /orgs/{org}/remote/targets)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/remote/targets", query, body)
 
+    def create_repo_migration(self, org, query=None, body=None):
+        """Create a source-control migration between two Git connections (owner/name repositories; target_prefix sets the target owner) (POST /orgs/{org}/git-migrations)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/git-migrations", query, body)
+
     def create_s_l_o(self, org, query=None, body=None):
         """Create s l o (POST /orgs/{org}/slos)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/slos", query, body)
@@ -539,6 +543,10 @@ class _Operations:
     def cutover_registry_migration(self, org, id, query=None, body=None):
         """Request cutover after a clean verification (POST /orgs/{org}/registry-migrations/{id}/cutover)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/registry-migrations/{_q(id, safe='')}/cutover", query, body)
+
+    def cutover_repo_migration(self, org, id, query=None, body=None):
+        """Request cutover after a clean verification (POST /orgs/{org}/git-migrations/{id}/cutover)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/git-migrations/{_q(id, safe='')}/cutover", query, body)
 
     def cutover_tree_migration(self, org, id, query=None, body=None):
         """Request cutover once the last verification matched every file; needs a reason (POST /orgs/{org}/tree-migrations/{id}/cutover)"""
@@ -599,6 +607,10 @@ class _Operations:
     def decide_registry_cutover(self, org, id, query=None, body=None):
         """Approve or reject cutover (a second person; approval writes an evidence bundle listing every tag and digest) (POST /orgs/{org}/registry-migrations/{id}/cutover/decision)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/registry-migrations/{_q(id, safe='')}/cutover/decision", query, body)
+
+    def decide_repo_migration(self, org, id, query=None, body=None):
+        """Approve or reject cutover (a second person; approval writes an evidence bundle listing every ref and hash) (POST /orgs/{org}/git-migrations/{id}/cutover/decision)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/git-migrations/{_q(id, safe='')}/cutover/decision", query, body)
 
     def decide_tree_cutover(self, org, id, query=None, body=None):
         """Approve or reject a requested cutover (not by the requester); approval saves an evidence bundle with the file manifest (POST /orgs/{org}/tree-migrations/{id}/cutover/decision)"""
@@ -1043,6 +1055,10 @@ class _Operations:
     def get_remote_target(self, org, id, query=None):
         """Get a remote target (GET /orgs/{org}/remote/targets/{id})"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/remote/targets/{_q(id, safe='')}", query, None)
+
+    def get_repo_migration(self, org, id, query=None):
+        """Get a source-control migration with its last sync and verification results per branch and tag (GET /orgs/{org}/git-migrations/{id})"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/git-migrations/{_q(id, safe='')}", query, None)
 
     def get_resource(self, org, id, query=None):
         """Resource with allocations and owner usage report (GET /orgs/{org}/resources/{id})"""
@@ -1568,6 +1584,10 @@ class _Operations:
         """List remote targets (filter by protocol, tier, q) (GET /orgs/{org}/remote/targets)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/remote/targets", query, None)
 
+    def list_repo_migrations(self, org, query=None):
+        """List source-control migrations (GET /orgs/{org}/git-migrations)"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/git-migrations", query, None)
+
     def list_repos(self, org, query=None):
         """Repositories seen in pipelines, scans, coverage and commits with their health (GET /orgs/{org}/repos)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/repos", query, None)
@@ -1763,6 +1783,14 @@ class _Operations:
     def org_quotas(self, org, query=None):
         """The organization's quotas (set by platform operators) and current usage: connections, secrets, workspaces, backup storage, concurrent jobs (GET /orgs/{org}/quotas)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/quotas", query, None)
+
+    def pass_repo_migration(self, org, id, query=None):
+        """Start a mirror pass in a worker: fetch branches and tags into a bare store and push the refs that differ; nothing in the repository is executed (POST /orgs/{org}/git-migrations/{id}/sync)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/git-migrations/{_q(id, safe='')}/sync", query, None)
+
+    def pass_repo_migration_post(self, org, id, query=None):
+        """Start a verification pass: every branch and tag must point at the same object on both servers (POST /orgs/{org}/git-migrations/{id}/verify)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/git-migrations/{_q(id, safe='')}/verify", query, None)
 
     def pause_migration_run(self, org, id, rid, query=None):
         """Pause a run; chunks already handed to workers finish (POST /orgs/{org}/migrations/{id}/runs/{rid}/pause)"""

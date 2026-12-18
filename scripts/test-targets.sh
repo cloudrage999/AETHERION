@@ -164,6 +164,24 @@ up_registry2() {
   echo "export AETHER_TEST_REGISTRY2=http://127.0.0.1:5001"
 }
 
+up_git() {
+  # Two Gitea 1.22 servers (source on 127.0.0.1:3011, target on 127.0.0.1:3012) for
+  # source-control migrations; push-to-create is on so the target needs no pre-created repos.
+  local env=""
+  for n in a:3011 b:3012; do
+    local name=${n%%:*} port=${n##*:}
+    docker rm -f "aeth-gitea-$name" >/dev/null 2>&1 || true
+    docker run -d --name "aeth-gitea-$name" -p "127.0.0.1:$port:3000" -e GITEA__security__INSTALL_LOCK=true -e GITEA__database__DB_TYPE=sqlite3 \
+      -e GITEA__repository__ENABLE_PUSH_CREATE_USER=true -e GITEA__server__ROOT_URL="http://127.0.0.1:$port/" gitea/gitea:1.22 >/dev/null
+    for _ in $(seq 1 60); do curl -sf "http://127.0.0.1:$port/api/v1/version" >/dev/null && break; sleep 1; done
+    docker exec -u git "aeth-gitea-$name" gitea admin user create --username aeth --password aeth-test-pw-1 --email aeth@example.test --admin --must-change-password=false >/dev/null
+    local tok; tok=$(docker exec -u git "aeth-gitea-$name" gitea admin user generate-access-token --username aeth --token-name aeth --scopes all --raw | tail -1)
+    local up; up=$(echo "$name" | tr a-z A-Z)
+    env="$env AETHER_TEST_GITEA_$up=http://127.0.0.1:$port AETHER_TEST_GITEA_${up}_TOKEN=$tok"
+  done
+  echo "export$env"
+}
+
 up_lb() {
   # HAProxy 3.0 balancing two tiny HTTP servers (each answers with its name) plus a third,
   # unused server for add/remove tests. Frontend on 127.0.0.1:18480, Runtime API on 127.0.0.1:19999.
@@ -343,7 +361,7 @@ up_kms() {
 }
 
 case "${1:-up}" in
-  up) up_k3s; up_sshd; up_data; up_observability; up_delivery; up_ansible; up_dns; up_pgbackrest; up_workspaces; up_infra; up_kms; up_firewall; up_lb; up_prometheus; up_pg17; up_registry2 ;;
+  up) up_k3s; up_sshd; up_data; up_observability; up_delivery; up_ansible; up_dns; up_pgbackrest; up_workspaces; up_infra; up_kms; up_firewall; up_lb; up_prometheus; up_pg17; up_registry2; up_git ;;
   infra) up_infra ;;
   kms) up_kms ;;
   pki) setup_pki ;;
@@ -352,6 +370,7 @@ case "${1:-up}" in
   prometheus) up_prometheus ;;
   pg17) up_pg17 ;;
   registry2) up_registry2 ;;
+  git) up_git ;;
   workspaces) up_workspaces ;;
   pgbackrest) up_pgbackrest ;;
   chart-images) chart_images ;;
@@ -362,6 +381,6 @@ case "${1:-up}" in
   data) up_data ;;
   k3s) up_k3s ;;
   sshd) up_sshd ;;
-  down) docker rm -f aeth-k3s aeth-sshd aeth-mysql aeth-valkey aeth-mongo aeth-redpanda aeth-kafka aeth-rabbitmq aeth-clickhouse aeth-s3 aeth-mssql aeth-webdav aeth-smb aeth-nats aeth-registry aeth-jaeger aeth-grafana aeth-loki aeth-alertmanager aeth-tempo aeth-jenkins aeth-pulsar aeth-ansible-host aeth-pdns aeth-pg-host aeth-redfish aeth-openfga aeth-zabbix-web aeth-zabbix aeth-zbx-db aeth-fw aeth-lb aeth-lb-s1 aeth-lb-s2 aeth-lb-s3 aeth-prometheus aeth-pg17 aeth-registry2 >/dev/null 2>&1 || true ;;
+  down) docker rm -f aeth-k3s aeth-sshd aeth-mysql aeth-valkey aeth-mongo aeth-redpanda aeth-kafka aeth-rabbitmq aeth-clickhouse aeth-s3 aeth-mssql aeth-webdav aeth-smb aeth-nats aeth-registry aeth-jaeger aeth-grafana aeth-loki aeth-alertmanager aeth-tempo aeth-jenkins aeth-pulsar aeth-ansible-host aeth-pdns aeth-pg-host aeth-redfish aeth-openfga aeth-zabbix-web aeth-zabbix aeth-zbx-db aeth-fw aeth-lb aeth-lb-s1 aeth-lb-s2 aeth-lb-s3 aeth-prometheus aeth-pg17 aeth-registry2 aeth-gitea-a aeth-gitea-b >/dev/null 2>&1 || true ;;
   *) echo "usage: $0 up|k3s|sshd|data|observability|delivery|ansible|dns|pgbackrest|workspaces|infra|chart-images|down" >&2; exit 2 ;;
 esac

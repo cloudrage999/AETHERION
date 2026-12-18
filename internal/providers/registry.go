@@ -12,6 +12,7 @@ import (
 	"github.com/aetherion/aetherion/providers/ansible"
 	"github.com/aetherion/aetherion/providers/clickhouse"
 	"github.com/aetherion/aetherion/providers/docker"
+	"github.com/aetherion/aetherion/providers/git"
 	"github.com/aetherion/aetherion/providers/grafana"
 	"github.com/aetherion/aetherion/providers/haproxy"
 	"github.com/aetherion/aetherion/providers/helm"
@@ -94,6 +95,7 @@ func Default() *Registry {
 	r.Register(opentofu.New())
 	r.Register(postgres.New())
 	r.Register(prometheus.New())
+	r.Register(git.New())
 	r.Register(pulsar.New())
 	r.Register(simulated.New())
 	r.Register(sshprov.New())
