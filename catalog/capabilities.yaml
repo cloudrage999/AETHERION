@@ -6518,7 +6518,9 @@ domains:
         title: "Customer-controlled evidence vault for regulated deployments"
         mode: native
         phase: 8
-        status: planned
+        status: prototype
         security: low
         airgap: full
-        notes: "EXPERT RECOMMENDATION"
+        evidence:
+          - "internal/api/evidencevault_e2e_test.go#TestEvidenceVault"
+        notes: "Every evidence bundle is copied by a worker into a customer-owned S3 bucket under mandatory Object Lock (compliance or governance), read back by version and checksum-verified; backfill and periodic verification mark copies copied, mismatch, missing or failed. Tested against a real S3 server with locked and unlocked buckets."
