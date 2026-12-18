@@ -86,6 +86,13 @@ func (c *Client) AddPostmortemAction(ctx context.Context, org string, id string,
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/incidents/"+url.PathEscape(id)+"/postmortem/actions", query, body)
 }
 
+// AddRelGrant: Grant a user or team a relation on a team, project or environment (validated against the model and the organization)
+//
+// POST /orgs/{org}/relationship-grants
+func (c *Client) AddRelGrant(ctx context.Context, org string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/relationship-grants", query, body)
+}
+
 // AddSLOSamples: Add s l o samples
 //
 // POST /orgs/{org}/slos/{id}/samples
@@ -364,6 +371,13 @@ func (c *Client) CheckChangePolicy(ctx context.Context, org string, query url.Va
 // POST /orgs/{org}/apis/{api}/contract-checks
 func (c *Client) CheckContract(ctx context.Context, org string, api string, query url.Values, body any) (*Response, error) {
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/apis/"+url.PathEscape(api)+"/contract-checks", query, body)
+}
+
+// CheckRelation: Ask OpenFGA whether a user has a relation on an object (follows team, project and environment links)
+//
+// GET /orgs/{org}/relationship-check
+func (c *Client) CheckRelation(ctx context.Context, org string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/relationship-check", query, nil)
 }
 
 // ClaimExtNamespace: Claim a namespace (reserved and look-alike names are refused)
@@ -2081,6 +2095,13 @@ func (c *Client) GetRegistryMigration(ctx context.Context, org string, id string
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/registry-migrations/"+url.PathEscape(id)+"", query, nil)
 }
 
+// GetRelAuthz: Relationship-based authorization settings (OpenFGA store, model and mode); the API key is only a reference
+//
+// GET /orgs/{org}/relationship-authz
+func (c *Client) GetRelAuthz(ctx context.Context, org string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/relationship-authz", query, nil)
+}
+
 // GetRelease: A release and where it is deployed
 //
 // GET /orgs/{org}/releases/{id}
@@ -3103,6 +3124,13 @@ func (c *Client) ListRegistryMigrations(ctx context.Context, org string, query u
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/registry-migrations", query, nil)
 }
 
+// ListRelGrants: Relationship grants written by AETHERION, optionally for one object
+//
+// GET /orgs/{org}/relationship-grants
+func (c *Client) ListRelGrants(ctx context.Context, org string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/relationship-grants", query, nil)
+}
+
 // ListReleases: Releases
 //
 // GET /orgs/{org}/releases
@@ -3705,6 +3733,13 @@ func (c *Client) PutRateCard(ctx context.Context, org string, query url.Values, 
 	return c.Do(ctx, "PUT", "/orgs/"+url.PathEscape(org)+"/cost-rate-cards", query, body)
 }
 
+// PutRelAuthz: Configure OpenFGA: creates the organization's store and writes AETHERION's model; mode grant or restrict
+//
+// PUT /orgs/{org}/relationship-authz
+func (c *Client) PutRelAuthz(ctx context.Context, org string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "PUT", "/orgs/"+url.PathEscape(org)+"/relationship-authz", query, body)
+}
+
 // PutRetention: Create or replace the retention policy of a classification
 //
 // PUT /orgs/{org}/retention-policies
@@ -3878,6 +3913,13 @@ func (c *Client) RemoveMember(ctx context.Context, org string, userId string, qu
 // DELETE /orgs/{org}/ops/services/{id}/dependencies/{dep_id}
 func (c *Client) RemoveOpsDependency(ctx context.Context, org string, id string, depId string, query url.Values) (*Response, error) {
 	return c.Do(ctx, "DELETE", "/orgs/"+url.PathEscape(org)+"/ops/services/"+url.PathEscape(id)+"/dependencies/"+url.PathEscape(depId)+"", query, nil)
+}
+
+// RemoveRelGrant: Revoke a relationship grant
+//
+// DELETE /orgs/{org}/relationship-grants/{id}
+func (c *Client) RemoveRelGrant(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "DELETE", "/orgs/"+url.PathEscape(org)+"/relationship-grants/"+url.PathEscape(id)+"", query, nil)
 }
 
 // ReplayDeadLetter: Re-drive a dead letter once, in a new run, for replayable (idempotent) kinds only; audited

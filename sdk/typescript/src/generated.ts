@@ -112,6 +112,11 @@ export class AetherionClient {
     return this.request("POST", `/orgs/${enc(org)}/incidents/${enc(id)}/postmortem/actions`, query, body);
   }
 
+  /** Grant a user or team a relation on a team, project or environment (validated against the model and the organization) (POST /orgs/{org}/relationship-grants) */
+  addRelGrant(org: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/relationship-grants`, query, body);
+  }
+
   /** Add s l o samples (POST /orgs/{org}/slos/{id}/samples) */
   addSLOSamples(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/slos/${enc(id)}/samples`, query, body);
@@ -310,6 +315,11 @@ export class AetherionClient {
   /** Check recorded request/response interactions against a contract version (POST /orgs/{org}/apis/{api}/contract-checks) */
   checkContract(org: string, api: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/apis/${enc(api)}/contract-checks`, query, body);
+  }
+
+  /** Ask OpenFGA whether a user has a relation on an object (follows team, project and environment links) (GET /orgs/{org}/relationship-check) */
+  checkRelation(org: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/relationship-check`, query, undefined);
   }
 
   /** Claim a namespace (reserved and look-alike names are refused) (POST /orgs/{org}/extensions/namespaces) */
@@ -1537,6 +1547,11 @@ export class AetherionClient {
     return this.request("GET", `/orgs/${enc(org)}/registry-migrations/${enc(id)}`, query, undefined);
   }
 
+  /** Relationship-based authorization settings (OpenFGA store, model and mode); the API key is only a reference (GET /orgs/{org}/relationship-authz) */
+  getRelAuthz(org: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/relationship-authz`, query, undefined);
+  }
+
   /** A release and where it is deployed (GET /orgs/{org}/releases/{id}) */
   getRelease(org: string, id: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/releases/${enc(id)}`, query, undefined);
@@ -2267,6 +2282,11 @@ export class AetherionClient {
     return this.request("GET", `/orgs/${enc(org)}/registry-migrations`, query, undefined);
   }
 
+  /** Relationship grants written by AETHERION, optionally for one object (GET /orgs/{org}/relationship-grants) */
+  listRelGrants(org: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/relationship-grants`, query, undefined);
+  }
+
   /** Releases (GET /orgs/{org}/releases) */
   listReleases(org: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/releases`, query, undefined);
@@ -2697,6 +2717,11 @@ export class AetherionClient {
     return this.request("PUT", `/orgs/${enc(org)}/cost-rate-cards`, query, body);
   }
 
+  /** Configure OpenFGA: creates the organization's store and writes AETHERION's model; mode grant or restrict (PUT /orgs/{org}/relationship-authz) */
+  putRelAuthz(org: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("PUT", `/orgs/${enc(org)}/relationship-authz`, query, body);
+  }
+
   /** Create or replace the retention policy of a classification (PUT /orgs/{org}/retention-policies) */
   putRetention(org: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("PUT", `/orgs/${enc(org)}/retention-policies`, query, body);
@@ -2820,6 +2845,11 @@ export class AetherionClient {
   /** Remove ops dependency (DELETE /orgs/{org}/ops/services/{id}/dependencies/{dep_id}) */
   removeOpsDependency(org: string, id: string, depId: string, query?: Query): Promise<any> {
     return this.request("DELETE", `/orgs/${enc(org)}/ops/services/${enc(id)}/dependencies/${enc(depId)}`, query, undefined);
+  }
+
+  /** Revoke a relationship grant (DELETE /orgs/{org}/relationship-grants/{id}) */
+  removeRelGrant(org: string, id: string, query?: Query): Promise<any> {
+    return this.request("DELETE", `/orgs/${enc(org)}/relationship-grants/${enc(id)}`, query, undefined);
   }
 
   /** Re-drive a dead letter once, in a new run, for replayable (idempotent) kinds only; audited (POST /orgs/{org}/dead-letters/{id}/replay) */

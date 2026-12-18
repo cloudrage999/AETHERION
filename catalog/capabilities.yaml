@@ -602,10 +602,13 @@ domains:
         title: "Relationship-based authorization (OpenFGA or equivalent) when justified"
         mode: connected
         phase: 14
-        status: planned
+        status: prototype
         security: high
         airgap: full
         providers: ["OpenFGA"]
+        evidence:
+          - "internal/api/relauthz_e2e_test.go#TestRelationshipAuthz"
+        notes: "Optional per-organization OpenFGA: AETHERION writes its own model (team, project, environment) to a per-org store; grants on environments, projects and teams extend roles (grant mode) or are also required below admin (restrict mode) for environment operations; project grants reach their environments through contextual tuples; OpenFGA outages fail closed without locking out admins. Tested against a real OpenFGA."
       - id: CAP-SEC-006
         title: "Separation of duties (requester cannot approve)"
         mode: native

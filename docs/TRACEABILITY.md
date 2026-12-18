@@ -59,6 +59,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-SEC-002` | Attribute-based policy evaluation (environment, risk, data class, time) | 🟡 prototype |  | `internal/authz/authz_test.go#TestPolicyMatrix` |
 | `CAP-SEC-003` | Policy-as-code with embedded OPA/Rego engine | 🟡 prototype |  | `internal/api/policy_e2e_test.go#TestRegoChangePolicies`<br/>`internal/policy/policy_test.go#TestCompileRefuses`<br/>`internal/policy/policy.go`<br/>`internal/change/change.go` |
 | `CAP-SEC-004` | Policy simulation and decision explanation | 🟡 prototype |  | `internal/api/e2e_test.go#TestVerticalSlice` |
+| `CAP-SEC-005` | Relationship-based authorization (OpenFGA or equivalent) when justified | 🟡 prototype |  | `internal/api/relauthz_e2e_test.go#TestRelationshipAuthz` |
 | `CAP-SEC-006` | Separation of duties (requester cannot approve) | 🟡 prototype |  | `internal/authz/authz_test.go#TestSeparationOfDuties`<br/>`internal/api/e2e_test.go#TestVerticalSlice` |
 | `CAP-SEC-007` | Approval workflows with role requirements by risk | 🟡 prototype |  | `internal/api/e2e_test.go#TestVerticalSlice` |
 | `CAP-SEC-008` | Tamper-evident hash-chained audit log | 🟡 prototype |  | `internal/api/e2e_test.go#TestVerticalSlice` |
@@ -516,5 +517,5 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 - **Phase 11** (5): CAP-INT-101, CAP-UXW-003, CAP-S2P-017, CAP-BRK-008, CAP-FIN-012
 - **Phase 12** (22): CAP-INT-102, CAP-UXW-002, CAP-S2P-001, CAP-S2P-002, CAP-S2P-003, CAP-S2P-004, CAP-AIC-001, CAP-AIC-002, CAP-AIC-003, CAP-AIC-004, CAP-AIC-007, CAP-AIC-008, CAP-AIC-009, CAP-AIC-010, CAP-AIC-011, CAP-AIC-012, CAP-AIC-013, CAP-AIC-016, CAP-AIF-009, CAP-AIF-011, CAP-AIF-012, CAP-AIF-013
 - **Phase 13** (2): CAP-EXT-009, CAP-EXT-014
-- **Phase 14** (10): CAP-KRN-005, CAP-TEN-016, CAP-SEC-005, CAP-INF-005, CAP-DPL-003, CAP-DPL-004, CAP-DPL-005, CAP-DPL-007, CAP-DPL-008, CAP-DPL-010
+- **Phase 14** (9): CAP-KRN-005, CAP-TEN-016, CAP-INF-005, CAP-DPL-003, CAP-DPL-004, CAP-DPL-005, CAP-DPL-007, CAP-DPL-008, CAP-DPL-010
 - **Phase 15** (15): CAP-RES-013, CAP-INT-008, CAP-INT-009, CAP-INT-018, CAP-UXW-006, CAP-BRK-012, CAP-INF-004, CAP-MIG-023, CAP-MIG-024, CAP-MIG-028, CAP-MIG-031, CAP-MIG-033, CAP-MIG-034, CAP-NEX-038, CAP-XPR-004

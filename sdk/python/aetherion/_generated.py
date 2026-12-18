@@ -52,6 +52,10 @@ class _Operations:
         """Add postmortem action (POST /orgs/{org}/incidents/{id}/postmortem/actions)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/incidents/{_q(id, safe='')}/postmortem/actions", query, body)
 
+    def add_rel_grant(self, org, query=None, body=None):
+        """Grant a user or team a relation on a team, project or environment (validated against the model and the organization) (POST /orgs/{org}/relationship-grants)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/relationship-grants", query, body)
+
     def add_s_l_o_samples(self, org, id, query=None, body=None):
         """Add s l o samples (POST /orgs/{org}/slos/{id}/samples)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/slos/{_q(id, safe='')}/samples", query, body)
@@ -211,6 +215,10 @@ class _Operations:
     def check_contract(self, org, api, query=None, body=None):
         """Check recorded request/response interactions against a contract version (POST /orgs/{org}/apis/{api}/contract-checks)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/apis/{_q(api, safe='')}/contract-checks", query, body)
+
+    def check_relation(self, org, query=None):
+        """Ask OpenFGA whether a user has a relation on an object (follows team, project and environment links) (GET /orgs/{org}/relationship-check)"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/relationship-check", query, None)
 
     def claim_ext_namespace(self, org, query=None, body=None):
         """Claim a namespace (reserved and look-alike names are refused) (POST /orgs/{org}/extensions/namespaces)"""
@@ -1192,6 +1200,10 @@ class _Operations:
         """Get a registry migration with its last sync and verification results per tag (GET /orgs/{org}/registry-migrations/{id})"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/registry-migrations/{_q(id, safe='')}", query, None)
 
+    def get_rel_authz(self, org, query=None):
+        """Relationship-based authorization settings (OpenFGA store, model and mode); the API key is only a reference (GET /orgs/{org}/relationship-authz)"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/relationship-authz", query, None)
+
     def get_release(self, org, id, query=None):
         """A release and where it is deployed (GET /orgs/{org}/releases/{id})"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/releases/{_q(id, safe='')}", query, None)
@@ -1776,6 +1788,10 @@ class _Operations:
         """List artifact repository migrations (GET /orgs/{org}/registry-migrations)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/registry-migrations", query, None)
 
+    def list_rel_grants(self, org, query=None):
+        """Relationship grants written by AETHERION, optionally for one object (GET /orgs/{org}/relationship-grants)"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/relationship-grants", query, None)
+
     def list_releases(self, org, query=None):
         """Releases (GET /orgs/{org}/releases)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/releases", query, None)
@@ -2120,6 +2136,10 @@ class _Operations:
         """Create or replace a rate card by name (prices with a source; never fetched) (PUT /orgs/{org}/cost-rate-cards)"""
         return self.request("PUT", f"/orgs/{_q(org, safe='')}/cost-rate-cards", query, body)
 
+    def put_rel_authz(self, org, query=None, body=None):
+        """Configure OpenFGA: creates the organization's store and writes AETHERION's model; mode grant or restrict (PUT /orgs/{org}/relationship-authz)"""
+        return self.request("PUT", f"/orgs/{_q(org, safe='')}/relationship-authz", query, body)
+
     def put_retention(self, org, query=None, body=None):
         """Create or replace the retention policy of a classification (PUT /orgs/{org}/retention-policies)"""
         return self.request("PUT", f"/orgs/{_q(org, safe='')}/retention-policies", query, body)
@@ -2219,6 +2239,10 @@ class _Operations:
     def remove_ops_dependency(self, org, id, dep_id, query=None):
         """Remove ops dependency (DELETE /orgs/{org}/ops/services/{id}/dependencies/{dep_id})"""
         return self.request("DELETE", f"/orgs/{_q(org, safe='')}/ops/services/{_q(id, safe='')}/dependencies/{_q(dep_id, safe='')}", query, None)
+
+    def remove_rel_grant(self, org, id, query=None):
+        """Revoke a relationship grant (DELETE /orgs/{org}/relationship-grants/{id})"""
+        return self.request("DELETE", f"/orgs/{_q(org, safe='')}/relationship-grants/{_q(id, safe='')}", query, None)
 
     def replay_dead_letter(self, org, id, query=None, body=None):
         """Re-drive a dead letter once, in a new run, for replayable (idempotent) kinds only; audited (POST /orgs/{org}/dead-letters/{id}/replay)"""
