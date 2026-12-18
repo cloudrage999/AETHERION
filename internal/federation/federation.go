@@ -295,28 +295,46 @@ func (s *Service) Callback(ctx context.Context, state, code, callbackURL string)
 	if err != nil {
 		return nil, s.refuse(ctx, tenant, cell, "", denied("%s", err.Error()))
 	}
-	email := identity.NormalizeEmail(claims.Email)
-	if email == "" {
-		return nil, s.refuse(ctx, tenant, cell, claims.Subject, denied("the identity provider sent no email claim"))
-	}
 	if claims.EmailVerified != nil && !*claims.EmailVerified {
-		return nil, s.refuse(ctx, tenant, cell, email, denied("the identity provider says this email is not verified"))
-	}
-	if len(cfg.AllowedDomains) > 0 && !slices.Contains(cfg.AllowedDomains, email[strings.LastIndex(email, "@")+1:]) {
-		return nil, s.refuse(ctx, tenant, cell, email, denied("email domain is not allowed for this organization"))
-	}
-	groups := claims.Groups(cfg.GroupsClaim)
-	role := RoleFor(groups, cfg.GroupRoles, cfg.DefaultRole)
-	if role == "" {
-		return nil, s.refuse(ctx, tenant, cell, email, denied("none of your groups gives access to this organization"))
+		return nil, s.refuse(ctx, tenant, cell, identity.NormalizeEmail(claims.Email), denied("the identity provider says this email is not verified"))
 	}
 	name := claims.Name
 	if name == "" {
 		name = claims.PreferredUser
 	}
+	return s.admit(ctx, login{tenant: tenant, cell: cell, kind: "oidc", issuer: cfg.Issuer, subject: claims.Subject, email: claims.Email, name: name,
+		groups: claims.Groups(cfg.GroupsClaim), groupRoles: cfg.GroupRoles, defaultRole: cfg.DefaultRole, allowedDomains: cfg.AllowedDomains, jit: *cfg.JIT}, redirect)
+}
+
+// login is a verified identity from an identity provider, with the organization's admission rules.
+type login struct {
+	tenant, cell, kind, issuer, subject, email, name string
+	groups                                           []string
+	groupRoles                                       map[string]string
+	defaultRole                                      string
+	allowedDomains                                   []string
+	jit                                              bool
+}
+
+// admit applies the organization's rules to a verified identity (domain allow-list, group-to-role
+// mapping, just-in-time provisioning) and returns a one-time code. Shared by OIDC and SAML.
+func (s *Service) admit(ctx context.Context, l login, redirect string) (*Result, error) {
+	tenant, cell := l.tenant, l.cell
+	email := identity.NormalizeEmail(l.email)
+	if email == "" {
+		return nil, s.refuseAs(ctx, l.kind, tenant, cell, l.subject, denied("the identity provider sent no email"))
+	}
+	if len(l.allowedDomains) > 0 && !slices.Contains(l.allowedDomains, email[strings.LastIndex(email, "@")+1:]) {
+		return nil, s.refuseAs(ctx, l.kind, tenant, cell, email, denied("email domain is not allowed for this organization"))
+	}
+	groups := l.groups
+	role := RoleFor(groups, l.groupRoles, l.defaultRole)
+	if role == "" {
+		return nil, s.refuseAs(ctx, l.kind, tenant, cell, email, denied("none of your groups gives access to this organization"))
+	}
 	oneTime := random(32)
-	err = s.DB.System(ctx, func(tx pgx.Tx) error {
-		u, created, err := s.Identity.EnsureFederatedUser(ctx, tx, email, name, *cfg.JIT)
+	err := s.DB.System(ctx, func(tx pgx.Tx) error {
+		u, created, err := s.Identity.EnsureFederatedUser(ctx, tx, email, l.name, l.jit)
 		if err != nil {
 			if errors.Is(err, identity.ErrInvalidCredentials) {
 				return denied("no account exists for %s and just-in-time provisioning is off", email)
@@ -331,9 +349,9 @@ func (s *Service) Callback(ctx context.Context, state, code, callbackURL string)
 		switch {
 		case cur == "owner":
 			role = "owner" // an owner is never demoted by the identity provider
-		case cur != "" && len(cfg.GroupRoles) == 0:
+		case cur != "" && len(l.groupRoles) == 0:
 			role = cur // no group mapping: keep the role set in AETHERION
-		case cur == "" && !*cfg.JIT:
+		case cur == "" && !l.jit:
 			return denied("you are not a member of this organization and just-in-time provisioning is off")
 		}
 		if cur != role {
@@ -345,13 +363,13 @@ func (s *Service) Callback(ctx context.Context, state, code, callbackURL string)
 			return err
 		}
 		_, err = audit.Append(ctx, tx, tenant, cell, audit.Entry{Actor: "user:" + email, ActorKind: "user", Action: "auth.sso_login", Target: "user:" + u.ID, Outcome: "success",
-			Payload: map[string]any{"issuer": cfg.Issuer, "subject": claims.Subject, "role": role, "previous_role": cur, "user_created": created, "groups": len(groups)}})
+			Payload: map[string]any{"protocol": l.kind, "issuer": l.issuer, "subject": l.subject, "role": role, "previous_role": cur, "user_created": created, "groups": len(groups)}})
 		return err
 	})
 	if err != nil {
 		var fe *Error
 		if errors.As(err, &fe) {
-			return nil, s.refuse(ctx, tenant, cell, email, err)
+			return nil, s.refuseAs(ctx, l.kind, tenant, cell, email, err)
 		}
 		return nil, err
 	}
@@ -359,8 +377,12 @@ func (s *Service) Callback(ctx context.Context, state, code, callbackURL string)
 }
 
 func (s *Service) refuse(ctx context.Context, tenant, cell, who string, err error) error {
+	return s.refuseAs(ctx, "oidc", tenant, cell, who, err)
+}
+
+func (s *Service) refuseAs(ctx context.Context, kind, tenant, cell, who string, err error) error {
 	_ = s.DB.System(ctx, func(tx pgx.Tx) error {
-		_, e := audit.Append(ctx, tx, tenant, cell, audit.Entry{Actor: "user:" + who, ActorKind: "user", Action: "auth.sso_login", Target: "idp:oidc", Outcome: "denied", Payload: map[string]any{"reason": err.Error()}})
+		_, e := audit.Append(ctx, tx, tenant, cell, audit.Entry{Actor: "user:" + who, ActorKind: "user", Action: "auth.sso_login", Target: "idp:" + kind, Outcome: "denied", Payload: map[string]any{"reason": err.Error()}})
 		return e
 	})
 	return err

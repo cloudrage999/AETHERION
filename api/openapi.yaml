@@ -6460,6 +6460,54 @@ paths:
       requestBody: { content: { application/json: { schema: { type: object } } } }
       responses:
         "200": { description: OK }
+  /orgs/{org}/sso/saml:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      operationId: getSAML
+      tags: [identity]
+      summary: "The organization's SAML identity provider configuration and the service provider endpoints to register with it"
+      x-permission: org:admin
+      responses:
+        "200": { description: OK }
+    put:
+      operationId: putSAML
+      tags: [identity]
+      summary: "Configure SAML 2.0 sign-in from pasted IdP metadata, with attribute and group-to-role mapping"
+      x-permission: org:admin
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+    delete:
+      operationId: deleteSAML
+      tags: [identity]
+      summary: "Remove the SAML configuration"
+      x-permission: org:admin
+      responses:
+        "200": { description: OK }
+  /auth/saml/{org}/metadata:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      operationId: samlMetadata
+      tags: [auth]
+      summary: "Service provider metadata XML for the organization"
+      responses:
+        "200": { description: OK }
+  /auth/saml/{org}/start:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      operationId: samlStart
+      tags: [auth]
+      summary: "Start SP-initiated SAML sign-in; redirects to the IdP (HTTP-Redirect binding)"
+      responses:
+        "302": { description: OK }
+  /auth/saml/{org}/acs:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    post:
+      operationId: samlACS
+      tags: [auth]
+      summary: "Assertion consumer service (HTTP-POST binding); redirects to the console with a one-time code to exchange at /auth/oidc/exchange"
+      responses:
+        "303": { description: OK }
 components:
   securitySchemes:
     bearer:
