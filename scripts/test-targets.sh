@@ -441,6 +441,7 @@ case "${1:-up}" in
   ipmi) up_ipmi ;;
   docs) up_docs ;;
   pgrepl) up_pgrepl ;;
+  pgrepl-reseed) pgrepl_standby "$2" "$3" "$4" ;;  # NAME PORT PRIMARY_PORT: re-seed a server as a standby
   workspaces) up_workspaces ;;
   pgbackrest) up_pgbackrest ;;
   chart-images) chart_images ;;

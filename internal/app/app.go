@@ -36,6 +36,7 @@ import (
 	"github.com/aetherion/aetherion/internal/events"
 	"github.com/aetherion/aetherion/internal/evidence"
 	"github.com/aetherion/aetherion/internal/extensions"
+	"github.com/aetherion/aetherion/internal/failover"
 	"github.com/aetherion/aetherion/internal/federation"
 	"github.com/aetherion/aetherion/internal/finops"
 	"github.com/aetherion/aetherion/internal/identity"
@@ -93,6 +94,8 @@ func Build(cfg *config.Config, d *db.DB, log *slog.Logger) (*api.Server, error) 
 	dx := &dataexp.Service{DB: d, Engine: eng, Registry: reg}
 	dx.Register()
 	envs.Register()
+	fo := &failover.Service{DB: d, Changes: chg, Evidence: ev}
+	fo.Register()
 	disp := &events.Dispatcher{DB: d, Log: log}
 	(&notify.Service{DB: d}).Register(disp)
 	opsSvc := &ops.Service{DB: d, Evidence: ev, Log: log}
@@ -130,7 +133,7 @@ func Build(cfg *config.Config, d *db.DB, log *slog.Logger) (*api.Server, error) 
 	dlv.Register()
 	return &api.Server{Cfg: cfg, DB: d, Log: log, Identity: idn, Engine: eng, Registry: reg, Evidence: ev,
 		Secrets: sec, Discovery: disc, Changes: chg, Blueprints: bps, Environments: envs, Resources: res,
-		Dispatcher: disp, Catalog: cat, Access: &access.Service{Evidence: ev}, FinOps: fin, Backups: bk, Migrations: mig, Ops: opsSvc, Compliance: comp, DR: &dr.Service{DB: d, Evidence: ev, Backups: bk, Ops: opsSvc, Log: log}, SupplyChain: sc, Quality: qs, Federation: &federation.Service{DB: d, Identity: idn, Secrets: sec, SessionTTL: cfg.SessionTTL, Log: log}, Oracle: &oracle.Service{DB: d, Secrets: sec, Log: log}, Memory: &memory.Service{DB: d}, DevPortal: dp, Data: dx, PM: pmSvc, Extensions: ext, AI: &ai.Service{DB: d, Identity: idn, Secrets: sec}, Brokerage: &brokerage.Service{DB: d, Resources: res}, Transfers: trf, Benchmarks: bm, Workspaces: wsp, Workload: &workload.Service{DB: d, Sealer: sec, CellID: cfg.CellID, CertTTL: cfg.WorkerCertTTL}, Policies: pol, Remote: &remote.Service{DB: d, Evidence: ev, Secrets: sec, Log: log}, Delivery: dlv, License: lic, Observe: obs, DocBuilds: docs, StartedAt: time.Now().UTC()}, nil
+		Dispatcher: disp, Catalog: cat, Access: &access.Service{Evidence: ev}, FinOps: fin, Backups: bk, Migrations: mig, Ops: opsSvc, Compliance: comp, DR: &dr.Service{DB: d, Evidence: ev, Backups: bk, Ops: opsSvc, Log: log}, SupplyChain: sc, Quality: qs, Federation: &federation.Service{DB: d, Identity: idn, Secrets: sec, SessionTTL: cfg.SessionTTL, Log: log}, Oracle: &oracle.Service{DB: d, Secrets: sec, Log: log}, Memory: &memory.Service{DB: d}, DevPortal: dp, Data: dx, PM: pmSvc, Extensions: ext, AI: &ai.Service{DB: d, Identity: idn, Secrets: sec}, Brokerage: &brokerage.Service{DB: d, Resources: res}, Transfers: trf, Benchmarks: bm, Workspaces: wsp, Workload: &workload.Service{DB: d, Sealer: sec, CellID: cfg.CellID, CertTTL: cfg.WorkerCertTTL}, Policies: pol, Remote: &remote.Service{DB: d, Evidence: ev, Secrets: sec, Log: log}, Delivery: dlv, License: lic, Observe: obs, DocBuilds: docs, Failover: fo, StartedAt: time.Now().UTC()}, nil
 }
 
 // Bootstrap registers the local cell and, when configured, the bootstrap admin and org.
