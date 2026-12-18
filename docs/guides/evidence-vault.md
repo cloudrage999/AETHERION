@@ -10,7 +10,7 @@ S3 bucket **you** own, under S3 Object Lock.
 ```http
 PUT /api/v1/orgs/{org}/evidence-vault          (org admin)
 {"connection_id": "<s3 connection>", "bucket": "audit-evidence",
- "prefix": "aetherion", "lock_mode": "compliance", "retention_days": 2555}
+ "prefix": "aetherion", "lock_mode": "compliance", "retain_days": 2555}
 ```
 
 * The connection must be an object-store (S3-compatible) connection. Its
