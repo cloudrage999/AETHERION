@@ -42,7 +42,7 @@ input is refused at plan time with a business error), **verified** (apply then v
 | `rabbitmq` | messaging | 0.1.0 | RabbitMQ 3.13 | supported | 3 | 1/1 | 1/1 | 5/5 | 4/4 | 3/3 | 1/1 | 2026-12-12 |
 | `redfish` | infrastructure | 0.1.0 | DMTF Redfish Mockup Server 1.3 (public-rackmount1 mockup) | supported | 2 | 1/1 |  | 3/3 | 3/3 | 2/2 | 1/1 | 2026-12-12 |
 | `redis` | cache | 0.1.0 | Valkey 8 | supported | 1 | 1/1 | 1/1 | 2/2 | 3/3 | 3/3 | 1/1 | 2026-12-12 |
-| `restic` | backup | 0.1.0 | restic 0.17 | supported | 3 | 1/1 |  | 2/2 | 6/6 | 4/4 | 4/4 | 2026-12-12 |
+| `restic` | backup | 0.1.0 | restic 0.17 | supported | 3 | 1/1 |  | 2/2 | 6/6 | 4/4 | 4/4 | 2026-12-18 |
 | `s3` | storage | 0.1.0 | SeaweedFS S3 gateway | supported | 3 | 1/1 | 1/1 | 2/2 | 5/5 | 5/5 | 1/1 | 2026-12-12 |
 | `sftp` | storage | 0.1.0 | OpenSSH 9 sftp-server | supported_with_limits | 0 |  |  |  |  |  |  | no report |
 | `simulated` (simulated) | simulation | 0.1.0 | n/a | supported | 1 |  |  |  |  |  |  | no report |

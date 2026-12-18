@@ -210,6 +210,8 @@ type Snapshot struct {
 	Hostname string    `json:"hostname"`
 	Paths    []string  `json:"paths"`
 	Tags     []string  `json:"tags"`
+	Tree     string    `json:"tree"`
+	Original string    `json:"original,omitempty"` // set on snapshots made by restic copy
 	Summary  *struct {
 		TotalFiles int64 `json:"total_files_processed"`
 		TotalBytes int64 `json:"total_bytes_processed"`
