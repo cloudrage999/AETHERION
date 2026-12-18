@@ -4513,9 +4513,15 @@ domains:
         title: "Type: monitoring, dashboards and alerts"
         mode: native
         phase: 15
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/api/monmig_e2e_test.go#TestMonitoringMigration"
+          - "providers/grafana/migrate_test.go#TestLiveGrafanaMigration"
+          - "providers/grafana/migrate.go"
+          - "docs/guides/transfers.md"
+        notes: "Grafana to Grafana: folders, dashboards and Grafana-managed alert rules copied by uid in repeatable worker passes (only changed content hashes are written; rules stay editable), verification compares every hash and requires every referenced data source on the target; data sources and contact points are never copied because they carry credentials. Cutover needs a second person with evidence. Tested between two real Grafana 11.3 servers; notification policies and library panels are not migrated."
       - id: CAP-MIG-030
         title: "Type: secrets by secure re-issuance (never plaintext export)"
         mode: native

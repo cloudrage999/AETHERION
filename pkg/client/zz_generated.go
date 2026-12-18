@@ -709,6 +709,13 @@ func (c *Client) CreateGateway(ctx context.Context, org string, query url.Values
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/remote/gateways", query, body)
 }
 
+// CreateGitMigration: Create a source-control migration between two Git connections (owner/name repositories; target_prefix sets the target owner)
+//
+// POST /orgs/{org}/git-migrations
+func (c *Client) CreateGitMigration(ctx context.Context, org string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/git-migrations", query, body)
+}
+
 // CreateIncident: Create incident
 //
 // POST /orgs/{org}/incidents
@@ -763,6 +770,13 @@ func (c *Client) CreateMigration(ctx context.Context, org string, query url.Valu
 // POST /orgs/{org}/work/milestones
 func (c *Client) CreateMilestone(ctx context.Context, org string, query url.Values, body any) (*Response, error) {
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/work/milestones", query, body)
+}
+
+// CreateMonitoringMigration: Create a monitoring migration between two Grafana connections (optionally limited to folder uids)
+//
+// POST /orgs/{org}/monitoring-migrations
+func (c *Client) CreateMonitoringMigration(ctx context.Context, org string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/monitoring-migrations", query, body)
 }
 
 // CreateOpsService: Create ops service
@@ -840,13 +854,6 @@ func (c *Client) CreateRelease(ctx context.Context, org string, query url.Values
 // POST /orgs/{org}/remote/targets
 func (c *Client) CreateRemoteTarget(ctx context.Context, org string, query url.Values, body any) (*Response, error) {
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/remote/targets", query, body)
-}
-
-// CreateRepoMigration: Create a source-control migration between two Git connections (owner/name repositories; target_prefix sets the target owner)
-//
-// POST /orgs/{org}/git-migrations
-func (c *Client) CreateRepoMigration(ctx context.Context, org string, query url.Values, body any) (*Response, error) {
-	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/git-migrations", query, body)
 }
 
 // CreateSLO: Create s l o
@@ -940,18 +947,25 @@ func (c *Client) CreateWorkspace(ctx context.Context, org string, query url.Valu
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/workspaces", query, body)
 }
 
+// CutoverGitMigration: Request cutover after a clean verification
+//
+// POST /orgs/{org}/git-migrations/{id}/cutover
+func (c *Client) CutoverGitMigration(ctx context.Context, org string, id string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/git-migrations/"+url.PathEscape(id)+"/cutover", query, body)
+}
+
+// CutoverMonitoringMigration: Request cutover after a clean verification
+//
+// POST /orgs/{org}/monitoring-migrations/{id}/cutover
+func (c *Client) CutoverMonitoringMigration(ctx context.Context, org string, id string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/monitoring-migrations/"+url.PathEscape(id)+"/cutover", query, body)
+}
+
 // CutoverRegistryMigration: Request cutover after a clean verification
 //
 // POST /orgs/{org}/registry-migrations/{id}/cutover
 func (c *Client) CutoverRegistryMigration(ctx context.Context, org string, id string, query url.Values, body any) (*Response, error) {
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/registry-migrations/"+url.PathEscape(id)+"/cutover", query, body)
-}
-
-// CutoverRepoMigration: Request cutover after a clean verification
-//
-// POST /orgs/{org}/git-migrations/{id}/cutover
-func (c *Client) CutoverRepoMigration(ctx context.Context, org string, id string, query url.Values, body any) (*Response, error) {
-	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/git-migrations/"+url.PathEscape(id)+"/cutover", query, body)
 }
 
 // CutoverTreeMigration: Request cutover once the last verification matched every file; needs a reason
@@ -1024,6 +1038,13 @@ func (c *Client) DecideDataQueryReject(ctx context.Context, org string, id strin
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/data/queries/"+url.PathEscape(id)+"/reject", query, body)
 }
 
+// DecideGitCutover: Approve or reject cutover (a second person; approval writes an evidence bundle listing every ref and hash)
+//
+// POST /orgs/{org}/git-migrations/{id}/cutover/decision
+func (c *Client) DecideGitCutover(ctx context.Context, org string, id string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/git-migrations/"+url.PathEscape(id)+"/cutover/decision", query, body)
+}
+
 // DecideItemApproval: Approve, reject (named approver) or withdraw (requester)
 //
 // POST /orgs/{org}/work/approvals/{id}/decision
@@ -1036,6 +1057,13 @@ func (c *Client) DecideItemApproval(ctx context.Context, org string, id string, 
 // POST /orgs/{org}/migrations/{id}/approvals/{aid}/decide
 func (c *Client) DecideMigrationApproval(ctx context.Context, org string, id string, aid string, query url.Values, body any) (*Response, error) {
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/migrations/"+url.PathEscape(id)+"/approvals/"+url.PathEscape(aid)+"/decide", query, body)
+}
+
+// DecideMonitoringCutover: Approve or reject cutover (a second person; approval writes an evidence bundle)
+//
+// POST /orgs/{org}/monitoring-migrations/{id}/cutover/decision
+func (c *Client) DecideMonitoringCutover(ctx context.Context, org string, id string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/monitoring-migrations/"+url.PathEscape(id)+"/cutover/decision", query, body)
 }
 
 // DecidePost: Reject
@@ -1057,13 +1085,6 @@ func (c *Client) DecideRecommendation(ctx context.Context, org string, id string
 // POST /orgs/{org}/registry-migrations/{id}/cutover/decision
 func (c *Client) DecideRegistryCutover(ctx context.Context, org string, id string, query url.Values, body any) (*Response, error) {
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/registry-migrations/"+url.PathEscape(id)+"/cutover/decision", query, body)
-}
-
-// DecideRepoMigration: Approve or reject cutover (a second person; approval writes an evidence bundle listing every ref and hash)
-//
-// POST /orgs/{org}/git-migrations/{id}/cutover/decision
-func (c *Client) DecideRepoMigration(ctx context.Context, org string, id string, query url.Values, body any) (*Response, error) {
-	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/git-migrations/"+url.PathEscape(id)+"/cutover/decision", query, body)
 }
 
 // DecideTreeCutover: Approve or reject a requested cutover (not by the requester); approval saves an evidence bundle with the file manifest
@@ -1675,6 +1696,13 @@ func (c *Client) GetExtensionVersion(ctx context.Context, org string, ns string,
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/extensions/registry/"+url.PathEscape(ns)+"/"+url.PathEscape(name)+"/versions/"+url.PathEscape(version)+"", query, nil)
 }
 
+// GetGitMigration: Get a source-control migration with its last sync and verification results per branch and tag
+//
+// GET /orgs/{org}/git-migrations/{id}
+func (c *Client) GetGitMigration(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/git-migrations/"+url.PathEscape(id)+"", query, nil)
+}
+
 // GetGovernance: The governance record of an entity
 //
 // GET /orgs/{org}/entities/{id}/governance
@@ -1736,6 +1764,13 @@ func (c *Client) GetMigration(ctx context.Context, org string, id string, query 
 // GET /orgs/{org}/migrations/{id}/runs/{rid}
 func (c *Client) GetMigrationRun(ctx context.Context, org string, id string, rid string, query url.Values) (*Response, error) {
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/migrations/"+url.PathEscape(id)+"/runs/"+url.PathEscape(rid)+"", query, nil)
+}
+
+// GetMonitoringMigration: Get a monitoring migration with its last sync and verification per folder, dashboard and alert rule
+//
+// GET /orgs/{org}/monitoring-migrations/{id}
+func (c *Client) GetMonitoringMigration(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/monitoring-migrations/"+url.PathEscape(id)+"", query, nil)
 }
 
 // GetMsgRequest: Read a messaging overview or peek and its result (peeks need data:query)
@@ -1841,13 +1876,6 @@ func (c *Client) GetRemoteSession(ctx context.Context, org string, id string, qu
 // GET /orgs/{org}/remote/targets/{id}
 func (c *Client) GetRemoteTarget(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/remote/targets/"+url.PathEscape(id)+"", query, nil)
-}
-
-// GetRepoMigration: Get a source-control migration with its last sync and verification results per branch and tag
-//
-// GET /orgs/{org}/git-migrations/{id}
-func (c *Client) GetRepoMigration(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
-	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/git-migrations/"+url.PathEscape(id)+"", query, nil)
 }
 
 // GetResource: Resource with allocations and owner usage report
@@ -2543,6 +2571,13 @@ func (c *Client) ListGateways(ctx context.Context, org string, query url.Values)
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/remote/gateways", query, nil)
 }
 
+// ListGitMigrations: List source-control migrations
+//
+// GET /orgs/{org}/git-migrations
+func (c *Client) ListGitMigrations(ctx context.Context, org string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/git-migrations", query, nil)
+}
+
 // ListIncidents: List incidents
 //
 // GET /orgs/{org}/incidents
@@ -2625,6 +2660,13 @@ func (c *Client) ListMigrations(ctx context.Context, org string, query url.Value
 // GET /orgs/{org}/work/milestones
 func (c *Client) ListMilestones(ctx context.Context, org string, query url.Values) (*Response, error) {
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/work/milestones", query, nil)
+}
+
+// ListMonitoringMigrations: List monitoring migrations (Grafana to Grafana)
+//
+// GET /orgs/{org}/monitoring-migrations
+func (c *Client) ListMonitoringMigrations(ctx context.Context, org string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/monitoring-migrations", query, nil)
 }
 
 // ListNotifications: Your notifications in this organisation
@@ -2765,13 +2807,6 @@ func (c *Client) ListRemoteSessions(ctx context.Context, org string, query url.V
 // GET /orgs/{org}/remote/targets
 func (c *Client) ListRemoteTargets(ctx context.Context, org string, query url.Values) (*Response, error) {
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/remote/targets", query, nil)
-}
-
-// ListRepoMigrations: List source-control migrations
-//
-// GET /orgs/{org}/git-migrations
-func (c *Client) ListRepoMigrations(ctx context.Context, org string, query url.Values) (*Response, error) {
-	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/git-migrations", query, nil)
 }
 
 // ListRepos: Repositories seen in pipelines, scans, coverage and commits with their health
@@ -3115,20 +3150,6 @@ func (c *Client) OrderBrkRequest(ctx context.Context, org string, id string, que
 // GET /orgs/{org}/quotas
 func (c *Client) OrgQuotas(ctx context.Context, org string, query url.Values) (*Response, error) {
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/quotas", query, nil)
-}
-
-// PassRepoMigration: Start a mirror pass in a worker: fetch branches and tags into a bare store and push the refs that differ; nothing in the repository is executed
-//
-// POST /orgs/{org}/git-migrations/{id}/sync
-func (c *Client) PassRepoMigration(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
-	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/git-migrations/"+url.PathEscape(id)+"/sync", query, nil)
-}
-
-// PassRepoMigrationPost: Start a verification pass: every branch and tag must point at the same object on both servers
-//
-// POST /orgs/{org}/git-migrations/{id}/verify
-func (c *Client) PassRepoMigrationPost(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
-	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/git-migrations/"+url.PathEscape(id)+"/verify", query, nil)
 }
 
 // PauseMigrationRun: Pause a run; chunks already handed to workers finish
@@ -4034,6 +4055,20 @@ func (c *Client) SweepWorkspaces(ctx context.Context, org string, query url.Valu
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/workspaces/sweep", query, nil)
 }
 
+// SyncGitMigration: Start a mirror pass in a worker: fetch branches and tags into a bare store and push the refs that differ; nothing in the repository is executed
+//
+// POST /orgs/{org}/git-migrations/{id}/sync
+func (c *Client) SyncGitMigration(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/git-migrations/"+url.PathEscape(id)+"/sync", query, nil)
+}
+
+// SyncMonitoringMigration: Start a copy pass in a worker: folders, dashboards and alert rules whose content hash differs are written by uid; data sources and contact points are never copied
+//
+// POST /orgs/{org}/monitoring-migrations/{id}/sync
+func (c *Client) SyncMonitoringMigration(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/monitoring-migrations/"+url.PathEscape(id)+"/sync", query, nil)
+}
+
 // SyncRegistryMigration: Start a sync pass in a worker: copy every tag by content (blobs streamed and digest-checked, manifests and image indexes byte-identical); unchanged tags are skipped
 //
 // POST /orgs/{org}/registry-migrations/{id}/sync
@@ -4326,6 +4361,20 @@ func (c *Client) VerifyDeployment(ctx context.Context, org string, id string, qu
 // POST /orgs/{org}/extensions/namespaces/{name}/verify
 func (c *Client) VerifyExtNamespace(ctx context.Context, org string, name string, query url.Values, body any) (*Response, error) {
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/extensions/namespaces/"+url.PathEscape(name)+"/verify", query, body)
+}
+
+// VerifyGitMigration: Start a verification pass: every branch and tag must point at the same object on both servers
+//
+// POST /orgs/{org}/git-migrations/{id}/verify
+func (c *Client) VerifyGitMigration(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/git-migrations/"+url.PathEscape(id)+"/verify", query, nil)
+}
+
+// VerifyMonitoringMigration: Start a verification pass: every item must hash the same on both servers and every referenced data source must exist on the target
+//
+// POST /orgs/{org}/monitoring-migrations/{id}/verify
+func (c *Client) VerifyMonitoringMigration(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/monitoring-migrations/"+url.PathEscape(id)+"/verify", query, nil)
 }
 
 // VerifyRegistryMigration: Start a verification pass: every tag must resolve to the same digest on both registries with every referenced blob present on the target
