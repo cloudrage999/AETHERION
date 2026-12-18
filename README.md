@@ -221,7 +221,7 @@ control plane. See the [SDK guide](docs/guides/sdks.md).
 
 AETHERION is **pre-alpha**. The [vision](docs/PRODUCT_VISION.md) is very large: it runs from idea to production
 and continuous evolution. This repository implements a deep, tested vertical slice of it, and tracks everything
-else in the [capability catalog](docs/CAPABILITY_CATALOG.md). **475 of 594** capabilities are at `prototype`, and
+else in the [capability catalog](docs/CAPABILITY_CATALOG.md). **478 of 594** capabilities are at `prototype`, and
 each one cites the tests that prove it. The rest are `planned`, and none are hidden.
 
 ### Implemented and tested
@@ -376,6 +376,7 @@ docs/           vision, ADRs, architecture, security, guides, generated catalog
 - [Decisions, time machine, incident reconstruction, SPOF and unknowns registers](docs/guides/engineering-memory.md)
 - [API catalog and contracts, issue tracing, dependencies, export](docs/guides/developer-portal.md)
 - [Data explorer: guarded queries, approvals, masking, import and export, Kafka and RabbitMQ browsing](docs/guides/data-explorer.md)
+- [Data analysis with DuckDB over files and object storage](docs/guides/data-analysis.md)
 - [Work items, sprints, knowledge center and connectors](docs/guides/work-and-knowledge.md)
 - [Extensions and marketplace](docs/guides/extensions.md) · [manifest](docs/extensions/manifest.md)
 - [AI gateway and agent controls](docs/guides/ai-gateway.md)

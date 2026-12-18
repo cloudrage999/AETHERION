@@ -868,6 +868,10 @@ class _Operations:
         """Get alert (GET /orgs/{org}/alerts/{id})"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/alerts/{_q(id, safe='')}", query, None)
 
+    def get_analysis(self, org, id, query=None):
+        """Get an analysis: result columns and rows, input profiles (rows, column types, nulls, approximate distinct counts), log and sandbox settings (GET /orgs/{org}/analyses/{id})"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/analyses/{_q(id, safe='')}", query, None)
+
     def get_artifact(self, org, id, query=None):
         """An artifact with its SBOM, signatures and attestations (GET /orgs/{org}/artifacts/{id})"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/artifacts/{_q(id, safe='')}", query, None)
@@ -1343,6 +1347,10 @@ class _Operations:
     def list_allocations(self, org, query=None):
         """Allocations, optionally by status (GET /orgs/{org}/resource-allocations)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/resource-allocations", query, None)
+
+    def list_analyses(self, org, query=None):
+        """List data analyses (results and logs left out) (GET /orgs/{org}/analyses)"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/analyses", query, None)
 
     def list_anchors(self, org, query=None):
         """Signed audit chain anchors (GET /orgs/{org}/audit/anchors)"""
@@ -2331,6 +2339,10 @@ class _Operations:
     def start_access_review(self, org, query=None, body=None):
         """Start a review: snapshot members, service accounts and tokens (POST /orgs/{org}/access-reviews)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/access-reviews", query, body)
+
+    def start_analysis(self, org, query=None, body=None):
+        """Analyze CSV, TSV, JSON, JSONL, Parquet, Arrow, XLSX or XML files from a file store or object storage with one read-only DuckDB query, in the isolated build sandbox (no network; file access off during the query) (POST /orgs/{org}/analyses)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/analyses", query, body)
 
     def start_blueprint_test(self, org, id, query=None, body=None):
         """Test a blueprint version (drafts included) in an ephemeral environment (POST /orgs/{org}/blueprints/{id}/tests)"""
