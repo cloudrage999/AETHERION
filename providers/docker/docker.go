@@ -83,11 +83,11 @@ func (p *Provider) Describe() provider.Capabilities {
 				Description: "Removes a container AETHERION created (label io.aetherion.managed); running containers need force. Named volumes are kept.",
 				Rollback:    "docker.run_container with the configuration recorded in the plan", Params: []provider.ParamSpec{ct, {Name: "force", Type: "bool", Default: false}}},
 		}, resourceOperations()...),
-		Limitations: []string{"Swarm services are not managed.", "Image builds are not run here.", "Only containers created by AETHERION can be removed.",
+		Limitations: []string{"Swarm services are not managed.", "Image builds (docker build) are not run here; sandboxed build steps (documentation builds) run in locked-down containers with no network.", "Only containers created by AETHERION can be removed.",
 			"Registry credentials for private pulls are not supported yet.",
 			"Networks use the bridge driver only (no overlay, macvlan or IPv6 subnets); volumes use the local driver only.",
 			"Only containers AETHERION created are attached to or detached from networks."},
-		CatalogIDs: []string{"CAP-INT-019", "CAP-INF-009", "CAP-INF-014"},
+		CatalogIDs: []string{"CAP-INT-019", "CAP-INF-009", "CAP-INF-014", "CAP-DEL-016"},
 	}
 }
 

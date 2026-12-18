@@ -93,8 +93,9 @@ func (s *Server) workerCredentials(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	// A role names the job input field that holds the connection: "" is the job's connection,
-	// "target" a transfer or migration target, "loki" and "prometheus" a correlation's sources.
-	field := map[string]string{"": "connection", "target": "target", "loki": "loki", "prometheus": "prometheus"}[req.Role]
+	// "target" a transfer or migration target, "loki" and "prometheus" a correlation's sources,
+	// "builder" the build host of a sandboxed build.
+	field := map[string]string{"": "connection", "target": "target", "loki": "loki", "prometheus": "prometheus", "builder": "builder"}[req.Role]
 	if field == "" {
 		httpx.Fail(w, r, httpx.Errorf(400, "invalid", "unknown credential role"))
 		return

@@ -6,7 +6,7 @@
     "Docker Engine 29 (API 1.44 requested)"
   ],
   "test": "TestLiveNetworks",
-  "run_at": "2026-12-18T09:24:37.896502134Z",
+  "run_at": "2026-12-18T15:13:02.280518695Z",
   "results": [
     {
       "check": "verified",
@@ -131,7 +131,7 @@
     {
       "check": "discovery",
       "passed": true,
-      "detail": "148 entities, 252 relationships"
+      "detail": "171 entities, 300 relationships"
     },
     {
       "check": "verified",

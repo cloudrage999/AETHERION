@@ -219,6 +219,13 @@ CONF
   echo "export AETHER_TEST_IPMI=127.0.0.1:9623 AETHER_TEST_IPMI_PASSWORD=aeth-ipmi-pw AETHER_TEST_IPMI_STATE=/tmp/aeth-ipmi"
 }
 
+up_docs() {
+  # The documentation tools image (deploy/images/docs-tools) that sandboxed documentation builds
+  # run in. Tests use the local Docker engine as the build host.
+  docker build -q -t aetherion/docs-tools:test "$ROOT/deploy/images/docs-tools" >/dev/null
+  echo "export AETHER_TEST_DOCS_IMAGE=aetherion/docs-tools:test AETHER_TEST_DOCKER_HOST=unix:///var/run/docker.sock"
+}
+
 up_lb() {
   # HAProxy 3.0 balancing two tiny HTTP servers (each answers with its name) plus a third,
   # unused server for add/remove tests. Frontend on 127.0.0.1:18480, Runtime API on 127.0.0.1:19999.
@@ -410,6 +417,7 @@ case "${1:-up}" in
   git) up_git ;;
   grafana2) up_grafana2 ;;
   ipmi) up_ipmi ;;
+  docs) up_docs ;;
   workspaces) up_workspaces ;;
   pgbackrest) up_pgbackrest ;;
   chart-images) chart_images ;;

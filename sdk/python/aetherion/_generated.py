@@ -736,6 +736,10 @@ class _Operations:
         """Download an attachment (GET /orgs/{org}/work/attachments/{id})"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/work/attachments/{_q(id, safe='')}", query, None)
 
+    def download_doc_build(self, org, id, query=None):
+        """Download the generated site (gzip tar), checked against its recorded SHA-256 (GET /orgs/{org}/doc-builds/{id}/site)"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/doc-builds/{_q(id, safe='')}/site", query, None)
+
     def download_evidence(self, org, id, query=None):
         """Raw bundle bytes for offline verification (`aeth evidence verify`) (GET /orgs/{org}/evidence/{id}/download)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/evidence/{_q(id, safe='')}/download", query, None)
@@ -955,6 +959,10 @@ class _Operations:
     def get_doc(self, org, slug, query=None):
         """Read a document (?version= for history) (GET /orgs/{org}/knowledge/{slug})"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/knowledge/{_q(slug, safe='')}", query, None)
+
+    def get_doc_build(self, org, id, query=None):
+        """Get a documentation build with its commit, log, sandbox settings and site checksum (GET /orgs/{org}/doc-builds/{id})"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/doc-builds/{_q(id, safe='')}", query, None)
 
     def get_entity(self, org, id, query=None):
         """Entity with its live relationships (GET /orgs/{org}/entities/{id})"""
@@ -1443,6 +1451,10 @@ class _Operations:
     def list_deployments(self, org, query=None):
         """Deployments (GET /orgs/{org}/deployments)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/deployments", query, None)
+
+    def list_doc_builds(self, org, query=None):
+        """List documentation builds (query repository); logs are left out (GET /orgs/{org}/doc-builds)"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/doc-builds", query, None)
 
     def list_docs(self, org, query=None):
         """Knowledge center: list or search documents you can read (GET /orgs/{org}/knowledge)"""
@@ -2295,6 +2307,10 @@ class _Operations:
     def start_d_r_drill(self, org, id, query=None):
         """Start a DR drill: isolated restore tests with measured RPO/RTO (POST /orgs/{org}/dr/plans/{id}/drills)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/dr/plans/{_q(id, safe='')}/drills", query, None)
+
+    def start_doc_build(self, org, query=None, body=None):
+        """Build documentation from a repository branch or tag with Sphinx, Doxygen, MkDocs, Graphviz or Structurizr (C4) in an isolated sandbox on a build host (no network, no credentials, unprivileged, limited) (POST /orgs/{org}/doc-builds)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/doc-builds", query, body)
 
     def start_incident_runbook(self, org, id, query=None, body=None):
         """Start incident runbook (POST /orgs/{org}/incidents/{id}/runbooks)"""
