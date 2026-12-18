@@ -221,7 +221,7 @@ control plane. See the [SDK guide](docs/guides/sdks.md).
 
 AETHERION is **pre-alpha**. The [vision](docs/PRODUCT_VISION.md) is very large: it runs from idea to production
 and continuous evolution. This repository implements a deep, tested vertical slice of it, and tracks everything
-else in the [capability catalog](docs/CAPABILITY_CATALOG.md). **478 of 594** capabilities are at `prototype`, and
+else in the [capability catalog](docs/CAPABILITY_CATALOG.md). **479 of 594** capabilities are at `prototype`, and
 each one cites the tests that prove it. The rest are `planned`, and none are hidden.
 
 ### Implemented and tested
@@ -422,6 +422,7 @@ docs/           vision, ADRs, architecture, security, guides, generated catalog
 - [Incidents, on-call, SLOs and postmortems](docs/guides/incidents-and-reliability.md)
 - [Disaster recovery plans and drills](docs/guides/disaster-recovery.md)
 - [Failover, failback and failover rehearsals](docs/guides/failover.md)
+- [Fault-injection experiments](docs/guides/fault-injection.md)
 - [Data migrations](docs/guides/data-migrations.md)
 - [Compliance evidence](docs/guides/compliance.md)
 - [Supply chain: SBOMs, advisories, signatures](docs/guides/supply-chain.md)
