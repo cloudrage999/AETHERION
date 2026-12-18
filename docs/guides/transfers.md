@@ -152,3 +152,23 @@ so links and alert references keep working.
 Tested between two real Grafana 11.3 servers (`providers/grafana/migrate_test.go`,
 `internal/api/monmig_e2e_test.go`). Notification policies, library panels, users, teams and
 permissions are not migrated.
+
+## Migrating backup repositories (CAP-MIG-032)
+
+`/api/v1/orgs/{org}/backup-migrations` moves every snapshot of one `restic` connection to
+another (for example from a disk on a backup host to S3-compatible object storage).
+
+- **Sync** runs `restic copy` in a worker. Snapshots are re-encrypted under the target
+  repository's own password; the source password is passed to restic only through its
+  environment and never stored in results. When the target does not exist it is created
+  with the source's chunker parameters, so data deduplicates and every copied snapshot keeps
+  its tree id. Snapshots already on the target are skipped.
+- **Verify** matches every source snapshot to a target snapshot by id and tree and runs
+  `restic check --read-data-subset=10%` on the target. A backup taken on the source after the
+  last sync fails verification until another sync.
+- **Cutover** is the usual two-person decision with evidence; the source repository is only
+  read and stays in place, so its retention can be ended separately.
+
+restic copy uses one set of S3 credentials, so two S3 repositories must share the access key.
+Tested from a local repository to SeaweedFS S3 with restic 0.17 (`providers/restic/copy_test.go`,
+`internal/api/backupmig_e2e_test.go`).

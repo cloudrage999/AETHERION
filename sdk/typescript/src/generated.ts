@@ -462,6 +462,11 @@ export class AetherionClient {
     return this.request("POST", `/orgs/${enc(org)}/backups`, query, body);
   }
 
+  /** Create a backup repository migration between two restic connections (POST /orgs/{org}/backup-migrations) */
+  createBackupMigration(org: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/backup-migrations`, query, body);
+  }
+
   /** Create a backup policy (schedule, retention, keep_last, restore-test verification, RPO/RTO targets); the first backup is due immediately (POST /orgs/{org}/backup-policies) */
   createBackupPolicy(org: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/backup-policies`, query, body);
@@ -727,6 +732,11 @@ export class AetherionClient {
     return this.request("POST", `/orgs/${enc(org)}/workspaces`, query, body);
   }
 
+  /** Request cutover after a clean verification (POST /orgs/{org}/backup-migrations/{id}/cutover) */
+  cutoverBackupMigration(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/backup-migrations/${enc(id)}/cutover`, query, body);
+  }
+
   /** Request cutover after a clean verification (POST /orgs/{org}/git-migrations/{id}/cutover) */
   cutoverGitMigration(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/git-migrations/${enc(id)}/cutover`, query, body);
@@ -765,6 +775,11 @@ export class AetherionClient {
   /** Keep or revoke one grant (no self-certification) (POST /orgs/{org}/access-reviews/{id}/items/{item_id}/decide) */
   decideAccessItem(org: string, id: string, itemId: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/access-reviews/${enc(id)}/items/${enc(itemId)}/decide`, query, body);
+  }
+
+  /** Approve or reject cutover (a second person; approval writes an evidence bundle) (POST /orgs/{org}/backup-migrations/{id}/cutover/decision) */
+  decideBackupCutover(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/backup-migrations/${enc(id)}/cutover/decision`, query, body);
   }
 
   /** Approve (not the requester; two approvals above the threshold) (POST /orgs/{org}/brokerage/requests/{id}/approve) */
@@ -1110,6 +1125,11 @@ export class AetherionClient {
   /** A backup with its versioned manifest, checksums, consistency label and restore runs (GET /orgs/{org}/backups/{id}) */
   getBackup(org: string, id: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/backups/${enc(id)}`, query, undefined);
+  }
+
+  /** Get a backup repository migration with its last copy and verification per snapshot (GET /orgs/{org}/backup-migrations/{id}) */
+  getBackupMigration(org: string, id: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/backup-migrations/${enc(id)}`, query, undefined);
   }
 
   /** A backup policy with its recent backups (GET /orgs/{org}/backup-policies/{id}) */
@@ -1680,6 +1700,11 @@ export class AetherionClient {
   /** Audit entries, newest first (GET /orgs/{org}/audit) */
   listAudit(org: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/audit`, query, undefined);
+  }
+
+  /** List backup repository migrations (restic to restic) (GET /orgs/{org}/backup-migrations) */
+  listBackupMigrations(org: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/backup-migrations`, query, undefined);
   }
 
   /** Backup policies (GET /orgs/{org}/backup-policies) */
@@ -2947,6 +2972,11 @@ export class AetherionClient {
     return this.request("POST", `/orgs/${enc(org)}/workspaces/sweep`, query, undefined);
   }
 
+  /** Start a copy pass in a worker: restic copy of every snapshot the target lacks (the target is created with the source's chunker parameters when missing) (POST /orgs/{org}/backup-migrations/{id}/sync) */
+  syncBackupMigration(org: string, id: string, query?: Query): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/backup-migrations/${enc(id)}/sync`, query, undefined);
+  }
+
   /** Start a mirror pass in a worker: fetch branches and tags into a bare store and push the refs that differ; nothing in the repository is executed (POST /orgs/{org}/git-migrations/{id}/sync) */
   syncGitMigration(org: string, id: string, query?: Query): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/git-migrations/${enc(id)}/sync`, query, undefined);
@@ -3145,6 +3175,11 @@ export class AetherionClient {
   /** Run an isolated restore test into scratch schemas; the backup becomes verified only if every table matches its manifest (POST /orgs/{org}/backups/{id}/verify) */
   verifyBackup(org: string, id: string, query?: Query): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/backups/${enc(id)}/verify`, query, undefined);
+  }
+
+  /** Start a verification pass: every source snapshot must have a copy with the same tree, and restic check (10% of pack data) must pass on the target (POST /orgs/{org}/backup-migrations/{id}/verify) */
+  verifyBackupMigration(org: string, id: string, query?: Query): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/backup-migrations/${enc(id)}/verify`, query, undefined);
   }
 
   /** Recompute the digest and verify the signature (GET /orgs/{org}/blueprints/{id}/verify) */
