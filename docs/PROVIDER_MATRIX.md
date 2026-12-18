@@ -20,6 +20,7 @@ input is refused at plan time with a business error), **verified** (apply then v
 | `grafana` | observability | 0.1.0 | Grafana 11.3 | supported | 2 | 1/1 | 1/1 | 1/1 | 4/4 | 4/4 | 1/1 | 2026-12-12 |
 | `haproxy` | network | 0.1.0 | HAProxy 3.0 | supported | 4 | 1/1 |  | 5/5 | 6/6 | 6/6 | 1/1 | 2026-12-18 |
 | `helm` | compute | 0.1.0 | Helm SDK 3.22 on k3s 1.31 | supported | 3 | 1/1 |  | 3/3 | 4/4 | 2/2 | 1/1 | 2026-12-12 |
+| `ipmi` | infrastructure | 0.1.0 | OpenIPMI 2.0.33 ipmi_sim (IPMI 2.0 LAN, RMCP+ cipher suites 3 and 17) | supported | 2 | 1/1 |  | 3/3 | 6/6 | 1/2 ⚠ | 1/1 | 2026-12-18 |
 | `jaeger` | observability | 0.1.0 | Jaeger 1.62 (query API) | supported_with_limits | 0 | 1/1 |  |  |  |  | 1/1 | 2026-12-12 |
 | `jenkins` | ci | 0.1.0 | Jenkins 2.4xx LTS (JDK 21) | supported | 3 | 1/1 | 1/1 | 3/3 | 3/3 | 2/2 | 1/1 | 2026-12-12 |
 | `k6` | testing | 0.1.0 | k6 0.54 | supported | 1 | 1/1 |  | 1/1 |  |  | 1/1 | 2026-12-12 |
@@ -55,6 +56,7 @@ input is refused at plan time with a business error), **verified** (apply then v
 
 ## Findings
 
+- `ipmi` TestLiveIPMI, idempotent `ipmi.set_boot_device`: re-plan noop=false, mutating changes=true
 - `pgbackrest` TestLivePgBackRest, idempotent `pgbackrest.check`: re-plan noop=false, mutating changes=true
 
 ## Deprecations

@@ -1256,10 +1256,14 @@ domains:
         title: "IPMI"
         mode: connected
         phase: 15
-        status: planned
+        status: prototype
         security: critical
         airgap: full
         providers: ["IPMI"]
+        evidence:
+          - "providers/ipmi/ipmi_test.go#TestLiveIPMI"
+          - "docs/guides/infrastructure-providers.md"
+        notes: "Pure-Go IPMI 2.0 LAN (RMCP+) provider: BMC and chassis discovery, chassis power actions verified by reading the power state back, boot device set and read back, worker egress policy checked before sending. Tested against OpenIPMI 2.0.33 ipmi_sim driving a simulated host, including a host that ignores power commands (verification_failed). No IPMI 1.5, SOL, sensors, FRU or physical server yet."
       - id: CAP-INT-013
         title: "Redfish"
         mode: connected
@@ -2879,9 +2883,14 @@ domains:
         title: "BMC management via IPMI and Redfish where supported and safe"
         mode: connected
         phase: 15
-        status: planned
+        status: prototype
         security: critical
         airgap: full
+        evidence:
+          - "providers/ipmi/ipmi_test.go#TestLiveIPMI"
+          - "providers/redfish/redfish_test.go#TestLiveRedfish"
+          - "docs/guides/infrastructure-providers.md"
+        notes: "BMC management through the Redfish and IPMI providers: discovery, boot device and power actions as high-risk changes with exact plans, policy and approvals, verified only by the power state the BMC reports afterwards. Tested against the DMTF Redfish mockup (power acknowledged but not performed: verification_failed) and OpenIPMI ipmi_sim with a simulated host (power verified). Firmware, BIOS settings and BMC accounts are not managed."
       - id: CAP-INF-003
         title: "Virtual machine provisioning and lifecycle"
         mode: connected
