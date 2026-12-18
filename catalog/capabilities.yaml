@@ -457,10 +457,13 @@ domains:
         title: "SAML federation"
         mode: connected
         phase: 8
-        status: planned
+        status: prototype
         security: high
         airgap: full
         providers: ["SAML", "Keycloak"]
+        evidence:
+          - "internal/api/saml_e2e_test.go#TestSAMLSSO"
+        notes: "Per-organization SAML 2.0 service provider: SP-initiated sign-in (HTTP-Redirect AuthnRequest, HTTP-POST Response) verified against the pasted IdP metadata's signing certificate, request ID, audience, destination and validity window; single-use RelayState and a database-backed assertion replay cache. Group-to-role mapping, domain allow-list and JIT provisioning shared with OIDC. IdP-initiated sign-in, encrypted assertions and SLO are not supported. Tested end to end against crewjam/saml's IdentityProvider, including forged, tampered, replayed and unsolicited responses."
       - id: CAP-TEN-010
         title: "LDAP integration"
         mode: connected
@@ -1184,10 +1187,13 @@ domains:
         title: "SAML identity providers"
         mode: connected
         phase: 8
-        status: planned
+        status: prototype
         security: high
         airgap: full
         providers: ["SAML"]
+        evidence:
+          - "internal/api/saml_e2e_test.go#TestSAMLSSO"
+        notes: "Any SAML 2.0 IdP that publishes standard metadata (attributes matched by Name or FriendlyName, email NameID fallback). Live-tested against crewjam/saml's IdentityProvider; not yet tested against Okta, Entra ID or ADFS themselves."
       - id: CAP-INT-004
         title: "LDAP directories"
         mode: connected

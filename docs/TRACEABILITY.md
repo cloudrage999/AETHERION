@@ -47,6 +47,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-TEN-006` | Scoped, expiring API tokens | 🟡 prototype |  | `internal/api/e2e_test.go#TestTenantIsolation`<br/>`internal/authz/authz_test.go#TestTokenScopesRestrictRole` |
 | `CAP-TEN-007` | Service accounts and workload identities | 🟡 prototype |  | `internal/api/identity_e2e_test.go#TestIdentityAdmin`<br/>`internal/identity/accounts.go` |
 | `CAP-TEN-008` | OIDC single sign-on | 🟡 prototype |  | `internal/federation/federation.go`<br/>`internal/federation/jwt.go`<br/>`internal/api/federation.go`<br/>`internal/api/federation_e2e_test.go#TestIdentityFederation`<br/>`internal/federation/jwt_test.go#TestVerifyIDToken` |
+| `CAP-TEN-009` | SAML federation | 🟡 prototype |  | `internal/api/saml_e2e_test.go#TestSAMLSSO` |
 | `CAP-TEN-010` | LDAP integration | 🟡 prototype |  | `internal/api/ldap_e2e_test.go#TestLDAPLogin`<br/>`internal/federation/ldap.go` |
 | `CAP-TEN-011` | SCIM provisioning and deprovisioning | 🟡 prototype |  | `internal/federation/scim.go`<br/>`internal/api/federation.go`<br/>`internal/api/federation_e2e_test.go#TestIdentityFederation` |
 | `CAP-TEN-012` | Session revocation and forced logout | 🟡 prototype |  | `internal/api/identity_e2e_test.go#TestIdentityAdmin`<br/>`internal/identity/accounts.go` |
@@ -107,6 +108,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-PRV-010` | Provider upgrade and deprecation policy | 🟡 prototype |  | `internal/providers/lifecycle_test.go#TestRegistryContract`<br/>`pkg/provider/lifecycle_test.go#TestDeprecationWarnings` |
 | `CAP-INT-001` | Keycloak identity provider | 🟡 prototype |  | `internal/federation/federation.go`<br/>`internal/federation/jwt.go`<br/>`internal/api/federation_e2e_test.go#TestIdentityFederation` |
 | `CAP-INT-002` | Generic OIDC providers | 🟡 prototype |  | `internal/federation/federation.go`<br/>`internal/federation/jwt.go`<br/>`internal/api/federation_e2e_test.go#TestIdentityFederation`<br/>`internal/federation/jwt_test.go#TestVerifyIDToken` |
+| `CAP-INT-003` | SAML identity providers | 🟡 prototype |  | `internal/api/saml_e2e_test.go#TestSAMLSSO` |
 | `CAP-INT-004` | LDAP directories | 🟡 prototype |  | `internal/api/ldap_e2e_test.go#TestLDAPLogin`<br/>`internal/federation/ldap.go` |
 | `CAP-INT-005` | SCIM provisioning | 🟡 prototype |  | `internal/federation/scim.go`<br/>`internal/api/federation_e2e_test.go#TestIdentityFederation` |
 | `CAP-INT-006` | OpenFGA authorization | 🟡 prototype |  | `providers/openfga/openfga_test.go#TestLiveOpenFGA` |
@@ -499,7 +501,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 - **Phase 5** (17): CAP-INT-028, CAP-INT-029, CAP-INT-030, CAP-INT-076, CAP-INT-088, CAP-S2P-006, CAP-S2P-007, CAP-S2P-011, CAP-S2P-013, CAP-S2P-014, CAP-S2P-015, CAP-DEV-003, CAP-DEV-009, CAP-DEV-010, CAP-DEV-013, CAP-DEL-005, CAP-DPL-009
 - **Phase 6** (7): CAP-INT-050, CAP-INT-059, CAP-INT-061, CAP-MIG-011, CAP-MIG-018, CAP-MIG-020, CAP-MIG-027
 - **Phase 7** (2): CAP-INT-043, CAP-S2P-016
-- **Phase 8** (4): CAP-TEN-009, CAP-INT-003, CAP-INT-100, CAP-XPR-008
+- **Phase 8** (2): CAP-INT-100, CAP-XPR-008
 - **Phase 9** (4): CAP-DAT-012, CAP-NEX-012, CAP-NEX-016, CAP-XPR-001
 - **Phase 10** (1): CAP-INT-096
 - **Phase 11** (9): CAP-INT-101, CAP-UXW-003, CAP-S2P-017, CAP-BRK-008, CAP-FIN-010, CAP-FIN-011, CAP-FIN-012, CAP-FIN-014, CAP-NEX-035
