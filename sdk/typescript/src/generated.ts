@@ -1692,7 +1692,7 @@ export class AetherionClient {
     return this.request("POST", `/orgs/${enc(org)}/brokerage/offerings/import`, query, body);
   }
 
-  /** Import cost data (JSON body, or text/csv with source, kind, currency, granularity query parameters); idempotent per source, kind and key (POST /orgs/{org}/costs/import) */
+  /** Import cost data (JSON body, text/csv with source, kind, currency, granularity query parameters, format=focus for FOCUS 1.x cloud exports, or format=opencost for an OpenCost allocation response); idempotent per source, kind and key (POST /orgs/{org}/costs/import) */
   importCosts(org: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/costs/import`, query, body);
   }

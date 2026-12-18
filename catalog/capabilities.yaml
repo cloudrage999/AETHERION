@@ -2315,10 +2315,13 @@ domains:
         title: "OpenCost and cloud cost exports"
         mode: connected
         phase: 11
-        status: planned
+        status: prototype
         security: low
         airgap: full
         providers: ["OpenCost"]
+        evidence:
+          - "internal/api/costexports_e2e_test.go#TestCostExports"
+        notes: "FOCUS 1.x CSV exports (AWS, Azure, Google Cloud, OCI) and OpenCost allocation responses import through the cost pipeline with stable keys, summed split lines, credits reported not imported, effective or billed cost, entity matching by resource ID and tag attribution. Tested end to end with hand-written fixtures in the published layouts; not yet run against a live cloud export or a live OpenCost."
       - id: CAP-INT-102
         title: "KServe / MLflow"
         mode: connected

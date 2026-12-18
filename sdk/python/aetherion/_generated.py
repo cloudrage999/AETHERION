@@ -1317,7 +1317,7 @@ class _Operations:
         return self.request("POST", f"/orgs/{_q(org, safe='')}/brokerage/offerings/import", query, body)
 
     def import_costs(self, org, query=None, body=None):
-        """Import cost data (JSON body, or text/csv with source, kind, currency, granularity query parameters); idempotent per source, kind and key (POST /orgs/{org}/costs/import)"""
+        """Import cost data (JSON body, text/csv with source, kind, currency, granularity query parameters, format=focus for FOCUS 1.x cloud exports, or format=opencost for an OpenCost allocation response); idempotent per source, kind and key (POST /orgs/{org}/costs/import)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/costs/import", query, body)
 
     def import_data_c_s_v(self, org, id, query=None, body=None):
