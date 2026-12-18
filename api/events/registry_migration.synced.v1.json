@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["registry_migration_id", "pass", "tags", "counts", "ok"],
+  "properties": {
+    "registry_migration_id": { "type": "string" },
+    "pass": { "type": "integer" },
+    "tags": { "type": "integer" },
+    "counts": { "type": "object", "additionalProperties": { "type": "integer" } },
+    "bytes_copied": { "type": "integer" },
+    "ok": { "type": "boolean" }
+  },
+  "title": "registry_migration.synced",
+  "description": "Payload of the registry_migration.synced event (schema version 1)."
+}

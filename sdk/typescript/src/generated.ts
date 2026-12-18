@@ -637,6 +637,11 @@ export class AetherionClient {
     return this.request("POST", `/orgs/${enc(org)}/environment-quotas`, query, body);
   }
 
+  /** Create an artifact repository migration between two OCI registry connections (named repositories or the whole catalog, optional target prefix) (POST /orgs/{org}/registry-migrations) */
+  createRegistryMigration(org: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/registry-migrations`, query, body);
+  }
+
   /** Create a release from artifacts or a build run (POST /orgs/{org}/releases) */
   createRelease(org: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/releases`, query, body);
@@ -712,6 +717,11 @@ export class AetherionClient {
     return this.request("POST", `/orgs/${enc(org)}/workspaces`, query, body);
   }
 
+  /** Request cutover after a clean verification (POST /orgs/{org}/registry-migrations/{id}/cutover) */
+  cutoverRegistryMigration(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/registry-migrations/${enc(id)}/cutover`, query, body);
+  }
+
   /** Request cutover once the last verification matched every file; needs a reason (POST /orgs/{org}/tree-migrations/{id}/cutover) */
   cutoverTreeMigration(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/tree-migrations/${enc(id)}/cutover`, query, body);
@@ -780,6 +790,11 @@ export class AetherionClient {
   /** Accept or dismiss (with a reason) (POST /orgs/{org}/cost-recommendations/{id}/decide) */
   decideRecommendation(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/cost-recommendations/${enc(id)}/decide`, query, body);
+  }
+
+  /** Approve or reject cutover (a second person; approval writes an evidence bundle listing every tag and digest) (POST /orgs/{org}/registry-migrations/{id}/cutover/decision) */
+  decideRegistryCutover(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/registry-migrations/${enc(id)}/cutover/decision`, query, body);
   }
 
   /** Approve or reject a requested cutover (not by the requester); approval saves an evidence bundle with the file manifest (POST /orgs/{org}/tree-migrations/{id}/cutover/decision) */
@@ -1315,6 +1330,11 @@ export class AetherionClient {
   /** Get a scan with its severity counts (GET /orgs/{org}/quality/scans/{id}) */
   getQualityScan(org: string, id: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/quality/scans/${enc(id)}`, query, undefined);
+  }
+
+  /** Get a registry migration with its last sync and verification results per tag (GET /orgs/{org}/registry-migrations/{id}) */
+  getRegistryMigration(org: string, id: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/registry-migrations/${enc(id)}`, query, undefined);
   }
 
   /** A release and where it is deployed (GET /orgs/{org}/releases/{id}) */
@@ -1965,6 +1985,11 @@ export class AetherionClient {
   /** Optimisation recommendations with evidence, impact, risk, change cost and rollback (GET /orgs/{org}/cost-recommendations) */
   listRecommendations(org: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/cost-recommendations`, query, undefined);
+  }
+
+  /** List artifact repository migrations (GET /orgs/{org}/registry-migrations) */
+  listRegistryMigrations(org: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/registry-migrations`, query, undefined);
   }
 
   /** Releases (GET /orgs/{org}/releases) */
@@ -2872,6 +2897,11 @@ export class AetherionClient {
     return this.request("POST", `/orgs/${enc(org)}/workspaces/sweep`, query, undefined);
   }
 
+  /** Start a sync pass in a worker: copy every tag by content (blobs streamed and digest-checked, manifests and image indexes byte-identical); unchanged tags are skipped (POST /orgs/{org}/registry-migrations/{id}/sync) */
+  syncRegistryMigration(org: string, id: string, query?: Query): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/registry-migrations/${enc(id)}/sync`, query, undefined);
+  }
+
   /** Start a pass: list both trees, then copy new, resized, failed and mismatched files in worker batches (POST /orgs/{org}/tree-migrations/{id}/sync) */
   syncTreeMigration(org: string, id: string, query?: Query): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/tree-migrations/${enc(id)}/sync`, query, undefined);
@@ -3075,6 +3105,11 @@ export class AetherionClient {
   /** Mark a publisher verified (platform administrators) (POST /orgs/{org}/extensions/namespaces/{name}/verify) */
   verifyExtNamespace(org: string, name: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/extensions/namespaces/${enc(name)}/verify`, query, body);
+  }
+
+  /** Start a verification pass: every tag must resolve to the same digest on both registries with every referenced blob present on the target (POST /orgs/{org}/registry-migrations/{id}/verify) */
+  verifyRegistryMigration(org: string, id: string, query?: Query): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/registry-migrations/${enc(id)}/verify`, query, undefined);
   }
 
   /** Hash every copied file on source and target with SHA-256; mismatches are copied again by the next sync (POST /orgs/{org}/tree-migrations/{id}/verify) */

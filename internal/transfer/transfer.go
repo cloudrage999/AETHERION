@@ -54,6 +54,9 @@ func (s *Service) Register() {
 	for _, k := range []string{jobs.KindTreeInventory, jobs.KindTreeCopy, jobs.KindTreeVerify} {
 		s.Engine.Register(k, workflow.Handler{OnSuccess: s.onTreeSuccess, OnFailure: s.onTreeFailure})
 	}
+	for _, k := range []string{jobs.KindRegistrySync, jobs.KindRegistryVerify} {
+		s.Engine.Register(k, workflow.Handler{OnSuccess: s.onRegistrySuccess, OnFailure: s.onRegistryFailure})
+	}
 }
 
 // Transfer is one transfer.
