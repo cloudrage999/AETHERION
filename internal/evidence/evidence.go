@@ -97,7 +97,12 @@ type Record struct {
 }
 
 // Service persists evidence.
-type Service struct{ Store BlobStore }
+type Service struct {
+	Store BlobStore
+	// OnSaved runs in the saving transaction after each record is stored (used to replicate
+	// bundles to a customer-controlled vault, CAP-XPR-008).
+	OnSaved func(ctx context.Context, tx pgx.Tx, tenantID, cellID string, r *Record) error
+}
 
 // Bundle is the JSON document stored as an evidence bundle. Items carry their own hashes so a
 // reviewer can verify each part independently of AETHERION.
@@ -159,6 +164,9 @@ func (s *Service) Save(ctx context.Context, tx pgx.Tx, tenantID, cellID string, 
 	r := &Record{ID: ids.New(), Subject: b.Subject, Kind: b.Kind, BlobSHA256: sha, SizeBytes: int64(len(data)), Summary: b.Summary}
 	err = tx.QueryRow(ctx, `INSERT INTO evidence(id,tenant_id,cell_id,subject,kind,blob_sha256,blob_uri,size_bytes,summary)
 		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING created_at`, r.ID, tenantID, cellID, r.Subject, r.Kind, sha, uri, r.SizeBytes, b.Summary).Scan(&r.CreatedAt)
+	if err == nil && s.OnSaved != nil {
+		err = s.OnSaved(ctx, tx, tenantID, cellID, r)
+	}
 	return r, err
 }
 

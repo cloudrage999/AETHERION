@@ -237,6 +237,11 @@ export class AetherionClient {
     return this.request("POST", `/orgs/${enc(org)}/cost-recommendations/auto-remediate`, query, undefined);
   }
 
+  /** Copy evidence bundles saved before the vault was configured (POST /orgs/{org}/evidence-vault/backfill) */
+  backfillEvidenceVault(org: string, query?: Query): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/evidence-vault/backfill`, query, undefined);
+  }
+
   /** Backup support, documented limitations and protection status per connection (GET /orgs/{org}/backup-coverage) */
   backupCoverage(org: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/backup-coverage`, query, undefined);
@@ -1355,6 +1360,16 @@ export class AetherionClient {
   /** Evidence bundle with server-side integrity verification (GET /orgs/{org}/evidence/{id}) */
   getEvidence(org: string, id: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/evidence/${enc(id)}`, query, undefined);
+  }
+
+  /** Evidence vault settings and a summary of copy states (copied, failed, mismatch, missing) (GET /orgs/{org}/evidence-vault) */
+  getEvidenceVault(org: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/evidence-vault`, query, undefined);
+  }
+
+  /** Vault copy of one evidence bundle: object key, version id, lock, checksum and last verification (GET /orgs/{org}/evidence/{id}/vault) */
+  getEvidenceVaultCopy(org: string, id: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/evidence/${enc(id)}/vault`, query, undefined);
   }
 
   /** One install (GET /orgs/{org}/extensions/installs/{id}) */
@@ -2627,6 +2642,11 @@ export class AetherionClient {
     return this.request("PUT", `/orgs/${enc(org)}/brokerage/settings`, query, body);
   }
 
+  /** Configure an object-locked S3 bucket that receives an immutable copy of every evidence bundle; a lock mode (compliance or governance) is mandatory (PUT /orgs/{org}/evidence-vault) */
+  putEvidenceVault(org: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("PUT", `/orgs/${enc(org)}/evidence-vault`, query, body);
+  }
+
   /** Enable BYOK with a Transit-compatible key service: proves wrap and unwrap, creates a data key wrapped by the customer key and re-encrypts the org's secrets under it (PUT /orgs/{org}/kms) */
   putKMS(org: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("PUT", `/orgs/${enc(org)}/kms`, query, body);
@@ -3455,6 +3475,11 @@ export class AetherionClient {
   /** Verify a deployment from outside the cluster: HTTP probes run on a worker; with advance, the result completes or fails the current step (failure rolls back) (POST /orgs/{org}/deployments/{id}/verifications) */
   verifyDeployment(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/deployments/${enc(id)}/verifications`, query, body);
+  }
+
+  /** Read every copied bundle back by its recorded object version and compare its SHA-256; unreadable versions are marked missing (POST /orgs/{org}/evidence-vault/verify) */
+  verifyEvidenceVault(org: string, query?: Query): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/evidence-vault/verify`, query, undefined);
   }
 
   /** Mark a publisher verified (platform administrators) (POST /orgs/{org}/extensions/namespaces/{name}/verify) */

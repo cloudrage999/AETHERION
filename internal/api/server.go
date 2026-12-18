@@ -40,6 +40,7 @@ import (
 	"github.com/aetherion/aetherion/internal/environment"
 	"github.com/aetherion/aetherion/internal/events"
 	"github.com/aetherion/aetherion/internal/evidence"
+	"github.com/aetherion/aetherion/internal/evidencevault"
 	"github.com/aetherion/aetherion/internal/extensions"
 	"github.com/aetherion/aetherion/internal/failover"
 	"github.com/aetherion/aetherion/internal/federation"
@@ -129,6 +130,7 @@ type Server struct {
 	Readiness        *readiness.Service
 	SecretMigrations *secretmig.Service
 	Previews         *preview.Service
+	EvidenceVault    *evidencevault.Service
 	Benchmarks       *benchmark.Service
 	Workspaces       *workspace.Service
 	Workload         *workload.Service
@@ -323,6 +325,11 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST "+o+"/cost-plans", s.authn(s.createCostPlan))
 	mux.HandleFunc("GET "+o+"/cost-plans/{id}", s.authn(s.getCostPlan))
 	mux.HandleFunc("POST "+o+"/cost-plans/{id}/decide", s.authn(s.decideCostPlan))
+	mux.HandleFunc("GET "+o+"/evidence-vault", s.authn(s.getEvidenceVault))
+	mux.HandleFunc("PUT "+o+"/evidence-vault", s.authn(s.putEvidenceVault))
+	mux.HandleFunc("POST "+o+"/evidence-vault/backfill", s.authn(s.backfillEvidenceVault))
+	mux.HandleFunc("POST "+o+"/evidence-vault/verify", s.authn(s.verifyEvidenceVault))
+	mux.HandleFunc("GET "+o+"/evidence/{id}/vault", s.authn(s.getEvidenceVaultCopy))
 	mux.HandleFunc("GET "+o+"/pipelines/{id}/previews", s.authn(s.listPreviews))
 	mux.HandleFunc("GET "+o+"/pipelines/{id}/preview-settings", s.authn(s.getPreviewSettings))
 	mux.HandleFunc("PUT "+o+"/pipelines/{id}/preview-settings", s.authn(s.putPreviewSettings))
@@ -863,6 +870,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /worker/v1/jobs/{id}/fail", s.worker(s.workerFail))
 	mux.HandleFunc("POST /worker/v1/jobs/{id}/backup-artifact", s.worker(s.workerPutArtifact))
 	mux.HandleFunc("GET /worker/v1/jobs/{id}/backup-artifact", s.worker(s.workerGetArtifact))
+	mux.HandleFunc("GET /worker/v1/jobs/{id}/evidence-blob", s.worker(s.workerEvidenceBlob))
 	mux.HandleFunc("POST /worker/v1/jobs/{id}/build-artifact", s.worker(s.workerPutDocArtifact))
 	mux.HandleFunc("POST /worker/v1/jobs/{id}/extension", s.worker(s.workerExtension))
 
@@ -1011,6 +1019,7 @@ func mapErr(err error) error {
 	var rderr *readiness.Error
 	var smerr *secretmig.Error
 	var pverr *preview.Error
+	var evverr *evidencevault.Error
 	var bmerr *benchmark.Error
 	var wserr *workspace.Error
 	var polerr *policy.Error
@@ -1046,6 +1055,8 @@ func mapErr(err error) error {
 		return httpx.Errorf(smerr.Code, errCode(smerr.Code), "%s", smerr.Msg)
 	case errors.As(err, &pverr):
 		return httpx.Errorf(pverr.Code, errCode(pverr.Code), "%s", pverr.Msg)
+	case errors.As(err, &evverr):
+		return httpx.Errorf(evverr.Code, errCode(evverr.Code), "%s", evverr.Msg)
 	case errors.As(err, &anerr):
 		return httpx.Errorf(anerr.Code, errCode(anerr.Code), "%s", anerr.Msg)
 	case errors.As(err, &foerr):
