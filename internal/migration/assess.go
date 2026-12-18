@@ -178,6 +178,15 @@ func assess(src, dst provider.SchemaSnapshot) *Assessment {
 	if !dst.Exists {
 		a.Blockers = append(a.Blockers, "target schema "+dst.Schema+" does not exist; provision it from the source (POST .../provision-target) or create it and its tables first")
 	}
+	for side, sn := range map[string]provider.SchemaSnapshot{"source": src, "target": dst} {
+		switch {
+		case sn.Transport == nil:
+			a.Warnings = append(a.Warnings, side+" connection: encryption in transit could not be determined")
+		case !sn.Transport.Encrypted:
+			a.Warnings = append(a.Warnings, side+" connection is not encrypted in transit; set sslmode=verify-full on the connection")
+		}
+	}
+	sort.Strings(a.Warnings)
 	a.Upgrade = assessUpgrade(src, dst)
 	a.Blockers = append(a.Blockers, a.Upgrade.Blockers...)
 	a.Warnings = append(a.Warnings, a.Upgrade.Warnings...)

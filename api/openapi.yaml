@@ -6789,6 +6789,34 @@ paths:
       x-permission: cost:read
       responses:
         "200": { description: OK }
+  /orgs/{org}/lineage/events:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    post:
+      operationId: ingestLineage
+      tags: [data]
+      summary: "Ingest an OpenLineage run event (COMPLETE records datasets, edges and column lineage; FAIL and ABORT mark the job; redelivery is ignored)"
+      x-permission: data:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/lineage/graph:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      operationId: lineageGraph
+      tags: [data]
+      summary: "Walk lineage from a dataset upstream, downstream or both, including migrations (with encryption in transit) and transfers"
+      x-permission: data:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/lineage/datasets:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      operationId: lineageDatasets
+      tags: [data]
+      summary: "Datasets known to lineage, filtered by a substring"
+      x-permission: data:read
+      responses:
+        "200": { description: OK }
 components:
   securitySchemes:
     bearer:
