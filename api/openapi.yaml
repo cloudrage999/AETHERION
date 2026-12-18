@@ -3233,7 +3233,7 @@ paths:
       summary: "Get the quality gate"
       x-permission: quality:read
       responses:
-        "200": { description: OK }
+        "200": { description: OK, content: { application/json: { schema: { type: object, required: [gate], properties: { gate: { $ref: "#/components/schemas/QualityGate" } } } } } }
     put:
       operationId: putQualityGate
       tags: [quality]
@@ -3249,8 +3249,30 @@ paths:
       tags: [quality]
       summary: "Evaluate the quality gate for a repo and commit"
       x-permission: quality:read
+      parameters:
+        - { name: repo, in: query, required: true, schema: { type: string } }
+        - { name: commit, in: query, required: true, schema: { type: string } }
       responses:
-        "200": { description: OK }
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [repo, commit, configured, passed, checks, scans]
+                properties:
+                  repo: { type: string }
+                  commit: { type: string }
+                  configured: { type: boolean }
+                  passed: { type: boolean }
+                  scans: { type: integer }
+                  checks:
+                    type: array
+                    items:
+                      type: object
+                      required: [name, status, detail]
+                      properties: { name: { type: string }, status: { type: string, enum: [pass, fail] }, detail: { type: string } }
+        "400": { $ref: "#/components/responses/Error" }
   /orgs/{org}/remote/gateways:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
@@ -6196,6 +6218,41 @@ paths:
       requestBody: { content: { application/json: { schema: { type: object } } } }
       responses:
         "200": { description: OK }
+  /orgs/{org}/quality/contracts:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    post:
+      operationId: uploadContract
+      tags: [quality]
+      summary: "Upload an OpenAPI 3 or Swagger 2.0 contract (JSON or YAML; query repo, commit or run_id, and name); it is compared with the latest contract of the same name from another commit and breaking changes are reported"
+      x-permission: quality:write
+      parameters:
+        - { name: repo, in: query, schema: { type: string } }
+        - { name: commit, in: query, schema: { type: string } }
+        - { name: run_id, in: query, schema: { type: string } }
+        - { name: name, in: query, required: true, schema: { type: string } }
+      requestBody: { required: true, content: { application/yaml: { schema: { type: string } }, application/json: { schema: { type: object } } } }
+      responses:
+        "201": { description: Created, content: { application/json: { schema: { type: object, required: [contract], properties: { contract: { $ref: "#/components/schemas/ApiContract" } } } } } }
+    get:
+      operationId: listContracts
+      tags: [quality]
+      summary: "List a repository's API contracts with their compatibility (query repo, optional name)"
+      x-permission: quality:read
+      parameters:
+        - { name: repo, in: query, schema: { type: string } }
+        - { name: name, in: query, schema: { type: string } }
+        - { $ref: "#/components/parameters/limit" }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: object, required: [items], properties: { items: { type: array, items: { $ref: "#/components/schemas/ApiContract" } } } } } } }
+  /orgs/{org}/quality/contracts/{id}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      operationId: getContract
+      tags: [quality]
+      summary: "Get one API contract with its breaking and non-breaking changes"
+      x-permission: quality:read
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: object, required: [contract], properties: { contract: { $ref: "#/components/schemas/ApiContract" } } } } } }
 components:
   securitySchemes:
     bearer:
@@ -6224,6 +6281,60 @@ components:
                   details: {}
                   request_id: { type: string }
   schemas:
+    QualityGate:
+      type: object
+      required: [block_severity, block_categories, block_secrets, max_new_findings, required_categories, require_load_test, require_compatible_contracts, configured]
+      properties:
+        block_severity: { type: string, enum: [critical, high, medium, low, none] }
+        block_categories: { type: array, items: { type: string } }
+        block_secrets: { type: boolean }
+        max_new_findings: { type: integer }
+        min_coverage: { type: number }
+        required_categories: { type: array, items: { type: string } }
+        require_load_test: { type: boolean }
+        max_p95_regression_pct: { type: number }
+        require_compatible_contracts: { type: boolean }
+        configured: { type: boolean }
+        updated_by: { type: string }
+        updated_at: { type: string, format: date-time }
+    ContractChange:
+      type: object
+      required: [operation, location, kind, breaking, detail]
+      properties:
+        operation: { type: string }
+        location: { type: string }
+        kind: { type: string }
+        breaking: { type: boolean }
+        detail: { type: string }
+    ApiContract:
+      type: object
+      required: [id, repo, commit, name, format, title, version, operations, compatible, breaking_count, nonbreaking_count, created_by, created_at]
+      properties:
+        id: { type: string }
+        repo: { type: string }
+        commit: { type: string }
+        name: { type: string }
+        format: { type: string, enum: [openapi-3, swagger-2] }
+        title: { type: string }
+        version: { type: string }
+        operations: { type: integer }
+        baseline_id: { type: string }
+        compatible: { type: boolean }
+        breaking_count: { type: integer }
+        nonbreaking_count: { type: integer }
+        evidence_id: { type: string }
+        created_by: { type: string }
+        created_at: { type: string, format: date-time }
+        report:
+          type: object
+          required: [breaking, non_breaking, compatible, operations]
+          properties:
+            breaking: { type: array, items: { $ref: "#/components/schemas/ContractChange" } }
+            non_breaking: { type: array, items: { $ref: "#/components/schemas/ContractChange" } }
+            compatible: { type: boolean }
+            operations: { type: integer }
+            operations_added: { type: integer }
+            operations_removed: { type: integer }
     Role: { type: string, enum: [owner, admin, operator, developer, approver, viewer, auditor] }
     Meta:
       type: object

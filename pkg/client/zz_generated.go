@@ -1598,6 +1598,13 @@ func (c *Client) GetConnection(ctx context.Context, org string, id string, query
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/connections/"+url.PathEscape(id)+"", query, nil)
 }
 
+// GetContract: Get one API contract with its breaking and non-breaking changes
+//
+// GET /orgs/{org}/quality/contracts/{id}
+func (c *Client) GetContract(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/quality/contracts/"+url.PathEscape(id)+"", query, nil)
+}
+
 // GetCorrelation: Get a correlation and its result
 //
 // GET /orgs/{org}/correlations/{id}
@@ -2436,6 +2443,13 @@ func (c *Client) ListConnectors(ctx context.Context, org string, query url.Value
 // GET /orgs/{org}/apis/{api}/contract-checks
 func (c *Client) ListContractRuns(ctx context.Context, org string, api string, query url.Values) (*Response, error) {
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/apis/"+url.PathEscape(api)+"/contract-checks", query, nil)
+}
+
+// ListContracts: List a repository's API contracts with their compatibility (query repo, optional name)
+//
+// GET /orgs/{org}/quality/contracts
+func (c *Client) ListContracts(ctx context.Context, org string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/quality/contracts", query, nil)
 }
 
 // ListCorrelations: List metric/log/trace correlations
@@ -4312,6 +4326,13 @@ func (c *Client) UpgradeExtension(ctx context.Context, org string, id string, qu
 // POST /orgs/{org}/work/items/{key}/attachments
 func (c *Client) UploadAttachment(ctx context.Context, org string, key string, query url.Values, body any) (*Response, error) {
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/work/items/"+url.PathEscape(key)+"/attachments", query, body)
+}
+
+// UploadContract: Upload an OpenAPI 3 or Swagger 2.0 contract (JSON or YAML; query repo, commit or run_id, and name); it is compared with the latest contract of the same name from another commit and breaking changes are reported
+//
+// POST /orgs/{org}/quality/contracts
+func (c *Client) UploadContract(ctx context.Context, org string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/quality/contracts", query, body)
 }
 
 // UploadCoverage: Upload a coverage report (Cobertura, LCOV or Go profile)

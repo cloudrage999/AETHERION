@@ -18,6 +18,8 @@ func usageQuality() {
   aeth quality suppressions [REPO] · aeth quality revoke SUPPRESSION_ID
   aeth quality gate [show | set FILE.json]
   aeth quality check [TARGET]                             exit 3 when the quality gate fails
+  aeth quality contract FILE --name NAME [TARGET]         OpenAPI 3 / Swagger 2.0, compared with the previous commit's
+  aeth quality contracts [REPO] [--name NAME] · aeth quality contract-show ID
 TARGET: --repo URL --commit SHA | --run RUN_ID
         (defaults: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY + $GITHUB_SHA, or $CI_PROJECT_URL + $CI_COMMIT_SHA)`)
 	os.Exit(2)
@@ -166,6 +168,43 @@ func cmdQuality(args []string) {
 		}
 		check(call("DELETE", org()+"/quality/suppressions/"+pos[0], nil, nil))
 		fmt.Println("revoked")
+	case "contract":
+		if len(pos) != 1 || f["name"] == "" {
+			usageQuality()
+		}
+		raw, err := os.ReadFile(pos[0])
+		check(err)
+		var r map[string]any
+		check(rawPost(org()+"/quality/contracts?"+qualityQuery(f, "name"), "application/octet-stream", raw, &r))
+		c := r["contract"].(map[string]any)
+		if jsonOut {
+			printJSON(c)
+			return
+		}
+		fmt.Printf("contract %s: %s %s, %v operation(s), compatible=%v, %v breaking, %v non-breaking\n", s(c["id"]), s(c["name"]), s(c["format"]), c["operations"], c["compatible"], c["breaking_count"], c["nonbreaking_count"])
+		if rep, ok := c["report"].(map[string]any); ok {
+			for _, ch := range anyList(rep["breaking"]) {
+				m := ch.(map[string]any)
+				fmt.Printf("  BREAKING %s %s: %s\n", s(m["operation"]), s(m["location"]), s(m["detail"]))
+			}
+		}
+		if c["compatible"] != true {
+			os.Exit(3)
+		}
+	case "contracts":
+		if len(pos) == 1 {
+			f["repo"] = pos[0]
+		}
+		var r map[string]any
+		check(call("GET", org()+"/quality/contracts?"+url.Values{"repo": {f["repo"]}, "name": {f["name"]}}.Encode(), nil, &r))
+		printJSON(r["items"])
+	case "contract-show":
+		if len(pos) != 1 {
+			usageQuality()
+		}
+		var r map[string]any
+		check(call("GET", org()+"/quality/contracts/"+url.PathEscape(pos[0]), nil, &r))
+		printJSON(r["contract"])
 	case "gate":
 		if len(pos) == 2 && pos[0] == "set" {
 			raw, err := os.ReadFile(pos[1])
