@@ -1,0 +1,119 @@
+{
+  "provider": "haproxy",
+  "version": "0.1.0",
+  "contract_version": "1.0",
+  "tested_versions": [
+    "HAProxy 3.0"
+  ],
+  "test": "TestLiveHAProxy",
+  "run_at": "2026-12-18T09:27:39.405026086Z",
+  "results": [
+    {
+      "check": "verified",
+      "operation": "haproxy.set_server_state",
+      "passed": true,
+      "detail": "outcome verified, expected verified"
+    },
+    {
+      "check": "idempotent",
+      "operation": "haproxy.set_server_state",
+      "passed": true,
+      "detail": "re-plan noop=true, mutating changes=false"
+    },
+    {
+      "check": "refuses_invalid",
+      "operation": "haproxy.set_server_state",
+      "passed": true,
+      "detail": "class business, code conflict"
+    },
+    {
+      "check": "refuses_invalid",
+      "operation": "haproxy.set_server_weight",
+      "passed": true,
+      "detail": "class business, code conflict"
+    },
+    {
+      "check": "refuses_invalid",
+      "operation": "haproxy.remove_server",
+      "passed": true,
+      "detail": "class business, code conflict"
+    },
+    {
+      "check": "verified",
+      "operation": "haproxy.set_server_state",
+      "passed": true,
+      "detail": "outcome verified, expected verified"
+    },
+    {
+      "check": "idempotent",
+      "operation": "haproxy.set_server_state",
+      "passed": true,
+      "detail": "re-plan noop=true, mutating changes=false"
+    },
+    {
+      "check": "verified",
+      "operation": "haproxy.set_server_state",
+      "passed": true,
+      "detail": "outcome verified, expected verified"
+    },
+    {
+      "check": "idempotent",
+      "operation": "haproxy.set_server_state",
+      "passed": true,
+      "detail": "re-plan noop=true, mutating changes=false"
+    },
+    {
+      "check": "verified",
+      "operation": "haproxy.set_server_weight",
+      "passed": true,
+      "detail": "outcome verified, expected verified"
+    },
+    {
+      "check": "idempotent",
+      "operation": "haproxy.set_server_weight",
+      "passed": true,
+      "detail": "re-plan noop=true, mutating changes=false"
+    },
+    {
+      "check": "verified",
+      "operation": "haproxy.add_server",
+      "passed": true,
+      "detail": "outcome verified, expected verified"
+    },
+    {
+      "check": "idempotent",
+      "operation": "haproxy.add_server",
+      "passed": true,
+      "detail": "re-plan noop=true, mutating changes=false"
+    },
+    {
+      "check": "refuses_invalid",
+      "operation": "haproxy.add_server",
+      "passed": true,
+      "detail": "class business, code conflict"
+    },
+    {
+      "check": "verified",
+      "operation": "haproxy.remove_server",
+      "passed": true,
+      "detail": "outcome verified, expected verified"
+    },
+    {
+      "check": "idempotent",
+      "operation": "haproxy.remove_server",
+      "passed": true,
+      "detail": "re-plan noop=true, mutating changes=false"
+    },
+    {
+      "check": "refuses_invalid",
+      "operation": "haproxy.set_server_state",
+      "passed": true,
+      "detail": "class business, code conflict"
+    },
+    {
+      "check": "discovery",
+      "passed": true,
+      "detail": "5 entities, 4 relationships"
+    }
+  ]
+}
