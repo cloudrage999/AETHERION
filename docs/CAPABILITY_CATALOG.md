@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 494 |
-| ⚪ planned | 100 |
+| 🟡 prototype | 495 |
+| ⚪ planned | 99 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -38,7 +38,7 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [MIG — Migration & Consolidation Center](#mig-migration--consolidation-center) (34, 24 started)
 - [TRF — Universal Transfer & Knowledge Center](#trf-universal-transfer--knowledge-center) (6, 6 started)
 - [BDR — Backup & Disaster Recovery](#bdr-backup--disaster-recovery) (16, 16 started)
-- [FIN — FinOps & Capacity Intelligence](#fin-finops--capacity-intelligence) (14, 13 started)
+- [FIN — FinOps & Capacity Intelligence](#fin-finops--capacity-intelligence) (14, 14 started)
 - [PMC — Project Management, Collaboration & ITSM](#pmc-project-management-collaboration--itsm) (11, 11 started)
 - [AIC — AI & Compute Factory](#aic-ai--compute-factory) (16, 4 started)
 - [AIF — AI Engineering Fabric & Autopilot](#aif-ai-engineering-fabric--autopilot) (13, 9 started)
@@ -671,7 +671,7 @@ _Source: v6 §17; v7 §4.12_
 | `CAP-FIN-009` | Capacity planning, trends and forecasts<br/><sub>Capacity items with trend, forecast range and exhaustion window, plus monthly cost forecasts.</sub> | native | 11 | 🟡 prototype | low |  |
 | `CAP-FIN-010` | Cost-aware architecture planning<br/><sub>Plans with up to 10 sized architecture alternatives priced on rate cards with per-component breakdown; decision fixes the projection with a rationale. Prices are user-entered with a mandatory source, never fetched.</sub> | native | 11 | 🟡 prototype | low |  |
 | `CAP-FIN-011` | Cloud provider comparison<br/><sub>Every alternative priced on every provider rate card; unpriced units make a cell incomplete (listed, unranked, never zero); ranking and cheapest option per currency without conversion.</sub> | native | 11 | 🟡 prototype | low |  |
-| `CAP-FIN-012` | GPU and AI workload cost analysis | native | 11 | ⚪ planned | low |  |
+| `CAP-FIN-012` | GPU and AI workload cost analysis<br/><sub>GPU and AI infrastructure cost found in imported actual cost by explainable rules (gpu label, FOCUS AI category, managed AI services, GPU instance families), broken down by rule, project and service; AI gateway spend per model with failed-request cost; customer-hosted endpoints compared per million tokens with the cheapest external model, idle endpoints flagged. GPU utilization is not measured.</sub> | native | 11 | 🟡 prototype | low |  |
 | `CAP-FIN-013` | Optimization recommendations with evidence, impact, risk, change cost and rollback<br/><sub>Recommendations from findings carry evidence, monthly impact, risk, change cost, rollback and the API action; accept or dismiss with reason; idempotent refresh resolves recommendations whose finding disappeared.</sub> | native | 11 | 🟡 prototype | medium |  |
 | `CAP-FIN-014` | Auto-remediation only for low-risk pre-approved cases<br/><sub>Policies pre-approve automatic action per recommendation kind; only low-risk kinds with a verified action (expired_environment teardown) are eligible, production is excluded by validation, a DB constraint and an execution-time check. Proposer and approver must differ and the approver must be admin/owner. Runs are bounded (max_impact, max_per_run), support dry run, settle only on verified teardown, and never retry a failed remediation. Background loop in aetherd with a per-org advisory lock. The failed-teardown path is not exercised (simulated provider).</sub> | native | 11 | 🟡 prototype | high |  |
 
