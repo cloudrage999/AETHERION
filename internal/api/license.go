@@ -5,8 +5,8 @@ import (
 	"io"
 	"net/http"
 
-	"github.com/aetherion/aetherion/internal/license"
 	"github.com/aetherion/aetherion/internal/platform/httpx"
+	"github.com/aetherion/aetherion/pkg/license"
 )
 
 // ---- installation subscription (CAP-ADM-005, non-billing) ----

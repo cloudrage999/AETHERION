@@ -45,5 +45,5 @@ Every installation and removal stays in the history with who did it.
 Organization members, including organization administrators, cannot read or change the
 subscription.
 
-Evidence: `internal/license/license_test.go#TestSignVerifyEvaluate` and
+Evidence: `pkg/license/license_test.go#TestSignVerifyEvaluate` and
 `internal/api/license_e2e_test.go#TestLicense`.
