@@ -2942,9 +2942,14 @@ domains:
         title: "Networking: networks, subnets and segmentation"
         mode: connected
         phase: 4
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "providers/docker/network_test.go#TestLiveNetworks"
+          - "providers/docker/network_test.go#TestNetworkParams"
+          - "providers/nftables/nftables_test.go#TestLiveFirewall"
+        notes: "Docker bridge networks with fixed subnets and internal (no route out) mode, overlap refusal, attaching and detaching AETHERION's containers with the reachable peers named in the plan; segmentation verified with real traffic between containers. Host-level segmentation through nftables policies. Kubernetes NetworkPolicy, cloud VPCs and VLANs are not managed."
       - id: CAP-INF-010
         title: "DNS management"
         mode: connected
@@ -2991,9 +2996,14 @@ domains:
         title: "Storage, volumes and object stores"
         mode: connected
         phase: 4
-        status: planned
+        status: prototype
         security: medium
         airgap: full
+        evidence:
+          - "providers/docker/network_test.go#TestLiveNetworks"
+          - "providers/s3/s3_test.go#TestLiveS3"
+          - "providers/kubernetes/kubernetes_test.go#TestLiveCluster"
+        notes: "Docker named volumes created and removed (only AETHERION's, never in use, with size and data-loss warning) and discovered with size and users; S3 buckets created, versioned and deleted when empty; Kubernetes PVCs, PVs and storage classes discovered. Volume drivers other than local, block storage and SAN/NAS appliances are not managed."
       - id: CAP-INF-015
         title: "Capacity and quota management"
         mode: connected

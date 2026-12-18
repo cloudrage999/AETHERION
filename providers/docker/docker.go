@@ -12,6 +12,7 @@ import (
 	"net"
 	"net/url"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -62,7 +63,7 @@ func (p *Provider) Describe() provider.Capabilities {
 		Config: []provider.ParamSpec{{Name: "host", Type: "string", Required: true, Description: "unix:///var/run/docker.sock or tcp://host:2376 (mutual TLS)"},
 			{Name: "allow_local_socket", Type: "bool", Default: false, Description: "Acknowledge that the socket grants root on the worker's host"}},
 		SecretHint: "For tcp://: JSON {ca, cert, key} PEM material, stored as a secret reference.",
-		Operations: []provider.OperationSpec{
+		Operations: append([]provider.OperationSpec{
 			{Name: "docker.run_container", Title: "Run container", Support: provider.Supported, BaseRisk: "medium", Idempotent: true, PlanExact: true,
 				Description: "Pulls the image if missing and runs a named, labelled container with memory and CPU limits, optional published ports on 127.0.0.1 or a given address, named volumes and a restart policy. Privileged mode, host namespaces, host bind mounts and added capabilities are refused.",
 				Rollback:    "docker.remove_container",
@@ -81,10 +82,12 @@ func (p *Provider) Describe() provider.Capabilities {
 			{Name: "docker.remove_container", Title: "Remove container", Support: provider.Supported, BaseRisk: "high", Destructive: true, Idempotent: true, PlanExact: true,
 				Description: "Removes a container AETHERION created (label io.aetherion.managed); running containers need force. Named volumes are kept.",
 				Rollback:    "docker.run_container with the configuration recorded in the plan", Params: []provider.ParamSpec{ct, {Name: "force", Type: "bool", Default: false}}},
-		},
+		}, resourceOperations()...),
 		Limitations: []string{"Swarm services are not managed.", "Image builds are not run here.", "Only containers created by AETHERION can be removed.",
-			"Registry credentials for private pulls are not supported yet."},
-		CatalogIDs: []string{"CAP-INT-019"},
+			"Registry credentials for private pulls are not supported yet.",
+			"Networks use the bridge driver only (no overlay, macvlan or IPv6 subnets); volumes use the local driver only.",
+			"Only containers AETHERION created are attached to or detached from networks."},
+		CatalogIDs: []string{"CAP-INT-019", "CAP-INF-009", "CAP-INF-014"},
 	}
 }
 
@@ -156,16 +159,14 @@ func (p *Provider) Discover(ctx context.Context, cn provider.Connection) (*provi
 	rel := func(a, b, typ string, method string) {
 		o.Relationships = append(o.Relationships, provider.RelationshipObservation{SrcRef: a, DstRef: b, Type: typ, Method: method, Confidence: 1})
 	}
-	var nets []struct {
-		Name, Driver, Scope string
-		Internal            bool
-	}
+	var nets []networkInfo
 	if _, err := c.Do(ctx, "GET", "/networks", nil, &nets); err != nil {
 		return nil, err
 	}
 	for _, n := range nets {
 		ref := root + "/network/" + n.Name
-		o.Entities = append(o.Entities, provider.EntityObservation{Type: "docker.network", Name: n.Name, ProviderRef: ref, Attrs: map[string]any{"driver": n.Driver, "internal": n.Internal}})
+		o.Entities = append(o.Entities, provider.EntityObservation{Type: "docker.network", Name: n.Name, ProviderRef: ref,
+			Attrs: map[string]any{"driver": n.Driver, "internal": n.Internal, "subnets": n.subnets(), "managed": n.Labels[ManagedLabel] == "true"}})
 		rel(root, ref, "contains", provider.MethodObservedConfig)
 	}
 	var vols struct {
@@ -177,9 +178,14 @@ func (p *Provider) Discover(ctx context.Context, cn provider.Connection) (*provi
 	if _, err := c.Do(ctx, "GET", "/volumes", nil, &vols); err != nil {
 		return nil, err
 	}
+	sizes, users, err := c.volumeUsage(ctx)
+	if err != nil {
+		return nil, err
+	}
 	for _, v := range vols.Volumes {
 		ref := root + "/volume/" + v.Name
-		o.Entities = append(o.Entities, provider.EntityObservation{Type: "docker.volume", Name: v.Name, ProviderRef: ref, Attrs: map[string]any{"driver": v.Driver, "managed": v.Labels[ManagedLabel] == "true"}})
+		o.Entities = append(o.Entities, provider.EntityObservation{Type: "docker.volume", Name: v.Name, ProviderRef: ref, Attrs: map[string]any{"driver": v.Driver, "managed": v.Labels[ManagedLabel] == "true"},
+			ObservedState: map[string]any{"size_bytes": sizes[v.Name], "used_by": users[v.Name]}})
 		rel(root, ref, "contains", provider.MethodObservedConfig)
 	}
 	var imgs []struct {
@@ -276,6 +282,18 @@ type inspect struct {
 		NanoCPUs    int64    `json:"NanoCpus"`
 		CapAdd      []string `json:"CapAdd"`
 	} `json:"HostConfig"`
+	NetworkSettings struct {
+		Networks map[string]any `json:"Networks"`
+	} `json:"NetworkSettings"`
+}
+
+func (in *inspect) networks() []string {
+	var out []string
+	for n := range in.NetworkSettings.Networks {
+		out = append(out, n)
+	}
+	sort.Strings(out)
+	return out
 }
 
 func (c *client) inspect(ctx context.Context, name string) (*inspect, error) {
@@ -415,6 +433,9 @@ func (p *Provider) Plan(ctx context.Context, cn provider.Connection, r provider.
 	if err != nil {
 		return nil, err
 	}
+	if slices.Contains(resourceOps, r.Operation) {
+		return p.planResource(ctx, c, r)
+	}
 	name := provider.StringParam(r.Params, "container")
 	if !nameRe.MatchString(name) {
 		return nil, provider.Business("container must be a simple name")
@@ -501,6 +522,13 @@ func (p *Provider) Plan(ctx context.Context, cn provider.Connection, r provider.
 
 // Apply runs the operation.
 func (p *Provider) Apply(ctx context.Context, cn provider.Connection, r provider.ChangeRequest) (*provider.ApplyResult, error) {
+	if slices.Contains(resourceOps, r.Operation) {
+		c, err := newClient(cn)
+		if err != nil {
+			return nil, err
+		}
+		return p.applyResource(ctx, c, r)
+	}
 	pl, err := p.Plan(ctx, cn, r)
 	if err != nil {
 		return nil, err
@@ -555,6 +583,9 @@ func (p *Provider) Verify(ctx context.Context, cn provider.Connection, r provide
 	c, err := newClient(cn)
 	if err != nil {
 		return nil, err
+	}
+	if slices.Contains(resourceOps, r.Operation) {
+		return p.verifyResource(ctx, c, r)
 	}
 	name := provider.StringParam(r.Params, "container")
 	var cur *inspect
