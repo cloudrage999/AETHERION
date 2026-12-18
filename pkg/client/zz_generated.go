@@ -730,6 +730,13 @@ func (c *Client) CreateFailoverPlan(ctx context.Context, org string, query url.V
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/failover/plans", query, body)
 }
 
+// CreateFaultExperiment: Request a bounded fault-injection experiment (pause, stop or disconnect one opted-in target for at most 10 minutes, never in production) with a steady-state probe and an automatic abort; it waits for a second person's approval
+//
+// POST /orgs/{org}/fault-experiments
+func (c *Client) CreateFaultExperiment(ctx context.Context, org string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/fault-experiments", query, body)
+}
+
 // CreateGateway: Register an Apache Guacamole gateway (shared key as a secret reference)
 //
 // POST /orgs/{org}/remote/gateways
@@ -1078,6 +1085,20 @@ func (c *Client) DecideDataQueryCancel(ctx context.Context, org string, id strin
 // POST /orgs/{org}/data/queries/{id}/reject
 func (c *Client) DecideDataQueryReject(ctx context.Context, org string, id string, query url.Values, body any) (*Response, error) {
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/data/queries/"+url.PathEscape(id)+"/reject", query, body)
+}
+
+// DecideFaultExperiment: Approve and start an experiment (an approver, admin or owner other than the requester)
+//
+// POST /orgs/{org}/fault-experiments/{id}/approve
+func (c *Client) DecideFaultExperiment(ctx context.Context, org string, id string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/fault-experiments/"+url.PathEscape(id)+"/approve", query, body)
+}
+
+// DecideFaultExperimentPost: Reject an experiment
+//
+// POST /orgs/{org}/fault-experiments/{id}/reject
+func (c *Client) DecideFaultExperimentPost(ctx context.Context, org string, id string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/fault-experiments/"+url.PathEscape(id)+"/reject", query, body)
 }
 
 // DecideGitCutover: Approve or reject cutover (a second person; approval writes an evidence bundle listing every ref and hash)
@@ -1799,6 +1820,13 @@ func (c *Client) GetFailoverPlan(ctx context.Context, org string, id string, que
 // GET /orgs/{org}/failover/runs/{id}
 func (c *Client) GetFailoverRun(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/failover/runs/"+url.PathEscape(id)+"", query, nil)
+}
+
+// GetFaultExperiment: Get an experiment with its probe timeline, abort reason, revert and recovery time
+//
+// GET /orgs/{org}/fault-experiments/{id}
+func (c *Client) GetFaultExperiment(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/fault-experiments/"+url.PathEscape(id)+"", query, nil)
 }
 
 // GetGitMigration: Get a source-control migration with its last sync and verification results per branch and tag
@@ -2702,6 +2730,13 @@ func (c *Client) ListExtNamespaces(ctx context.Context, org string, query url.Va
 // GET /orgs/{org}/failover/plans
 func (c *Client) ListFailoverPlans(ctx context.Context, org string, query url.Values) (*Response, error) {
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/failover/plans", query, nil)
+}
+
+// ListFaultExperiments: List fault-injection experiments (probe samples left out)
+//
+// GET /orgs/{org}/fault-experiments
+func (c *Client) ListFaultExperiments(ctx context.Context, org string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/fault-experiments", query, nil)
 }
 
 // ListFindings: Evolution findings and SPOF register (filter by detector, status)

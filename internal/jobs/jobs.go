@@ -546,6 +546,46 @@ type AnalysisResult struct {
 // MaxAnalysisResultBytes bounds the runner's result.json.
 const MaxAnalysisResultBytes = 16 << 20
 
+// KindFaultExperiment runs one approved, bounded fault-injection experiment (CAP-NEX-029): a
+// steady-state probe, the fault, probes while it lasts with an automatic abort, the revert and
+// a recovery check.
+const KindFaultExperiment = "chaos.run"
+
+// FaultInput is the input of chaos.run.
+type FaultInput struct {
+	ExperimentID     string         `json:"experiment_id"`
+	Target           ConnectionRef  `json:"connection"`
+	Fault            provider.Fault `json:"fault"`
+	DurationS        int            `json:"duration_s"`
+	Probe            Probe          `json:"probe"`
+	IntervalMS       int            `json:"interval_ms"`
+	AbortAfter       int            `json:"abort_after_failures"`
+	RecoveryTimeoutS int            `json:"recovery_timeout_s"`
+}
+
+// FaultSample is one probe during an experiment.
+type FaultSample struct {
+	AtMS   int64  `json:"at_ms"` // since the fault was injected (negative: steady-state check)
+	Phase  string `json:"phase"` // steady | fault | recovery
+	Passed bool   `json:"passed"`
+	Status int    `json:"status,omitempty"`
+	Error  string `json:"error,omitempty"`
+}
+
+// FaultResult is the result of chaos.run.
+type FaultResult struct {
+	Injected          bool          `json:"injected"`
+	Aborted           bool          `json:"aborted"`
+	AbortReason       string        `json:"abort_reason,omitempty"`
+	FaultMS           int64         `json:"fault_ms"`
+	Reverted          bool          `json:"reverted"`
+	RevertError       string        `json:"revert_error,omitempty"`
+	Recovered         bool          `json:"recovered"`
+	RecoveryMS        int64         `json:"recovery_ms"`
+	FailedDuringFault int           `json:"failed_during_fault"`
+	Samples           []FaultSample `json:"samples"`
+}
+
 // ToolchainProfiles are the language toolchains of the isolated build service (CAP-DEV-008).
 var ToolchainProfiles = []string{"c-cpp", "java", "dotnet", "go", "python", "node", "rust"}
 
