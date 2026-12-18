@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 493 |
-| ⚪ planned | 101 |
+| 🟡 prototype | 494 |
+| ⚪ planned | 100 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -20,7 +20,7 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [SEC — Security & Governance](#sec-security--governance) (30, 30 started)
 - [RES — Unified Resource Model & Inventory](#res-unified-resource-model--inventory) (13, 12 started)
 - [PRV — Provider Framework](#prv-provider-framework) (10, 10 started)
-- [INT — Integration Catalog](#int-integration-catalog) (104, 83 started)
+- [INT — Integration Catalog](#int-integration-catalog) (104, 84 started)
 - [CMD — Command Center](#cmd-command-center) (4, 4 started)
 - [UXW — Unified User Experience](#uxw-unified-user-experience) (6, 3 started)
 - [PRJ — Products & Projects](#prj-products--projects) (4, 4 started)
@@ -293,7 +293,7 @@ _Source: v6 §28; v7 §10_
 | `CAP-INT-098` | restic / Kopia<br/><sub>restic repositories (local on the worker or S3; sftp/rest/b2/azure/gs accepted but untested): discovery of repository and snapshots, integrity check, restore test into a removed scratch directory with file-count comparison, retention with an exact dry-run plan that forgets exactly the listed ids. Tested against restic 0.17.3 on disk and on SeaweedFS S3. Kopia is not supported; AETHERION does not take restic backups.</sub> | connected | 8 | 🟡 prototype | high | restic, Kopia |
 | `CAP-INT-099` | pgBackRest<br/><sub>pgBackRest over SSH with a pinned host key and a single sudo rule: discovery of stanzas and backup sets, full/diff/incr backups, archive check; verification reads the newest set and runs pgbackrest verify. Restores and retention changes are not run. Tested with pgBackRest 2.50 and PostgreSQL 16.</sub> | connected | 8 | 🟡 prototype | high | pgBackRest |
 | `CAP-INT-100` | Velero | connected | 8 | ⚪ planned | high | Velero |
-| `CAP-INT-101` | OpenCost and cloud cost exports | connected | 11 | ⚪ planned | low | OpenCost |
+| `CAP-INT-101` | OpenCost and cloud cost exports<br/><sub>FOCUS 1.x CSV exports (AWS, Azure, Google Cloud, OCI) and OpenCost allocation responses import through the cost pipeline with stable keys, summed split lines, credits reported not imported, effective or billed cost, entity matching by resource ID and tag attribution. Tested end to end with hand-written fixtures in the published layouts; not yet run against a live cloud export or a live OpenCost.</sub> | connected | 11 | 🟡 prototype | low | OpenCost |
 | `CAP-INT-102` | KServe / MLflow | connected | 12 | ⚪ planned | medium | KServe, MLflow |
 | `CAP-INT-103` | Jira / ServiceNow and ticketing systems<br/><sub>Jira (issue webhooks in, Automation webhook out) and ServiceNow (business-rule payloads in, Scripted REST out) connectors; tested with local receivers.</sub> | connected | 15 | 🟡 prototype | medium | Jira, ServiceNow |
 | `CAP-INT-104` | Chat platforms (Slack, Microsoft Teams, Mattermost)<br/><sub>Slack, Microsoft Teams (MessageCard) and Mattermost incoming webhooks; tested with a local receiver.</sub> | connected | 15 | 🟡 prototype | medium | Slack, Teams, Mattermost |

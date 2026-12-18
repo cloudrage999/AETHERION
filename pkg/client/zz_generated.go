@@ -2298,7 +2298,7 @@ func (c *Client) ImportBrkOfferings(ctx context.Context, org string, query url.V
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/brokerage/offerings/import", query, body)
 }
 
-// ImportCosts: Import cost data (JSON body, or text/csv with source, kind, currency, granularity query parameters); idempotent per source, kind and key
+// ImportCosts: Import cost data (JSON body, text/csv with source, kind, currency, granularity query parameters, format=focus for FOCUS 1.x cloud exports, or format=opencost for an OpenCost allocation response); idempotent per source, kind and key
 //
 // POST /orgs/{org}/costs/import
 func (c *Client) ImportCosts(ctx context.Context, org string, query url.Values, body any) (*Response, error) {

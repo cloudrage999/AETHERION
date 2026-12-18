@@ -22,8 +22,32 @@ func (s *Server) importCosts(w http.ResponseWriter, r *http.Request) {
 	}
 	var in finops.Import
 	var pre []finops.RowError
-	if ct := r.Header.Get("Content-Type"); strings.HasPrefix(ct, "text/csv") {
-		q := r.URL.Query()
+	q := r.URL.Query()
+	if f := q.Get("format"); f == "focus" || f == "opencost" {
+		// Cloud cost exports (FOCUS CSV) and OpenCost allocation responses (CAP-INT-101).
+		in = finops.Import{Source: q.Get("source"), Kind: "actual", Currency: q.Get("currency"), Granularity: q.Get("granularity"),
+			Confidence: q.Get("confidence"), Format: "csv"}
+		if in.Confidence == "" {
+			in.Confidence = "high"
+		}
+		if in.Granularity == "" {
+			in.Granularity = "day"
+		}
+		var recs []finops.Record
+		var errs []finops.RowError
+		var err error
+		if f == "focus" {
+			recs, errs, err = finops.ParseFOCUS(io.LimitReader(r.Body, 64<<20), finops.FOCUSOptions{CostColumn: q.Get("cost_column")})
+		} else {
+			in.Format = "json"
+			recs, errs, err = finops.ParseOpenCost(io.LimitReader(r.Body, 64<<20))
+		}
+		if err != nil {
+			httpx.Fail(w, r, mapErr(err))
+			return
+		}
+		in.Records, pre = recs, errs
+	} else if ct := r.Header.Get("Content-Type"); strings.HasPrefix(ct, "text/csv") {
 		in = finops.Import{Source: q.Get("source"), Kind: q.Get("kind"), Currency: q.Get("currency"), Granularity: q.Get("granularity"),
 			Confidence: q.Get("confidence"), Format: "csv"}
 		recs, errs, err := finops.ParseCSV(io.LimitReader(r.Body, 16<<20))
