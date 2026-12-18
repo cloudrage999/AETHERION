@@ -241,12 +241,6 @@ The classification is a source heuristic: a test that talks to a real target is 
 | `TestNormalizeClass` | unit |
 | `TestValidateAttrs` | unit |
 
-## internal/license
-
-| Test | Class |
-|---|---|
-| `TestSignVerifyEvaluate` | unit |
-
 ## internal/memory
 
 | Test | Class |
@@ -412,6 +406,12 @@ The classification is a source heuristic: a test that talks to a real target is 
 | Test | Class |
 |---|---|
 | `TestForward` | unit |
+
+## pkg/license
+
+| Test | Class |
+|---|---|
+| `TestSignVerifyEvaluate` | unit |
 
 ## pkg/masking
 
