@@ -933,6 +933,13 @@ func (c *Client) CreateRemoteTarget(ctx context.Context, org string, query url.V
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/remote/targets", query, body)
 }
 
+// CreateRepoInit: Initialize an empty repository on a Git connection with a generated first commit (worker push, refuses existing history)
+//
+// POST /orgs/{org}/repository-inits
+func (c *Client) CreateRepoInit(ctx context.Context, org string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/repository-inits", query, body)
+}
+
 // CreateSLO: Create s l o
 //
 // POST /orgs/{org}/slos
@@ -2130,6 +2137,13 @@ func (c *Client) GetRemoteTarget(ctx context.Context, org string, id string, que
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/remote/targets/"+url.PathEscape(id)+"", query, nil)
 }
 
+// GetRepoInit: One repository initialization: status, pushed commit and files
+//
+// GET /orgs/{org}/repository-inits/{id}
+func (c *Client) GetRepoInit(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/repository-inits/"+url.PathEscape(id)+"", query, nil)
+}
+
 // GetResource: Resource with allocations and owner usage report
 //
 // GET /orgs/{org}/resources/{id}
@@ -3187,6 +3201,13 @@ func (c *Client) ListRemoteTargets(ctx context.Context, org string, query url.Va
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/remote/targets", query, nil)
 }
 
+// ListRepoInits: Repository initializations
+//
+// GET /orgs/{org}/repository-inits
+func (c *Client) ListRepoInits(ctx context.Context, org string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/repository-inits", query, nil)
+}
+
 // ListRepos: Repositories seen in pipelines, scans, coverage and commits with their health
 //
 // GET /orgs/{org}/repos
@@ -3584,6 +3605,13 @@ func (c *Client) PostAlerts(ctx context.Context, org string, query url.Values, b
 // GET /orgs/{org}/deployments/gates
 func (c *Client) PreviewGates(ctx context.Context, org string, query url.Values) (*Response, error) {
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/deployments/gates", query, nil)
+}
+
+// PreviewRepoInit: Preview the first commit of a new repository (service skeleton, tests, Makefile, Dockerfile, CI) without pushing
+//
+// POST /orgs/{org}/repository-inits/preview
+func (c *Client) PreviewRepoInit(ctx context.Context, org string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/repository-inits/preview", query, body)
 }
 
 // PromoteEnvironment: Promote a ready environment to another type (same signed blueprint version)

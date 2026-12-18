@@ -6817,6 +6817,42 @@ paths:
       x-permission: data:read
       responses:
         "200": { description: OK }
+  /orgs/{org}/repository-inits/preview:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    post:
+      operationId: previewRepoInit
+      tags: [delivery]
+      summary: "Preview the first commit of a new repository (service skeleton, tests, Makefile, Dockerfile, CI) without pushing"
+      x-permission: delivery:read
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/repository-inits:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    post:
+      operationId: createRepoInit
+      tags: [delivery]
+      summary: "Initialize an empty repository on a Git connection with a generated first commit (worker push, refuses existing history)"
+      x-permission: delivery:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "202": { description: OK }
+    get:
+      operationId: listRepoInits
+      tags: [delivery]
+      summary: "Repository initializations"
+      x-permission: delivery:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/repository-inits/{id}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      operationId: getRepoInit
+      tags: [delivery]
+      summary: "One repository initialization: status, pushed commit and files"
+      x-permission: delivery:read
+      responses:
+        "200": { description: OK }
 components:
   securitySchemes:
     bearer:
