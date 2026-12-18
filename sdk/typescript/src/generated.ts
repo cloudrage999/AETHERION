@@ -532,6 +532,11 @@ export class AetherionClient {
     return this.request("POST", `/orgs/${enc(org)}/work/connectors`, query, body);
   }
 
+  /** Create a plan with sized architecture alternatives, optionally for a project (POST /orgs/{org}/cost-plans) */
+  createCostPlan(org: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/cost-plans`, query, body);
+  }
+
   /** Create a DR plan (backup policies, RPO/RTO targets, recovery runbook) (POST /orgs/{org}/dr/plans) */
   createDRPlan(org: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/dr/plans`, query, body);
@@ -815,6 +820,11 @@ export class AetherionClient {
   /** Reject (POST /orgs/{org}/brokerage/requests/{id}/reject) */
   decideBrkRequestPost(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/brokerage/requests/${enc(id)}/reject`, query, body);
+  }
+
+  /** Choose an alternative and rate card with a rationale; the projection is fixed for later comparison with actual cost (POST /orgs/{org}/cost-plans/{id}/decide) */
+  decideCostPlan(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/cost-plans/${enc(id)}/decide`, query, body);
   }
 
   /** Approve a pending write (not the requester) (POST /orgs/{org}/data/queries/{id}/approve) */
@@ -1270,6 +1280,11 @@ export class AetherionClient {
   /** Get a correlation and its result (GET /orgs/{org}/correlations/{id}) */
   getCorrelation(org: string, id: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/correlations/${enc(id)}`, query, undefined);
+  }
+
+  /** A plan compared on all (or ?rate_cards=) rate cards, with projected versus actual cost once decided (GET /orgs/{org}/cost-plans/{id}) */
+  getCostPlan(org: string, id: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/cost-plans/${enc(id)}`, query, undefined);
   }
 
   /** A DR drill with per-policy results and evidence (GET /orgs/{org}/dr/drills/{id}) */
@@ -1922,6 +1937,11 @@ export class AetherionClient {
     return this.request("GET", `/orgs/${enc(org)}/costs/imports`, query, undefined);
   }
 
+  /** Architecture cost plans (GET /orgs/{org}/cost-plans) */
+  listCostPlans(org: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/cost-plans`, query, undefined);
+  }
+
   /** DR plans with last drill and next due date (GET /orgs/{org}/dr/plans) */
   listDRPlans(org: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/dr/plans`, query, undefined);
@@ -2185,6 +2205,11 @@ export class AetherionClient {
   /** Environment quotas with current usage (GET /orgs/{org}/environment-quotas) */
   listQuotas(org: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/environment-quotas`, query, undefined);
+  }
+
+  /** Rate cards pricing abstract units per provider or offer, each with its source (GET /orgs/{org}/cost-rate-cards) */
+  listRateCards(org: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/cost-rate-cards`, query, undefined);
   }
 
   /** Rate card used for estimates (GET /orgs/{org}/cost-rates) */
@@ -2615,6 +2640,11 @@ export class AetherionClient {
   /** Set the monthly price of a provider operation (PUT /orgs/{org}/cost-rates) */
   putRate(org: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("PUT", `/orgs/${enc(org)}/cost-rates`, query, body);
+  }
+
+  /** Create or replace a rate card by name (prices with a source; never fetched) (PUT /orgs/{org}/cost-rate-cards) */
+  putRateCard(org: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("PUT", `/orgs/${enc(org)}/cost-rate-cards`, query, body);
   }
 
   /** Create or replace the retention policy of a classification (PUT /orgs/{org}/retention-policies) */

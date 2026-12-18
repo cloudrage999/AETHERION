@@ -674,6 +674,13 @@ func (c *Client) CreateConnector(ctx context.Context, org string, query url.Valu
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/work/connectors", query, body)
 }
 
+// CreateCostPlan: Create a plan with sized architecture alternatives, optionally for a project
+//
+// POST /orgs/{org}/cost-plans
+func (c *Client) CreateCostPlan(ctx context.Context, org string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/cost-plans", query, body)
+}
+
 // CreateDRPlan: Create a DR plan (backup policies, RPO/RTO targets, recovery runbook)
 //
 // POST /orgs/{org}/dr/plans
@@ -1071,6 +1078,13 @@ func (c *Client) DecideBrkRequest(ctx context.Context, org string, id string, qu
 // POST /orgs/{org}/brokerage/requests/{id}/reject
 func (c *Client) DecideBrkRequestPost(ctx context.Context, org string, id string, query url.Values, body any) (*Response, error) {
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/brokerage/requests/"+url.PathEscape(id)+"/reject", query, body)
+}
+
+// DecideCostPlan: Choose an alternative and rate card with a rationale; the projection is fixed for later comparison with actual cost
+//
+// POST /orgs/{org}/cost-plans/{id}/decide
+func (c *Client) DecideCostPlan(ctx context.Context, org string, id string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/cost-plans/"+url.PathEscape(id)+"/decide", query, body)
 }
 
 // DecideDataQueryApprove: Approve a pending write (not the requester)
@@ -1708,6 +1722,13 @@ func (c *Client) GetContract(ctx context.Context, org string, id string, query u
 // GET /orgs/{org}/correlations/{id}
 func (c *Client) GetCorrelation(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/correlations/"+url.PathEscape(id)+"", query, nil)
+}
+
+// GetCostPlan: A plan compared on all (or ?rate_cards=) rate cards, with projected versus actual cost once decided
+//
+// GET /orgs/{org}/cost-plans/{id}
+func (c *Client) GetCostPlan(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/cost-plans/"+url.PathEscape(id)+"", query, nil)
 }
 
 // GetDRDrill: A DR drill with per-policy results and evidence
@@ -2620,6 +2641,13 @@ func (c *Client) ListCostImports(ctx context.Context, org string, query url.Valu
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/costs/imports", query, nil)
 }
 
+// ListCostPlans: Architecture cost plans
+//
+// GET /orgs/{org}/cost-plans
+func (c *Client) ListCostPlans(ctx context.Context, org string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/cost-plans", query, nil)
+}
+
 // ListDRPlans: DR plans with last drill and next due date
 //
 // GET /orgs/{org}/dr/plans
@@ -2989,6 +3017,13 @@ func (c *Client) ListQualitySuppressions(ctx context.Context, org string, query 
 // GET /orgs/{org}/environment-quotas
 func (c *Client) ListQuotas(ctx context.Context, org string, query url.Values) (*Response, error) {
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/environment-quotas", query, nil)
+}
+
+// ListRateCards: Rate cards pricing abstract units per provider or offer, each with its source
+//
+// GET /orgs/{org}/cost-rate-cards
+func (c *Client) ListRateCards(ctx context.Context, org string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/cost-rate-cards", query, nil)
 }
 
 // ListRates: Rate card used for estimates
@@ -3591,6 +3626,13 @@ func (c *Client) PutQualityGate(ctx context.Context, org string, query url.Value
 // PUT /orgs/{org}/cost-rates
 func (c *Client) PutRate(ctx context.Context, org string, query url.Values, body any) (*Response, error) {
 	return c.Do(ctx, "PUT", "/orgs/"+url.PathEscape(org)+"/cost-rates", query, body)
+}
+
+// PutRateCard: Create or replace a rate card by name (prices with a source; never fetched)
+//
+// PUT /orgs/{org}/cost-rate-cards
+func (c *Client) PutRateCard(ctx context.Context, org string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "PUT", "/orgs/"+url.PathEscape(org)+"/cost-rate-cards", query, body)
 }
 
 // PutRetention: Create or replace the retention policy of a classification

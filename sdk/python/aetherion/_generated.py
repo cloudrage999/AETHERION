@@ -388,6 +388,10 @@ class _Operations:
         """Create a connector (jira, servicenow, generic, slack, teams, mattermost, pagerduty, opsgenie) (POST /orgs/{org}/work/connectors)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/work/connectors", query, body)
 
+    def create_cost_plan(self, org, query=None, body=None):
+        """Create a plan with sized architecture alternatives, optionally for a project (POST /orgs/{org}/cost-plans)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/cost-plans", query, body)
+
     def create_d_r_plan(self, org, query=None, body=None):
         """Create a DR plan (backup policies, RPO/RTO targets, recovery runbook) (POST /orgs/{org}/dr/plans)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/dr/plans", query, body)
@@ -615,6 +619,10 @@ class _Operations:
     def decide_brk_request_post(self, org, id, query=None, body=None):
         """Reject (POST /orgs/{org}/brokerage/requests/{id}/reject)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/brokerage/requests/{_q(id, safe='')}/reject", query, body)
+
+    def decide_cost_plan(self, org, id, query=None, body=None):
+        """Choose an alternative and rate card with a rationale; the projection is fixed for later comparison with actual cost (POST /orgs/{org}/cost-plans/{id}/decide)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/cost-plans/{_q(id, safe='')}/decide", query, body)
 
     def decide_data_query_approve(self, org, id, query=None, body=None):
         """Approve a pending write (not the requester) (POST /orgs/{org}/data/queries/{id}/approve)"""
@@ -979,6 +987,10 @@ class _Operations:
     def get_correlation(self, org, id, query=None):
         """Get a correlation and its result (GET /orgs/{org}/correlations/{id})"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/correlations/{_q(id, safe='')}", query, None)
+
+    def get_cost_plan(self, org, id, query=None):
+        """A plan compared on all (or ?rate_cards=) rate cards, with projected versus actual cost once decided (GET /orgs/{org}/cost-plans/{id})"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/cost-plans/{_q(id, safe='')}", query, None)
 
     def get_d_r_drill(self, org, id, query=None):
         """A DR drill with per-policy results and evidence (GET /orgs/{org}/dr/drills/{id})"""
@@ -1500,6 +1512,10 @@ class _Operations:
         """Recent cost imports (GET /orgs/{org}/costs/imports)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/costs/imports", query, None)
 
+    def list_cost_plans(self, org, query=None):
+        """Architecture cost plans (GET /orgs/{org}/cost-plans)"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/cost-plans", query, None)
+
     def list_d_r_plans(self, org, query=None):
         """DR plans with last drill and next due date (GET /orgs/{org}/dr/plans)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/dr/plans", query, None)
@@ -1711,6 +1727,10 @@ class _Operations:
     def list_quotas(self, org, query=None):
         """Environment quotas with current usage (GET /orgs/{org}/environment-quotas)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/environment-quotas", query, None)
+
+    def list_rate_cards(self, org, query=None):
+        """Rate cards pricing abstract units per provider or offer, each with its source (GET /orgs/{org}/cost-rate-cards)"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/cost-rate-cards", query, None)
 
     def list_rates(self, org, query=None):
         """Rate card used for estimates (GET /orgs/{org}/cost-rates)"""
@@ -2055,6 +2075,10 @@ class _Operations:
     def put_rate(self, org, query=None, body=None):
         """Set the monthly price of a provider operation (PUT /orgs/{org}/cost-rates)"""
         return self.request("PUT", f"/orgs/{_q(org, safe='')}/cost-rates", query, body)
+
+    def put_rate_card(self, org, query=None, body=None):
+        """Create or replace a rate card by name (prices with a source; never fetched) (PUT /orgs/{org}/cost-rate-cards)"""
+        return self.request("PUT", f"/orgs/{_q(org, safe='')}/cost-rate-cards", query, body)
 
     def put_retention(self, org, query=None, body=None):
         """Create or replace the retention policy of a classification (PUT /orgs/{org}/retention-policies)"""

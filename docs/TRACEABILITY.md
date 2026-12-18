@@ -388,6 +388,8 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-FIN-007` | Rightsizing and overprovisioning detection | 🟡 prototype |  | `internal/api/oracle_e2e_test.go#TestCapacityOracle`<br/>`internal/oracle/capacity.go` |
 | `CAP-FIN-008` | Orphan and idle resource detection | 🟡 prototype |  | `internal/api/finops_e2e_test.go#TestFinOps`<br/>`internal/finops/waste.go` |
 | `CAP-FIN-009` | Capacity planning, trends and forecasts | 🟡 prototype |  | `internal/api/oracle_e2e_test.go#TestCapacityOracle`<br/>`internal/oracle/capacity.go` |
+| `CAP-FIN-010` | Cost-aware architecture planning | 🟡 prototype |  | `internal/api/costplanning_e2e_test.go#TestCostPlanning` |
+| `CAP-FIN-011` | Cloud provider comparison | 🟡 prototype |  | `internal/api/costplanning_e2e_test.go#TestCostPlanning` |
 | `CAP-FIN-013` | Optimization recommendations with evidence, impact, risk, change cost and rollback | 🟡 prototype |  | `internal/api/finops_e2e_test.go#TestFinOps`<br/>`internal/finops/waste.go` |
 | `CAP-FIN-014` | Auto-remediation only for low-risk pre-approved cases | 🟡 prototype |  | `internal/api/costremediation_e2e_test.go#TestCostAutoRemediation` |
 | `CAP-PMC-001` | Tasks, issues, epics, milestones and sprints | 🟡 prototype |  | `internal/api/pm_e2e_test.go#TestProjectManagement` |
@@ -467,6 +469,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-NEX-032` | ENGINEERING BENCHMARK: performance regression detection and architecture comparison | 🟡 prototype |  | `internal/benchmark/compare_test.go#TestCompare`<br/>`internal/benchmark/compare_test.go#TestCompareRuns`<br/>`internal/api/benchmark_e2e_test.go#TestBenchmarks` |
 | `CAP-NEX-033` | DIGITAL TWIN: synchronized engineering model with simulation entry points | 🟡 prototype |  | `internal/api/whatif_e2e_test.go#TestWhatIf`<br/>`internal/api/e2e_test.go#TestVerticalSlice`<br/>`internal/api/intelligence_e2e_test.go#TestChangeIntelligence` |
 | `CAP-NEX-034` | COMPLIANCE INTELLIGENCE: continuous policy evaluation and evidence | 🟡 prototype |  | `internal/api/compliance_e2e_test.go#TestCompliance`<br/>`internal/api/policy_e2e_test.go#TestRegoChangePolicies` |
+| `CAP-NEX-035` | COST INTELLIGENCE: architecture choices linked to actual and projected costs | 🟡 prototype |  | `internal/api/costplanning_e2e_test.go#TestCostPlanning` |
 | `CAP-NEX-036` | ENGINEERING KNOWLEDGE GRAPH: decisions, rationale, incidents, lessons, constraints, outcomes | 🟡 prototype |  | `internal/api/memory_e2e_test.go#TestEngineeringMemory`<br/>`internal/memory/memory.go` |
 | `CAP-NEX-037` | EVOLUTION ENGINE: detectors for SPOFs, duplicate tools, overprovisioning, legacy, security weaknesses, cost, deployment complexity | 🟡 prototype |  | `internal/api/memory_e2e_test.go#TestEngineeringMemory`<br/>`internal/memory/memory_test.go`<br/>`internal/memory/detect.go` |
 | `CAP-CHG-001` | Change requests (intent) with structured parameters | 🟡 prototype |  | `internal/api/e2e_test.go#TestVerticalSlice` |
@@ -507,7 +510,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 - **Phase 8** (2): CAP-INT-100, CAP-XPR-008
 - **Phase 9** (4): CAP-DAT-012, CAP-NEX-012, CAP-NEX-016, CAP-XPR-001
 - **Phase 10** (1): CAP-INT-096
-- **Phase 11** (8): CAP-INT-101, CAP-UXW-003, CAP-S2P-017, CAP-BRK-008, CAP-FIN-010, CAP-FIN-011, CAP-FIN-012, CAP-NEX-035
+- **Phase 11** (5): CAP-INT-101, CAP-UXW-003, CAP-S2P-017, CAP-BRK-008, CAP-FIN-012
 - **Phase 12** (22): CAP-INT-102, CAP-UXW-002, CAP-S2P-001, CAP-S2P-002, CAP-S2P-003, CAP-S2P-004, CAP-AIC-001, CAP-AIC-002, CAP-AIC-003, CAP-AIC-004, CAP-AIC-007, CAP-AIC-008, CAP-AIC-009, CAP-AIC-010, CAP-AIC-011, CAP-AIC-012, CAP-AIC-013, CAP-AIC-016, CAP-AIF-009, CAP-AIF-011, CAP-AIF-012, CAP-AIF-013
 - **Phase 13** (2): CAP-EXT-009, CAP-EXT-014
 - **Phase 14** (10): CAP-KRN-005, CAP-TEN-016, CAP-SEC-005, CAP-INF-005, CAP-DPL-003, CAP-DPL-004, CAP-DPL-005, CAP-DPL-007, CAP-DPL-008, CAP-DPL-010
