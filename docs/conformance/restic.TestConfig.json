@@ -6,7 +6,7 @@
     "restic 0.17"
   ],
   "test": "TestConfig",
-  "run_at": "2026-12-12T00:18:01.07156983Z",
+  "run_at": "2026-12-18T14:21:30.766962627Z",
   "results": [
     {
       "check": "declaration",

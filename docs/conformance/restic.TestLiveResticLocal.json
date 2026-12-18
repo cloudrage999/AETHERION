@@ -6,7 +6,7 @@
     "restic 0.17"
   ],
   "test": "TestLiveResticLocal",
-  "run_at": "2026-12-12T00:18:10.595548379Z",
+  "run_at": "2026-12-18T14:21:39.396715338Z",
   "results": [
     {
       "check": "discovery",

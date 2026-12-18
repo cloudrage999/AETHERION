@@ -6132,6 +6132,70 @@ paths:
       requestBody: { content: { application/json: { schema: { type: object } } } }
       responses:
         "200": { description: OK }
+  /orgs/{org}/backup-migrations:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      operationId: listBackupMigrations
+      tags: [transfers]
+      summary: "List backup repository migrations (restic to restic)"
+      x-permission: transfer:read
+      responses:
+        "200": { description: OK }
+    post:
+      operationId: createBackupMigration
+      tags: [transfers]
+      summary: "Create a backup repository migration between two restic connections"
+      x-permission: transfer:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "201": { description: OK }
+  /orgs/{org}/backup-migrations/{id}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      operationId: getBackupMigration
+      tags: [transfers]
+      summary: "Get a backup repository migration with its last copy and verification per snapshot"
+      x-permission: transfer:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/backup-migrations/{id}/sync:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      operationId: syncBackupMigration
+      tags: [transfers]
+      summary: "Start a copy pass in a worker: restic copy of every snapshot the target lacks (the target is created with the source's chunker parameters when missing)"
+      x-permission: transfer:write
+      responses:
+        "202": { description: OK }
+  /orgs/{org}/backup-migrations/{id}/verify:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      operationId: verifyBackupMigration
+      tags: [transfers]
+      summary: "Start a verification pass: every source snapshot must have a copy with the same tree, and restic check (10% of pack data) must pass on the target"
+      x-permission: transfer:write
+      responses:
+        "202": { description: OK }
+  /orgs/{org}/backup-migrations/{id}/cutover:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      operationId: cutoverBackupMigration
+      tags: [transfers]
+      summary: "Request cutover after a clean verification"
+      x-permission: transfer:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/backup-migrations/{id}/cutover/decision:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      operationId: decideBackupCutover
+      tags: [transfers]
+      summary: "Approve or reject cutover (a second person; approval writes an evidence bundle)"
+      x-permission: migration:approve
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
 components:
   securitySchemes:
     bearer:

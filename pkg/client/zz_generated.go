@@ -576,6 +576,13 @@ func (c *Client) CreateBackup(ctx context.Context, org string, query url.Values,
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/backups", query, body)
 }
 
+// CreateBackupMigration: Create a backup repository migration between two restic connections
+//
+// POST /orgs/{org}/backup-migrations
+func (c *Client) CreateBackupMigration(ctx context.Context, org string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/backup-migrations", query, body)
+}
+
 // CreateBackupPolicy: Create a backup policy (schedule, retention, keep_last, restore-test verification, RPO/RTO targets); the first backup is due immediately
 //
 // POST /orgs/{org}/backup-policies
@@ -947,6 +954,13 @@ func (c *Client) CreateWorkspace(ctx context.Context, org string, query url.Valu
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/workspaces", query, body)
 }
 
+// CutoverBackupMigration: Request cutover after a clean verification
+//
+// POST /orgs/{org}/backup-migrations/{id}/cutover
+func (c *Client) CutoverBackupMigration(ctx context.Context, org string, id string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/backup-migrations/"+url.PathEscape(id)+"/cutover", query, body)
+}
+
 // CutoverGitMigration: Request cutover after a clean verification
 //
 // POST /orgs/{org}/git-migrations/{id}/cutover
@@ -1001,6 +1015,13 @@ func (c *Client) DecideAIToolCallPost(ctx context.Context, org string, id string
 // POST /orgs/{org}/access-reviews/{id}/items/{item_id}/decide
 func (c *Client) DecideAccessItem(ctx context.Context, org string, id string, itemId string, query url.Values, body any) (*Response, error) {
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/access-reviews/"+url.PathEscape(id)+"/items/"+url.PathEscape(itemId)+"/decide", query, body)
+}
+
+// DecideBackupCutover: Approve or reject cutover (a second person; approval writes an evidence bundle)
+//
+// POST /orgs/{org}/backup-migrations/{id}/cutover/decision
+func (c *Client) DecideBackupCutover(ctx context.Context, org string, id string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/backup-migrations/"+url.PathEscape(id)+"/cutover/decision", query, body)
 }
 
 // DecideBrkRequest: Approve (not the requester; two approvals above the threshold)
@@ -1484,6 +1505,13 @@ func (c *Client) GetAttestation(ctx context.Context, org string, id string, aid 
 // GET /orgs/{org}/backups/{id}
 func (c *Client) GetBackup(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/backups/"+url.PathEscape(id)+"", query, nil)
+}
+
+// GetBackupMigration: Get a backup repository migration with its last copy and verification per snapshot
+//
+// GET /orgs/{org}/backup-migrations/{id}
+func (c *Client) GetBackupMigration(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/backup-migrations/"+url.PathEscape(id)+"", query, nil)
 }
 
 // GetBackupPolicy: A backup policy with its recent backups
@@ -2282,6 +2310,13 @@ func (c *Client) ListAttachments(ctx context.Context, org string, key string, qu
 // GET /orgs/{org}/audit
 func (c *Client) ListAudit(ctx context.Context, org string, query url.Values) (*Response, error) {
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/audit", query, nil)
+}
+
+// ListBackupMigrations: List backup repository migrations (restic to restic)
+//
+// GET /orgs/{org}/backup-migrations
+func (c *Client) ListBackupMigrations(ctx context.Context, org string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/backup-migrations", query, nil)
 }
 
 // ListBackupPolicies: Backup policies
@@ -4055,6 +4090,13 @@ func (c *Client) SweepWorkspaces(ctx context.Context, org string, query url.Valu
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/workspaces/sweep", query, nil)
 }
 
+// SyncBackupMigration: Start a copy pass in a worker: restic copy of every snapshot the target lacks (the target is created with the source's chunker parameters when missing)
+//
+// POST /orgs/{org}/backup-migrations/{id}/sync
+func (c *Client) SyncBackupMigration(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/backup-migrations/"+url.PathEscape(id)+"/sync", query, nil)
+}
+
 // SyncGitMigration: Start a mirror pass in a worker: fetch branches and tags into a bare store and push the refs that differ; nothing in the repository is executed
 //
 // POST /orgs/{org}/git-migrations/{id}/sync
@@ -4333,6 +4375,13 @@ func (c *Client) VerifyAudit(ctx context.Context, org string, query url.Values) 
 // POST /orgs/{org}/backups/{id}/verify
 func (c *Client) VerifyBackup(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/backups/"+url.PathEscape(id)+"/verify", query, nil)
+}
+
+// VerifyBackupMigration: Start a verification pass: every source snapshot must have a copy with the same tree, and restic check (10% of pack data) must pass on the target
+//
+// POST /orgs/{org}/backup-migrations/{id}/verify
+func (c *Client) VerifyBackupMigration(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/backup-migrations/"+url.PathEscape(id)+"/verify", query, nil)
 }
 
 // VerifyBlueprint: Recompute the digest and verify the signature

@@ -4540,9 +4540,15 @@ domains:
         title: "Type: backup repositories"
         mode: native
         phase: 8
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/api/backupmig_e2e_test.go#TestBackupRepoMigration"
+          - "providers/restic/copy_test.go#TestLiveResticCopy"
+          - "providers/restic/copy.go"
+          - "docs/guides/transfers.md"
+        notes: "restic to restic: repeatable worker passes run restic copy (snapshots re-encrypted under the target's password; the target is created with the source's chunker parameters so trees keep their ids), verification matches every snapshot by tree and runs restic check on 10% of the target's pack data, and cutover needs a second person with evidence. Tested from a local repository to SeaweedFS S3 with restic 0.17."
       - id: CAP-MIG-033
         title: "Type: DNS, network, certificates and endpoints"
         mode: native
