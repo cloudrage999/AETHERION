@@ -250,7 +250,7 @@ func ParseOpenCost(r io.Reader) ([]Record, []RowError, error) {
 			// Only attribution tags; other Kubernetes labels are too many to keep per line.
 			for k := range tags {
 				switch strings.ToLower(k) {
-				case "project", "team", "product", "environment_id", "aetherion.io/project", "aetherion.io/team", "aetherion.io/product", "aetherion.io/environment":
+				case "project", "team", "product", "environment_id", "aetherion.io/project", "aetherion.io/team", "aetherion.io/product", "aetherion.io/environment", "ai_endpoint", "aetherion.io/ai-endpoint":
 				default:
 					delete(tags, k)
 				}

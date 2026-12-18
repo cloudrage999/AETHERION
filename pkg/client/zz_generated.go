@@ -135,6 +135,13 @@ func (c *Client) AiChat(ctx context.Context, org string, query url.Values, body 
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/ai/chat", query, body)
 }
 
+// AiCostAnalysis: GPU and AI workload cost: GPU lines classified by explainable rules, gateway spend per model, and self-hosted endpoints compared per million tokens with the cheapest external model
+//
+// GET /orgs/{org}/costs/ai-analysis
+func (c *Client) AiCostAnalysis(ctx context.Context, org string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/costs/ai-analysis", query, nil)
+}
+
 // AiKillSwitch: Halt or resume all agent activity
 //
 // PUT /orgs/{org}/ai/kill-switch

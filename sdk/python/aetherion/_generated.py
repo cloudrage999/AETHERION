@@ -80,6 +80,10 @@ class _Operations:
         """Chat through the gateway: routing with fallback, circuit breaking, policy, redaction, injection fencing, quotas and cost; refusals return the trace in error.details.request (POST /orgs/{org}/ai/chat)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/ai/chat", query, body)
 
+    def ai_cost_analysis(self, org, query=None):
+        """GPU and AI workload cost: GPU lines classified by explainable rules, gateway spend per model, and self-hosted endpoints compared per million tokens with the cheapest external model (GET /orgs/{org}/costs/ai-analysis)"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/costs/ai-analysis", query, None)
+
     def ai_kill_switch(self, org, query=None, body=None):
         """Halt or resume all agent activity (PUT /orgs/{org}/ai/kill-switch)"""
         return self.request("PUT", f"/orgs/{_q(org, safe='')}/ai/kill-switch", query, body)

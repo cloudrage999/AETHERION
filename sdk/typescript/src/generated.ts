@@ -147,6 +147,11 @@ export class AetherionClient {
     return this.request("POST", `/orgs/${enc(org)}/ai/chat`, query, body);
   }
 
+  /** GPU and AI workload cost: GPU lines classified by explainable rules, gateway spend per model, and self-hosted endpoints compared per million tokens with the cheapest external model (GET /orgs/{org}/costs/ai-analysis) */
+  aiCostAnalysis(org: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/costs/ai-analysis`, query, undefined);
+  }
+
   /** Halt or resume all agent activity (PUT /orgs/{org}/ai/kill-switch) */
   aiKillSwitch(org: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("PUT", `/orgs/${enc(org)}/ai/kill-switch`, query, body);

@@ -308,6 +308,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET "+o+"/costs/report", s.authn(s.costReport))
 	mux.HandleFunc("POST "+o+"/costs/estimate", s.authn(s.estimateCost))
 	mux.HandleFunc("GET "+o+"/costs/waste", s.authn(s.costWaste))
+	mux.HandleFunc("GET "+o+"/costs/ai-analysis", s.authn(s.aiCostAnalysis))
 	mux.HandleFunc("GET "+o+"/cost-rates", s.authn(s.listRates))
 	mux.HandleFunc("PUT "+o+"/cost-rates", s.authn(s.putRate))
 	mux.HandleFunc("DELETE "+o+"/cost-rates/{id}", s.authn(s.deleteRate))
