@@ -251,6 +251,7 @@ Usage:
   aeth data [profiles|schema|health|query|history|approve|export|import|classify|check]   data explorer
   aeth quality [upload|coverage|findings|suppress|suppressions|revoke|gate|check|contract|contracts]   scans, findings, gates, API contracts
   aeth contract [diff|verify]                       local API contract diff and provider verification
+  aeth hooks [install|uninstall|status|run]         local Git hooks: secrets, conflict markers, large files, commit rules
   aeth sso [show|set FILE] · aeth scim [list|create|revoke]   single sign-on and provisioning
   aeth remote [targets|request|requests|approve|deny|open|sessions|revoke|ca] · aeth ssh TARGET   remote access
   aeth settings [set --providers a,b --max-token-ttl N --default-env-ttl H --require-project]
@@ -592,6 +593,8 @@ func main() {
 		cmdQuality(rest)
 	case "contract":
 		cmdContract(rest)
+	case "hooks":
+		cmdHooks(rest)
 	case "remote":
 		cmdRemote(rest)
 	case "ssh":
