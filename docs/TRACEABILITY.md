@@ -454,6 +454,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-NEX-026` | ORACLE: cost growth prediction | 🟡 prototype |  | `internal/api/oracle_e2e_test.go#TestCapacityOracle`<br/>`internal/oracle/capacity.go` |
 | `CAP-NEX-027` | ORACLE: prediction backtesting and calibration tracking | 🟡 prototype |  | `internal/api/oracle_e2e_test.go#TestCapacityOracle`<br/>`internal/oracle/capacity.go` |
 | `CAP-NEX-028` | RESILIENCE LAB: failure scenario design and cascading failure analysis | 🟡 prototype |  | `internal/api/resilience_e2e_test.go#TestResilienceLab`<br/>`internal/nexus/resilience_test.go#TestCascadeAndDiff` |
+| `CAP-NEX-029` | RESILIENCE LAB: isolated, authorized, bounded fault injection with auto-abort | 🟡 prototype |  | `internal/chaos/chaos.go`<br/>`internal/worker/fault.go`<br/>`providers/docker/fault.go`<br/>`pkg/provider/fault.go`<br/>`internal/api/chaos_e2e_test.go`<br/>`docs/guides/fault-injection.md` |
 | `CAP-NEX-030` | RESILIENCE LAB: failover rehearsal and RTO/RPO validation | 🟡 prototype |  | `internal/failover/failover.go`<br/>`internal/api/failover_e2e_test.go`<br/>`docs/guides/failover.md` |
 | `CAP-NEX-031` | ENGINEERING BENCHMARK: API, database, broker, network, CPU/memory/storage benchmarks with full conditions | 🟡 prototype |  | `internal/api/benchmark_e2e_test.go#TestBenchmarks`<br/>`pkg/provider/bench/bench_test.go`<br/>`providers/kafka/bench_test.go#TestLiveBench`<br/>`providers/k6/bench_test.go#TestBench`<br/>`providers/ssh/bench_test.go#TestLiveBench` |
 | `CAP-NEX-032` | ENGINEERING BENCHMARK: performance regression detection and architecture comparison | 🟡 prototype |  | `internal/benchmark/compare_test.go#TestCompare`<br/>`internal/benchmark/compare_test.go#TestCompareRuns`<br/>`internal/api/benchmark_e2e_test.go#TestBenchmarks` |
@@ -498,7 +499,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 - **Phase 7** (3): CAP-SEC-015, CAP-INT-043, CAP-S2P-016
 - **Phase 8** (4): CAP-TEN-009, CAP-INT-003, CAP-INT-100, CAP-XPR-008
 - **Phase 9** (4): CAP-DAT-012, CAP-NEX-012, CAP-NEX-016, CAP-XPR-001
-- **Phase 10** (2): CAP-INT-096, CAP-NEX-029
+- **Phase 10** (1): CAP-INT-096
 - **Phase 11** (9): CAP-INT-101, CAP-UXW-003, CAP-S2P-017, CAP-BRK-008, CAP-FIN-010, CAP-FIN-011, CAP-FIN-012, CAP-FIN-014, CAP-NEX-035
 - **Phase 12** (22): CAP-INT-102, CAP-UXW-002, CAP-S2P-001, CAP-S2P-002, CAP-S2P-003, CAP-S2P-004, CAP-AIC-001, CAP-AIC-002, CAP-AIC-003, CAP-AIC-004, CAP-AIC-007, CAP-AIC-008, CAP-AIC-009, CAP-AIC-010, CAP-AIC-011, CAP-AIC-012, CAP-AIC-013, CAP-AIC-016, CAP-AIF-009, CAP-AIF-011, CAP-AIF-012, CAP-AIF-013
 - **Phase 13** (2): CAP-EXT-009, CAP-EXT-014

@@ -358,6 +358,8 @@ func (w *Worker) executeJob(ctx context.Context, job *jobs.Job) (any, error) {
 		return w.runDocBuild(ctx, job)
 	case jobs.KindAnalysis:
 		return w.runAnalysis(ctx, job)
+	case jobs.KindFaultExperiment:
+		return w.runFaultExperiment(ctx, job)
 	}
 	return nil, provider.Permanent("unknown job kind "+job.Kind, nil)
 }
