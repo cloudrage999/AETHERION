@@ -232,6 +232,11 @@ export class AetherionClient {
     return this.request("POST", `/orgs/${enc(org)}/artifacts/${enc(id)}/attestations`, query, body);
   }
 
+  /** Refresh recommendations and run active policies now; dry_run=true only reports (POST /orgs/{org}/cost-recommendations/auto-remediate) */
+  autoRemediate(org: string, query?: Query): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/cost-recommendations/auto-remediate`, query, undefined);
+  }
+
   /** Backup support, documented limitations and protection status per connection (GET /orgs/{org}/backup-coverage) */
   backupCoverage(org: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/backup-coverage`, query, undefined);
@@ -870,6 +875,11 @@ export class AetherionClient {
   /** Approve or reject cutover (a second person; approval writes an evidence bundle listing every tag and digest) (POST /orgs/{org}/registry-migrations/{id}/cutover/decision) */
   decideRegistryCutover(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/registry-migrations/${enc(id)}/cutover/decision`, query, body);
+  }
+
+  /** Approve or reject (a different admin or owner) or disable a policy (POST /orgs/{org}/cost-remediation-policies/{id}/decide) */
+  decideRemediationPolicy(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/cost-remediation-policies/${enc(id)}/decide`, query, body);
   }
 
   /** Approve or reject a requested cutover (not by the requester); approval saves an evidence bundle with the file manifest (POST /orgs/{org}/tree-migrations/{id}/cutover/decision) */
@@ -2187,6 +2197,11 @@ export class AetherionClient {
     return this.request("GET", `/orgs/${enc(org)}/releases`, query, undefined);
   }
 
+  /** Automatic cost remediation policies and the recommendation kinds that may be automated (GET /orgs/{org}/cost-remediation-policies) */
+  listRemediationPolicies(org: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/cost-remediation-policies`, query, undefined);
+  }
+
   /** List sessions (mine, target, grant, status) (GET /orgs/{org}/remote/sessions) */
   listRemoteSessions(org: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/remote/sessions`, query, undefined);
@@ -2485,6 +2500,11 @@ export class AetherionClient {
   /** Promote the canary version (POST /orgs/{org}/extensions/installs/{id}/promote) */
   promoteExtension(org: string, id: string, query?: Query): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/extensions/installs/${enc(id)}/promote`, query, undefined);
+  }
+
+  /** Propose a policy pre-approving automatic action on a low-risk recommendation kind (never production) (POST /orgs/{org}/cost-remediation-policies) */
+  proposeRemediationPolicy(org: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/cost-remediation-policies`, query, body);
   }
 
   /** Conformance scorecard of every provider's capability declaration (GET /providers/scorecards) */
