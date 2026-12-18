@@ -38,9 +38,13 @@ type Config struct {
 	ComplianceTickSec int
 	MaxInFlight       int // load shedding bound on concurrent requests
 	OpenBaoAddr       string
-	PublicURL         string
-	OpenBaoToken      string
-	OpenBaoNamespace  string
+	// ProviderPlugins and SecretPlugins list operator-installed plugin executables as JSON
+	// (AETHER_PROVIDER_PLUGINS, AETHER_SECRET_PLUGINS), CAP-PRV-005 and CAP-SEC-015.
+	ProviderPlugins  string
+	SecretPlugins    string
+	PublicURL        string
+	OpenBaoToken     string
+	OpenBaoNamespace string
 	// TLS (CAP-SEC-017/019): when both files are set aetherd serves HTTPS itself, which is
 	// also what lets workers authenticate with client certificates.
 	TLSCertFile string
@@ -84,6 +88,8 @@ func Load() (*Config, error) {
 		RateLimitPerMin:   envInt("AETHER_RATE_LIMIT_PER_MIN", 600),
 		MaxInFlight:       envInt("AETHER_MAX_IN_FLIGHT", 512),
 		OpenBaoAddr:       os.Getenv("AETHER_OPENBAO_ADDR"),
+		ProviderPlugins:   os.Getenv("AETHER_PROVIDER_PLUGINS"),
+		SecretPlugins:     os.Getenv("AETHER_SECRET_PLUGINS"),
 		PublicURL:         os.Getenv("AETHER_PUBLIC_URL"),
 		OpenBaoToken:      sec["AETHER_OPENBAO_TOKEN"],
 		OpenBaoNamespace:  os.Getenv("AETHER_OPENBAO_NAMESPACE"),
