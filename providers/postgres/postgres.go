@@ -56,7 +56,7 @@ func (p *Provider) Describe() provider.Capabilities {
 			{Name: "discover_all_databases", Type: "bool", Default: true, Description: "Connect to every database the role can access (bounded)"},
 		},
 		SecretHint: "Password for the login role, stored as a secret reference (local:<name> or env:AETHER_SECRET_*).",
-		Operations: []provider.OperationSpec{
+		Operations: append([]provider.OperationSpec{
 			{Name: "postgres.create_schema", Title: "Create schema", Support: provider.Supported, BaseRisk: "low",
 				Description: "CREATE SCHEMA IF NOT EXISTS in a database.", Idempotent: true, PlanExact: true,
 				Rollback: "postgres.drop_schema while the schema is still empty", Params: []provider.ParamSpec{dbParam, schemaParam}},
@@ -84,7 +84,7 @@ func (p *Provider) Describe() provider.Capabilities {
 					{Name: "salt", Type: "string", Default: "", Description: "Salt for hash-based rules (letters, digits, - and _)"}},
 				Limitations: []string{"source and target on the same server and database", "constraints, indexes and defaults are not copied",
 					"columns whose names look like personal data cannot use keep without the explicit keep! override"}},
-		},
+		}, replicationOps()...),
 		Backup: &provider.BackupSupport{Support: provider.Supported, Method: "logical (schema DDL + canonical COPY data)",
 			Consistency: provider.ConsistencyApplication, Scope: "one or more schemas of the connection's database",
 			Encryption: "AES-256-GCM per tenant, applied by the control plane", Limitations: slices.Clone(BackupLimitations),
@@ -95,7 +95,7 @@ func (p *Provider) Describe() provider.Capabilities {
 			"Logical replication, publications and foreign servers are not yet discovered.",
 			"Only PostgreSQL 16 is tested in CI; other versions are unverified.",
 		},
-		CatalogIDs: []string{"CAP-INT-048", "CAP-DAT-015", "CAP-DAT-002"},
+		CatalogIDs: []string{"CAP-INT-048", "CAP-DAT-015", "CAP-DAT-002", "CAP-BDR-014"},
 	}
 }
 
@@ -492,6 +492,9 @@ func (p *Provider) schemaExists(ctx context.Context, conn *pgx.Conn, schema stri
 
 // Plan performs a read-only dry run against the live catalog.
 func (p *Provider) Plan(ctx context.Context, c provider.Connection, r provider.ChangeRequest) (*provider.Plan, error) {
+	if isReplicationOp(r.Operation) {
+		return p.planReplication(ctx, c, r)
+	}
 	o, err := parseOp(r)
 	if err != nil {
 		return nil, err
@@ -696,6 +699,9 @@ func maskPlan(ctx context.Context, conn *pgx.Conn, o op) (*masking.Plan, []srcCo
 // Apply executes the operation. Statements are rebuilt from validated parameters, never taken
 // from the stored plan text, so a tampered plan cannot inject SQL.
 func (p *Provider) Apply(ctx context.Context, c provider.Connection, r provider.ChangeRequest) (*provider.ApplyResult, error) {
+	if isReplicationOp(r.Operation) {
+		return p.applyReplication(ctx, c, r)
+	}
 	plan, err := p.Plan(ctx, c, r)
 	if err != nil {
 		return nil, err
@@ -721,6 +727,9 @@ func (p *Provider) Apply(ctx context.Context, c provider.Connection, r provider.
 
 // Verify re-observes the target independently of Apply's response.
 func (p *Provider) Verify(ctx context.Context, c provider.Connection, r provider.ChangeRequest) (*provider.VerifyResult, error) {
+	if isReplicationOp(r.Operation) {
+		return p.verifyReplication(ctx, c, r)
+	}
 	o, err := parseOp(r)
 	if err != nil {
 		return nil, err

@@ -228,6 +228,9 @@ type Check struct {
 type VerifyResult struct {
 	Outcome string  `json:"outcome"`
 	Checks  []Check `json:"checks"`
+	// Facts are observed values (for example a WAL position) that later
+	// steps of a workflow may consume. They never contain secrets.
+	Facts map[string]any `json:"facts,omitempty"`
 }
 
 // Provider is the contract every provider implements.
