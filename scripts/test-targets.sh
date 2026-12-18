@@ -226,6 +226,28 @@ up_docs() {
   echo "export AETHER_TEST_DOCS_IMAGE=aetherion/docs-tools:test AETHER_TEST_DOCKER_HOST=unix:///var/run/docker.sock"
 }
 
+up_pgrepl() {
+  # PostgreSQL 17 streaming replication for failover tests: a primary on 127.0.0.1:5440 and a
+  # hot standby on 127.0.0.1:5441 seeded with pg_basebackup -R. Password: aeth-test-pw.
+  docker rm -f aeth-pg-primary aeth-pg-standby >/dev/null 2>&1 || true
+  docker run -d --name aeth-pg-primary "${NET_ARGS[@]}" -e POSTGRES_PASSWORD=aeth-test-pw postgres:17-alpine \
+    -c port=5440 -c listen_addresses=127.0.0.1 -c wal_level=replica -c max_wal_senders=10 -c wal_keep_size=256MB >/dev/null
+  for _ in $(seq 1 60); do docker exec aeth-pg-primary pg_isready -q -h 127.0.0.1 -p 5440 2>/dev/null && break; sleep 1; done
+  docker exec aeth-pg-primary sh -c 'echo "host replication all 127.0.0.1/32 scram-sha-256" >> "$PGDATA/pg_hba.conf"' >/dev/null
+  docker exec -u postgres aeth-pg-primary psql -q -h 127.0.0.1 -p 5440 -c 'SELECT pg_reload_conf()' >/dev/null
+  pgrepl_standby aeth-pg-standby 5441 5440
+  echo "export AETHER_TEST_PGREPL_PRIMARY=127.0.0.1:5440 AETHER_TEST_PGREPL_STANDBY=127.0.0.1:5441 AETHER_TEST_PGREPL_PASSWORD=aeth-test-pw"
+}
+
+pgrepl_standby() {
+  # pgrepl_standby NAME PORT PRIMARY_PORT: a hot standby of the server on PRIMARY_PORT.
+  docker rm -f "$1" >/dev/null 2>&1 || true
+  docker run -d --name "$1" "${NET_ARGS[@]}" --user postgres -e PGPASSWORD=aeth-test-pw --entrypoint sh postgres:17-alpine -c \
+    "pg_basebackup -h 127.0.0.1 -p $3 -U postgres -D /tmp/pgdata -R -X stream -c fast && chmod 700 /tmp/pgdata && \
+     exec postgres -D /tmp/pgdata -c port=$2 -c listen_addresses=127.0.0.1 -c hot_standby=on" >/dev/null
+  for _ in $(seq 1 60); do docker exec "$1" pg_isready -q -h 127.0.0.1 -p "$2" 2>/dev/null && break; sleep 1; done
+}
+
 up_lb() {
   # HAProxy 3.0 balancing two tiny HTTP servers (each answers with its name) plus a third,
   # unused server for add/remove tests. Frontend on 127.0.0.1:18480, Runtime API on 127.0.0.1:19999.
@@ -418,6 +440,7 @@ case "${1:-up}" in
   grafana2) up_grafana2 ;;
   ipmi) up_ipmi ;;
   docs) up_docs ;;
+  pgrepl) up_pgrepl ;;
   workspaces) up_workspaces ;;
   pgbackrest) up_pgbackrest ;;
   chart-images) chart_images ;;
@@ -428,6 +451,6 @@ case "${1:-up}" in
   data) up_data ;;
   k3s) up_k3s ;;
   sshd) up_sshd ;;
-  down) docker rm -f aeth-k3s aeth-sshd aeth-mysql aeth-valkey aeth-mongo aeth-redpanda aeth-kafka aeth-rabbitmq aeth-clickhouse aeth-s3 aeth-mssql aeth-webdav aeth-smb aeth-nats aeth-registry aeth-jaeger aeth-grafana aeth-loki aeth-alertmanager aeth-tempo aeth-jenkins aeth-pulsar aeth-ansible-host aeth-pdns aeth-pg-host aeth-redfish aeth-openfga aeth-zabbix-web aeth-zabbix aeth-zbx-db aeth-fw aeth-lb aeth-lb-s1 aeth-lb-s2 aeth-lb-s3 aeth-prometheus aeth-pg17 aeth-registry2 aeth-gitea-a aeth-gitea-b aeth-grafana2 >/dev/null 2>&1 || true ;;
+  down) docker rm -f aeth-k3s aeth-sshd aeth-mysql aeth-valkey aeth-mongo aeth-redpanda aeth-kafka aeth-rabbitmq aeth-clickhouse aeth-s3 aeth-mssql aeth-webdav aeth-smb aeth-nats aeth-registry aeth-jaeger aeth-grafana aeth-loki aeth-alertmanager aeth-tempo aeth-jenkins aeth-pulsar aeth-ansible-host aeth-pdns aeth-pg-host aeth-redfish aeth-openfga aeth-zabbix-web aeth-zabbix aeth-zbx-db aeth-fw aeth-lb aeth-lb-s1 aeth-lb-s2 aeth-lb-s3 aeth-prometheus aeth-pg17 aeth-registry2 aeth-gitea-a aeth-gitea-b aeth-grafana2 aeth-pg-primary aeth-pg-standby >/dev/null 2>&1 || true ;;
   *) echo "usage: $0 up|k3s|sshd|data|observability|delivery|ansible|dns|pgbackrest|workspaces|infra|chart-images|down" >&2; exit 2 ;;
 esac
