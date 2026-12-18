@@ -92,15 +92,17 @@ func (s *Server) workerCredentials(w http.ResponseWriter, r *http.Request) {
 		s.workspaceToken(w, r, job)
 		return
 	}
-	var in struct {
-		Connection jobs.ConnectionRef `json:"connection"`
-		Target     jobs.ConnectionRef `json:"target"`
-	}
-	if err := json.Unmarshal(job.Input, &in); err == nil && req.Role == "target" {
-		in.Connection = in.Target // only jobs that carry a target connection have one
-	} else if req.Role != "" {
+	// A role names the job input field that holds the connection: "" is the job's connection,
+	// "target" a transfer or migration target, "loki" and "prometheus" a correlation's sources.
+	field := map[string]string{"": "connection", "target": "target", "loki": "loki", "prometheus": "prometheus"}[req.Role]
+	if field == "" {
 		httpx.Fail(w, r, httpx.Errorf(400, "invalid", "unknown credential role"))
 		return
+	}
+	var fields map[string]json.RawMessage
+	var in struct{ Connection jobs.ConnectionRef }
+	if err := json.Unmarshal(job.Input, &fields); err == nil && fields[field] != nil {
+		_ = json.Unmarshal(fields[field], &in.Connection)
 	}
 	if err := json.Unmarshal(job.Input, &struct{}{}); err != nil || in.Connection.ID == "" {
 		httpx.Fail(w, r, httpx.Errorf(400, "invalid", "job has no connection"))

@@ -122,7 +122,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-INT-027` | Jenkins | 🟡 prototype |  | `providers/jenkins/jenkins_test.go#TestLiveJenkins`<br/>`providers/jenkins/jenkins.go` |
 | `CAP-INT-031` | OCI registries | 🟡 prototype |  | `providers/ociregistry/ociregistry_test.go#TestLiveRegistry`<br/>`internal/api/observability_e2e_test.go#TestLiveObservability`<br/>`providers/ociregistry/ociregistry.go` |
 | `CAP-INT-032` | OpenTelemetry | 🟡 prototype |  | `pkg/tracing/tracing_test.go#TestLiveJaegerExport`<br/>`pkg/tracing/tracing_test.go#TestExportAndMiddleware`<br/>`internal/api/observability_e2e_test.go#TestLiveObservability`<br/>`pkg/tracing/tracing.go` |
-| `CAP-INT-033` | Prometheus | 🟡 prototype |  | `internal/api/oracle_e2e_test.go#TestCapacityOracle`<br/>`internal/oracle/oracle.go` |
+| `CAP-INT-033` | Prometheus | 🟡 prototype |  | `providers/prometheus/prometheus_test.go#TestLivePrometheus`<br/>`internal/api/oracle_e2e_test.go#TestCapacityOracle`<br/>`internal/oracle/oracle.go` |
 | `CAP-INT-034` | Grafana | 🟡 prototype |  | `providers/grafana/grafana_test.go#TestLiveGrafana`<br/>`internal/api/observability_e2e_test.go#TestLiveObservability`<br/>`providers/grafana/grafana.go` |
 | `CAP-INT-035` | Loki | 🟡 prototype |  | `providers/loki/loki_test.go#TestLiveLoki`<br/>`internal/api/observability_e2e_test.go#TestLiveObservability`<br/>`providers/loki/loki.go` |
 | `CAP-INT-036` | Tempo | 🟡 prototype |  | `providers/tempo/tempo_test.go#TestLiveTempo`<br/>`providers/tempo/tempo.go` |
@@ -279,6 +279,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-DEL-014` | Reproducible build guidance and pinned dependencies | 🟡 prototype |  | `internal/delivery/lineage.go`<br/>`internal/api/delivery_e2e_test.go#TestDelivery` |
 | `CAP-DEL-015` | Software supply-chain security gates (SBOM, signature, provenance) | 🟡 prototype |  | `internal/delivery/releases.go`<br/>`internal/supplychain/trust.go`<br/>`internal/api/delivery_e2e_test.go#TestDelivery` |
 | `CAP-OBS-001` | Unified service health | 🟡 prototype |  | `internal/ops/slo.go`<br/>`internal/api/ops_e2e_test.go#TestOperationsIncidents` |
+| `CAP-OBS-002` | Correlated metrics, logs and traces | 🟡 prototype |  | `internal/api/correlation_e2e_test.go#TestCorrelation`<br/>`providers/prometheus/prometheus_test.go#TestLivePrometheus`<br/>`internal/worker/correlate.go`<br/>`docs/guides/observability-providers.md` |
 | `CAP-OBS-003` | Service dependency map | 🟡 prototype |  | `internal/ops/ops.go`<br/>`internal/api/ops_e2e_test.go#TestOperationsIncidents` |
 | `CAP-OBS-004` | SLI/SLO and error budgets | 🟡 prototype |  | `internal/ops/slo.go`<br/>`internal/api/ops_e2e_test.go#TestOperationsIncidents` |
 | `CAP-OBS-005` | SLA tracking | 🟡 prototype |  | `internal/ops/slo.go`<br/>`internal/api/ops_e2e_test.go#TestOperationsIncidents` |
@@ -470,7 +471,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 - **Phase 4** (16): CAP-INT-007, CAP-INT-010, CAP-INT-017, CAP-RPF-005, CAP-RPF-006, CAP-RPF-010, CAP-RPF-011, CAP-S2P-005, CAP-S2P-008, CAP-S2P-009, CAP-INF-003, CAP-ENV-007, CAP-ENV-008, CAP-ENV-009, CAP-ENV-011, CAP-DEV-012
 - **Phase 5** (25): CAP-INT-028, CAP-INT-029, CAP-INT-030, CAP-INT-076, CAP-INT-082, CAP-INT-083, CAP-INT-088, CAP-S2P-006, CAP-S2P-007, CAP-S2P-011, CAP-S2P-013, CAP-S2P-014, CAP-S2P-015, CAP-DEV-003, CAP-DEV-008, CAP-DEV-009, CAP-DEV-010, CAP-DEV-011, CAP-DEV-013, CAP-DEV-020, CAP-CQS-014, CAP-CQS-017, CAP-DEL-003, CAP-DEL-005, CAP-DPL-009
 - **Phase 6** (10): CAP-INT-050, CAP-INT-059, CAP-INT-061, CAP-MIG-011, CAP-MIG-018, CAP-MIG-020, CAP-MIG-021, CAP-MIG-025, CAP-MIG-026, CAP-MIG-027
-- **Phase 7** (4): CAP-SEC-015, CAP-INT-043, CAP-S2P-016, CAP-OBS-002
+- **Phase 7** (3): CAP-SEC-015, CAP-INT-043, CAP-S2P-016
 - **Phase 8** (6): CAP-TEN-009, CAP-INT-003, CAP-INT-100, CAP-MIG-032, CAP-BDR-014, CAP-XPR-008
 - **Phase 9** (4): CAP-DAT-012, CAP-NEX-012, CAP-NEX-016, CAP-XPR-001
 - **Phase 10** (4): CAP-INT-096, CAP-CQS-015, CAP-NEX-029, CAP-NEX-030

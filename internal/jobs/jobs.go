@@ -4,6 +4,7 @@ package jobs
 
 import (
 	"encoding/json"
+	"time"
 
 	"github.com/aetherion/aetherion/pkg/provider"
 	"github.com/aetherion/aetherion/pkg/provider/bench"
@@ -340,4 +341,72 @@ type TreeFileResult struct {
 // TreeBatchResult is the result of transfer.tree_copy and transfer.tree_verify.
 type TreeBatchResult struct {
 	Files []TreeFileResult `json:"files"`
+}
+
+// KindObsCorrelate joins one request's metrics, traces and logs (CAP-OBS-002): exemplars from
+// Prometheus lead to trace ids, Tempo gives the spans and services, Loki the log lines that
+// carry the trace id, and Prometheus the services' metrics over the trace's window.
+const KindObsCorrelate = "obs.correlate"
+
+// CorrelateInput is the input of obs.correlate.
+type CorrelateInput struct {
+	CorrelationID string         `json:"correlation_id"`
+	TraceID       string         `json:"trace_id,omitempty"`
+	ExemplarQuery string         `json:"exemplar_query,omitempty"`
+	Start         time.Time      `json:"start"`
+	End           time.Time      `json:"end"`
+	Tempo         ConnectionRef  `json:"connection"` // the Tempo connection
+	Loki          *ConnectionRef `json:"loki,omitempty"`
+	Prometheus    *ConnectionRef `json:"prometheus,omitempty"`
+	ServiceLabel  string         `json:"service_label"`
+	MetricQueries []string       `json:"metric_queries,omitempty"` // $service is replaced
+}
+
+// CorrelateSpan is one span of the correlated trace.
+type CorrelateSpan struct {
+	Service    string    `json:"service"`
+	Name       string    `json:"name"`
+	SpanID     string    `json:"span_id,omitempty"`
+	ParentID   string    `json:"parent_id,omitempty"`
+	Start      time.Time `json:"start"`
+	DurationMS float64   `json:"duration_ms"`
+	Error      bool      `json:"error"`
+}
+
+// CorrelateLog is one log line that carries the trace id.
+type CorrelateLog struct {
+	At      time.Time `json:"at"`
+	Service string    `json:"service"`
+	Text    string    `json:"text"`
+}
+
+// CorrelateSeries is one metric series over the trace's window.
+type CorrelateSeries struct {
+	Query   string            `json:"query"`
+	Service string            `json:"service"`
+	Labels  map[string]string `json:"labels"`
+	Points  [][2]float64      `json:"points"`
+}
+
+// CorrelateExemplar is a metric sample that pointed at a trace.
+type CorrelateExemplar struct {
+	TraceID string            `json:"trace_id"`
+	Value   float64           `json:"value"`
+	At      time.Time         `json:"at"`
+	Series  map[string]string `json:"series"`
+}
+
+// CorrelateResult is the result of obs.correlate.
+type CorrelateResult struct {
+	TraceID     string              `json:"trace_id"`
+	Exemplars   []CorrelateExemplar `json:"exemplars,omitempty"`
+	OtherTraces []string            `json:"other_traces,omitempty"`
+	Services    []string            `json:"services"`
+	Errors      int                 `json:"error_spans"`
+	WindowStart time.Time           `json:"window_start"`
+	WindowEnd   time.Time           `json:"window_end"`
+	Spans       []CorrelateSpan     `json:"spans"`
+	Logs        []CorrelateLog      `json:"logs"`
+	Metrics     []CorrelateSeries   `json:"metrics"`
+	Notes       []string            `json:"notes"`
 }

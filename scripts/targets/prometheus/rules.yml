@@ -1,0 +1,6 @@
+groups:
+  - name: checkout
+    rules:
+      - alert: CheckoutSlow
+        expr: checkout_request_duration_seconds_sum > 1e12
+        labels: {severity: warning}

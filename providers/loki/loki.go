@@ -156,6 +156,16 @@ type Line struct {
 // Query runs a LogQL log query over the window and returns at most limit (<=100) lines,
 // newest first. It is used to attach log evidence to incidents and verifications.
 func Query(ctx context.Context, cn provider.Connection, logql string, window time.Duration, limit int) ([]Line, error) {
+	if window <= 0 || window > 24*time.Hour {
+		return nil, provider.Business("window must be between 1s and 24h")
+	}
+	now := time.Now()
+	return QueryRange(ctx, cn, logql, now.Add(-window), now, limit)
+}
+
+// QueryRange runs a LogQL log query between two times (at most 24 hours apart) and returns at
+// most limit (<=100) lines, newest first.
+func QueryRange(ctx context.Context, cn provider.Connection, logql string, start, end time.Time, limit int) ([]Line, error) {
 	c, err := client(cn)
 	if err != nil {
 		return nil, err
@@ -163,12 +173,11 @@ func Query(ctx context.Context, cn provider.Connection, logql string, window tim
 	if limit <= 0 || limit > 100 {
 		limit = 100
 	}
-	if window <= 0 || window > 24*time.Hour {
-		return nil, provider.Business("window must be between 1s and 24h")
+	if !end.After(start) || end.Sub(start) > 24*time.Hour {
+		return nil, provider.Business("the range must be positive and at most 24 hours")
 	}
-	now := time.Now()
 	q := url.Values{"query": {logql}, "limit": {strconv.Itoa(limit)}, "direction": {"backward"},
-		"start": {strconv.FormatInt(now.Add(-window).UnixNano(), 10)}, "end": {strconv.FormatInt(now.UnixNano(), 10)}}
+		"start": {strconv.FormatInt(start.UnixNano(), 10)}, "end": {strconv.FormatInt(end.UnixNano(), 10)}}
 	var res struct {
 		Data struct {
 			ResultType string `json:"resultType"`

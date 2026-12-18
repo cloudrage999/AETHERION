@@ -138,10 +138,19 @@ up_ansible() {
   echo "export AETHER_TEST_ANSIBLE_ADDR=127.0.0.1:2223 AETHER_TEST_ANSIBLE_HOST_KEY=$DIR/ssh/ansible_host_key.pub AETHER_TEST_ANSIBLE_KEY=$DIR/ssh/id_ed25519"
 }
 
+up_prometheus() {
+  # Prometheus 3.0 on 127.0.0.1:9090 with exemplar storage; tests serve the scraped endpoint.
+  docker rm -f aeth-prometheus >/dev/null 2>&1 || true
+  docker run -d --name aeth-prometheus "${NET_ARGS[@]}" -v "$ROOT/scripts/targets/prometheus:/etc/prometheus:ro" prom/prometheus:v3.0.1 \
+    --config.file=/etc/prometheus/prometheus.yml --enable-feature=exemplar-storage --web.listen-address=127.0.0.1:9090 >/dev/null
+  for _ in $(seq 1 30); do curl -sf http://127.0.0.1:9090/-/ready >/dev/null && break; sleep 1; done
+  echo "export AETHER_TEST_PROMETHEUS=http://127.0.0.1:9090"
+}
+
 up_lb() {
   # HAProxy 3.0 balancing two tiny HTTP servers (each answers with its name) plus a third,
   # unused server for add/remove tests. Frontend on 127.0.0.1:18480, Runtime API on 127.0.0.1:19999.
-  docker rm -f aeth-lb aeth-lb-s1 aeth-lb-s2 aeth-lb-s3 >/dev/null 2>&1 || true
+  docker rm -f aeth-lb aeth-lb-s1 aeth-lb-s2 aeth-lb-s3 aeth-prometheus >/dev/null 2>&1 || true
   docker network create aeth-lb >/dev/null 2>&1 || true
   for s in s1 s2 s3; do
     docker run -d --name "aeth-lb-$s" --network aeth-lb alpine:3.20 sh -c \
@@ -317,12 +326,13 @@ up_kms() {
 }
 
 case "${1:-up}" in
-  up) up_k3s; up_sshd; up_data; up_observability; up_delivery; up_ansible; up_dns; up_pgbackrest; up_workspaces; up_infra; up_kms; up_firewall; up_lb ;;
+  up) up_k3s; up_sshd; up_data; up_observability; up_delivery; up_ansible; up_dns; up_pgbackrest; up_workspaces; up_infra; up_kms; up_firewall; up_lb; up_prometheus ;;
   infra) up_infra ;;
   kms) up_kms ;;
   pki) setup_pki ;;
   firewall) up_firewall ;;
   lb) up_lb ;;
+  prometheus) up_prometheus ;;
   workspaces) up_workspaces ;;
   pgbackrest) up_pgbackrest ;;
   chart-images) chart_images ;;

@@ -864,6 +864,10 @@ class _Operations:
         """Get a connection (GET /orgs/{org}/connections/{id})"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/connections/{_q(id, safe='')}", query, None)
 
+    def get_correlation(self, org, id, query=None):
+        """Get a correlation and its result (GET /orgs/{org}/correlations/{id})"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/correlations/{_q(id, safe='')}", query, None)
+
     def get_d_r_drill(self, org, id, query=None):
         """A DR drill with per-policy results and evidence (GET /orgs/{org}/dr/drills/{id})"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/dr/drills/{_q(id, safe='')}", query, None)
@@ -1323,6 +1327,10 @@ class _Operations:
     def list_contract_runs(self, org, api, query=None):
         """Recent contract checks (GET /orgs/{org}/apis/{api}/contract-checks)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/apis/{_q(api, safe='')}/contract-checks", query, None)
+
+    def list_correlations(self, org, query=None):
+        """List metric/log/trace correlations (GET /orgs/{org}/correlations)"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/correlations", query, None)
 
     def list_cost_imports(self, org, query=None):
         """Recent cost imports (GET /orgs/{org}/costs/imports)"""
@@ -2187,6 +2195,10 @@ class _Operations:
     def start_blueprint_test(self, org, id, query=None, body=None):
         """Test a blueprint version (drafts included) in an ephemeral environment (POST /orgs/{org}/blueprints/{id}/tests)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/blueprints/{_q(id, safe='')}/tests", query, body)
+
+    def start_correlation(self, org, query=None, body=None):
+        """Correlate an incident window across Prometheus, Loki and Tempo connections (exemplars, trace spans, trace-linked logs, metric series); runs on a worker (POST /orgs/{org}/correlations)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/correlations", query, body)
 
     def start_d_r_drill(self, org, id, query=None):
         """Start a DR drill: isolated restore tests with measured RPO/RTO (POST /orgs/{org}/dr/plans/{id}/drills)"""

@@ -1,0 +1,27 @@
+{
+  "provider": "prometheus",
+  "version": "0.1.0",
+  "contract_version": "1.0",
+  "tested_versions": [
+    "Prometheus 3.0"
+  ],
+  "test": "TestLivePrometheus",
+  "run_at": "2026-12-18T09:50:32.963931246Z",
+  "results": [
+    {
+      "check": "declaration",
+      "passed": true
+    },
+    {
+      "check": "discovery",
+      "passed": true,
+      "detail": "4 entities, 3 relationships"
+    },
+    {
+      "check": "refuses_invalid",
+      "operation": "prometheus.anything",
+      "passed": true,
+      "detail": "class business, code invalid"
+    }
+  ]
+}
