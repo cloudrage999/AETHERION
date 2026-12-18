@@ -221,7 +221,7 @@ control plane. See the [SDK guide](docs/guides/sdks.md).
 
 AETHERION is **pre-alpha**. The [vision](docs/PRODUCT_VISION.md) is very large: it runs from idea to production
 and continuous evolution. This repository implements a deep, tested vertical slice of it, and tracks everything
-else in the [capability catalog](docs/CAPABILITY_CATALOG.md). **452 of 594** capabilities are at `prototype`, and
+else in the [capability catalog](docs/CAPABILITY_CATALOG.md). **453 of 594** capabilities are at `prototype`, and
 each one cites the tests that prove it. The rest are `planned`, and none are hidden.
 
 ### Implemented and tested
@@ -266,7 +266,7 @@ each one cites the tests that prove it. The rest are `planned`, and none are hid
 | Observability and delivery | Image promotion by digest in OCI registries; Grafana dashboards as code (content-compared plans) and data sources; Alertmanager silences for change windows that list the alerts they mute; Loki log streams per service and bounded LogQL evidence; Tempo and Jaeger services, operations and the traced call graph; `aetherd` and `aeth-worker` export their own spans over OTLP (route-named server spans, W3C trace context, job spans) | `TestLiveRegistry`, `TestLiveGrafana`, `TestLiveAlertmanager`, `TestLiveLoki`, `TestLiveJaeger`, `TestLiveTempo`, `TestLiveObservability`, `TestLiveJaegerExport` |
 | CI and messaging | Jenkins builds with declared parameters followed to their result, job enable/disable; Apache Pulsar namespaces, partitioned topics and retention with deletes refused while subscriptions have a backlog | `TestLiveJenkins`, `TestLivePulsar` |
 | Server-to-server transfers | Files move between SFTP, SMB, WebDAV and S3 connections inside the worker, never through the control plane or a browser; resume into partial files, bandwidth limits, SHA-256 with read-back verification, encryption in transit required by default, daily quotas, evidence per transfer | `TestLiveTransfers` (SFTP -> S3 -> WebDAV -> SMB -> SFTP against real servers), `TestTransferResumeVerifyAndLimits` |
-| API and operations | Versioned REST API with [OpenAPI 3.1](api/openapi.yaml) and a drift test; idempotency keys, rate limiting, redacted structured logs, Prometheus metrics, health checks | e2e, unit |
+| API and operations | Versioned REST API with [OpenAPI 3.1](api/openapi.yaml) and a drift test; idempotency keys, rate limiting, redacted structured logs, Prometheus metrics, health checks. Signed installation subscriptions reported against live usage, never enforced | e2e, unit, `TestLicense` |
 
 ### Built, awaiting automated tests
 
@@ -406,6 +406,7 @@ docs/           vision, ADRs, architecture, security, guides, generated catalog
 - [Load balancer pools (HAProxy)](docs/guides/load-balancers.md)
 - [File and object store backups](docs/guides/file-backups.md)
 - [Offline signed updates and air-gapped installs](docs/guides/offline-updates.md)
+- [Installation subscription (licenses, non-billing)](docs/guides/subscription.md)
 - [Customer-managed keys (BYOK)](docs/guides/customer-managed-keys.md)
 - [Console browser tests](docs/guides/console-tests.md)
 - [Organization quotas](docs/guides/org-quotas.md)
