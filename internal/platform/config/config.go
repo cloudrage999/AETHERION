@@ -58,9 +58,17 @@ type Config struct {
 
 // Load reads AETHER_* environment variables.
 func Load() (*Config, error) {
+	sec := map[string]string{}
+	for _, k := range fileSecrets {
+		v, err := SecretEnv(k)
+		if err != nil {
+			return nil, err
+		}
+		sec[k] = v
+	}
 	c := &Config{
 		Listen:            env("AETHER_LISTEN", ":8080"),
-		DatabaseURL:       env("AETHER_DATABASE_URL", "postgres://postgres:postgres@localhost:5432/aetherion?sslmode=disable"),
+		DatabaseURL:       or(sec["AETHER_DATABASE_URL"], "postgres://postgres:postgres@localhost:5432/aetherion?sslmode=disable"),
 		DBMaxConns:        int32(envInt("AETHER_DB_MAX_CONNS", 20)),
 		CellID:            env("AETHER_CELL_ID", "cell-local-1"),
 		CellRegion:        env("AETHER_CELL_REGION", "local"),
@@ -70,14 +78,14 @@ func Load() (*Config, error) {
 		LogFormat:         env("AETHER_LOG_FORMAT", "json"),
 		SessionTTL:        envDuration("AETHER_SESSION_TTL", 12*time.Hour),
 		BootstrapEmail:    os.Getenv("AETHER_BOOTSTRAP_ADMIN_EMAIL"),
-		BootstrapPass:     os.Getenv("AETHER_BOOTSTRAP_ADMIN_PASSWORD"),
+		BootstrapPass:     sec["AETHER_BOOTSTRAP_ADMIN_PASSWORD"],
 		BootstrapOrg:      env("AETHER_BOOTSTRAP_ORG", "acme"),
-		WorkerToken:       os.Getenv("AETHER_WORKER_TOKEN"),
+		WorkerToken:       sec["AETHER_WORKER_TOKEN"],
 		RateLimitPerMin:   envInt("AETHER_RATE_LIMIT_PER_MIN", 600),
 		MaxInFlight:       envInt("AETHER_MAX_IN_FLIGHT", 512),
 		OpenBaoAddr:       os.Getenv("AETHER_OPENBAO_ADDR"),
 		PublicURL:         os.Getenv("AETHER_PUBLIC_URL"),
-		OpenBaoToken:      os.Getenv("AETHER_OPENBAO_TOKEN"),
+		OpenBaoToken:      sec["AETHER_OPENBAO_TOKEN"],
 		OpenBaoNamespace:  os.Getenv("AETHER_OPENBAO_NAMESPACE"),
 		TLSCertFile:       os.Getenv("AETHER_TLS_CERT_FILE"),
 		TLSKeyFile:        os.Getenv("AETHER_TLS_KEY_FILE"),
@@ -95,7 +103,7 @@ func Load() (*Config, error) {
 	if o := os.Getenv("AETHER_ALLOWED_ORIGINS"); o != "" {
 		c.AllowedOrigins = strings.Split(o, ",")
 	}
-	if k := os.Getenv("AETHER_MASTER_KEY"); k != "" {
+	if k := sec["AETHER_MASTER_KEY"]; k != "" {
 		b, err := hex.DecodeString(k)
 		if err != nil {
 			return nil, fmt.Errorf("AETHER_MASTER_KEY must be hex: %w", err)
@@ -148,6 +156,38 @@ func (c *Config) Validate() error {
 		errs = append(errs, errors.New("AETHER_SESSION_TTL must be between 1m and 168h"))
 	}
 	return errors.Join(errs...)
+}
+
+// fileSecrets may be given as NAME_FILE (a path) instead of NAME, so container secrets and
+// mounted files never have to pass through the process environment of the orchestrator.
+var fileSecrets = []string{"AETHER_DATABASE_URL", "AETHER_MASTER_KEY", "AETHER_WORKER_TOKEN", "AETHER_BOOTSTRAP_ADMIN_PASSWORD", "AETHER_OPENBAO_TOKEN"}
+
+// SecretEnv returns NAME, or the contents of the file named by NAME_FILE (trailing newlines
+// removed). Setting both, or pointing at an empty or unreadable file, is an error.
+func SecretEnv(k string) (string, error) {
+	path := os.Getenv(k + "_FILE")
+	if path == "" {
+		return os.Getenv(k), nil
+	}
+	if os.Getenv(k) != "" {
+		return "", fmt.Errorf("set %s or %s_FILE, not both", k, k)
+	}
+	b, err := os.ReadFile(path)
+	if err != nil {
+		return "", fmt.Errorf("%s_FILE: %w", k, err)
+	}
+	v := strings.TrimRight(string(b), "\r\n")
+	if v == "" {
+		return "", fmt.Errorf("%s_FILE: %s is empty", k, path)
+	}
+	return v, nil
+}
+
+func or(v, def string) string {
+	if v != "" {
+		return v
+	}
+	return def
 }
 
 func env(k, def string) string {

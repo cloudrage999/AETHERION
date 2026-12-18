@@ -453,6 +453,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-CHG-008` | Engineering change ledger (immutable record of proposed, approved, executed, verified changes) | 🟡 prototype |  | `internal/change/ledger.go`<br/>`internal/api/kernel_e2e_test.go#TestChangeLedgerAndCancellation` |
 | `CAP-CHG-009` | Cancellation semantics (cancel after non-compensable step yields partially_applied) | 🟡 prototype |  | `internal/change/cancel.go`<br/>`internal/api/kernel_e2e_test.go#TestChangeLedgerAndCancellation` |
 | `CAP-DPL-001` | Local evaluation profile (single node / Compose, explicitly non-HA) | 🟡 prototype |  | `scripts/compose-smoke.sh`<br/>`deploy/compose/compose.yaml` |
+| `CAP-DPL-002` | Small self-hosted profile | 🟡 prototype |  | `scripts/small-smoke.sh`<br/>`deploy/small/compose.yaml`<br/>`internal/platform/config/config_test.go#TestFileSecrets`<br/>`docs/guides/small-profile.md` |
 | `CAP-DPL-006` | Air-gapped and restricted profile with signed offline bundles and local registries | 🟡 prototype |  | `pkg/offline/offline_test.go#TestLiveImagePush`<br/>`deploy/helm/chart_test.go#TestChartRenders`<br/>`docs/guides/offline-updates.md` |
 | `CAP-REL-001` | Circuit breakers, bulkheads, load shedding, timeouts and retry budgets | 🟡 prototype |  | `internal/worker/breaker.go`<br/>`internal/worker/breaker_test.go#TestBreaker`<br/>`internal/platform/httpx/shed_test.go#TestLoadShedder`<br/>`internal/workflow/workflow.go` |
 | `CAP-REL-002` | SPOF register with failure modes, detection, degraded behavior and recovery | 🟡 prototype |  | `internal/api/memory_e2e_test.go#TestEngineeringMemory`<br/>`internal/memory/detect.go` |
@@ -472,7 +473,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 
 - **Phase 0** (1): CAP-REL-009
 - **Phase 2** (1): CAP-INT-026
-- **Phase 3** (4): CAP-PRV-005, CAP-INT-015, CAP-DEL-016, CAP-DPL-002
+- **Phase 3** (3): CAP-PRV-005, CAP-INT-015, CAP-DEL-016
 - **Phase 4** (16): CAP-INT-007, CAP-INT-010, CAP-INT-017, CAP-RPF-005, CAP-RPF-006, CAP-RPF-010, CAP-RPF-011, CAP-S2P-005, CAP-S2P-008, CAP-S2P-009, CAP-INF-003, CAP-ENV-007, CAP-ENV-008, CAP-ENV-009, CAP-ENV-011, CAP-DEV-012
 - **Phase 5** (25): CAP-INT-028, CAP-INT-029, CAP-INT-030, CAP-INT-076, CAP-INT-082, CAP-INT-083, CAP-INT-088, CAP-S2P-006, CAP-S2P-007, CAP-S2P-011, CAP-S2P-013, CAP-S2P-014, CAP-S2P-015, CAP-DEV-003, CAP-DEV-008, CAP-DEV-009, CAP-DEV-010, CAP-DEV-011, CAP-DEV-013, CAP-DEV-020, CAP-CQS-014, CAP-CQS-017, CAP-DEL-003, CAP-DEL-005, CAP-DPL-009
 - **Phase 6** (7): CAP-INT-050, CAP-INT-059, CAP-INT-061, CAP-MIG-011, CAP-MIG-018, CAP-MIG-020, CAP-MIG-027
