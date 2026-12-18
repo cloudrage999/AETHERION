@@ -1570,7 +1570,7 @@ paths:
     post:
       operationId: importCosts
       tags: [costs]
-      summary: "Import cost data (JSON body, or text/csv with source, kind, currency, granularity query parameters); idempotent per source, kind and key"
+      summary: "Import cost data (JSON body, text/csv with source, kind, currency, granularity query parameters, format=focus for FOCUS 1.x cloud exports, or format=opencost for an OpenCost allocation response); idempotent per source, kind and key"
       x-permission: cost:write
       requestBody: { content: { application/json: { schema: { type: object } } } }
       responses:
