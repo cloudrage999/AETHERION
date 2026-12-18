@@ -21,6 +21,7 @@ scanned and what it found.
 | `sanitizer` | AddressSanitizer, LeakSanitizer, ThreadSanitizer, UndefinedBehaviorSanitizer test output | `runtime` |
 | `valgrind` | Valgrind memcheck `--xml=yes` | `runtime` |
 | `format-list` | files listed by `gofmt -l`, `prettier --list-different`, `black --check`, `ruff format --check`, `rustfmt --check`, `clang-format --dry-run` | `format` |
+| `fuzz` (or `go-fuzz`, `libfuzzer`) | console output of Go native fuzzing (`go test -fuzz`) or a libFuzzer binary (`-fsanitize=fuzzer`, with ASan/UBSan) | `fuzzing` |
 
 Coverage reports (`aeth quality coverage`) can be Cobertura XML (coverage.py, gcovr, JaCoCo
 converted), LCOV (`lcov`, `c8`, `cargo llvm-cov`) or a Go cover profile.
@@ -108,3 +109,33 @@ deployment shows the quality check as `skipped`.
 - `perf` profiles, fuzzing results and load-test results are not parsed yet.
 - Complexity and duplication metrics are not computed. Coverage is the only metric
   tracked over time.
+
+## Fuzzing (CAP-CQS-015)
+
+AETHERION does not run fuzzers itself; CI runs them and uploads what they print:
+
+```sh
+go test -fuzz=FuzzHeader -fuzztime=5m ./parser > fuzz.txt 2>&1; aeth quality upload fuzz.txt --format fuzz
+./header_fuzz -max_total_time=300 > fuzz.txt 2>&1;            aeth quality upload fuzz.txt --format fuzz
+```
+
+Each crash becomes one finding in the `fuzzing` category, located at the first stack frame in
+your own code (runtime, testing, sanitizer and libFuzzer frames are skipped). Go panics and
+sanitizer memory errors are `high` (use-after-free and double-free are `critical`); failed
+assertions, hangs, timeouts, leaks and out-of-memory are `medium`. Properties keep the fuzz
+target, the reproducer file the fuzzer wrote (`testdata/fuzz/FuzzX/…` or `crash-…`), executions
+and run time. Fingerprints ignore the numbers in the message, so the same bug found from another
+input keeps its identity and its suppressions.
+
+**The crashing input is never stored:** libFuzzer prints it as hex, as an escaped string and as
+Base64; those lines are replaced before the report is kept as evidence. Keep the reproducer file
+in CI artifacts or commit it to the corpus once the bug is fixed.
+
+A run without a crash is a clean scan with no findings. Gate on it with
+`"required_categories": ["fuzzing"]` and `"block_categories": [..., "fuzzing"]`.
+
+Tested by `internal/quality/fuzz_test.go#TestLiveFuzzers` (real Go fuzzing and a real
+clang 18 libFuzzer + AddressSanitizer binary) and `internal/api/fuzz_e2e_test.go#TestFuzzing`
+(upload, gate failure, fixed code, clean run, gate pass). Corpus management, coverage reports
+of fuzzing and OSS-Fuzz/ClusterFuzz integration are not provided; AFL++, Jazzer and Atheris
+output is not parsed (their SARIF exports, where available, can be uploaded as `sarif`).
