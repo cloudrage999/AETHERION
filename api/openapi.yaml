@@ -5904,6 +5904,32 @@ paths:
       summary: "Remove the installed subscription; the installation returns to community use (platform administrators)"
       responses:
         "200": { description: OK }
+  /orgs/{org}/correlations:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      operationId: listCorrelations
+      tags: [operations]
+      summary: "List metric/log/trace correlations"
+      x-permission: ops:read
+      responses:
+        "200": { description: OK }
+    post:
+      operationId: startCorrelation
+      tags: [operations]
+      summary: "Correlate an incident window across Prometheus, Loki and Tempo connections (exemplars, trace spans, trace-linked logs, metric series); runs on a worker"
+      x-permission: ops:respond
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "202": { description: OK }
+  /orgs/{org}/correlations/{id}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      operationId: getCorrelation
+      tags: [operations]
+      summary: "Get a correlation and its result"
+      x-permission: ops:read
+      responses:
+        "200": { description: OK }
 components:
   securitySchemes:
     bearer:

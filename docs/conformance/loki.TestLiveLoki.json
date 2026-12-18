@@ -6,7 +6,7 @@
     "Loki 3.2"
   ],
   "test": "TestLiveLoki",
-  "run_at": "2026-12-12T00:17:52.013348106Z",
+  "run_at": "2026-12-18T09:50:32.965185757Z",
   "results": [
     {
       "check": "declaration",
@@ -15,7 +15,7 @@
     {
       "check": "discovery",
       "passed": true,
-      "detail": "3 entities, 2 relationships"
+      "detail": "7 entities, 6 relationships"
     }
   ]
 }

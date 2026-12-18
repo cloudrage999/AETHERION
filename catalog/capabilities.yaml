@@ -1491,9 +1491,10 @@ domains:
         airgap: full
         providers: ["Prometheus"]
         evidence:
+          - "providers/prometheus/prometheus_test.go#TestLivePrometheus"
           - "internal/api/oracle_e2e_test.go#TestCapacityOracle"
           - "internal/oracle/oracle.go"
-        notes: "Pulls PromQL range queries over the Prometheus HTTP API (bearer token as a secret reference); incremental pulls; tested against a fake Prometheus endpoint."
+        notes: "Read-only Prometheus provider (instance, scrape jobs and target health, rule groups) tested against Prometheus 3.0; range queries, exemplars and series feed correlations. The capacity oracle pulls PromQL range queries over the HTTP API (bearer token as a secret reference), tested against a fake endpoint."
       - id: CAP-INT-034
         title: "Grafana"
         mode: connected
@@ -3792,9 +3793,15 @@ domains:
         title: "Correlated metrics, logs and traces"
         mode: connected
         phase: 7
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/api/correlation_e2e_test.go#TestCorrelation"
+          - "providers/prometheus/prometheus_test.go#TestLivePrometheus"
+          - "internal/worker/correlate.go"
+          - "docs/guides/observability-providers.md"
+        notes: "Correlates one trace (given, or picked from the highest-value Prometheus exemplar) with its Tempo spans, the Loki lines that mention it within the trace window, and PromQL series for the trace's services over the same window; every query runs on a worker with brokered credentials; results are stored per organization and can be linked to an incident. Tested end to end against Prometheus 3.0, Loki 3.2 and Tempo 2.6."
       - id: CAP-OBS-003
         title: "Service dependency map"
         mode: native

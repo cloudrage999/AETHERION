@@ -32,6 +32,7 @@ import (
 	"github.com/aetherion/aetherion/providers/pgbackrest"
 	"github.com/aetherion/aetherion/providers/postgres"
 	"github.com/aetherion/aetherion/providers/powerdns"
+	"github.com/aetherion/aetherion/providers/prometheus"
 	"github.com/aetherion/aetherion/providers/pulsar"
 	"github.com/aetherion/aetherion/providers/rabbitmq"
 	"github.com/aetherion/aetherion/providers/redfish"
@@ -92,6 +93,7 @@ func Default() *Registry {
 	r.Register(tempo.New())
 	r.Register(opentofu.New())
 	r.Register(postgres.New())
+	r.Register(prometheus.New())
 	r.Register(pulsar.New())
 	r.Register(simulated.New())
 	r.Register(sshprov.New())
