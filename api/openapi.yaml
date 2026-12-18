@@ -6623,6 +6623,41 @@ paths:
       requestBody: { content: { application/json: { schema: { type: object } } } }
       responses:
         "200": { description: OK }
+  /orgs/{org}/secret-migrations:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      operationId: listSecretMigrations
+      tags: [migrations]
+      summary: "Secret migrations by re-issuance"
+      x-permission: migration:read
+      responses:
+        "200": { description: OK }
+    post:
+      operationId: createSecretMigration
+      tags: [migrations]
+      summary: "Plan moving connection credentials to a target store (vault or local) by re-issuing them; never by copying"
+      x-permission: migration:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "201": { description: OK }
+  /orgs/{org}/secret-migrations/{id}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      operationId: getSecretMigration
+      tags: [migrations]
+      summary: "A secret migration with per-connection results (references only)"
+      x-permission: migration:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/secret-migrations/{id}/run:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      operationId: runSecretMigration
+      tags: [migrations]
+      summary: "Stage new credentials in the target and re-issue them at the issuer (organization admin)"
+      x-permission: org:admin
+      responses:
+        "202": { description: OK }
 components:
   securitySchemes:
     bearer:

@@ -67,6 +67,7 @@ import (
 	"github.com/aetherion/aetherion/internal/reconcile"
 	"github.com/aetherion/aetherion/internal/remote"
 	"github.com/aetherion/aetherion/internal/resource"
+	"github.com/aetherion/aetherion/internal/secretmig"
 	"github.com/aetherion/aetherion/internal/secrets"
 	"github.com/aetherion/aetherion/internal/supplychain"
 	"github.com/aetherion/aetherion/internal/tenancy"
@@ -82,55 +83,56 @@ var Version = "0.1.0-dev"
 
 // Server holds dependencies.
 type Server struct {
-	Cfg          *config.Config
-	DB           *db.DB
-	Log          *slog.Logger
-	Identity     *identity.Service
-	Engine       *workflow.Engine
-	Registry     *providers.Registry
-	Evidence     *evidence.Service
-	Secrets      *secrets.Service
-	Discovery    *discovery.Service
-	Changes      *change.Service
-	Blueprints   *blueprint.Service
-	Environments *environment.Service
-	Resources    *resource.Service
-	Dispatcher   *events.Dispatcher
-	Catalog      *catalog.Catalog
-	Access       *access.Service
-	FinOps       *finops.Service
-	Backups      *backup.Service
-	Migrations   *migration.Service
-	Ops          *ops.Service
-	Compliance   *compliance.Service
-	DR           *dr.Service
-	SupplyChain  *supplychain.Service
-	Delivery     *delivery.Service
-	Quality      *quality.Service
-	Remote       *remote.Service
-	Federation   *federation.Service
-	Oracle       *oracle.Service
-	Memory       *memory.Service
-	DevPortal    *devportal.Service
-	Data         *dataexp.Service
-	PM           *pm.Service
-	Extensions   *extensions.Service
-	AI           *ai.Service
-	Brokerage    *brokerage.Service
-	Transfers    *transfer.Service
-	License      *license.Service
-	Observe      *observe.Service
-	DocBuilds    *docbuild.Service
-	Failover     *failover.Service
-	Analyses     *analysis.Service
-	Chaos        *chaos.Service
-	Readiness    *readiness.Service
-	Benchmarks   *benchmark.Service
-	Workspaces   *workspace.Service
-	Workload     *workload.Service
-	Policies     *policy.Service
-	StartedAt    time.Time
-	Tracer       *tracing.Tracer // optional OTLP trace export
+	Cfg              *config.Config
+	DB               *db.DB
+	Log              *slog.Logger
+	Identity         *identity.Service
+	Engine           *workflow.Engine
+	Registry         *providers.Registry
+	Evidence         *evidence.Service
+	Secrets          *secrets.Service
+	Discovery        *discovery.Service
+	Changes          *change.Service
+	Blueprints       *blueprint.Service
+	Environments     *environment.Service
+	Resources        *resource.Service
+	Dispatcher       *events.Dispatcher
+	Catalog          *catalog.Catalog
+	Access           *access.Service
+	FinOps           *finops.Service
+	Backups          *backup.Service
+	Migrations       *migration.Service
+	Ops              *ops.Service
+	Compliance       *compliance.Service
+	DR               *dr.Service
+	SupplyChain      *supplychain.Service
+	Delivery         *delivery.Service
+	Quality          *quality.Service
+	Remote           *remote.Service
+	Federation       *federation.Service
+	Oracle           *oracle.Service
+	Memory           *memory.Service
+	DevPortal        *devportal.Service
+	Data             *dataexp.Service
+	PM               *pm.Service
+	Extensions       *extensions.Service
+	AI               *ai.Service
+	Brokerage        *brokerage.Service
+	Transfers        *transfer.Service
+	License          *license.Service
+	Observe          *observe.Service
+	DocBuilds        *docbuild.Service
+	Failover         *failover.Service
+	Analyses         *analysis.Service
+	Chaos            *chaos.Service
+	Readiness        *readiness.Service
+	SecretMigrations *secretmig.Service
+	Benchmarks       *benchmark.Service
+	Workspaces       *workspace.Service
+	Workload         *workload.Service
+	Policies         *policy.Service
+	StartedAt        time.Time
+	Tracer           *tracing.Tracer // optional OTLP trace export
 }
 
 type ctxKey int
@@ -319,6 +321,10 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST "+o+"/cost-plans", s.authn(s.createCostPlan))
 	mux.HandleFunc("GET "+o+"/cost-plans/{id}", s.authn(s.getCostPlan))
 	mux.HandleFunc("POST "+o+"/cost-plans/{id}/decide", s.authn(s.decideCostPlan))
+	mux.HandleFunc("GET "+o+"/secret-migrations", s.authn(s.listSecretMigrations))
+	mux.HandleFunc("POST "+o+"/secret-migrations", s.authn(s.createSecretMigration))
+	mux.HandleFunc("GET "+o+"/secret-migrations/{id}", s.authn(s.getSecretMigration))
+	mux.HandleFunc("POST "+o+"/secret-migrations/{id}/run", s.authn(s.runSecretMigration))
 	mux.HandleFunc("GET "+o+"/readiness-evaluations", s.authn(s.listReadiness))
 	mux.HandleFunc("POST "+o+"/readiness-evaluations", s.authn(s.evaluateReadiness))
 	mux.HandleFunc("GET "+o+"/readiness-evaluations/{id}", s.authn(s.getReadiness))
@@ -998,6 +1004,7 @@ func mapErr(err error) error {
 	var anerr *analysis.Error
 	var cxerr *chaos.Error
 	var rderr *readiness.Error
+	var smerr *secretmig.Error
 	var bmerr *benchmark.Error
 	var wserr *workspace.Error
 	var polerr *policy.Error
@@ -1029,6 +1036,8 @@ func mapErr(err error) error {
 		return httpx.Errorf(cxerr.Code, errCode(cxerr.Code), "%s", cxerr.Msg)
 	case errors.As(err, &rderr):
 		return httpx.Errorf(rderr.Code, errCode(rderr.Code), "%s", rderr.Msg)
+	case errors.As(err, &smerr):
+		return httpx.Errorf(smerr.Code, errCode(smerr.Code), "%s", smerr.Msg)
 	case errors.As(err, &anerr):
 		return httpx.Errorf(anerr.Code, errCode(anerr.Code), "%s", anerr.Msg)
 	case errors.As(err, &foerr):
