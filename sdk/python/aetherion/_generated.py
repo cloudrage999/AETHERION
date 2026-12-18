@@ -536,6 +536,10 @@ class _Operations:
         """Add an SSH, RDP or VNC target (POST /orgs/{org}/remote/targets)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/remote/targets", query, body)
 
+    def create_repo_init(self, org, query=None, body=None):
+        """Initialize an empty repository on a Git connection with a generated first commit (worker push, refuses existing history) (POST /orgs/{org}/repository-inits)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/repository-inits", query, body)
+
     def create_s_l_o(self, org, query=None, body=None):
         """Create s l o (POST /orgs/{org}/slos)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/slos", query, body)
@@ -1220,6 +1224,10 @@ class _Operations:
         """Get a remote target (GET /orgs/{org}/remote/targets/{id})"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/remote/targets/{_q(id, safe='')}", query, None)
 
+    def get_repo_init(self, org, id, query=None):
+        """One repository initialization: status, pushed commit and files (GET /orgs/{org}/repository-inits/{id})"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/repository-inits/{_q(id, safe='')}", query, None)
+
     def get_resource(self, org, id, query=None):
         """Resource with allocations and owner usage report (GET /orgs/{org}/resources/{id})"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/resources/{_q(id, safe='')}", query, None)
@@ -1824,6 +1832,10 @@ class _Operations:
         """List remote targets (filter by protocol, tier, q) (GET /orgs/{org}/remote/targets)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/remote/targets", query, None)
 
+    def list_repo_inits(self, org, query=None):
+        """Repository initializations (GET /orgs/{org}/repository-inits)"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/repository-inits", query, None)
+
     def list_repos(self, org, query=None):
         """Repositories seen in pipelines, scans, coverage and commits with their health (GET /orgs/{org}/repos)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/repos", query, None)
@@ -2051,6 +2063,10 @@ class _Operations:
     def preview_gates(self, org, query=None):
         """Preview deployment gates for a release and stage (GET /orgs/{org}/deployments/gates)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/deployments/gates", query, None)
+
+    def preview_repo_init(self, org, query=None, body=None):
+        """Preview the first commit of a new repository (service skeleton, tests, Makefile, Dockerfile, CI) without pushing (POST /orgs/{org}/repository-inits/preview)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/repository-inits/preview", query, body)
 
     def promote_environment(self, org, id, query=None, body=None):
         """Promote a ready environment to another type (same signed blueprint version) (POST /orgs/{org}/environments/{id}/promote)"""

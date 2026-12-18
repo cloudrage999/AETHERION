@@ -2680,9 +2680,12 @@ domains:
         title: "Repository initialization"
         mode: native
         phase: 5
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/api/repoinit_e2e_test.go#TestRepositoryInit"
+        notes: "Empty repositories on a Git connection get a generated first commit (Go, Python, Node or generic skeleton, Makefile, Dockerfile, CI for GitHub Actions or GitLab CI, CODEOWNERS, README) pushed by a worker; repositories with history are refused and the pushed ref is verified. Tested against a real Gitea."
       - id: CAP-S2P-007
         title: "Development workspace provisioning"
         mode: native
@@ -2719,9 +2722,12 @@ domains:
         title: "Automated testing setup"
         mode: native
         phase: 5
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/api/repoinit_e2e_test.go#TestRepositoryInit"
+        notes: "New repositories start with a passing test per stack (httptest, pytest, Vitest or a smoke script), make test, and CI that runs the tests with JUnit output reported to AETHERION. The generated Go test was cloned back and run in the test; the Python and Node scaffolds are generated but were not executed here."
       - id: CAP-S2P-012
         title: "Security scanning setup"
         mode: native

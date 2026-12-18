@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 497 |
-| ⚪ planned | 97 |
+| 🟡 prototype | 499 |
+| ⚪ planned | 95 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -25,7 +25,7 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [UXW — Unified User Experience](#uxw-unified-user-experience) (6, 3 started)
 - [PRJ — Products & Projects](#prj-products--projects) (4, 4 started)
 - [RPF — Resource & Product Factory](#rpf-resource--product-factory) (13, 10 started)
-- [S2P — Startup-to-Production Factory](#s2p-startup-to-production-factory) (17, 3 started)
+- [S2P — Startup-to-Production Factory](#s2p-startup-to-production-factory) (17, 5 started)
 - [BRK — Cloud Resource Brokerage & Marketplace](#brk-cloud-resource-brokerage--marketplace) (12, 10 started)
 - [INF — Infrastructure & Cloud Orchestration](#inf-infrastructure--cloud-orchestration) (18, 15 started)
 - [ENV — Blueprint Engine & Environment Factory](#env-blueprint-engine--environment-factory) (15, 11 started)
@@ -364,12 +364,12 @@ _Source: v7 §4.2; v6 §2.3_
 | `CAP-S2P-003` | Product specification | native | 12 | ⚪ planned | low |  |
 | `CAP-S2P-004` | Architecture proposals | native | 12 | ⚪ planned | low |  |
 | `CAP-S2P-005` | Technology stack recommendations (stack profiles) | native | 4 | ⚪ planned | low |  |
-| `CAP-S2P-006` | Repository initialization | native | 5 | ⚪ planned | low |  |
+| `CAP-S2P-006` | Repository initialization<br/><sub>Empty repositories on a Git connection get a generated first commit (Go, Python, Node or generic skeleton, Makefile, Dockerfile, CI for GitHub Actions or GitLab CI, CODEOWNERS, README) pushed by a worker; repositories with history are refused and the pushed ref is verified. Tested against a real Gitea.</sub> | native | 5 | 🟡 prototype | low |  |
 | `CAP-S2P-007` | Development workspace provisioning | native | 5 | ⚪ planned | low |  |
 | `CAP-S2P-008` | Database and API setup | native | 4 | ⚪ planned | low |  |
 | `CAP-S2P-009` | Infrastructure provisioning | native | 4 | ⚪ planned | low |  |
 | `CAP-S2P-010` | CI/CD generation<br/><sub>CI/CD configuration generated from templates for GitHub Actions and GitLab CI; only trusted branches get the reporting token.</sub> | native | 5 | 🟡 prototype | low |  |
-| `CAP-S2P-011` | Automated testing setup | native | 5 | ⚪ planned | low |  |
+| `CAP-S2P-011` | Automated testing setup<br/><sub>New repositories start with a passing test per stack (httptest, pytest, Vitest or a smoke script), make test, and CI that runs the tests with JUnit output reported to AETHERION. The generated Go test was cloned back and run in the test; the Python and Node scaffolds are generated but were not executed here.</sub> | native | 5 | 🟡 prototype | low |  |
 | `CAP-S2P-012` | Security scanning setup<br/><sub>Generated pipelines can include secret scanning (Gitleaks), SBOM generation (Syft) uploaded to AETHERION, and vulnerability scanning (Grype) failing on critical findings.</sub> | native | 5 | 🟡 prototype | low |  |
 | `CAP-S2P-013` | Staging deployment | native | 5 | ⚪ planned | low |  |
 | `CAP-S2P-014` | Production readiness assessment<br/><sub>Production profile adds on-call, alerting with runbooks, SLOs, deployment of the approved release to the last promotion stage, verified backups within 2x interval, a passed DR drill within its interval and no open sev1/sev2 incidents; postmortem gaps are warnings. Tested with a real PostgreSQL backup and isolated-restore drill.</sub> | native | 5 | 🟡 prototype | low |  |
