@@ -2965,9 +2965,14 @@ domains:
         title: "Load balancers and ingress/egress"
         mode: connected
         phase: 4
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "providers/haproxy/haproxy_test.go#TestLiveHAProxy"
+          - "providers/haproxy/haproxy_test.go#TestConfig"
+          - "docs/conformance/haproxy.TestLiveHAProxy.json"
+        notes: "HAProxy Runtime API: frontends, backends and servers discovered; drain/maint/ready, weights, dynamic add and remove of servers, with refusal to empty a backend and drains verified by sessions reaching zero; traffic distribution checked with real requests through HAProxy 3.0. Runtime changes only (haproxy.cfg not edited). Cloud load balancers, Kubernetes Ingress controllers and egress gateways are not managed; egress control for AETHERION's own workers is CAP-SEC-018."
       - id: CAP-INF-012
         title: "Firewall policies"
         mode: connected
