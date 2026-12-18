@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 445 |
-| ⚪ planned | 149 |
+| 🟡 prototype | 447 |
+| ⚪ planned | 147 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -43,10 +43,10 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [AIC — AI & Compute Factory](#aic-ai--compute-factory) (16, 4 started)
 - [AIF — AI Engineering Fabric & Autopilot](#aif-ai-engineering-fabric--autopilot) (13, 9 started)
 - [EXT — Extensions & Marketplace](#ext-extensions--marketplace) (17, 14 started)
-- [ADM — Administration](#adm-administration) (6, 4 started)
+- [ADM — Administration](#adm-administration) (6, 5 started)
 - [NEX — AETHERION NEXUS — Engineering Intelligence](#nex-aetherion-nexus--engineering-intelligence) (38, 32 started)
 - [CHG — Change Pipeline](#chg-change-pipeline) (9, 9 started)
-- [DPL — Deployment Profiles](#dpl-deployment-profiles) (10, 1 started)
+- [DPL — Deployment Profiles](#dpl-deployment-profiles) (10, 2 started)
 - [REL — Reliability, Performance & Quality Engineering](#rel-reliability-performance--quality-engineering) (9, 8 started)
 - [XPR — Expert Recommendations](#xpr-expert-recommendations) (8, 5 started)
 
@@ -771,7 +771,7 @@ _Source: v6 §4_
 | `CAP-ADM-003` | Connection and provider administration<br/><sub>Connections can be renamed, re-tiered, re-scoped or re-moded (no secrets in config) and retired with a reason; retirement is refused with work in flight and blocks discovery, changes and environment bindings.</sub> | native | 2 | 🟡 prototype | high |  |
 | `CAP-ADM-004` | Platform diagnostics bundle<br/><sub>Org-admin support bundle (JSON): build, redacted config, migrations, database, pool, job/dead-letter/worker/outbox/connection/change summaries and recent failures. Refused if any configured secret appears in it; audited; aeth diagnostics downloads it.</sub> | native | 3 | 🟡 prototype | medium |  |
 | `CAP-ADM-005` | License and subscription management (non-billing) | native | 14 | ⚪ planned | low |  |
-| `CAP-ADM-006` | Offline signed updates | native | 14 | ⚪ planned | critical |  |
+| `CAP-ADM-006` | Offline signed updates<br/><sub>aeth offline: Ed25519-signed bundles verified before anything is written (signature, version policy with min_from, every payload entry and image blob by SHA-256); staged apply with atomic symlink switch and rollback. Rollback does not reverse database migrations. No hardware-key signing or delta bundles.</sub> | native | 14 | 🟡 prototype | critical |  |
 
 ## NEX AETHERION NEXUS — Engineering Intelligence
 
@@ -845,7 +845,7 @@ _Source: v6 §27; v7 §12_
 | `CAP-DPL-003` | Resilient multi-node profile | native | 14 | ⚪ planned | high |  |
 | `CAP-DPL-004` | Enterprise private cloud profile (Kubernetes, VMs) | native | 14 | ⚪ planned | high |  |
 | `CAP-DPL-005` | Bare-metal enterprise deployment profile | native | 14 | ⚪ planned | high |  |
-| `CAP-DPL-006` | Air-gapped and restricted profile with signed offline bundles and local registries | native | 14 | ⚪ planned | critical |  |
+| `CAP-DPL-006` | Air-gapped and restricted profile with signed offline bundles and local registries<br/><sub>Bundle images pushed to a registry inside the air gap with the pushed digest checked against the signed one (tested against registry:2 and pulled back with Docker); Helm global.imageRegistry and per-image digest pinning. The live air-gapped Kubernetes install itself is not tested.</sub> | native | 14 | 🟡 prototype | critical |  |
 | `CAP-DPL-007` | Managed cloud with isolated cells | native | 14 | ⚪ planned | high |  |
 | `CAP-DPL-008` | Hybrid global management with customer-controlled cells | native | 14 | ⚪ planned | high |  |
 | `CAP-DPL-009` | Helm chart for Kubernetes installation<br/><sub>deploy/helm/aetherion exists (non-root, read-only root filesystem, NetworkPolicy, secrets by reference, optional evaluation PostgreSQL). Rendering rules are tested offline and a server-side dry run against k3s 1.31 passes; the live install through AETHERION's Helm provider runs in CI but has not yet been observed passing, so this stays planned.</sub> | native | 5 | ⚪ planned | low |  |

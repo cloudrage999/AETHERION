@@ -21,7 +21,13 @@ app.kubernetes.io/component: {{ .component }}
 {{- end -}}
 
 {{- define "aetherion.image" -}}
-{{- printf "%s:%s" .img.repository (default .root.Chart.AppVersion .img.tag) -}}
+{{- $repo := .img.repository -}}
+{{- with .root.Values.global.imageRegistry }}{{- $repo = printf "%s/%s" (trimSuffix "/" .) $repo -}}{{- end -}}
+{{- if .img.digest -}}
+{{- printf "%s@%s" $repo .img.digest -}}
+{{- else -}}
+{{- printf "%s:%s" $repo (default .root.Chart.AppVersion .img.tag) -}}
+{{- end -}}
 {{- end -}}
 
 {{- define "aetherion.podSecurity" -}}

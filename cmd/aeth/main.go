@@ -262,6 +262,7 @@ Usage:
   aeth diagnostics [-o FILE]                     support bundle (no secrets)
   aeth audit [--limit N] | aeth audit verify
   aeth evidence [list] | evidence download ID [-o FILE] | evidence verify FILE
+  aeth offline keygen|build|verify|apply|rollback|status   signed offline update bundles
   aeth version
 
 Global flags: --json (raw JSON output). Environment: AETH_URL, AETH_TOKEN, AETH_ORG, AETH_CONFIG.
@@ -279,6 +280,10 @@ func main() {
 	}
 	if len(rest) == 0 || rest[0] == "help" || rest[0] == "-h" || rest[0] == "--help" {
 		fmt.Print(usage)
+		return
+	}
+	if rest[0] == "offline" { // air-gapped hosts have no control plane to talk to
+		cmdOffline(rest[1:])
 		return
 	}
 	cfg = loadConfig()

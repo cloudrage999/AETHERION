@@ -221,7 +221,7 @@ control plane. See the [SDK guide](docs/guides/sdks.md).
 
 AETHERION is **pre-alpha**. The [vision](docs/PRODUCT_VISION.md) is very large: it runs from idea to production
 and continuous evolution. This repository implements a deep, tested vertical slice of it, and tracks everything
-else in the [capability catalog](docs/CAPABILITY_CATALOG.md). **445 of 594** capabilities are at `prototype`, and
+else in the [capability catalog](docs/CAPABILITY_CATALOG.md). **447 of 594** capabilities are at `prototype`, and
 each one cites the tests that prove it. The rest are `planned`, and none are hidden.
 
 ### Implemented and tested
@@ -239,7 +239,7 @@ each one cites the tests that prove it. The rest are `planned`, and none are hid
 | Providers | Contract: Describe, ValidateConfig, Health, Discover, Plan, Apply, Verify. **PostgreSQL**, **Kubernetes**, **Linux hosts over SSH**, **OpenTofu**, **MySQL**, **MongoDB**, **Redis/Valkey**, **ClickHouse**, **Kafka/Redpanda**, **RabbitMQ**, **S3**, **SQL Server**, **Docker**, **OCI registries**, **Grafana**, **Alertmanager**, **Loki**, **Tempo**, **Jaeger**, **Helm**, **Jenkins**, **Pulsar**, **restic**, **k6**, **Ansible**, **PowerDNS** and **pgBackRest** (real), **Simulated** (labelled). Verification outcomes include `partially_applied` (configuration landed, rollout not ready) | e2e against real PostgreSQL; CI job *live-targets* against k3s, OpenSSH, tofu, MySQL, MongoDB, Valkey, ClickHouse, Kafka, Redpanda, RabbitMQ, an S3 gateway, registry:2, Grafana, Alertmanager, Loki, Tempo, Jaeger, SQL Server and Docker |
 | Inventory and NEXUS | Idempotent discovery, bitemporal history, relationship method and confidence, as-of graph, blast radius with unknowns, Graphviz DOT/SVG export; Change Intelligence on every planned change (compatibility, security impact, cost and capacity, downtime ranges from run history, recovery feasibility) | e2e, `TestGraphExport`, `TestChangeIntelligence` |
 | Change pipeline | Full state machine, risk rules, built-in policy plus organization Rego policies (embedded OPA, tighten-only, tested before save), approvals, cancel, independent verification | e2e, `TestRegoChangePolicies` |
-| Deployment | Compose evaluation profile smoke-tested in CI (2 workers, discovery, a verified change, restart); Helm chart with non-root, read-only pods, NetworkPolicy and secrets by reference (live install in CI, not yet promoted) | `scripts/compose-smoke.sh`, `deploy/helm/chart_test.go` |
+| Deployment | Compose evaluation profile smoke-tested in CI (2 workers, discovery, a verified change, restart); Helm chart with non-root, read-only pods, NetworkPolicy and secrets by reference (live install in CI, not yet promoted). Offline signed update bundles (Ed25519, every file and image blob checked before anything is written, atomic switch and rollback) and air-gapped installs from a local registry with digest-pinned images | `scripts/compose-smoke.sh`, `deploy/helm/chart_test.go`, `TestVerifyRejects`, `TestApplyAndRollback`, `TestLiveImagePush` |
 | Blueprints | `aetherion.io/v1` specs, validation against providers, Ed25519 signing, immutable published versions, provenance check on install, test harness in ephemeral environments | `spec_test.go`, environments e2e |
 | Environments | Install as per-resource changes in dependency order, TTL reconciler, verified reverse-order teardown, evidence per environment; in-place upgrade and rollback with plan preview and revision history; quotas; masked data copies (deny-by-default rules, verified); deny-by-default promotion rules, production-connection isolation, orphan detection | environments, upgrade, quota, masking and promotion e2e against real PostgreSQL |
 | Resource factory | Resources with explicit owner and rights records, allocations to projects approved by someone other than the requester, availability, reclaim and retire, owner usage report | `resources_e2e_test.go` |
@@ -403,6 +403,7 @@ docs/           vision, ADRs, architecture, security, guides, generated catalog
 - [Edge agents for restricted networks](docs/guides/edge-agents.md)
 - [Certificate lifecycle with Vault PKI](docs/guides/certificates.md)
 - [File and object store backups](docs/guides/file-backups.md)
+- [Offline signed updates and air-gapped installs](docs/guides/offline-updates.md)
 - [Customer-managed keys (BYOK)](docs/guides/customer-managed-keys.md)
 - [Console browser tests](docs/guides/console-tests.md)
 - [Organization quotas](docs/guides/org-quotas.md)
