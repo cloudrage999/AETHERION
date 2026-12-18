@@ -17,6 +17,7 @@ input is refused at plan time with a business error), **verified** (apply then v
 | `clickhouse` | database | 0.1.0 | ClickHouse 24.8 | supported | 2 | 1/1 | 1/1 | 2/2 | 2/2 | 2/2 | 1/1 | 2026-12-12 |
 | `docker` | compute | 0.1.0 | Docker Engine 29 (API 1.44 requested) | supported | 11 | 1/1 |  | 9/9 | 17/17 | 16/16 | 2/2 | 2026-12-18 |
 | `grafana` | observability | 0.1.0 | Grafana 11.3 | supported | 2 | 1/1 | 1/1 | 1/1 | 4/4 | 4/4 | 1/1 | 2026-12-12 |
+| `haproxy` | network | 0.1.0 | HAProxy 3.0 | supported | 4 | 1/1 |  | 5/5 | 6/6 | 6/6 | 1/1 | 2026-12-18 |
 | `helm` | compute | 0.1.0 | Helm SDK 3.22 on k3s 1.31 | supported | 3 | 1/1 |  | 3/3 | 4/4 | 2/2 | 1/1 | 2026-12-12 |
 | `jaeger` | observability | 0.1.0 | Jaeger 1.62 (query API) | supported_with_limits | 0 | 1/1 |  |  |  |  | 1/1 | 2026-12-12 |
 | `jenkins` | ci | 0.1.0 | Jenkins 2.4xx LTS (JDK 21) | supported | 3 | 1/1 | 1/1 | 3/3 | 3/3 | 2/2 | 1/1 | 2026-12-12 |

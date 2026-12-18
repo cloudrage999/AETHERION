@@ -13,6 +13,7 @@ import (
 	"github.com/aetherion/aetherion/providers/clickhouse"
 	"github.com/aetherion/aetherion/providers/docker"
 	"github.com/aetherion/aetherion/providers/grafana"
+	"github.com/aetherion/aetherion/providers/haproxy"
 	"github.com/aetherion/aetherion/providers/helm"
 	"github.com/aetherion/aetherion/providers/jaeger"
 	"github.com/aetherion/aetherion/providers/jenkins"
@@ -61,6 +62,7 @@ func Default() *Registry {
 	r.Register(nftables.New())
 	r.Register(pgbackrest.New())
 	r.Register(clickhouse.New())
+	r.Register(haproxy.New())
 	r.Register(helm.New())
 	r.Register(jenkins.New())
 	r.Register(kafka.New())
