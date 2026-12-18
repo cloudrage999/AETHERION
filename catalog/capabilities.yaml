@@ -2673,9 +2673,12 @@ domains:
         title: "Technology stack recommendations (stack profiles)"
         mode: native
         phase: 4
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/api/stacks_e2e_test.go#TestStackRecommendation"
+        notes: "Stack profiles (Go, Python, Node, generic) with strengths and trade-offs; recommendations are a transparent rule score over workload, team languages, latency, throughput, real-time and footprint, with every point explained, and hand a repository-init spec to repository initialization. Rule-based, not AI."
       - id: CAP-S2P-006
         title: "Repository initialization"
         mode: native
