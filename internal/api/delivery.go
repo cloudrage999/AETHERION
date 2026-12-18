@@ -8,6 +8,7 @@ import (
 
 	"github.com/aetherion/aetherion/internal/authz"
 	"github.com/aetherion/aetherion/internal/delivery"
+	"github.com/aetherion/aetherion/internal/preview"
 	"github.com/aetherion/aetherion/internal/platform/db"
 	"github.com/aetherion/aetherion/internal/platform/httpx"
 )
@@ -128,6 +129,10 @@ func (s *Server) pipelineWebhook(w http.ResponseWriter, r *http.Request) {
 			httpx.Fail(w, r, httpx.Errorf(401, "unauthorized", "invalid signature"))
 			return
 		}
+		if r.Header.Get("X-GitHub-Event") == "pull_request" {
+			s.previewHook(w, r, tenant, cell, p.ID, preview.FromGitHubPullRequest, body)
+			return
+		}
 		if ev := r.Header.Get("X-GitHub-Event"); ev != "workflow_run" {
 			w.WriteHeader(http.StatusNoContent) // ping and other events are acknowledged and ignored
 			return
@@ -136,6 +141,10 @@ func (s *Server) pipelineWebhook(w http.ResponseWriter, r *http.Request) {
 	case "gitlab":
 		if !delivery.VerifyGitLabToken(secret, r.Header.Get("X-Gitlab-Token")) {
 			httpx.Fail(w, r, httpx.Errorf(401, "unauthorized", "invalid token"))
+			return
+		}
+		if r.Header.Get("X-Gitlab-Event") == "Merge Request Hook" {
+			s.previewHook(w, r, tenant, cell, p.ID, preview.FromGitLabMergeRequest, body)
 			return
 		}
 		in, err = delivery.FromGitLabPipeline(body)

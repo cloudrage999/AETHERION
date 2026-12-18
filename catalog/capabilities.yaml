@@ -3380,9 +3380,12 @@ domains:
         title: "Ephemeral preview environments"
         mode: native
         phase: 4
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/api/preview_e2e_test.go#TestPreviewEnvironments"
+        notes: "Signed GitHub pull_request and GitLab merge request webhooks install a fresh preview environment per head commit from a published blueprint that allows the preview type, supersede and tear down the previous one, ignore redeliveries, and tear down (verified) on close or merge; every preview also carries a TTL. Tested with real PostgreSQL schemas created and dropped."
       - id: CAP-DEV-013
         title: "Developer self-service workflows"
         mode: native

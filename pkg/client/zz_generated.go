@@ -2011,6 +2011,13 @@ func (c *Client) GetPostmortem(ctx context.Context, org string, id string, query
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/incidents/"+url.PathEscape(id)+"/postmortem", query, nil)
 }
 
+// GetPreviewSettings: Preview environment settings of a pipeline
+//
+// GET /orgs/{org}/pipelines/{id}/preview-settings
+func (c *Client) GetPreviewSettings(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/pipelines/"+url.PathEscape(id)+"/preview-settings", query, nil)
+}
+
 // GetProject: Project or product with members
 //
 // GET /orgs/{org}/projects/{id}
@@ -2984,6 +2991,13 @@ func (c *Client) ListPipelines(ctx context.Context, org string, query url.Values
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/pipelines", query, nil)
 }
 
+// ListPreviews: Preview environments of a pipeline's pull or merge requests (?number= for one)
+//
+// GET /orgs/{org}/pipelines/{id}/previews
+func (c *Client) ListPreviews(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/pipelines/"+url.PathEscape(id)+"/previews", query, nil)
+}
+
 // ListProjects: List projects
 //
 // GET /orgs/{org}/projects
@@ -3619,6 +3633,13 @@ func (c *Client) PutLicense(ctx context.Context, query url.Values, body any) (*R
 // PUT /orgs/{org}/migrations/{id}/mapping
 func (c *Client) PutMapping(ctx context.Context, org string, id string, query url.Values, body any) (*Response, error) {
 	return c.Do(ctx, "PUT", "/orgs/"+url.PathEscape(org)+"/migrations/"+url.PathEscape(id)+"/mapping", query, body)
+}
+
+// PutPreviewSettings: Enable previews: a published blueprint allowing the preview type, bindings, inputs and TTL
+//
+// PUT /orgs/{org}/pipelines/{id}/preview-settings
+func (c *Client) PutPreviewSettings(ctx context.Context, org string, id string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "PUT", "/orgs/"+url.PathEscape(org)+"/pipelines/"+url.PathEscape(id)+"/preview-settings", query, body)
 }
 
 // PutProjectMember: Set a project role (lead, contributor, viewer)
