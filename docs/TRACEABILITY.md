@@ -250,6 +250,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-DEV-017` | Build and test history | 🟡 prototype |  | `internal/delivery/delivery.go`<br/>`internal/api/delivery_e2e_test.go#TestDelivery` |
 | `CAP-DEV-018` | Architecture visualization | 🟡 prototype |  | `internal/api/devportal_e2e_test.go#TestDeveloperPortal`<br/>`internal/devportal/trace.go` |
 | `CAP-DEV-019` | Developer dashboards | 🟡 prototype |  | `internal/api/devportal_e2e_test.go#TestDeveloperPortal`<br/>`internal/devportal/trace.go` |
+| `CAP-DEV-020` | Git hooks integration | 🟡 prototype |  | `pkg/githooks/githooks_test.go#TestRealGitHooks`<br/>`pkg/githooks/githooks_test.go#TestScanLine`<br/>`docs/guides/git-hooks.md` |
 | `CAP-CQS-001` | Normalized findings framework (SARIF) preserving tool metadata | 🟡 prototype |  | `internal/quality/parse.go`<br/>`internal/quality/quality.go`<br/>`internal/quality/parse_test.go#TestSARIFTools`<br/>`internal/api/quality_e2e_test.go#TestQuality` |
 | `CAP-CQS-002` | Suppression with rationale and audit | 🟡 prototype |  | `internal/quality/quality.go`<br/>`internal/api/quality_e2e_test.go#TestQuality` |
 | `CAP-CQS-003` | Quality gates in policy | 🟡 prototype |  | `internal/quality/quality.go`<br/>`internal/delivery/releases.go`<br/>`internal/api/quality_e2e_test.go#TestQuality` |
@@ -476,7 +477,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 - **Phase 2** (1): CAP-INT-026
 - **Phase 3** (3): CAP-PRV-005, CAP-INT-015, CAP-DEL-016
 - **Phase 4** (16): CAP-INT-007, CAP-INT-010, CAP-INT-017, CAP-RPF-005, CAP-RPF-006, CAP-RPF-010, CAP-RPF-011, CAP-S2P-005, CAP-S2P-008, CAP-S2P-009, CAP-INF-003, CAP-ENV-007, CAP-ENV-008, CAP-ENV-009, CAP-ENV-011, CAP-DEV-012
-- **Phase 5** (24): CAP-INT-028, CAP-INT-029, CAP-INT-030, CAP-INT-076, CAP-INT-082, CAP-INT-083, CAP-INT-088, CAP-S2P-006, CAP-S2P-007, CAP-S2P-011, CAP-S2P-013, CAP-S2P-014, CAP-S2P-015, CAP-DEV-003, CAP-DEV-008, CAP-DEV-009, CAP-DEV-010, CAP-DEV-011, CAP-DEV-013, CAP-DEV-020, CAP-CQS-017, CAP-DEL-003, CAP-DEL-005, CAP-DPL-009
+- **Phase 5** (23): CAP-INT-028, CAP-INT-029, CAP-INT-030, CAP-INT-076, CAP-INT-082, CAP-INT-083, CAP-INT-088, CAP-S2P-006, CAP-S2P-007, CAP-S2P-011, CAP-S2P-013, CAP-S2P-014, CAP-S2P-015, CAP-DEV-003, CAP-DEV-008, CAP-DEV-009, CAP-DEV-010, CAP-DEV-011, CAP-DEV-013, CAP-CQS-017, CAP-DEL-003, CAP-DEL-005, CAP-DPL-009
 - **Phase 6** (7): CAP-INT-050, CAP-INT-059, CAP-INT-061, CAP-MIG-011, CAP-MIG-018, CAP-MIG-020, CAP-MIG-027
 - **Phase 7** (3): CAP-SEC-015, CAP-INT-043, CAP-S2P-016
 - **Phase 8** (5): CAP-TEN-009, CAP-INT-003, CAP-INT-100, CAP-BDR-014, CAP-XPR-008
