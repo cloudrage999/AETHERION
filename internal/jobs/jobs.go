@@ -25,6 +25,7 @@ const (
 	KindMigChunk      = "migration.chunk"
 	KindMigValidate   = "migration.validate"
 	KindMigClear      = "migration.clear"
+	KindMigProvision  = "migration.provision"
 	KindDataSchema    = "data.schema"
 	KindDataQuery     = "data.query"
 	KindDataHealth    = "data.health"
@@ -129,6 +130,7 @@ type MigrationInput struct {
 	Chunk        *provider.ChunkRequest   `json:"chunk,omitempty"`
 	Validate     []provider.ValidateTable `json:"validate,omitempty"`
 	Clear        []ClearTable             `json:"clear,omitempty"`
+	Tables       []string                 `json:"tables,omitempty"` // migration.provision: limit to these source tables
 }
 
 // ClearTable names a target table to clear on rollback.

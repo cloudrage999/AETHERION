@@ -327,7 +327,7 @@ func (w *Worker) executeJob(ctx context.Context, job *jobs.Job) (any, error) {
 		return w.runBackupCopy(ctx, job)
 	case jobs.KindBackupRecover:
 		return w.runBackupRecover(ctx, job)
-	case jobs.KindMigAssess, jobs.KindMigRanges, jobs.KindMigChunk, jobs.KindMigValidate, jobs.KindMigClear:
+	case jobs.KindMigAssess, jobs.KindMigRanges, jobs.KindMigChunk, jobs.KindMigValidate, jobs.KindMigClear, jobs.KindMigProvision:
 		return w.runMigration(ctx, job)
 	case jobs.KindDataSchema, jobs.KindDataQuery, jobs.KindDataHealth:
 		return w.runData(ctx, job)

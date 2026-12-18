@@ -54,6 +54,19 @@ func (w *Worker) runMigration(ctx context.Context, job *jobs.Job) (any, error) {
 		return m.CopyChunk(ctx, src, dst, *in.Chunk)
 	case jobs.KindMigValidate:
 		return m.Validate(ctx, src, dst, in.Validate)
+	case jobs.KindMigProvision:
+		pv, ok := sp.(provider.SchemaProvisioner)
+		if !ok {
+			return nil, provider.WithCode(provider.Permanent("provider "+in.Connection.Provider+" cannot provision schemas", nil), provider.CodeInvalid)
+		}
+		s, err := m.Snapshot(ctx, src, in.SourceSchema)
+		if err != nil {
+			return nil, err
+		}
+		if !s.Exists {
+			return nil, provider.Permanent("source schema "+in.SourceSchema+" does not exist", nil)
+		}
+		return pv.ProvisionSchema(ctx, dst, in.TargetSchema, *s, in.Tables)
 	case jobs.KindMigClear:
 		out := map[string]int64{}
 		for _, t := range in.Clear {
