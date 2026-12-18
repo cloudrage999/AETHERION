@@ -6684,6 +6684,50 @@ paths:
       requestBody: { content: { application/json: { schema: { type: object } } } }
       responses:
         "200": { description: OK }
+  /orgs/{org}/evidence-vault:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      operationId: getEvidenceVault
+      tags: [compliance]
+      summary: "Evidence vault settings and a summary of copy states (copied, failed, mismatch, missing)"
+      x-permission: compliance:read
+      responses:
+        "200": { description: OK }
+    put:
+      operationId: putEvidenceVault
+      tags: [compliance]
+      summary: "Configure an object-locked S3 bucket that receives an immutable copy of every evidence bundle; a lock mode (compliance or governance) is mandatory"
+      x-permission: org:admin
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/evidence-vault/backfill:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    post:
+      operationId: backfillEvidenceVault
+      tags: [compliance]
+      summary: "Copy evidence bundles saved before the vault was configured"
+      x-permission: compliance:manage
+      responses:
+        "202": { description: OK }
+  /orgs/{org}/evidence-vault/verify:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    post:
+      operationId: verifyEvidenceVault
+      tags: [compliance]
+      summary: "Read every copied bundle back by its recorded object version and compare its SHA-256; unreadable versions are marked missing"
+      x-permission: compliance:manage
+      responses:
+        "202": { description: OK }
+  /orgs/{org}/evidence/{id}/vault:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      operationId: getEvidenceVaultCopy
+      tags: [compliance]
+      summary: "Vault copy of one evidence bundle: object key, version id, lock, checksum and last verification"
+      x-permission: compliance:read
+      responses:
+        "200": { description: OK }
 components:
   securitySchemes:
     bearer:

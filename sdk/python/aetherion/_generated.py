@@ -152,6 +152,10 @@ class _Operations:
         """Refresh recommendations and run active policies now; dry_run=true only reports (POST /orgs/{org}/cost-recommendations/auto-remediate)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/cost-recommendations/auto-remediate", query, None)
 
+    def backfill_evidence_vault(self, org, query=None):
+        """Copy evidence bundles saved before the vault was configured (POST /orgs/{org}/evidence-vault/backfill)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/evidence-vault/backfill", query, None)
+
     def backup_coverage(self, org, query=None):
         """Backup support, documented limitations and protection status per connection (GET /orgs/{org}/backup-coverage)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/backup-coverage", query, None)
@@ -1047,6 +1051,14 @@ class _Operations:
     def get_evidence(self, org, id, query=None):
         """Evidence bundle with server-side integrity verification (GET /orgs/{org}/evidence/{id})"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/evidence/{_q(id, safe='')}", query, None)
+
+    def get_evidence_vault(self, org, query=None):
+        """Evidence vault settings and a summary of copy states (copied, failed, mismatch, missing) (GET /orgs/{org}/evidence-vault)"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/evidence-vault", query, None)
+
+    def get_evidence_vault_copy(self, org, id, query=None):
+        """Vault copy of one evidence bundle: object key, version id, lock, checksum and last verification (GET /orgs/{org}/evidence/{id}/vault)"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/evidence/{_q(id, safe='')}/vault", query, None)
 
     def get_ext_install(self, org, id, query=None):
         """One install (GET /orgs/{org}/extensions/installs/{id})"""
@@ -2064,6 +2076,10 @@ class _Operations:
         """Set the second-approval threshold and price staleness (PUT /orgs/{org}/brokerage/settings)"""
         return self.request("PUT", f"/orgs/{_q(org, safe='')}/brokerage/settings", query, body)
 
+    def put_evidence_vault(self, org, query=None, body=None):
+        """Configure an object-locked S3 bucket that receives an immutable copy of every evidence bundle; a lock mode (compliance or governance) is mandatory (PUT /orgs/{org}/evidence-vault)"""
+        return self.request("PUT", f"/orgs/{_q(org, safe='')}/evidence-vault", query, body)
+
     def put_k_m_s(self, org, query=None, body=None):
         """Enable BYOK with a Transit-compatible key service: proves wrap and unwrap, creates a data key wrapped by the customer key and re-encrypts the org's secrets under it (PUT /orgs/{org}/kms)"""
         return self.request("PUT", f"/orgs/{_q(org, safe='')}/kms", query, body)
@@ -2727,6 +2743,10 @@ class _Operations:
     def verify_deployment(self, org, id, query=None, body=None):
         """Verify a deployment from outside the cluster: HTTP probes run on a worker; with advance, the result completes or fails the current step (failure rolls back) (POST /orgs/{org}/deployments/{id}/verifications)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/deployments/{_q(id, safe='')}/verifications", query, body)
+
+    def verify_evidence_vault(self, org, query=None):
+        """Read every copied bundle back by its recorded object version and compare its SHA-256; unreadable versions are marked missing (POST /orgs/{org}/evidence-vault/verify)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/evidence-vault/verify", query, None)
 
     def verify_ext_namespace(self, org, name, query=None, body=None):
         """Mark a publisher verified (platform administrators) (POST /orgs/{org}/extensions/namespaces/{name}/verify)"""

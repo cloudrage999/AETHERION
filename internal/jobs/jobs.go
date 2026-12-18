@@ -668,3 +668,26 @@ type SecretReissueInput struct {
 	ItemID     string        `json:"item_id"`
 	Connection ConnectionRef `json:"connection"`
 }
+
+// Evidence vault (CAP-XPR-008): copies of evidence bundles in a customer-controlled object store.
+const (
+	KindEvidenceVaultCopy   = "evidence.vault_copy"
+	KindEvidenceVaultVerify = "evidence.vault_verify"
+)
+
+// EvidenceVaultInput is the input of evidence.vault_copy and evidence.vault_verify.
+type EvidenceVaultInput struct {
+	CopyID     string              `json:"copy_id"`
+	Connection ConnectionRef       `json:"connection"`
+	Path       string              `json:"path"`
+	Lock       provider.ObjectLock `json:"lock"`
+	SHA256     string              `json:"sha256"`               // of the evidence blob
+	VersionID  string              `json:"version_id,omitempty"` // verify only
+}
+
+// EvidenceVaultResult is the result of both kinds.
+type EvidenceVaultResult struct {
+	Object         provider.ImmutableObject `json:"object"`
+	Bytes          int64                    `json:"bytes"`
+	ReadBackSHA256 string                   `json:"read_back_sha256"`
+}

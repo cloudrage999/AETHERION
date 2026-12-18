@@ -261,6 +261,13 @@ func (c *Client) AutoRemediate(ctx context.Context, org string, query url.Values
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/cost-recommendations/auto-remediate", query, nil)
 }
 
+// BackfillEvidenceVault: Copy evidence bundles saved before the vault was configured
+//
+// POST /orgs/{org}/evidence-vault/backfill
+func (c *Client) BackfillEvidenceVault(ctx context.Context, org string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/evidence-vault/backfill", query, nil)
+}
+
 // BackupCoverage: Backup support, documented limitations and protection status per connection
 //
 // GET /orgs/{org}/backup-coverage
@@ -1827,6 +1834,20 @@ func (c *Client) GetEscalationPolicy(ctx context.Context, org string, id string,
 // GET /orgs/{org}/evidence/{id}
 func (c *Client) GetEvidence(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/evidence/"+url.PathEscape(id)+"", query, nil)
+}
+
+// GetEvidenceVault: Evidence vault settings and a summary of copy states (copied, failed, mismatch, missing)
+//
+// GET /orgs/{org}/evidence-vault
+func (c *Client) GetEvidenceVault(ctx context.Context, org string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/evidence-vault", query, nil)
+}
+
+// GetEvidenceVaultCopy: Vault copy of one evidence bundle: object key, version id, lock, checksum and last verification
+//
+// GET /orgs/{org}/evidence/{id}/vault
+func (c *Client) GetEvidenceVaultCopy(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/evidence/"+url.PathEscape(id)+"/vault", query, nil)
 }
 
 // GetExtInstall: One install
@@ -3607,6 +3628,13 @@ func (c *Client) PutBrkSettings(ctx context.Context, org string, query url.Value
 	return c.Do(ctx, "PUT", "/orgs/"+url.PathEscape(org)+"/brokerage/settings", query, body)
 }
 
+// PutEvidenceVault: Configure an object-locked S3 bucket that receives an immutable copy of every evidence bundle; a lock mode (compliance or governance) is mandatory
+//
+// PUT /orgs/{org}/evidence-vault
+func (c *Client) PutEvidenceVault(ctx context.Context, org string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "PUT", "/orgs/"+url.PathEscape(org)+"/evidence-vault", query, body)
+}
+
 // PutKMS: Enable BYOK with a Transit-compatible key service: proves wrap and unwrap, creates a data key wrapped by the customer key and re-encrypts the org's secrets under it
 //
 // PUT /orgs/{org}/kms
@@ -4767,6 +4795,13 @@ func (c *Client) VerifyChangeLedger(ctx context.Context, org string, query url.V
 // POST /orgs/{org}/deployments/{id}/verifications
 func (c *Client) VerifyDeployment(ctx context.Context, org string, id string, query url.Values, body any) (*Response, error) {
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/deployments/"+url.PathEscape(id)+"/verifications", query, body)
+}
+
+// VerifyEvidenceVault: Read every copied bundle back by its recorded object version and compare its SHA-256; unreadable versions are marked missing
+//
+// POST /orgs/{org}/evidence-vault/verify
+func (c *Client) VerifyEvidenceVault(ctx context.Context, org string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/evidence-vault/verify", query, nil)
 }
 
 // VerifyExtNamespace: Mark a publisher verified (platform administrators)
