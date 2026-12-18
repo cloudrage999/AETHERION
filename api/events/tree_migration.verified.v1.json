@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "tree_migration_id",
+    "pass",
+    "checked",
+    "matched",
+    "mismatched",
+    "errors"
+  ],
+  "properties": {
+    "tree_migration_id": {
+      "type": "string"
+    },
+    "pass": {
+      "type": "integer"
+    },
+    "checked": {
+      "type": "integer"
+    },
+    "matched": {
+      "type": "integer"
+    },
+    "mismatched": {
+      "type": "integer"
+    },
+    "errors": {
+      "type": "integer"
+    },
+    "at": {
+      "type": "string"
+    },
+    "method": {
+      "type": "string"
+    }
+  },
+  "title": "tree_migration.verified",
+  "description": "A verification pass hashed every copied file on source and target (schema version 1)."
+}

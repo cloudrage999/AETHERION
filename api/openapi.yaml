@@ -5811,6 +5811,79 @@ paths:
       x-permission: inventory:read
       responses:
         "200": { description: OK }
+  /orgs/{org}/tree-migrations:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      operationId: listTreeMigrations
+      tags: [transfers]
+      summary: "File and object storage migrations (directory trees) with file counts by state"
+      x-permission: transfer:read
+      responses:
+        "200": { description: OK }
+    post:
+      operationId: createTreeMigration
+      tags: [transfers]
+      summary: "Create a migration of a directory tree from one file-store connection to another; nothing runs until a sync"
+      x-permission: transfer:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "201": { description: OK }
+  /orgs/{org}/tree-migrations/{id}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      operationId: getTreeMigration
+      tags: [transfers]
+      summary: "A tree migration with its last inventory, last verification and file counts"
+      x-permission: transfer:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/tree-migrations/{id}/files:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      operationId: treeMigrationFiles
+      tags: [transfers]
+      summary: "Files of a tree migration, optionally in one state (pending, copied, same, failed) or verdict (match, mismatch, error)"
+      x-permission: transfer:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/tree-migrations/{id}/sync:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      operationId: syncTreeMigration
+      tags: [transfers]
+      summary: "Start a pass: list both trees, then copy new, resized, failed and mismatched files in worker batches"
+      x-permission: transfer:write
+      responses:
+        "202": { description: OK }
+  /orgs/{org}/tree-migrations/{id}/verify:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      operationId: verifyTreeMigration
+      tags: [transfers]
+      summary: "Hash every copied file on source and target with SHA-256; mismatches are copied again by the next sync"
+      x-permission: transfer:write
+      responses:
+        "202": { description: OK }
+  /orgs/{org}/tree-migrations/{id}/cutover:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      operationId: cutoverTreeMigration
+      tags: [transfers]
+      summary: "Request cutover once the last verification matched every file; needs a reason"
+      x-permission: transfer:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/tree-migrations/{id}/cutover/decision:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      operationId: decideTreeCutover
+      tags: [transfers]
+      summary: "Approve or reject a requested cutover (not by the requester); approval saves an evidence bundle with the file manifest"
+      x-permission: migration:approve
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
 components:
   securitySchemes:
     bearer:

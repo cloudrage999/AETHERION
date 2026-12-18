@@ -512,6 +512,10 @@ class _Operations:
         """Create a scoped API token. The secret is returned once. (POST /orgs/{org}/tokens)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/tokens", query, body)
 
+    def create_tree_migration(self, org, query=None, body=None):
+        """Create a migration of a directory tree from one file-store connection to another; nothing runs until a sync (POST /orgs/{org}/tree-migrations)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/tree-migrations", query, body)
+
     def create_vuln_exception(self, org, query=None, body=None):
         """Accept a vulnerability risk for up to 180 days (POST /orgs/{org}/vulnerability-exceptions)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/vulnerability-exceptions", query, body)
@@ -527,6 +531,10 @@ class _Operations:
     def create_workspace(self, org, query=None, body=None):
         """Create a browser-IDE workspace (OpenVSCode Server or code-server) within the quotas, optionally from a snapshot (POST /orgs/{org}/workspaces)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/workspaces", query, body)
+
+    def cutover_tree_migration(self, org, id, query=None, body=None):
+        """Request cutover once the last verification matched every file; needs a reason (POST /orgs/{org}/tree-migrations/{id}/cutover)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/tree-migrations/{_q(id, safe='')}/cutover", query, body)
 
     def decide(self, org, id, query=None, body=None):
         """Approve (separation of duties - the requester cannot approve) (POST /orgs/{org}/changes/{id}/approve)"""
@@ -579,6 +587,10 @@ class _Operations:
     def decide_recommendation(self, org, id, query=None, body=None):
         """Accept or dismiss (with a reason) (POST /orgs/{org}/cost-recommendations/{id}/decide)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/cost-recommendations/{_q(id, safe='')}/decide", query, body)
+
+    def decide_tree_cutover(self, org, id, query=None, body=None):
+        """Approve or reject a requested cutover (not by the requester); approval saves an evidence bundle with the file manifest (POST /orgs/{org}/tree-migrations/{id}/cutover/decision)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/tree-migrations/{_q(id, safe='')}/cutover/decision", query, body)
 
     def delegate_token(self, org, query=None, body=None):
         """Token exchange: mint a short-lived token no broader than the caller (POST /orgs/{org}/tokens/delegate)"""
@@ -1051,6 +1063,10 @@ class _Operations:
     def get_transfer_settings(self, org, query=None):
         """Daily byte quota, bandwidth ceiling and encryption requirement (GET /orgs/{org}/transfer-settings)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/transfer-settings", query, None)
+
+    def get_tree_migration(self, org, id, query=None):
+        """A tree migration with its last inventory, last verification and file counts (GET /orgs/{org}/tree-migrations/{id})"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/tree-migrations/{_q(id, safe='')}", query, None)
 
     def get_verification(self, org, id, vid, query=None):
         """Read one external verification (GET /orgs/{org}/deployments/{id}/verifications/{vid})"""
@@ -1579,6 +1595,10 @@ class _Operations:
     def list_transfers(self, org, query=None):
         """Recent transfers with live progress and bytes moved in the last 24 hours (GET /orgs/{org}/transfers)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/transfers", query, None)
+
+    def list_tree_migrations(self, org, query=None):
+        """File and object storage migrations (directory trees) with file counts by state (GET /orgs/{org}/tree-migrations)"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/tree-migrations", query, None)
 
     def list_unknowns(self, org, query=None):
         """Known-unknowns register (GET /orgs/{org}/unknowns)"""
@@ -2212,6 +2232,10 @@ class _Operations:
         """Stop expired workspaces and check running ones for idleness now (also runs every minute) (POST /orgs/{org}/workspaces/sweep)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/workspaces/sweep", query, None)
 
+    def sync_tree_migration(self, org, id, query=None):
+        """Start a pass: list both trees, then copy new, resized, failed and mismatched files in worker batches (POST /orgs/{org}/tree-migrations/{id}/sync)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/tree-migrations/{_q(id, safe='')}/sync", query, None)
+
     def teardown_environment(self, org, id, query=None, body=None):
         """Start verified teardown in reverse dependency order (POST /orgs/{org}/environments/{id}/teardown)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/environments/{_q(id, safe='')}/teardown", query, body)
@@ -2231,6 +2255,10 @@ class _Operations:
     def trace_item(self, org, key, query=None):
         """Links plus the commit-to-deployment trace of the item key (GET /orgs/{org}/work/items/{key}/trace)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/work/items/{_q(key, safe='')}/trace", query, None)
+
+    def tree_migration_files(self, org, id, query=None):
+        """Files of a tree migration, optionally in one state (pending, copied, same, failed) or verdict (match, mismatch, error) (GET /orgs/{org}/tree-migrations/{id}/files)"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/tree-migrations/{_q(id, safe='')}/files", query, None)
 
     def uninstall_extension(self, org, id, query=None):
         """Uninstall (and dependencies installed only for it) (DELETE /orgs/{org}/extensions/installs/{id})"""
@@ -2367,6 +2395,10 @@ class _Operations:
     def verify_ext_namespace(self, org, name, query=None, body=None):
         """Mark a publisher verified (platform administrators) (POST /orgs/{org}/extensions/namespaces/{name}/verify)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/extensions/namespaces/{_q(name, safe='')}/verify", query, body)
+
+    def verify_tree_migration(self, org, id, query=None):
+        """Hash every copied file on source and target with SHA-256; mismatches are copied again by the next sync (POST /orgs/{org}/tree-migrations/{id}/verify)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/tree-migrations/{_q(id, safe='')}/verify", query, None)
 
     def what_if(self, org, query=None, body=None):
         """Simulate a scenario on the live graph without changing anything: entity failure, connection removal or replacement, traffic multiplier, database migration (POST /orgs/{org}/graph/what-if)"""

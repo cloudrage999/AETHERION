@@ -891,6 +891,13 @@ func (c *Client) CreateToken(ctx context.Context, org string, query url.Values, 
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/tokens", query, body)
 }
 
+// CreateTreeMigration: Create a migration of a directory tree from one file-store connection to another; nothing runs until a sync
+//
+// POST /orgs/{org}/tree-migrations
+func (c *Client) CreateTreeMigration(ctx context.Context, org string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/tree-migrations", query, body)
+}
+
 // CreateVulnException: Accept a vulnerability risk for up to 180 days
 //
 // POST /orgs/{org}/vulnerability-exceptions
@@ -917,6 +924,13 @@ func (c *Client) CreateWorkerEnrollment(ctx context.Context, query url.Values, b
 // POST /orgs/{org}/workspaces
 func (c *Client) CreateWorkspace(ctx context.Context, org string, query url.Values, body any) (*Response, error) {
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/workspaces", query, body)
+}
+
+// CutoverTreeMigration: Request cutover once the last verification matched every file; needs a reason
+//
+// POST /orgs/{org}/tree-migrations/{id}/cutover
+func (c *Client) CutoverTreeMigration(ctx context.Context, org string, id string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/tree-migrations/"+url.PathEscape(id)+"/cutover", query, body)
 }
 
 // Decide: Approve (separation of duties - the requester cannot approve)
@@ -1008,6 +1022,13 @@ func (c *Client) DecidePost(ctx context.Context, org string, id string, query ur
 // POST /orgs/{org}/cost-recommendations/{id}/decide
 func (c *Client) DecideRecommendation(ctx context.Context, org string, id string, query url.Values, body any) (*Response, error) {
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/cost-recommendations/"+url.PathEscape(id)+"/decide", query, body)
+}
+
+// DecideTreeCutover: Approve or reject a requested cutover (not by the requester); approval saves an evidence bundle with the file manifest
+//
+// POST /orgs/{org}/tree-migrations/{id}/cutover/decision
+func (c *Client) DecideTreeCutover(ctx context.Context, org string, id string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/tree-migrations/"+url.PathEscape(id)+"/cutover/decision", query, body)
 }
 
 // DelegateToken: Token exchange: mint a short-lived token no broader than the caller
@@ -1834,6 +1855,13 @@ func (c *Client) GetTransfer(ctx context.Context, org string, id string, query u
 // GET /orgs/{org}/transfer-settings
 func (c *Client) GetTransferSettings(ctx context.Context, org string, query url.Values) (*Response, error) {
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/transfer-settings", query, nil)
+}
+
+// GetTreeMigration: A tree migration with its last inventory, last verification and file counts
+//
+// GET /orgs/{org}/tree-migrations/{id}
+func (c *Client) GetTreeMigration(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/tree-migrations/"+url.PathEscape(id)+"", query, nil)
 }
 
 // GetVerification: Read one external verification
@@ -2758,6 +2786,13 @@ func (c *Client) ListTokens(ctx context.Context, org string, query url.Values) (
 // GET /orgs/{org}/transfers
 func (c *Client) ListTransfers(ctx context.Context, org string, query url.Values) (*Response, error) {
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/transfers", query, nil)
+}
+
+// ListTreeMigrations: File and object storage migrations (directory trees) with file counts by state
+//
+// GET /orgs/{org}/tree-migrations
+func (c *Client) ListTreeMigrations(ctx context.Context, org string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/tree-migrations", query, nil)
 }
 
 // ListUnknowns: Known-unknowns register
@@ -3866,6 +3901,13 @@ func (c *Client) SweepWorkspaces(ctx context.Context, org string, query url.Valu
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/workspaces/sweep", query, nil)
 }
 
+// SyncTreeMigration: Start a pass: list both trees, then copy new, resized, failed and mismatched files in worker batches
+//
+// POST /orgs/{org}/tree-migrations/{id}/sync
+func (c *Client) SyncTreeMigration(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/tree-migrations/"+url.PathEscape(id)+"/sync", query, nil)
+}
+
 // TeardownEnvironment: Start verified teardown in reverse dependency order
 //
 // POST /orgs/{org}/environments/{id}/teardown
@@ -3899,6 +3941,13 @@ func (c *Client) TraceIssue(ctx context.Context, org string, query url.Values) (
 // GET /orgs/{org}/work/items/{key}/trace
 func (c *Client) TraceItem(ctx context.Context, org string, key string, query url.Values) (*Response, error) {
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/work/items/"+url.PathEscape(key)+"/trace", query, nil)
+}
+
+// TreeMigrationFiles: Files of a tree migration, optionally in one state (pending, copied, same, failed) or verdict (match, mismatch, error)
+//
+// GET /orgs/{org}/tree-migrations/{id}/files
+func (c *Client) TreeMigrationFiles(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/tree-migrations/"+url.PathEscape(id)+"/files", query, nil)
 }
 
 // UninstallExtension: Uninstall (and dependencies installed only for it)
@@ -4137,6 +4186,13 @@ func (c *Client) VerifyDeployment(ctx context.Context, org string, id string, qu
 // POST /orgs/{org}/extensions/namespaces/{name}/verify
 func (c *Client) VerifyExtNamespace(ctx context.Context, org string, name string, query url.Values, body any) (*Response, error) {
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/extensions/namespaces/"+url.PathEscape(name)+"/verify", query, body)
+}
+
+// VerifyTreeMigration: Hash every copied file on source and target with SHA-256; mismatches are copied again by the next sync
+//
+// POST /orgs/{org}/tree-migrations/{id}/verify
+func (c *Client) VerifyTreeMigration(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/tree-migrations/"+url.PathEscape(id)+"/verify", query, nil)
 }
 
 // WhatIf: Simulate a scenario on the live graph without changing anything: entity failure, connection removal or replacement, traffic multiplier, database migration

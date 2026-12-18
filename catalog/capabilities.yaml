@@ -4434,9 +4434,14 @@ domains:
         title: "Type: file and object storage"
         mode: native
         phase: 6
-        status: planned
+        status: prototype
         security: medium
         airgap: full
+        evidence:
+          - "internal/api/treemig_e2e_test.go#TestTreeMigration"
+          - "internal/worker/transfer_test.go#TestTransferResumeVerifyAndLimits"
+          - "docs/guides/transfers.md"
+        notes: "Directory trees between SFTP, SMB, WebDAV and S3 connections: repeatable sync passes (inventory, then worker batches of verified copies of new, resized, failed and mismatched files), SHA-256 verification of every file on both sides, cutover only after a clean verification and a second person's approval with a manifest evidence bundle; nothing is deleted on either side. Tested SFTP to S3. Not carried over: permissions, owners, timestamps; NFS and MinIO untested; at most 100,000 files per migration."
       - id: CAP-MIG-023
         title: "Type: VM and workload"
         mode: native

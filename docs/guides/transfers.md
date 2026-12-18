@@ -47,4 +47,43 @@ Limits per organization (`PUT /transfer-settings`, needs `transfer:manage`): byt
 Transfers into a production connection need a reason.
 
 Not supported: NFS (needs a kernel or privileged client on the worker), MinIO (expected to work
-as S3 but untested), directory trees (one file per transfer), S3 multipart uploads.
+as S3 but untested), directory trees in a single transfer (use a tree migration, below), S3 multipart uploads.
+
+## Migrating directory trees (CAP-MIG-022)
+
+A tree migration moves a whole directory from one file-store connection to another, for
+example from an old SFTP server to an S3 bucket, while the source stays in use.
+
+```bash
+curl -X POST $API/orgs/acme/tree-migrations -d '{"name": "share to objects",
+  "source_connection_id": "<sftp>", "source_dir": "share",
+  "target_connection_id": "<s3>", "target_dir": "archive/share"}'
+curl -X POST $API/orgs/acme/tree-migrations/<id>/sync     # repeat as often as needed
+curl -X POST $API/orgs/acme/tree-migrations/<id>/verify
+curl -X POST $API/orgs/acme/tree-migrations/<id>/cutover -d '{"reason": "clients switched"}'
+curl -X POST $API/orgs/acme/tree-migrations/<id>/cutover/decision -d '{"approve": true}'   # someone else
+```
+
+- **Sync** lists both trees on a worker and copies new files, files whose size changed, files
+  that failed before and files a verification found different, in batches of up to 100 files or
+  256 MiB. Each file goes through the same engine as a single transfer: streamed, hashed,
+  verified (read back by default) and moved into place. The inventory reports new, changed,
+  unchanged and *unproven* files (present on the target with the same size but never copied or
+  verified by AETHERION, so they are copied), files removed from the source, and files that exist
+  only on the target. Nothing is ever deleted on either side.
+- **Verify** reads every copied file on both sides and compares SHA-256. This catches edits
+  that keep the size, which a sync cannot see. Mismatched files are copied again by the next
+  sync.
+- **Cutover** needs a verification in which every file matched, a reason, and approval by
+  someone other than the requester (`migration:approve`). Approval saves an evidence bundle
+  with the migration, the verification and the manifest of every file with its SHA-256. The
+  source is left in place; retire it through a change request.
+
+Encryption, bandwidth ceilings and `allow_unencrypted` follow the organization's transfer
+settings. Limits: at most 100,000 files per migration (split larger trees by directory); writes to
+the source after the last verification are not part of the cutover, so stop writers or run a
+final sync and verify first; permissions, owners and timestamps are not carried over.
+
+Evidence: `internal/api/treemig_e2e_test.go#TestTreeMigration` (SFTP to S3: three passes while
+the source changes, a same-size edit caught only by hashing, cutover refused until clean and
+decided by a second person, target and source compared byte for byte).

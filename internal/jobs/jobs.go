@@ -291,3 +291,53 @@ type ProbeResult struct {
 	Passed bool           `json:"passed"`
 	Probes []ProbeOutcome `json:"probes"`
 }
+
+// Tree migrations (CAP-MIG-022): a directory tree moves between two file stores in passes.
+const (
+	KindTreeInventory = "transfer.tree_inventory"
+	KindTreeCopy      = "transfer.tree_copy"
+	KindTreeVerify    = "transfer.tree_verify"
+)
+
+// TreeFile is one file of a tree migration, relative to the migrated directories.
+type TreeFile struct {
+	Path string `json:"path"`
+	Size int64  `json:"size"`
+}
+
+// TreeInput is the input of the tree jobs.
+type TreeInput struct {
+	MigrationID      string        `json:"migration_id"`
+	Pass             int           `json:"pass"`
+	Connection       ConnectionRef `json:"connection"` // source
+	Target           ConnectionRef `json:"target"`
+	SourceDir        string        `json:"source_dir"`
+	TargetDir        string        `json:"target_dir"`
+	Files            []TreeFile    `json:"files,omitempty"` // copy and verify batches
+	MaxFiles         int           `json:"max_files,omitempty"`
+	Verify           string        `json:"verify,omitempty"`
+	AllowUnencrypted bool          `json:"allow_unencrypted"`
+	BandwidthBPS     int64         `json:"bandwidth_bps,omitempty"`
+}
+
+// TreeInventory is the result of transfer.tree_inventory.
+type TreeInventory struct {
+	Source    []TreeFile `json:"source"`
+	Target    []TreeFile `json:"target"`
+	Truncated bool       `json:"truncated"`
+}
+
+// TreeFileResult is the outcome for one file of a copy or verify batch.
+type TreeFileResult struct {
+	Path       string `json:"path"`
+	Bytes      int64  `json:"bytes,omitempty"`
+	SHA256     string `json:"sha256,omitempty"`
+	TargetSHA  string `json:"target_sha256,omitempty"`
+	TargetSize int64  `json:"target_size,omitempty"`
+	Error      string `json:"error,omitempty"`
+}
+
+// TreeBatchResult is the result of transfer.tree_copy and transfer.tree_verify.
+type TreeBatchResult struct {
+	Files []TreeFileResult `json:"files"`
+}
