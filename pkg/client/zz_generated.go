@@ -1514,6 +1514,13 @@ func (c *Client) GetAlert(ctx context.Context, org string, id string, query url.
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/alerts/"+url.PathEscape(id)+"", query, nil)
 }
 
+// GetAnalysis: Get an analysis: result columns and rows, input profiles (rows, column types, nulls, approximate distinct counts), log and sandbox settings
+//
+// GET /orgs/{org}/analyses/{id}
+func (c *Client) GetAnalysis(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/analyses/"+url.PathEscape(id)+"", query, nil)
+}
+
 // GetArtifact: An artifact with its SBOM, signatures and attestations
 //
 // GET /orgs/{org}/artifacts/{id}
@@ -2345,6 +2352,13 @@ func (c *Client) ListAlerts(ctx context.Context, org string, query url.Values) (
 // GET /orgs/{org}/resource-allocations
 func (c *Client) ListAllocations(ctx context.Context, org string, query url.Values) (*Response, error) {
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/resource-allocations", query, nil)
+}
+
+// ListAnalyses: List data analyses (results and logs left out)
+//
+// GET /orgs/{org}/analyses
+func (c *Client) ListAnalyses(ctx context.Context, org string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/analyses", query, nil)
 }
 
 // ListAnchors: Signed audit chain anchors
@@ -4074,6 +4088,13 @@ func (c *Client) SshRevokedKeys(ctx context.Context, org string, query url.Value
 // POST /orgs/{org}/access-reviews
 func (c *Client) StartAccessReview(ctx context.Context, org string, query url.Values, body any) (*Response, error) {
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/access-reviews", query, body)
+}
+
+// StartAnalysis: Analyze CSV, TSV, JSON, JSONL, Parquet, Arrow, XLSX or XML files from a file store or object storage with one read-only DuckDB query, in the isolated build sandbox (no network; file access off during the query)
+//
+// POST /orgs/{org}/analyses
+func (c *Client) StartAnalysis(ctx context.Context, org string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/analyses", query, body)
 }
 
 // StartBlueprintTest: Test a blueprint version (drafts included) in an ephemeral environment

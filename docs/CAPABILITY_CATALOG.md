@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 475 |
-| ⚪ planned | 119 |
+| 🟡 prototype | 478 |
+| ⚪ planned | 116 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -20,7 +20,7 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [SEC — Security & Governance](#sec-security--governance) (30, 28 started)
 - [RES — Unified Resource Model & Inventory](#res-unified-resource-model--inventory) (13, 12 started)
 - [PRV — Provider Framework](#prv-provider-framework) (10, 9 started)
-- [INT — Integration Catalog](#int-integration-catalog) (104, 81 started)
+- [INT — Integration Catalog](#int-integration-catalog) (104, 82 started)
 - [CMD — Command Center](#cmd-command-center) (4, 4 started)
 - [UXW — Unified User Experience](#uxw-unified-user-experience) (6, 3 started)
 - [PRJ — Products & Projects](#prj-products--projects) (4, 4 started)
@@ -34,7 +34,7 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [DEL — DevOps, CI/CD, Artifacts & Release](#del-devops-cicd-artifacts--release) (16, 15 started)
 - [OBS — Operate & Observe](#obs-operate--observe) (15, 15 started)
 - [ROC — Remote Operations Center](#roc-remote-operations-center) (6, 6 started)
-- [DAT — Data Services, Messaging, API & Data Studio](#dat-data-services-messaging-api--data-studio) (17, 14 started)
+- [DAT — Data Services, Messaging, API & Data Studio](#dat-data-services-messaging-api--data-studio) (17, 16 started)
 - [MIG — Migration & Consolidation Center](#mig-migration--consolidation-center) (34, 23 started)
 - [TRF — Universal Transfer & Knowledge Center](#trf-universal-transfer--knowledge-center) (6, 6 started)
 - [BDR — Backup & Disaster Recovery](#bdr-backup--disaster-recovery) (16, 16 started)
@@ -281,7 +281,7 @@ _Source: v6 §28; v7 §10_
 | `CAP-INT-086` | code-server<br/><sub>code-server 4.96 with password authentication (the sealed workspace token), run as a developer workspace on Docker with the same isolation as OpenVSCode Server.</sub> | managed | 5 | 🟡 prototype | high | code-server |
 | `CAP-INT-087` | OpenVSCode Server<br/><sub>OpenVSCode Server 1.96 with a connection token, run as a developer workspace on Docker.</sub> | managed | 5 | 🟡 prototype | high | OpenVSCode Server |
 | `CAP-INT-088` | Eclipse Theia | managed | 5 | ⚪ planned | high | Eclipse Theia |
-| `CAP-INT-089` | DuckDB | native | 15 | ⚪ planned | low | DuckDB |
+| `CAP-INT-089` | DuckDB<br/><sub>DuckDB 1.1.3 (pinned by checksum) runs in the no-network build sandbox; external access off and configuration locked before the user query; single SELECT only. Tested live: 8-format join, host-file reads, COPY TO and multi-statement queries refused.</sub> | native | 15 | 🟡 prototype | low | DuckDB |
 | `CAP-INT-090` | OpenAI<br/><sub>OpenAI chat completions adapter with bearer auth and usage parsing; verified against a local server speaking the wire format, not the live service.</sub> | connected | 12 | 🟡 prototype | high | OpenAI |
 | `CAP-INT-091` | Anthropic<br/><sub>Anthropic Messages adapter (x-api-key, anthropic-version 2023-06-01, top-level system, usage); verified against a local server speaking the wire format, not the live service.</sub> | connected | 12 | 🟡 prototype | high | Anthropic |
 | `CAP-INT-092` | Google AI<br/><sub>Gemini generateContent adapter (x-goog-api-key, systemInstruction, generationConfig, usageMetadata); verified against a local server speaking the wire format, not the live service.</sub> | connected | 12 | 🟡 prototype | high | Google |
@@ -571,8 +571,8 @@ _Source: v6 §13_
 | `CAP-DAT-010` | Consumer lag, DLQ management and controlled replay<br/><sub>Consumer-group lag per partition (Kafka), ready/unacked depth (RabbitMQ), dead-letter routes, kafka.replay (idempotent by replay header, verified in the target) and rabbitmq.redrive (publisher confirms, at-least-once) as changes through the pipeline. Pulsar and NATS replay are not implemented.</sub> | connected | 15 | 🟡 prototype | high |  |
 | `CAP-DAT-011` | API catalog, OpenAPI import, API testing and contract testing<br/><sub>OpenAPI import with breaking-change detection (removed operations or success responses, new required parameters or bodies, parameter type changes) that CI can gate on; contract testing of recorded request/response interactions against the contract. AETHERION never calls the API itself.</sub> | connected | 5 | 🟡 prototype | low |  |
 | `CAP-DAT-012` | Data lineage across sources, pipelines, tables, objects and consumers | connected | 9 | ⚪ planned | low |  |
-| `CAP-DAT-013` | Data analysis: CSV, XLSX, JSON, JSONL, XML, Parquet, Arrow, databases, telemetry, APIs, object storage | connected | 15 | ⚪ planned | low |  |
-| `CAP-DAT-014` | DuckDB / ClickHouse analytics where justified | connected | 15 | ⚪ planned | low |  |
+| `CAP-DAT-013` | Data analysis: CSV, XLSX, JSON, JSONL, XML, Parquet, Arrow, databases, telemetry, APIs, object storage<br/><sub>Analysis of CSV, TSV, JSON, JSONL, Parquet, Arrow IPC, XLSX and XML from file stores and S3-compatible object storage with per-input profiles (rows, types, nulls, approx distinct). Tested live on SeaweedFS S3. Databases/telemetry/APIs not loaded directly (data explorer covers databases).</sub> | connected | 15 | 🟡 prototype | low |  |
+| `CAP-DAT-014` | DuckDB / ClickHouse analytics where justified<br/><sub>DuckDB analytics over files with evidence; ClickHouse already reachable via its provider. Tested live.</sub> | connected | 15 | 🟡 prototype | low |  |
 | `CAP-DAT-015` | Database discovery (databases, schemas, tables, objects)<br/><sub>PostgreSQL discovery of server, roles, databases, schemas, tables, views, materialized views, extensions and foreign keys, against a real database in e2e.</sub> | native | 2 | 🟡 prototype | medium |  |
 | `CAP-DAT-016` | Data classification<br/><sub>Automatic column classification by name patterns on schema snapshots; manual classifications override; class none clears.</sub> | connected | 8 | 🟡 prototype | high |  |
 | `CAP-DAT-017` | Destructive query and replay operations require explicit warning and authorization<br/><sub>Destructive statements (DROP, TRUNCATE, DELETE/UPDATE without WHERE, ALTER DROP, MERGE DELETE) need explicit confirmation (HTTP 428) and a second person's approval; writes never retry.</sub> | native | 6 | 🟡 prototype | critical |  |

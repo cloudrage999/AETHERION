@@ -1132,6 +1132,11 @@ export class AetherionClient {
     return this.request("GET", `/orgs/${enc(org)}/alerts/${enc(id)}`, query, undefined);
   }
 
+  /** Get an analysis: result columns and rows, input profiles (rows, column types, nulls, approximate distinct counts), log and sandbox settings (GET /orgs/{org}/analyses/{id}) */
+  getAnalysis(org: string, id: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/analyses/${enc(id)}`, query, undefined);
+  }
+
   /** An artifact with its SBOM, signatures and attestations (GET /orgs/{org}/artifacts/{id}) */
   getArtifact(org: string, id: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/artifacts/${enc(id)}`, query, undefined);
@@ -1725,6 +1730,11 @@ export class AetherionClient {
   /** Allocations, optionally by status (GET /orgs/{org}/resource-allocations) */
   listAllocations(org: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/resource-allocations`, query, undefined);
+  }
+
+  /** List data analyses (results and logs left out) (GET /orgs/{org}/analyses) */
+  listAnalyses(org: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/analyses`, query, undefined);
   }
 
   /** Signed audit chain anchors (GET /orgs/{org}/audit/anchors) */
@@ -2960,6 +2970,11 @@ export class AetherionClient {
   /** Start a review: snapshot members, service accounts and tokens (POST /orgs/{org}/access-reviews) */
   startAccessReview(org: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/access-reviews`, query, body);
+  }
+
+  /** Analyze CSV, TSV, JSON, JSONL, Parquet, Arrow, XLSX or XML files from a file store or object storage with one read-only DuckDB query, in the isolated build sandbox (no network; file access off during the query) (POST /orgs/{org}/analyses) */
+  startAnalysis(org: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/analyses`, query, body);
   }
 
   /** Test a blueprint version (drafts included) in an ephemeral environment (POST /orgs/{org}/blueprints/{id}/tests) */
