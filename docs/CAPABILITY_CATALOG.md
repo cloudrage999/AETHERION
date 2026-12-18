@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 452 |
-| ⚪ planned | 142 |
+| 🟡 prototype | 453 |
+| ⚪ planned | 141 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -43,7 +43,7 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [AIC — AI & Compute Factory](#aic-ai--compute-factory) (16, 4 started)
 - [AIF — AI Engineering Fabric & Autopilot](#aif-ai-engineering-fabric--autopilot) (13, 9 started)
 - [EXT — Extensions & Marketplace](#ext-extensions--marketplace) (17, 14 started)
-- [ADM — Administration](#adm-administration) (6, 5 started)
+- [ADM — Administration](#adm-administration) (6, 6 started)
 - [NEX — AETHERION NEXUS — Engineering Intelligence](#nex-aetherion-nexus--engineering-intelligence) (38, 32 started)
 - [CHG — Change Pipeline](#chg-change-pipeline) (9, 9 started)
 - [DPL — Deployment Profiles](#dpl-deployment-profiles) (10, 2 started)
@@ -770,7 +770,7 @@ _Source: v6 §4_
 | `CAP-ADM-002` | User and role administration<br/><sub>Role changes and removal with last-owner protection and owner-only owner changes; removal revokes the member's tokens; console, CLI and API.</sub> | native | 1 | 🟡 prototype | high |  |
 | `CAP-ADM-003` | Connection and provider administration<br/><sub>Connections can be renamed, re-tiered, re-scoped or re-moded (no secrets in config) and retired with a reason; retirement is refused with work in flight and blocks discovery, changes and environment bindings.</sub> | native | 2 | 🟡 prototype | high |  |
 | `CAP-ADM-004` | Platform diagnostics bundle<br/><sub>Org-admin support bundle (JSON): build, redacted config, migrations, database, pool, job/dead-letter/worker/outbox/connection/change summaries and recent failures. Refused if any configured secret appears in it; audited; aeth diagnostics downloads it.</sub> | native | 3 | 🟡 prototype | medium |  |
-| `CAP-ADM-005` | License and subscription management (non-billing) | native | 14 | ⚪ planned | low |  |
+| `CAP-ADM-005` | License and subscription management (non-billing)<br/><sub>Ed25519-signed subscription documents (customer, edition, support level, dates, limits for organizations, users, connections and workers) issued offline with aeth license sign, installed by platform administrators against trusted keys, re-verified on every read, reported as community/valid/expiring/expired/not_yet_valid with usage and per-limit warnings and an install/remove history. Never enforced and no billing.</sub> | native | 14 | 🟡 prototype | low |  |
 | `CAP-ADM-006` | Offline signed updates<br/><sub>aeth offline: Ed25519-signed bundles verified before anything is written (signature, version policy with min_from, every payload entry and image blob by SHA-256); staged apply with atomic symlink switch and rollback. Rollback does not reverse database migrations. No hardware-key signing or delta bundles.</sub> | native | 14 | 🟡 prototype | critical |  |
 
 ## NEX AETHERION NEXUS — Engineering Intelligence

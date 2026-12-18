@@ -1059,6 +1059,13 @@ func (c *Client) DeleteKMS(ctx context.Context, org string, query url.Values) (*
 	return c.Do(ctx, "DELETE", "/orgs/"+url.PathEscape(org)+"/kms", query, nil)
 }
 
+// DeleteLicense: Remove the installed subscription; the installation returns to community use (platform administrators)
+//
+// DELETE /platform/license
+func (c *Client) DeleteLicense(ctx context.Context, query url.Values) (*Response, error) {
+	return c.Do(ctx, "DELETE", "/platform/license", query, nil)
+}
+
 // DeleteMemoryLink: Remove a link
 //
 // DELETE /orgs/{org}/memory/links/{id}
@@ -1652,6 +1659,13 @@ func (c *Client) GetKMS(ctx context.Context, org string, query url.Values) (*Res
 // GET /orgs/{org}/ldap
 func (c *Client) GetLDAP(ctx context.Context, org string, query url.Values) (*Response, error) {
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/ldap", query, nil)
+}
+
+// GetLicense: The installation's subscription: state (community, valid, expiring, expired, not_yet_valid), usage against subscribed limits, warnings and history; never enforced (platform administrators)
+//
+// GET /platform/license
+func (c *Client) GetLicense(ctx context.Context, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/platform/license", query, nil)
 }
 
 // GetMetricSeries: Get a series with its latest forecast
@@ -3164,6 +3178,13 @@ func (c *Client) PutKMS(ctx context.Context, org string, query url.Values, body 
 // PUT /orgs/{org}/ldap
 func (c *Client) PutLDAP(ctx context.Context, org string, query url.Values, body any) (*Response, error) {
 	return c.Do(ctx, "PUT", "/orgs/"+url.PathEscape(org)+"/ldap", query, body)
+}
+
+// PutLicense: Install a signed subscription document; refused when the signature is not from a trusted key (AETHER_LICENSE_PUBKEYS), the content was changed, or it has expired (platform administrators)
+//
+// PUT /platform/license
+func (c *Client) PutLicense(ctx context.Context, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "PUT", "/platform/license", query, body)
 }
 
 // PutMapping: Save a new mapping version (tables, key, columns and transforms); validated against the assessment
