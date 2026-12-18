@@ -6780,6 +6780,15 @@ paths:
       x-permission: members:manage
       responses:
         "200": { description: OK }
+  /orgs/{org}/costs/ai-analysis:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      operationId: aiCostAnalysis
+      tags: [costs]
+      summary: "GPU and AI workload cost: GPU lines classified by explainable rules, gateway spend per model, and self-hosted endpoints compared per million tokens with the cheapest external model"
+      x-permission: cost:read
+      responses:
+        "200": { description: OK }
 components:
   securitySchemes:
     bearer:

@@ -5070,9 +5070,12 @@ domains:
         title: "GPU and AI workload cost analysis"
         mode: native
         phase: 11
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/api/aicost_e2e_test.go#TestAICostAnalysis"
+        notes: "GPU and AI infrastructure cost found in imported actual cost by explainable rules (gpu label, FOCUS AI category, managed AI services, GPU instance families), broken down by rule, project and service; AI gateway spend per model with failed-request cost; customer-hosted endpoints compared per million tokens with the cheapest external model, idle endpoints flagged. GPU utilization is not measured."
       - id: CAP-FIN-013
         title: "Optimization recommendations with evidence, impact, risk, change cost and rollback"
         mode: native

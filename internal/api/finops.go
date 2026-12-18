@@ -500,3 +500,16 @@ func (s *Server) setResourceCost(w http.ResponseWriter, r *http.Request) {
 	}
 	httpx.JSON(w, 200, out)
 }
+
+// aiCostAnalysis reports GPU and AI workload cost (CAP-FIN-012).
+func (s *Server) aiCostAnalysis(w http.ResponseWriter, r *http.Request) {
+	from, to, err := parseRange(r)
+	if err != nil {
+		httpx.Fail(w, r, err)
+		return
+	}
+	q := r.URL.Query()
+	s.opsTx(w, r, authz.CostRead, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
+		return s.FinOps.AnalyzeAI(r.Context(), tx, from, to, q.Get("currency"), q.Get("ai_prices_in_currency") == "true")
+	})
+}
