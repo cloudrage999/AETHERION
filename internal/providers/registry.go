@@ -3,10 +3,12 @@
 package providers
 
 import (
+	"context"
 	"fmt"
 	"sort"
 	"sync"
 
+	"github.com/aetherion/aetherion/pkg/plugin"
 	"github.com/aetherion/aetherion/pkg/provider"
 	"github.com/aetherion/aetherion/providers/alertmanager"
 	"github.com/aetherion/aetherion/providers/ansible"
@@ -128,6 +130,24 @@ func (r *Registry) Add(p provider.Provider) error {
 	}
 	r.m[c.Name] = p
 	return nil
+}
+
+// LoadPlugins starts operator-installed provider plugins (CAP-PRV-005) and adds them. A plugin
+// cannot replace a built-in provider or another plugin.
+func (r *Registry) LoadPlugins(ctx context.Context, specs []plugin.Spec) ([]*plugin.Provider, error) {
+	var out []*plugin.Provider
+	for _, sp := range specs {
+		p, err := plugin.Load(ctx, sp.Path, sp.Args...)
+		if err != nil {
+			return out, fmt.Errorf("provider plugin %s: %w", sp.Path, err)
+		}
+		if err := r.Add(p); err != nil {
+			p.Host.Close()
+			return out, fmt.Errorf("provider plugin %s: %w", sp.Path, err)
+		}
+		out = append(out, p)
+	}
+	return out, nil
 }
 
 // Get returns a provider by name.

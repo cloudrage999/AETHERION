@@ -67,6 +67,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-SEC-012` | Access reviews | 🟡 prototype |  | `internal/api/identity_e2e_test.go#TestIdentityAdmin`<br/>`internal/access/access.go` |
 | `CAP-SEC-013` | Secrets broker with secret references (no plaintext storage) | 🟡 prototype |  | `internal/api/e2e_test.go#TestVerticalSlice` |
 | `CAP-SEC-014` | OpenBao integration | 🟡 prototype |  | `internal/secrets/openbao.go`<br/>`internal/secrets/secrets.go`<br/>`internal/secrets/openbao_test.go#TestOpenBaoKV2` |
+| `CAP-SEC-015` | External secret managers via plugins | 🟡 prototype |  | `internal/secrets/secrets.go`<br/>`pkg/plugin/spec.go`<br/>`examples/plugins/secretsdir/main.go`<br/>`internal/api/plugin_e2e_test.go`<br/>`docs/guides/plugins.md` |
 | `CAP-SEC-016` | Customer-managed keys (BYOK) | 🟡 prototype |  | `internal/api/kms_e2e_test.go#TestCustomerManagedKeys`<br/>`internal/secrets/byok.go` |
 | `CAP-SEC-017` | Encryption in transit and at rest | 🟡 prototype |  | `cmd/aetherd/tls_test.go#TestServesTLS`<br/>`internal/api/workload_e2e_test.go#TestWorkerIdentity`<br/>`internal/api/kms_e2e_test.go#TestCustomerManagedKeys`<br/>`internal/api/backups_e2e_test.go#TestDatabaseBackups` |
 | `CAP-SEC-018` | Network segmentation and egress controls for execution | 🟡 prototype |  | `internal/api/egress_e2e_test.go#TestWorkerEgress`<br/>`pkg/provider/netguard/netguard_test.go#TestDialEnforcement`<br/>`deploy/helm/chart_test.go#TestChartRenders` |
@@ -98,6 +99,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-PRV-002` | Capability declarations per operation with limitations and tested versions | 🟡 prototype |  | `internal/api/e2e_test.go#TestVerticalSlice` |
 | `CAP-PRV-003` | Provider registry and connection management | 🟡 prototype |  | `internal/api/e2e_test.go#TestVerticalSlice` |
 | `CAP-PRV-004` | Credential references for connections (never returned to clients) | 🟡 prototype |  | `internal/api/e2e_test.go#TestVerticalSlice` |
+| `CAP-PRV-005` | Out-of-process plugins over versioned gRPC | 🟡 prototype |  | `pkg/plugin/plugin.go`<br/>`pkg/plugin/serve.go`<br/>`pkg/plugin/host.go`<br/>`pkg/plugin/plugin_test.go`<br/>`examples/plugins/kvfile/main.go`<br/>`internal/api/plugin_e2e_test.go`<br/>`docs/guides/plugins.md` |
 | `CAP-PRV-006` | Provider conformance kit | 🟡 prototype |  | `pkg/provider/providertest/conformance_test.go#TestConformanceRecording`<br/>`docs/conformance/alertmanager.TestLiveAlertmanager.json` |
 | `CAP-PRV-007` | Capability matrix generated from conformance results | 🟡 prototype |  | `tools/providermatrix/main.go`<br/>`docs/PROVIDER_MATRIX.md` |
 | `CAP-PRV-008` | Labeled simulated provider for demos and CI | 🟡 prototype |  | `internal/api/e2e_test.go#TestVerticalSlice` |
@@ -492,11 +494,11 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 
 - **Phase 0** (1): CAP-REL-009
 - **Phase 2** (1): CAP-INT-026
-- **Phase 3** (2): CAP-PRV-005, CAP-INT-015
+- **Phase 3** (1): CAP-INT-015
 - **Phase 4** (16): CAP-INT-007, CAP-INT-010, CAP-INT-017, CAP-RPF-005, CAP-RPF-006, CAP-RPF-010, CAP-RPF-011, CAP-S2P-005, CAP-S2P-008, CAP-S2P-009, CAP-INF-003, CAP-ENV-007, CAP-ENV-008, CAP-ENV-009, CAP-ENV-011, CAP-DEV-012
 - **Phase 5** (17): CAP-INT-028, CAP-INT-029, CAP-INT-030, CAP-INT-076, CAP-INT-088, CAP-S2P-006, CAP-S2P-007, CAP-S2P-011, CAP-S2P-013, CAP-S2P-014, CAP-S2P-015, CAP-DEV-003, CAP-DEV-009, CAP-DEV-010, CAP-DEV-013, CAP-DEL-005, CAP-DPL-009
 - **Phase 6** (7): CAP-INT-050, CAP-INT-059, CAP-INT-061, CAP-MIG-011, CAP-MIG-018, CAP-MIG-020, CAP-MIG-027
-- **Phase 7** (3): CAP-SEC-015, CAP-INT-043, CAP-S2P-016
+- **Phase 7** (2): CAP-INT-043, CAP-S2P-016
 - **Phase 8** (4): CAP-TEN-009, CAP-INT-003, CAP-INT-100, CAP-XPR-008
 - **Phase 9** (4): CAP-DAT-012, CAP-NEX-012, CAP-NEX-016, CAP-XPR-001
 - **Phase 10** (1): CAP-INT-096

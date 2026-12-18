@@ -707,9 +707,16 @@ domains:
         title: "External secret managers via plugins"
         mode: connected
         phase: 7
-        status: planned
+        status: prototype
         security: critical
         airgap: full
+        evidence:
+          - "internal/secrets/secrets.go"
+          - "pkg/plugin/spec.go"
+          - "examples/plugins/secretsdir/main.go"
+          - "internal/api/plugin_e2e_test.go"
+          - "docs/guides/plugins.md"
+        notes: "plugin:<name>:<path> secret references resolve through operator-installed secret-store plugins (aetherion.plugin.v1.SecretStore). Tested live: a PostgreSQL connection whose password is served by the example secretsdir plugin discovers a real server; path traversal refused. OpenBao/Vault remains built in."
       - id: CAP-SEC-016
         title: "Customer-managed keys (BYOK)"
         mode: native
@@ -1075,9 +1082,18 @@ domains:
         title: "Out-of-process plugins over versioned gRPC"
         mode: native
         phase: 3
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "pkg/plugin/plugin.go"
+          - "pkg/plugin/serve.go"
+          - "pkg/plugin/host.go"
+          - "pkg/plugin/plugin_test.go"
+          - "examples/plugins/kvfile/main.go"
+          - "internal/api/plugin_e2e_test.go"
+          - "docs/guides/plugins.md"
+        notes: "Provider plugins as separate processes over gRPC (service aetherion.plugin.v1.Provider, JSON codec, Unix socket 0600, protocol version handshake, clean environment, error class/code preserved, crash restart without automatic retry). Tested with real processes: example kvfile plugin installed in control plane and worker runs plan/apply/verify; protocol mismatch refused. Unix sockets only; no streaming methods."
       - id: CAP-PRV-006
         title: "Provider conformance kit"
         mode: native

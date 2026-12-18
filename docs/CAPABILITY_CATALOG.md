@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 479 |
-| ⚪ planned | 115 |
+| 🟡 prototype | 481 |
+| ⚪ planned | 113 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -17,9 +17,9 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 
 - [KRN — Platform Kernel](#krn-platform-kernel) (32, 31 started)
 - [TEN — Identity, Tenancy & Access](#ten-identity-tenancy--access) (17, 15 started)
-- [SEC — Security & Governance](#sec-security--governance) (30, 28 started)
+- [SEC — Security & Governance](#sec-security--governance) (30, 29 started)
 - [RES — Unified Resource Model & Inventory](#res-unified-resource-model--inventory) (13, 12 started)
-- [PRV — Provider Framework](#prv-provider-framework) (10, 9 started)
+- [PRV — Provider Framework](#prv-provider-framework) (10, 10 started)
 - [INT — Integration Catalog](#int-integration-catalog) (104, 82 started)
 - [CMD — Command Center](#cmd-command-center) (4, 4 started)
 - [UXW — Unified User Experience](#uxw-unified-user-experience) (6, 3 started)
@@ -133,7 +133,7 @@ _Source: v6 §19,§28; v7 §4.9,§11_
 | `CAP-SEC-012` | Access reviews<br/><sub>Campaigns snapshot members, service accounts and tokens; no self-certification or certifying a service account you own; completion applies revocations and seals the decisions as evidence.</sub> | native | 8 | 🟡 prototype | high |  |
 | `CAP-SEC-013` | Secrets broker with secret references (no plaintext storage)<br/><sub>Secret references (local:, env:); local store AES-256-GCM; per-job brokering to workers. Vault references planned.</sub> | native | 2 | 🟡 prototype | critical |  |
 | `CAP-SEC-014` | OpenBao integration<br/><sub>vault: references resolve from OpenBao KV v2 anywhere a secret reference is accepted (connections, gateways, targets). Token auth only; AppRole and dynamic secrets are not implemented.</sub> | managed | 7 | 🟡 prototype | critical | OpenBao |
-| `CAP-SEC-015` | External secret managers via plugins | connected | 7 | ⚪ planned | critical |  |
+| `CAP-SEC-015` | External secret managers via plugins<br/><sub>plugin:<name>:<path> secret references resolve through operator-installed secret-store plugins (aetherion.plugin.v1.SecretStore). Tested live: a PostgreSQL connection whose password is served by the example secretsdir plugin discovers a real server; path traversal refused. OpenBao/Vault remains built in.</sub> | connected | 7 | 🟡 prototype | critical |  |
 | `CAP-SEC-016` | Customer-managed keys (BYOK)<br/><sub>Per-org data key wrapped by the customer's Transit key (OpenBao/Vault); local secrets re-encrypted on enable, rewrapped on rotation, moved back on disable; fail-closed when the customer restricts the key; token sealed, never returned. Tested against Vault 1.18 Transit. Covers stored secrets only; other platform-held keys stay under the master key.</sub> | native | 14 | 🟡 prototype | critical |  |
 | `CAP-SEC-017` | Encryption in transit and at rest<br/><sub>In transit: aetherd serves HTTPS itself (TLS 1.2+, HTTP/2; older versions and plain HTTP refused; tested on the real binary), workers can be held to mTLS, HTTP providers refuse plain http unless allow_http is set. At rest: stored secrets are AES-256-GCM under the master key or a customer-managed key, backup artifacts are encrypted, CA and signing keys are sealed. The PostgreSQL volume and blob disk are not encrypted by AETHERION: use encrypted storage in the deployment.</sub> | native | 3 | 🟡 prototype | critical |  |
 | `CAP-SEC-018` | Network segmentation and egress controls for execution<br/><sub>Worker egress policy (AETHER_WORKER_EGRESS_ALLOW/DENY; metadata and link-local refused by default) checked before the credential is fetched and again at dial time on the resolved address in 25+ providers; refusals are permanent egress_denied failures. The Helm chart denies worker egress except aetherd and DNS until networks are listed. External programs (OpenTofu, Ansible, restic, k6 binary) are preflight-only; real-CNI enforcement not tested.</sub> | native | 3 | 🟡 prototype | high |  |
@@ -180,7 +180,7 @@ _Source: v6 §28; v7 §10; Blueprint ch.9_
 | `CAP-PRV-002` | Capability declarations per operation with limitations and tested versions<br/><sub>Each operation declares support level, risk, destructiveness, idempotency, plan exactness, rollback; providers list limitations and tested versions.</sub> | native | 2 | 🟡 prototype | medium |  |
 | `CAP-PRV-003` | Provider registry and connection management<br/><sub>Registry with PostgreSQL and simulated providers; connection CRUD.</sub> | native | 2 | 🟡 prototype | high |  |
 | `CAP-PRV-004` | Credential references for connections (never returned to clients)<br/><sub>secret_ref is never returned to clients; config rejects credential-like keys.</sub> | native | 2 | 🟡 prototype | critical |  |
-| `CAP-PRV-005` | Out-of-process plugins over versioned gRPC | native | 3 | ⚪ planned | high |  |
+| `CAP-PRV-005` | Out-of-process plugins over versioned gRPC<br/><sub>Provider plugins as separate processes over gRPC (service aetherion.plugin.v1.Provider, JSON codec, Unix socket 0600, protocol version handshake, clean environment, error class/code preserved, crash restart without automatic retry). Tested with real processes: example kvfile plugin installed in control plane and worker runs plan/apply/verify; protocol mismatch refused. Unix sockets only; no streaming methods.</sub> | native | 3 | 🟡 prototype | high |  |
 | `CAP-PRV-006` | Provider conformance kit<br/><sub>providertest records declaration, auth, refusal, verified, idempotency and discovery checks from every live provider test; reports for 27 providers are committed under docs/conformance.</sub> | native | 2 | 🟡 prototype | medium |  |
 | `CAP-PRV-007` | Capability matrix generated from conformance results<br/><sub>Generated from declarations plus conformance reports; providers without reports are shown as untested, findings are listed, and -check fails on staleness.</sub> | native | 3 | 🟡 prototype | low |  |
 | `CAP-PRV-008` | Labeled simulated provider for demos and CI<br/><sub>Simulated provider labelled everywhere; drift scenario proves verification failure.</sub> | native | 2 | 🟡 prototype | low |  |

@@ -31,6 +31,7 @@ import (
 	"github.com/aetherion/aetherion/internal/platform/db"
 	"github.com/aetherion/aetherion/internal/providers"
 	"github.com/aetherion/aetherion/internal/worker"
+	"github.com/aetherion/aetherion/pkg/plugin"
 )
 
 const (
@@ -60,7 +61,8 @@ func setup(t *testing.T) *env {
 	}
 	cfg := &config.Config{Listen: ":0", DatabaseURL: url, CellID: "cell-test", CellRegion: "test", BlobDir: t.TempDir(), WebDir: t.TempDir(),
 		LogLevel: "error", SessionTTL: time.Hour, BootstrapEmail: adminEmail, BootstrapPass: adminPass, BootstrapOrg: "acme",
-		WorkerToken: workerTok, MasterKey: bytes.Repeat([]byte{7}, 32), RateLimitPerMin: 100000}
+		WorkerToken: workerTok, MasterKey: bytes.Repeat([]byte{7}, 32), RateLimitPerMin: 100000,
+		ProviderPlugins: os.Getenv("AETHER_TEST_PROVIDER_PLUGINS"), SecretPlugins: os.Getenv("AETHER_TEST_SECRET_PLUGINS")}
 	var logw io.Writer = io.Discard
 	if os.Getenv("AETHER_TEST_LOG") != "" {
 		logw = os.Stderr
@@ -75,7 +77,17 @@ func setup(t *testing.T) *env {
 	}
 	ts := httptest.NewServer(srv.Handler())
 	t.Cleanup(func() { ts.Close(); d.Close() })
-	w := worker.New(worker.Config{ControlPlane: ts.URL, Token: workerTok, ID: "test-worker", Pools: []string{"discovery", "changes", "backups", "migrations", "data", "extensions", "transfers", "delivery", "builds"}, Concurrency: 1}, providers.Default(), log)
+	wreg := providers.Default()
+	if specs, err := plugin.ParseSpecs(os.Getenv("AETHER_TEST_PROVIDER_PLUGINS")); err != nil {
+		t.Fatal(err)
+	} else if ps, err := wreg.LoadPlugins(ctx, specs); err != nil {
+		t.Fatal(err)
+	} else {
+		for _, p := range ps {
+			t.Cleanup(p.Host.Close)
+		}
+	}
+	w := worker.New(worker.Config{ControlPlane: ts.URL, Token: workerTok, ID: "test-worker", Pools: []string{"discovery", "changes", "backups", "migrations", "data", "extensions", "transfers", "delivery", "builds"}, Concurrency: 1}, wreg, log)
 	return &env{t: t, srv: srv, ts: ts, w: w, ctx: ctx}
 }
 

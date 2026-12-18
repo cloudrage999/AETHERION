@@ -65,6 +65,7 @@ import (
 	"github.com/aetherion/aetherion/internal/workload"
 	"github.com/aetherion/aetherion/internal/workspace"
 	"github.com/aetherion/aetherion/pkg/offline"
+	"github.com/aetherion/aetherion/pkg/plugin"
 )
 
 // Build wires the server from config and an open database.
@@ -74,6 +75,15 @@ func Build(cfg *config.Config, d *db.DB, log *slog.Logger) (*api.Server, error) 
 		return nil, fmt.Errorf("embedded catalog: %w", err)
 	}
 	reg := providers.Default()
+	// Operator-installed plugins (CAP-PRV-005): the control plane only reads their capabilities
+	// and validates connection config through them; workers run their operations.
+	pspecs, err := plugin.ParseSpecs(cfg.ProviderPlugins)
+	if err != nil {
+		return nil, err
+	}
+	if _, err := reg.LoadPlugins(context.Background(), pspecs); err != nil {
+		return nil, err
+	}
 	eng := workflow.New(d)
 	ev := &evidence.Service{Store: evidence.FSStore{Dir: cfg.BlobDir}}
 	disc := &discovery.Service{DB: d, Engine: eng, Registry: reg, Evidence: ev}
@@ -82,6 +92,13 @@ func Build(cfg *config.Config, d *db.DB, log *slog.Logger) (*api.Server, error) 
 	sec := &secrets.Service{DB: d, Key: cfg.MasterKey, KMSAllowHTTP: cfg.KMSAllowHTTP}
 	if cfg.OpenBaoAddr != "" {
 		sec.Vault = &secrets.OpenBao{Addr: cfg.OpenBaoAddr, Token: cfg.OpenBaoToken, Namespace: cfg.OpenBaoNamespace}
+	}
+	sspecs, err := plugin.ParseSpecs(cfg.SecretPlugins)
+	if err != nil {
+		return nil, err
+	}
+	if sec.Plugins, err = plugin.LoadSecretStores(context.Background(), sspecs); err != nil {
+		return nil, err
 	}
 	bps := &blueprint.Service{DB: d, Registry: reg, Keys: sec}
 	res := &resource.Service{DB: d}
