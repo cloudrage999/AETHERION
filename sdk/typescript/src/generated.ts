@@ -717,6 +717,11 @@ export class AetherionClient {
     return this.request("POST", `/orgs/${enc(org)}/remote/targets`, query, body);
   }
 
+  /** Initialize an empty repository on a Git connection with a generated first commit (worker push, refuses existing history) (POST /orgs/{org}/repository-inits) */
+  createRepoInit(org: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/repository-inits`, query, body);
+  }
+
   /** Create s l o (POST /orgs/{org}/slos) */
   createSLO(org: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/slos`, query, body);
@@ -1572,6 +1577,11 @@ export class AetherionClient {
     return this.request("GET", `/orgs/${enc(org)}/remote/targets/${enc(id)}`, query, undefined);
   }
 
+  /** One repository initialization: status, pushed commit and files (GET /orgs/{org}/repository-inits/{id}) */
+  getRepoInit(org: string, id: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/repository-inits/${enc(id)}`, query, undefined);
+  }
+
   /** Resource with allocations and owner usage report (GET /orgs/{org}/resources/{id}) */
   getResource(org: string, id: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/resources/${enc(id)}`, query, undefined);
@@ -2327,6 +2337,11 @@ export class AetherionClient {
     return this.request("GET", `/orgs/${enc(org)}/remote/targets`, query, undefined);
   }
 
+  /** Repository initializations (GET /orgs/{org}/repository-inits) */
+  listRepoInits(org: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/repository-inits`, query, undefined);
+  }
+
   /** Repositories seen in pipelines, scans, coverage and commits with their health (GET /orgs/{org}/repos) */
   listRepos(org: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/repos`, query, undefined);
@@ -2610,6 +2625,11 @@ export class AetherionClient {
   /** Preview deployment gates for a release and stage (GET /orgs/{org}/deployments/gates) */
   previewGates(org: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/deployments/gates`, query, undefined);
+  }
+
+  /** Preview the first commit of a new repository (service skeleton, tests, Makefile, Dockerfile, CI) without pushing (POST /orgs/{org}/repository-inits/preview) */
+  previewRepoInit(org: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/repository-inits/preview`, query, body);
   }
 
   /** Promote a ready environment to another type (same signed blueprint version) (POST /orgs/{org}/environments/{id}/promote) */
