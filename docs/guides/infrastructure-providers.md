@@ -84,6 +84,26 @@ Containers are always created with memory and CPU limits, `no-new-privileges`, a
 `NET_RAW` dropped and rotated logs. Privileged mode, host network or PID namespaces, host bind
 mounts and added capabilities are refused at validation.
 
+### Networks, segmentation and volumes (CAP-INF-009, CAP-INF-014)
+
+| Operation | Plan | Verification |
+| --- | --- | --- |
+| `docker.create_network` | bridge network with an optional subnet and gateway; `internal` networks get no route out of the host; a subnet overlapping any existing network is refused; changing an existing network is refused | exists, internal flag, subnet |
+| `docker.remove_network` | only networks AETHERION created, with no containers attached | gone |
+| `docker.connect_container` | lists the containers it will be able to reach; warns when the network is not internal | attached |
+| `docker.disconnect_container` | refuses to detach a container's last network | detached |
+| `docker.create_volume` | local driver | exists |
+| `docker.remove_volume` | only volumes AETHERION created and no container uses; states the size and warns that the data is deleted | gone |
+
+Only containers AETHERION created are attached or detached. Discovery adds each network's
+subnets and whether AETHERION manages it, and each volume's size and the containers using it.
+Overlay, macvlan and IPv6 networks and volume drivers other than `local` are not managed.
+
+`TestLiveNetworks` checks segmentation with real traffic: two internal networks cannot reach
+each other, a container attached to both can, and detaching it cuts the path again.
+Object storage buckets are managed by the [S3 provider](data-store-providers.md) and
+Kubernetes volumes and storage classes are discovered by the Kubernetes provider.
+
 ## Redfish BMCs (`redfish`, CAP-INT-013)
 
 Connects to a server's baseboard management controller over the DMTF Redfish API.
