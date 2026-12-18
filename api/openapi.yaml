@@ -6570,6 +6570,59 @@ paths:
       x-permission: ops:read
       responses:
         "200": { description: OK }
+  /orgs/{org}/cost-rate-cards:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      operationId: listRateCards
+      tags: [finops]
+      summary: "Rate cards pricing abstract units per provider or offer, each with its source"
+      x-permission: cost:read
+      responses:
+        "200": { description: OK }
+    put:
+      operationId: putRateCard
+      tags: [finops]
+      summary: "Create or replace a rate card by name (prices with a source; never fetched)"
+      x-permission: cost:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/cost-plans:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      operationId: listCostPlans
+      tags: [finops]
+      summary: "Architecture cost plans"
+      x-permission: cost:read
+      responses:
+        "200": { description: OK }
+    post:
+      operationId: createCostPlan
+      tags: [finops]
+      summary: "Create a plan with sized architecture alternatives, optionally for a project"
+      x-permission: cost:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "201": { description: OK }
+  /orgs/{org}/cost-plans/{id}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      operationId: getCostPlan
+      tags: [finops]
+      summary: "A plan compared on all (or ?rate_cards=) rate cards, with projected versus actual cost once decided"
+      x-permission: cost:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/cost-plans/{id}/decide:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      operationId: decideCostPlan
+      tags: [finops]
+      summary: "Choose an alternative and rate card with a rationale; the projection is fixed for later comparison with actual cost"
+      x-permission: cost:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
 components:
   securitySchemes:
     bearer:
