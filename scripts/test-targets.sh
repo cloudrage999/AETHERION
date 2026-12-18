@@ -138,6 +138,22 @@ up_ansible() {
   echo "export AETHER_TEST_ANSIBLE_ADDR=127.0.0.1:2223 AETHER_TEST_ANSIBLE_HOST_KEY=$DIR/ssh/ansible_host_key.pub AETHER_TEST_ANSIBLE_KEY=$DIR/ssh/id_ed25519"
 }
 
+up_lb() {
+  # HAProxy 3.0 balancing two tiny HTTP servers (each answers with its name) plus a third,
+  # unused server for add/remove tests. Frontend on 127.0.0.1:18480, Runtime API on 127.0.0.1:19999.
+  docker rm -f aeth-lb aeth-lb-s1 aeth-lb-s2 aeth-lb-s3 >/dev/null 2>&1 || true
+  docker network create aeth-lb >/dev/null 2>&1 || true
+  for s in s1 s2 s3; do
+    docker run -d --name "aeth-lb-$s" --network aeth-lb alpine:3.20 sh -c \
+      "while true; do printf 'HTTP/1.0 200 OK\r\nContent-Length: 2\r\n\r\n$s' | nc -l -p 8080 >/dev/null; done" >/dev/null
+  done
+  docker run -d --name aeth-lb --network aeth-lb -p 127.0.0.1:18480:8480 -p 127.0.0.1:19999:9999 \
+    -v "$ROOT/scripts/targets/haproxy:/usr/local/etc/haproxy:ro" haproxy:3.0-alpine >/dev/null
+  for _ in $(seq 1 30); do curl -sf -m 2 http://127.0.0.1:18480/ >/dev/null && break; sleep 1; done
+  local s3; s3=$(docker inspect -f '{{(index .NetworkSettings.Networks "aeth-lb").IPAddress}}' aeth-lb-s3)
+  echo "export AETHER_TEST_HAPROXY_ADDR=127.0.0.1:19999 AETHER_TEST_HAPROXY_FRONTEND=http://127.0.0.1:18480 AETHER_TEST_HAPROXY_SPARE=$s3:8080"
+}
+
 up_firewall() {
   # An Ubuntu host with nftables and OpenSSH on port 2227 (on the container address) plus a TCP listener on 28080, for the
   # nftables provider. It runs in its own network namespace with NET_ADMIN, never the host's, so
@@ -301,11 +317,12 @@ up_kms() {
 }
 
 case "${1:-up}" in
-  up) up_k3s; up_sshd; up_data; up_observability; up_delivery; up_ansible; up_dns; up_pgbackrest; up_workspaces; up_infra; up_kms; up_firewall ;;
+  up) up_k3s; up_sshd; up_data; up_observability; up_delivery; up_ansible; up_dns; up_pgbackrest; up_workspaces; up_infra; up_kms; up_firewall; up_lb ;;
   infra) up_infra ;;
   kms) up_kms ;;
   pki) setup_pki ;;
   firewall) up_firewall ;;
+  lb) up_lb ;;
   workspaces) up_workspaces ;;
   pgbackrest) up_pgbackrest ;;
   chart-images) chart_images ;;
@@ -316,6 +333,6 @@ case "${1:-up}" in
   data) up_data ;;
   k3s) up_k3s ;;
   sshd) up_sshd ;;
-  down) docker rm -f aeth-k3s aeth-sshd aeth-mysql aeth-valkey aeth-mongo aeth-redpanda aeth-kafka aeth-rabbitmq aeth-clickhouse aeth-s3 aeth-mssql aeth-webdav aeth-smb aeth-nats aeth-registry aeth-jaeger aeth-grafana aeth-loki aeth-alertmanager aeth-tempo aeth-jenkins aeth-pulsar aeth-ansible-host aeth-pdns aeth-pg-host aeth-redfish aeth-openfga aeth-zabbix-web aeth-zabbix aeth-zbx-db aeth-fw >/dev/null 2>&1 || true ;;
+  down) docker rm -f aeth-k3s aeth-sshd aeth-mysql aeth-valkey aeth-mongo aeth-redpanda aeth-kafka aeth-rabbitmq aeth-clickhouse aeth-s3 aeth-mssql aeth-webdav aeth-smb aeth-nats aeth-registry aeth-jaeger aeth-grafana aeth-loki aeth-alertmanager aeth-tempo aeth-jenkins aeth-pulsar aeth-ansible-host aeth-pdns aeth-pg-host aeth-redfish aeth-openfga aeth-zabbix-web aeth-zabbix aeth-zbx-db aeth-fw aeth-lb aeth-lb-s1 aeth-lb-s2 aeth-lb-s3 >/dev/null 2>&1 || true ;;
   *) echo "usage: $0 up|k3s|sshd|data|observability|delivery|ansible|dns|pgbackrest|workspaces|infra|chart-images|down" >&2; exit 2 ;;
 esac
