@@ -6,7 +6,7 @@
     "Docker Engine 29 (API 1.44 requested)"
   ],
   "test": "TestLiveDocker",
-  "run_at": "2026-12-18T09:24:24.928846347Z",
+  "run_at": "2026-12-18T15:12:49.523368481Z",
   "results": [
     {
       "check": "declaration",
@@ -33,7 +33,7 @@
     {
       "check": "discovery",
       "passed": true,
-      "detail": "144 entities, 246 relationships"
+      "detail": "167 entities, 294 relationships"
     },
     {
       "check": "refuses_invalid",

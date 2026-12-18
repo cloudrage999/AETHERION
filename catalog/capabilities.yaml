@@ -2070,18 +2070,26 @@ domains:
         title: "Doxygen"
         mode: connected
         phase: 5
-        status: planned
+        status: prototype
         security: low
         airgap: full
         providers: ["Doxygen"]
+        evidence:
+          - "internal/api/docbuild_e2e_test.go#TestDocBuilds"
+          - "docs/guides/documentation-builds.md"
+        notes: "Doxygen 1.9 runs with the repository's Doxyfile (or a recursive default) inside the build sandbox, HTML output with Graphviz call graphs. Tested with a real C source tree. LaTeX/PDF output is not produced."
       - id: CAP-INT-083
         title: "Sphinx"
         mode: connected
         phase: 5
-        status: planned
+        status: prototype
         security: low
         airgap: full
         providers: ["Sphinx"]
+        evidence:
+          - "internal/api/docbuild_e2e_test.go#TestDocBuilds"
+          - "docs/guides/documentation-builds.md"
+        notes: "Sphinx 7.2 html builds inside the build sandbox; conf.py is treated as untrusted code and a hostile conf.py was shown to have no network, no credentials, a read-only root filesystem and the nobody user; a never-ending conf.py is killed at the deadline. Extensions must be preinstalled in the image."
       - id: CAP-INT-084
         title: "MkDocs"
         mode: connected
@@ -3613,9 +3621,13 @@ domains:
         title: "Documentation generation: Doxygen, Sphinx, MkDocs, Graphviz, C4 tooling"
         mode: connected
         phase: 5
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/api/docbuild_e2e_test.go#TestDocBuilds"
+          - "docs/guides/documentation-builds.md"
+        notes: "Documentation builds from a Git branch or tag with Sphinx, Doxygen (Graphviz call graphs), MkDocs, Graphviz and the Structurizr CLI (C4 models exported to Graphviz SVG), run by a builds-pool worker in a network-less, unprivileged Docker sandbox; the site is uploaded, checksummed, downloadable and recorded as evidence. Tested end to end with a real Gitea repository and the deploy/images/docs-tools image. Sites are not published as websites; plugins must be in the image."
       - id: CAP-CQS-018
         title: "Metrics: coverage, complexity, duplication, coupling/cohesion, dependency freshness, architecture boundaries, technical debt"
         mode: native
@@ -3796,9 +3808,14 @@ domains:
         title: "Treat repository code and build scripts as untrusted"
         mode: native
         phase: 3
-        status: planned
+        status: prototype
         security: critical
         airgap: full
+        evidence:
+          - "providers/docker/build_test.go#TestLiveSandboxBuild"
+          - "internal/api/docbuild_e2e_test.go#TestDocBuilds"
+          - "docs/guides/documentation-builds.md"
+        notes: "Repository content is never executed by the control plane or the worker: Git exports are in-memory trees of regular files (no hooks, links or submodules), and the only place repository code runs, documentation builds, is a fresh Docker container with no network, no credentials, nobody user, all capabilities dropped, no-new-privileges, read-only root, memory/CPU/pids/nofile limits and a kill deadline, removed afterwards. Tested with hostile scripts against a real Docker engine. Isolation is the kernel's (no gVisor/Kata); general CI pipelines run in external CI systems."
   - code: OBS
     name: "Operate & Observe"
     source: "v6 §11; v7 §4.10"

@@ -4,6 +4,7 @@ package jobs
 
 import (
 	"encoding/json"
+	"strings"
 	"time"
 
 	"github.com/aetherion/aetherion/pkg/provider"
@@ -452,4 +453,69 @@ type CorrelateResult struct {
 	Logs        []CorrelateLog      `json:"logs"`
 	Metrics     []CorrelateSeries   `json:"metrics"`
 	Notes       []string            `json:"notes"`
+}
+
+// KindDocBuild builds documentation from a repository in an isolated sandbox (CAP-CQS-017,
+// CAP-EXT-006): the worker exports the commit, runs the tool with no network and no
+// credentials, and uploads the output archive to the control plane.
+const KindDocBuild = "build.docs"
+
+// PoolBuilds is the worker pool for sandboxed builds; run it only on build hosts.
+const PoolBuilds = "builds"
+
+// DocBuildInput is the input of build.docs.
+type DocBuildInput struct {
+	BuildID    string        `json:"build_id"`
+	Git        ConnectionRef `json:"connection"`
+	Repository string        `json:"repository"`
+	Ref        string        `json:"ref"`
+	Builder    ConnectionRef `json:"builder"`
+	Tool       string        `json:"tool"`
+	Path       string        `json:"path"`
+	Image      string        `json:"image"`
+	TimeoutS   int           `json:"timeout_s"`
+	MemoryMB   int           `json:"memory_mb"`
+}
+
+// DocBuildResult is the result of build.docs.
+type DocBuildResult struct {
+	Commit         string         `json:"commit"`
+	SourceFiles    int            `json:"source_files"`
+	SourceSkipped  int            `json:"source_skipped"`
+	ExitCode       int            `json:"exit_code"`
+	TimedOut       bool           `json:"timed_out"`
+	OOMKilled      bool           `json:"oom_killed"`
+	Log            string         `json:"log"`
+	LogTruncated   bool           `json:"log_truncated"`
+	ImageDigest    string         `json:"image_digest"`
+	DurationMS     int64          `json:"duration_ms"`
+	Sandbox        map[string]any `json:"sandbox"`
+	OutputFiles    int            `json:"output_files"`
+	ArtifactSHA256 string         `json:"artifact_sha256,omitempty"`
+	ArtifactBytes  int64          `json:"artifact_bytes,omitempty"`
+}
+
+// MaxDocArtifactBytes bounds one generated documentation site (gzip-compressed tar).
+const MaxDocArtifactBytes = 512 << 20
+
+// DocCommand returns the fixed command a tool runs in the sandbox. The path is passed as an
+// argument, never interpolated into a shell script.
+func DocCommand(tool, p string) []string {
+	switch tool {
+	case "sphinx":
+		return []string{"sphinx-build", "-b", "html", "-q", "-E", p, "/work/out/html"}
+	case "mkdocs":
+		return []string{"mkdocs", "build", "-q", "-f", strings.TrimSuffix(p, "/") + "/mkdocs.yml", "-d", "/work/out/html"}
+	case "doxygen":
+		return []string{"sh", "-c", `cd "$1" && { if [ -f Doxyfile ]; then cat Doxyfile; else printf 'INPUT=.\nRECURSIVE=YES\nEXTRACT_ALL=YES\n'; fi; ` +
+			`printf 'OUTPUT_DIRECTORY=/work/out\nHTML_OUTPUT=html\nGENERATE_LATEX=NO\nHAVE_DOT=YES\nDOT_PATH=/usr/bin\nQUIET=YES\nWARN_LOGFILE=/work/out/doxygen-warnings.log\n'; } | doxygen -`, "sh", p}
+	case "c4":
+		return []string{"sh", "-c", `structurizr export -w "$1/workspace.dsl" -f dot -o /tmp/c4 && mkdir -p /work/out/html && n=0 && for f in /tmp/c4/*.dot; do ` +
+			`dot -Tsvg "$f" -o "/work/out/html/$(basename "${f%.dot}").svg" || exit 1; n=$((n+1)); done; [ "$n" -gt 0 ] || { echo "the workspace has no views" >&2; exit 1; }`, "sh", p}
+	case "graphviz":
+		return []string{"sh", "-c", `cd "$1" && n=0 && for f in $(find . -name '*.dot' -o -name '*.gv'); do ` +
+			`mkdir -p "/work/out/html/$(dirname "$f")" && dot -Tsvg "$f" -o "/work/out/html/${f%.*}.svg" || exit 1; n=$((n+1)); done; ` +
+			`[ "$n" -gt 0 ] || { echo "no .dot or .gv files under $1" >&2; exit 1; }`, "sh", p}
+	}
+	return nil
 }
