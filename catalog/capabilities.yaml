@@ -2149,10 +2149,17 @@ domains:
         title: "DuckDB"
         mode: native
         phase: 15
-        status: planned
+        status: prototype
         security: low
         airgap: full
         providers: ["DuckDB"]
+        evidence:
+          - "deploy/images/analytics/Dockerfile"
+          - "internal/jobs/analyze/analyze.py"
+          - "internal/worker/analysis.go"
+          - "internal/api/analysis_e2e_test.go"
+          - "docs/guides/data-analysis.md"
+        notes: "DuckDB 1.1.3 (pinned by checksum) runs in the no-network build sandbox; external access off and configuration locked before the user query; single SELECT only. Tested live: 8-format join, host-file reads, COPY TO and multi-statement queries refused."
       - id: CAP-INT-090
         title: "OpenAI"
         mode: connected
@@ -4221,16 +4228,26 @@ domains:
         title: "Data analysis: CSV, XLSX, JSON, JSONL, XML, Parquet, Arrow, databases, telemetry, APIs, object storage"
         mode: connected
         phase: 15
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/analysis/analysis.go"
+          - "internal/jobs/analyze/analyze.py"
+          - "internal/api/analysis_e2e_test.go"
+        notes: "Analysis of CSV, TSV, JSON, JSONL, Parquet, Arrow IPC, XLSX and XML from file stores and S3-compatible object storage with per-input profiles (rows, types, nulls, approx distinct). Tested live on SeaweedFS S3. Databases/telemetry/APIs not loaded directly (data explorer covers databases)."
       - id: CAP-DAT-014
         title: "DuckDB / ClickHouse analytics where justified"
         mode: connected
         phase: 15
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/analysis/analysis.go"
+          - "internal/api/analysis_e2e_test.go"
+          - "docs/guides/data-analysis.md"
+        notes: "DuckDB analytics over files with evidence; ClickHouse already reachable via its provider. Tested live."
       - id: CAP-DAT-015
         title: "Database discovery (databases, schemas, tables, objects)"
         mode: native

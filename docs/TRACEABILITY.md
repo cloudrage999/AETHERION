@@ -173,6 +173,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-INT-085` | Graphviz | 🟡 prototype |  | `internal/api/graph_export_e2e_test.go#TestGraphExport`<br/>`internal/inventory/dot_test.go#TestDOTEscapesAndRenders`<br/>`internal/inventory/dot.go` |
 | `CAP-INT-086` | code-server | 🟡 prototype |  | `providers/docker/workspace_test.go#TestLiveCodeServer` |
 | `CAP-INT-087` | OpenVSCode Server | 🟡 prototype |  | `providers/docker/workspace_test.go#TestLiveWorkspaces`<br/>`internal/api/workspace_e2e_test.go#TestWorkspaces` |
+| `CAP-INT-089` | DuckDB | 🟡 prototype |  | `deploy/images/analytics/Dockerfile`<br/>`internal/jobs/analyze/analyze.py`<br/>`internal/worker/analysis.go`<br/>`internal/api/analysis_e2e_test.go`<br/>`docs/guides/data-analysis.md` |
 | `CAP-INT-090` | OpenAI | 🟡 prototype |  | `internal/ai/providers.go`<br/>`internal/api/ai_e2e_test.go#TestAIGateway` |
 | `CAP-INT-091` | Anthropic | 🟡 prototype |  | `internal/ai/providers.go`<br/>`internal/api/ai_e2e_test.go#TestAIGateway` |
 | `CAP-INT-092` | Google AI | 🟡 prototype |  | `internal/ai/providers.go`<br/>`internal/api/ai_e2e_test.go#TestAIGateway` |
@@ -322,6 +323,8 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-DAT-009` | Topic/queue exploration and payload inspection | 🟡 prototype |  | `providers/kafka/messaging_test.go#TestLiveMessaging`<br/>`providers/rabbitmq/messaging_test.go#TestLiveMessaging`<br/>`internal/api/messaging_e2e_test.go#TestMessagingExplorer` |
 | `CAP-DAT-010` | Consumer lag, DLQ management and controlled replay | 🟡 prototype |  | `providers/kafka/messaging_test.go#TestLiveMessaging`<br/>`providers/rabbitmq/messaging_test.go#TestLiveMessaging`<br/>`internal/api/messaging_e2e_test.go#TestMessagingExplorer` |
 | `CAP-DAT-011` | API catalog, OpenAPI import, API testing and contract testing | 🟡 prototype |  | `internal/api/devportal_e2e_test.go#TestDeveloperPortal`<br/>`internal/devportal/openapi_test.go`<br/>`internal/devportal/openapi.go` |
+| `CAP-DAT-013` | Data analysis: CSV, XLSX, JSON, JSONL, XML, Parquet, Arrow, databases, telemetry, APIs, object storage | 🟡 prototype |  | `internal/analysis/analysis.go`<br/>`internal/jobs/analyze/analyze.py`<br/>`internal/api/analysis_e2e_test.go` |
+| `CAP-DAT-014` | DuckDB / ClickHouse analytics where justified | 🟡 prototype |  | `internal/analysis/analysis.go`<br/>`internal/api/analysis_e2e_test.go`<br/>`docs/guides/data-analysis.md` |
 | `CAP-DAT-015` | Database discovery (databases, schemas, tables, objects) | 🟡 prototype |  | `providers/postgres/postgres.go`<br/>`internal/api/e2e_test.go#TestVerticalSlice` |
 | `CAP-DAT-016` | Data classification | 🟡 prototype |  | `internal/api/dataexp_e2e_test.go#TestDataExplorer`<br/>`internal/dataexp/sqlguard_test.go#TestAutoClass` |
 | `CAP-DAT-017` | Destructive query and replay operations require explicit warning and authorization | 🟡 prototype |  | `internal/api/dataexp_e2e_test.go#TestDataExplorer`<br/>`internal/dataexp/sqlguard_test.go#TestClassify` |
@@ -500,4 +503,4 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 - **Phase 12** (22): CAP-INT-102, CAP-UXW-002, CAP-S2P-001, CAP-S2P-002, CAP-S2P-003, CAP-S2P-004, CAP-AIC-001, CAP-AIC-002, CAP-AIC-003, CAP-AIC-004, CAP-AIC-007, CAP-AIC-008, CAP-AIC-009, CAP-AIC-010, CAP-AIC-011, CAP-AIC-012, CAP-AIC-013, CAP-AIC-016, CAP-AIF-009, CAP-AIF-011, CAP-AIF-012, CAP-AIF-013
 - **Phase 13** (2): CAP-EXT-009, CAP-EXT-014
 - **Phase 14** (10): CAP-KRN-005, CAP-TEN-016, CAP-SEC-005, CAP-INF-005, CAP-DPL-003, CAP-DPL-004, CAP-DPL-005, CAP-DPL-007, CAP-DPL-008, CAP-DPL-010
-- **Phase 15** (19): CAP-RES-013, CAP-INT-008, CAP-INT-009, CAP-INT-018, CAP-INT-089, CAP-UXW-006, CAP-BRK-012, CAP-INF-004, CAP-DAT-013, CAP-DAT-014, CAP-MIG-023, CAP-MIG-024, CAP-MIG-028, CAP-MIG-030, CAP-MIG-031, CAP-MIG-033, CAP-MIG-034, CAP-NEX-038, CAP-XPR-004
+- **Phase 15** (16): CAP-RES-013, CAP-INT-008, CAP-INT-009, CAP-INT-018, CAP-UXW-006, CAP-BRK-012, CAP-INF-004, CAP-MIG-023, CAP-MIG-024, CAP-MIG-028, CAP-MIG-030, CAP-MIG-031, CAP-MIG-033, CAP-MIG-034, CAP-NEX-038, CAP-XPR-004

@@ -356,6 +356,8 @@ func (w *Worker) executeJob(ctx context.Context, job *jobs.Job) (any, error) {
 		return w.runCorrelate(ctx, job)
 	case jobs.KindDocBuild:
 		return w.runDocBuild(ctx, job)
+	case jobs.KindAnalysis:
+		return w.runAnalysis(ctx, job)
 	}
 	return nil, provider.Permanent("unknown job kind "+job.Kind, nil)
 }

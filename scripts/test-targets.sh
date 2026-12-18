@@ -232,6 +232,12 @@ up_toolchains() {
   echo "export AETHER_TEST_TOOLCHAIN_IMAGE=aetherion/toolchains:test AETHER_TEST_DOCKER_HOST=unix:///var/run/docker.sock"
 }
 
+up_analytics() {
+  # The analytics image (deploy/images/analytics: DuckDB, PyArrow, openpyxl) for sandboxed analyses.
+  docker build -q -t aetherion/analytics:test "$ROOT/deploy/images/analytics" >/dev/null
+  echo "export AETHER_TEST_ANALYTICS_IMAGE=aetherion/analytics:test AETHER_TEST_DOCKER_HOST=unix:///var/run/docker.sock"
+}
+
 up_pgrepl() {
   # PostgreSQL 17 streaming replication for failover tests: a primary on 127.0.0.1:5440 and a
   # hot standby on 127.0.0.1:5441 seeded with pg_basebackup -R. Password: aeth-test-pw.
@@ -447,6 +453,7 @@ case "${1:-up}" in
   ipmi) up_ipmi ;;
   docs) up_docs ;;
   toolchains) up_toolchains ;;
+  analytics) up_analytics ;;
   pgrepl) up_pgrepl ;;
   pgrepl-reseed) pgrepl_standby "$2" "$3" "$4" ;;  # NAME PORT PRIMARY_PORT: re-seed a server as a standby
   workspaces) up_workspaces ;;

@@ -498,6 +498,54 @@ type DocBuildResult struct {
 // MaxDocArtifactBytes bounds one generated documentation site (gzip-compressed tar).
 const MaxDocArtifactBytes = 512 << 20
 
+// KindAnalysis runs a read-only SQL analysis over files in DuckDB in the build sandbox
+// (CAP-INT-089, CAP-DAT-013, CAP-DAT-014). The worker reads the inputs from a file store
+// connection (S3, SFTP, SMB, WebDAV), so the data never passes through the control plane.
+const KindAnalysis = "data.analyze"
+
+// AnalysisFormats are the input formats an analysis can load.
+var AnalysisFormats = []string{"csv", "tsv", "json", "jsonl", "parquet", "arrow", "xlsx", "xml"}
+
+// AnalysisInputFile is one input of an analysis, loaded as a table named Name.
+type AnalysisInputFile struct {
+	Name   string `json:"name"`
+	Path   string `json:"path"`
+	Format string `json:"format"`
+	Sheet  string `json:"sheet,omitempty"`  // xlsx: worksheet (default the first)
+	Record string `json:"record,omitempty"` // xml: element path of a record (default the root's children)
+}
+
+// AnalysisInput is the input of data.analyze.
+type AnalysisInput struct {
+	AnalysisID    string              `json:"analysis_id"`
+	Source        ConnectionRef       `json:"connection"`
+	Builder       ConnectionRef       `json:"builder"`
+	Image         string              `json:"image"`
+	Inputs        []AnalysisInputFile `json:"inputs"`
+	SQL           string              `json:"sql"`
+	MaxRows       int                 `json:"max_rows"`
+	MaxInputBytes int64               `json:"max_input_bytes"`
+	TimeoutS      int                 `json:"timeout_s"`
+	MemoryMB      int                 `json:"memory_mb"`
+}
+
+// AnalysisResult is the result of data.analyze. Result is the runner's result.json: columns,
+// rows, input profiles, or an error.
+type AnalysisResult struct {
+	ExitCode    int             `json:"exit_code"`
+	TimedOut    bool            `json:"timed_out"`
+	OOMKilled   bool            `json:"oom_killed"`
+	Log         string          `json:"log"`
+	ImageDigest string          `json:"image_digest"`
+	DurationMS  int64           `json:"duration_ms"`
+	Sandbox     map[string]any  `json:"sandbox"`
+	InputBytes  int64           `json:"input_bytes"`
+	Result      json.RawMessage `json:"result,omitempty"`
+}
+
+// MaxAnalysisResultBytes bounds the runner's result.json.
+const MaxAnalysisResultBytes = 16 << 20
+
 // ToolchainProfiles are the language toolchains of the isolated build service (CAP-DEV-008).
 var ToolchainProfiles = []string{"c-cpp", "java", "dotnet", "go", "python", "node", "rust"}
 
