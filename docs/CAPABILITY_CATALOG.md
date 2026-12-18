@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 471 |
-| ⚪ planned | 123 |
+| 🟡 prototype | 475 |
+| ⚪ planned | 119 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -29,9 +29,9 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [BRK — Cloud Resource Brokerage & Marketplace](#brk-cloud-resource-brokerage--marketplace) (12, 10 started)
 - [INF — Infrastructure & Cloud Orchestration](#inf-infrastructure--cloud-orchestration) (18, 15 started)
 - [ENV — Blueprint Engine & Environment Factory](#env-blueprint-engine--environment-factory) (15, 11 started)
-- [DEV — Developer Experience & Workspaces](#dev-developer-experience--workspaces) (20, 13 started)
+- [DEV — Developer Experience & Workspaces](#dev-developer-experience--workspaces) (20, 15 started)
 - [CQS — Code Intelligence, Quality & DevSecOps](#cqs-code-intelligence-quality--devsecops) (18, 18 started)
-- [DEL — DevOps, CI/CD, Artifacts & Release](#del-devops-cicd-artifacts--release) (16, 14 started)
+- [DEL — DevOps, CI/CD, Artifacts & Release](#del-devops-cicd-artifacts--release) (16, 15 started)
 - [OBS — Operate & Observe](#obs-operate--observe) (15, 15 started)
 - [ROC — Remote Operations Center](#roc-remote-operations-center) (6, 6 started)
 - [DAT — Data Services, Messaging, API & Data Studio](#dat-data-services-messaging-api--data-studio) (17, 14 started)
@@ -42,7 +42,7 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [PMC — Project Management, Collaboration & ITSM](#pmc-project-management-collaboration--itsm) (11, 11 started)
 - [AIC — AI & Compute Factory](#aic-ai--compute-factory) (16, 4 started)
 - [AIF — AI Engineering Fabric & Autopilot](#aif-ai-engineering-fabric--autopilot) (13, 9 started)
-- [EXT — Extensions & Marketplace](#ext-extensions--marketplace) (17, 14 started)
+- [EXT — Extensions & Marketplace](#ext-extensions--marketplace) (17, 15 started)
 - [ADM — Administration](#adm-administration) (6, 6 started)
 - [NEX — AETHERION NEXUS — Engineering Intelligence](#nex-aetherion-nexus--engineering-intelligence) (38, 33 started)
 - [CHG — Change Pipeline](#chg-change-pipeline) (9, 9 started)
@@ -456,10 +456,10 @@ _Source: v6 §8; v7 §4.5_
 | `CAP-DEV-005` | Workspace snapshots<br/><sub>Snapshots copy a stopped workspace's home volume on the same host with a network-less helper; restore seeds a new workspace; owner-only. Not copied off the host.</sub> | native | 5 | 🟡 prototype | medium |  |
 | `CAP-DEV-006` | Workspace quotas, TTL and idle shutdown<br/><sub>Per-organization limits on workspaces per user, CPUs, memory and TTL checked before anything runs; expired workspaces are stopped and need an extension; idle stop from forwarder traffic counters, checked every minute (an open tab counts as activity).</sub> | native | 5 | 🟡 prototype | medium |  |
 | `CAP-DEV-007` | Workspace isolation, egress controls and secret isolation<br/><sub>Per-workspace Docker-internal network with no default route (egress only if the organization allows it), no reach between workspaces, no capabilities, no Docker socket or host paths, a forwarder as the only published port; the access token is sealed and brokered to the worker, never in a job.</sub> | native | 5 | 🟡 prototype | critical |  |
-| `CAP-DEV-008` | Toolchain profiles: C/C++, Java, .NET, Go, Python, JavaScript/TypeScript, Rust | native | 5 | ⚪ planned | low |  |
+| `CAP-DEV-008` | Toolchain profiles: C/C++, Java, .NET, Go, Python, JavaScript/TypeScript, Rust<br/><sub>Toolchain profiles c-cpp (CMake/ctest), java (javac + test classes), dotnet (test/publish), go (vet/test/build), python (pytest/wheel), node (tsc/npm test/pack), rust (cargo test/build) with fixed commands. All seven built live from a real Gitea repo in a no-network Docker sandbox; failing pytest and TS type error fail builds. Dependencies must be vendored; no Maven/Gradle.</sub> | native | 5 | 🟡 prototype | low |  |
 | `CAP-DEV-009` | IDE integrations: VS Code, Visual Studio, JetBrains IDEs, CLion, Qt Creator, IntelliJ, terminal | extension | 5 | ⚪ planned | low |  |
 | `CAP-DEV-010` | Browser IDE providers (code-server, OpenVSCode Server, Eclipse Theia) | managed | 5 | ⚪ planned | low |  |
-| `CAP-DEV-011` | Build hosts, SDKs and compilers | native | 5 | ⚪ planned | medium |  |
+| `CAP-DEV-011` | Build hosts, SDKs and compilers<br/><sub>Build hosts are docker connections; the toolchain image provides GCC 13, CMake, OpenJDK 21, .NET 8 SDK, Go 1.22, Python 3.12, Node 18 + TypeScript, Rust 1.75 from Ubuntu 24.04 packages. Tested live.</sub> | native | 5 | 🟡 prototype | medium |  |
 | `CAP-DEV-012` | Ephemeral preview environments | native | 4 | ⚪ planned | low |  |
 | `CAP-DEV-013` | Developer self-service workflows | native | 5 | ⚪ planned | low |  |
 | `CAP-DEV-014` | Task-to-code traceability<br/><sub>Commits reported by CI carry issue keys (PROJ-123, #123) parsed from messages; an issue is traced to commits, pipeline runs (also by branch name), releases built from them and deployments, with the stages reached.</sub> | native | 5 | 🟡 prototype | low |  |
@@ -503,7 +503,7 @@ _Source: v6 §10; v7 §4.6_
 |---|---|---|---|---|---|---|
 | `CAP-DEL-001` | Pipeline visualization and run history<br/><sub>Pipelines with run history from the API or signed webhooks; stages, durations, success rate; late events never regress a finished run. Console visualization is a run list, not a DAG.</sub> | connected | 5 | 🟡 prototype | low |  |
 | `CAP-DEL-002` | CI/CD orchestration and pipeline templates<br/><sub>Pipeline templates generate GitHub Actions or GitLab CI configuration (build, test, report, sign) for Go, Node, Python, Java or generic builds. AETHERION does not orchestrate CI runs itself.</sub> | connected | 5 | 🟡 prototype | low |  |
-| `CAP-DEL-003` | Build agents | connected | 5 | ⚪ planned | low |  |
+| `CAP-DEL-003` | Build agents<br/><sub>Workers in the builds pool act as build agents: export the commit, run the sandboxed build on a build host, upload checksummed artifacts, record evidence. Tested live end to end.</sub> | connected | 5 | 🟡 prototype | low |  |
 | `CAP-DEL-004` | Test reports and approvals<br/><sub>JUnit XML reports stored as evidence and counted from test cases; failing tests on the build run block deployment; releases need approval by someone other than their creator.</sub> | connected | 5 | 🟡 prototype | low |  |
 | `CAP-DEL-005` | Artifact repositories and container registries | connected | 5 | ⚪ planned | low |  |
 | `CAP-DEL-006` | Artifact lineage (commit → pipeline → tests → artifact → release → deployment → runtime)<br/><sub>Lineage by commit or artifact: runs, tests, artifacts, releases, deployments, and inventory entities whose observed state names the digest; missing links are reported as gaps.</sub> | native | 5 | 🟡 prototype | medium |  |
@@ -747,7 +747,7 @@ _Source: v6 §21; v7 §6_
 | `CAP-EXT-003` | Extension registry<br/><sub>Registry of namespaces, Ed25519 publisher keys and signed immutable versions (module, SBOM, digest); publishing verifies wasm header, SBOM, ownership, key status and signature.</sub> | native | 13 | 🟡 prototype | high |  |
 | `CAP-EXT-004` | Universal Extension Manager<br/><sub>One manager (API and aeth ext) for search, install, configure, upgrade, canary, promote, rollback, enable/disable, invoke and uninstall.</sub> | native | 13 | 🟡 prototype | high |  |
 | `CAP-EXT-005` | Dependency resolver with semver and lockfiles<br/><sub>Semver constraints (^ ~ ranges, x, \|\|) and a backtracking resolver that keeps installed versions pinned; the lockfile is stored on the root install and dependencies become their own installs.</sub> | native | 13 | 🟡 prototype | high |  |
-| `CAP-EXT-006` | Isolated build and packaging service | native | 13 | ⚪ planned | critical |  |
+| `CAP-EXT-006` | Isolated build and packaging service<br/><sub>Isolated build and packaging service: network none, uid 65534, read-only root, cap drop ALL, no-new-privileges, memory/cpu/pids/nofile limits, deadline kill; produces jars, wheels, npm packages, binaries and doc sites with SHA-256. Hostile build code tested (no network/secrets/rootfs).</sub> | native | 13 | 🟡 prototype | critical |  |
 | `CAP-EXT-007` | Extension runtime (out-of-process, constrained WASM)<br/><sub>wazero WASI runtime in the worker (out of the control plane): digest check, per-extension memory page limit, deadline that closes the module, stdout/stderr caps, no FS/network/env, compiled-module cache; tests prove timeouts, memory caps and denied host access.</sub> | native | 13 | 🟡 prototype | critical |  |
 | `CAP-EXT-008` | Integration gateway<br/><sub>Integration gateway for extensions: platform events (exact or prefix) fan out to subscribed installs once per event, and HMAC-signed webhooks with delivery de-duplication invoke an install.</sub> | native | 13 | 🟡 prototype | high |  |
 | `CAP-EXT-009` | UI extension framework (declarative or sandboxed) | native | 13 | ⚪ planned | critical |  |

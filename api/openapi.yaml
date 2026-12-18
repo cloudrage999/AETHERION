@@ -6353,6 +6353,41 @@ paths:
       requestBody: { content: { application/json: { schema: { type: object } } } }
       responses:
         "200": { description: OK }
+  /orgs/{org}/builds:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      operationId: listBuilds
+      tags: [quality]
+      summary: "List isolated builds (documentation and toolchain); logs are left out"
+      x-permission: quality:read
+      responses:
+        "200": { description: OK }
+    post:
+      operationId: startBuild
+      tags: [quality]
+      summary: "Compile and test a repository path with a toolchain profile (c-cpp, java, dotnet, go, python, node, rust) or build documentation, in an isolated sandbox on a build host (no network, no credentials, unprivileged, limited)"
+      x-permission: quality:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "202": { description: OK }
+  /orgs/{org}/builds/{id}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      operationId: getBuild
+      tags: [quality]
+      summary: "Get a build with its commit, log, sandbox settings and artifact checksum"
+      x-permission: quality:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/builds/{id}/artifact:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      operationId: downloadBuildArtifact
+      tags: [quality]
+      summary: "Download the build's artifacts (gzip tar), checked against the recorded SHA-256"
+      x-permission: quality:read
+      responses:
+        "200": { description: OK }
 components:
   securitySchemes:
     bearer:

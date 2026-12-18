@@ -1304,6 +1304,13 @@ func (c *Client) DownloadAttachment(ctx context.Context, org string, id string, 
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/work/attachments/"+url.PathEscape(id)+"", query, nil)
 }
 
+// DownloadBuildArtifact: Download the build's artifacts (gzip tar), checked against the recorded SHA-256
+//
+// GET /orgs/{org}/builds/{id}/artifact
+func (c *Client) DownloadBuildArtifact(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/builds/"+url.PathEscape(id)+"/artifact", query, nil)
+}
+
 // DownloadDocBuild: Download the generated site (gzip tar), checked against its recorded SHA-256
 //
 // GET /orgs/{org}/doc-builds/{id}/site
@@ -1596,6 +1603,13 @@ func (c *Client) GetBrkSettings(ctx context.Context, org string, query url.Value
 // GET /orgs/{org}/budgets/{id}
 func (c *Client) GetBudget(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/budgets/"+url.PathEscape(id)+"", query, nil)
+}
+
+// GetBuild: Get a build with its commit, log, sandbox settings and artifact checksum
+//
+// GET /orgs/{org}/builds/{id}
+func (c *Client) GetBuild(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/builds/"+url.PathEscape(id)+"", query, nil)
 }
 
 // GetCapacity: Get a capacity item with forecast range and exhaustion window
@@ -2436,6 +2450,13 @@ func (c *Client) ListBudgetAlerts(ctx context.Context, org string, query url.Val
 // GET /orgs/{org}/budgets
 func (c *Client) ListBudgets(ctx context.Context, org string, query url.Values) (*Response, error) {
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/budgets", query, nil)
+}
+
+// ListBuilds: List isolated builds (documentation and toolchain); logs are left out
+//
+// GET /orgs/{org}/builds
+func (c *Client) ListBuilds(ctx context.Context, org string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/builds", query, nil)
 }
 
 // ListCapacity: List tracked capacity items with exhaustion forecasts
@@ -4060,6 +4081,13 @@ func (c *Client) StartAccessReview(ctx context.Context, org string, query url.Va
 // POST /orgs/{org}/blueprints/{id}/tests
 func (c *Client) StartBlueprintTest(ctx context.Context, org string, id string, query url.Values, body any) (*Response, error) {
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/blueprints/"+url.PathEscape(id)+"/tests", query, body)
+}
+
+// StartBuild: Compile and test a repository path with a toolchain profile (c-cpp, java, dotnet, go, python, node, rust) or build documentation, in an isolated sandbox on a build host (no network, no credentials, unprivileged, limited)
+//
+// POST /orgs/{org}/builds
+func (c *Client) StartBuild(ctx context.Context, org string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/builds", query, body)
 }
 
 // StartCorrelation: Correlate an incident window across Prometheus, Loki and Tempo connections (exemplars, trace spans, trace-linked logs, metric series); runs on a worker

@@ -59,7 +59,7 @@ func (s *Server) downloadDocBuild(w http.ResponseWriter, r *http.Request) {
 	defer f.Close()
 	_ = http.NewResponseController(w).SetWriteDeadline(time.Time{})
 	w.Header().Set("Content-Type", "application/gzip")
-	w.Header().Set("Content-Disposition", `attachment; filename="docs-`+b.ID+`.tar.gz"`)
+	w.Header().Set("Content-Disposition", `attachment; filename="`+b.Tool+`-`+b.ID+`.tar.gz"`)
 	w.Header().Set("X-Aether-Artifact-Sha256", *b.ArtifactSHA256)
 	w.Header().Set("Content-Length", strconv.FormatInt(*b.ArtifactBytes, 10))
 	w.Header().Set("Cache-Control", "no-store")

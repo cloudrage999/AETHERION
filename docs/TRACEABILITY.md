@@ -248,6 +248,8 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-DEV-005` | Workspace snapshots | 🟡 prototype |  | `providers/docker/workspace_test.go#TestLiveWorkspaces`<br/>`internal/api/workspace_e2e_test.go#TestWorkspaces` |
 | `CAP-DEV-006` | Workspace quotas, TTL and idle shutdown | 🟡 prototype |  | `internal/api/workspace_e2e_test.go#TestWorkspaces` |
 | `CAP-DEV-007` | Workspace isolation, egress controls and secret isolation | 🟡 prototype |  | `providers/docker/workspace_test.go#TestLiveWorkspaces`<br/>`internal/api/workspace_e2e_test.go#TestWorkspaces` |
+| `CAP-DEV-008` | Toolchain profiles: C/C++, Java, .NET, Go, Python, JavaScript/TypeScript, Rust | 🟡 prototype |  | `internal/jobs/jobs.go`<br/>`deploy/images/toolchains/Dockerfile`<br/>`internal/api/toolchain_e2e_test.go`<br/>`docs/guides/toolchain-builds.md` |
+| `CAP-DEV-011` | Build hosts, SDKs and compilers | 🟡 prototype |  | `deploy/images/toolchains/Dockerfile`<br/>`providers/docker/build.go`<br/>`docs/guides/toolchain-builds.md` |
 | `CAP-DEV-014` | Task-to-code traceability | 🟡 prototype |  | `internal/api/devportal_e2e_test.go#TestDeveloperPortal`<br/>`internal/devportal/openapi_test.go`<br/>`internal/devportal/trace.go` |
 | `CAP-DEV-015` | API catalog and schema explorer | 🟡 prototype |  | `internal/api/devportal_e2e_test.go#TestDeveloperPortal`<br/>`internal/devportal/openapi_test.go`<br/>`internal/devportal/openapi.go` |
 | `CAP-DEV-016` | Dependency intelligence | 🟡 prototype |  | `internal/api/devportal_e2e_test.go#TestDeveloperPortal`<br/>`internal/devportal/trace.go` |
@@ -275,6 +277,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-CQS-018` | Metrics: coverage, complexity, duplication, coupling/cohesion, dependency freshness, architecture boundaries, technical debt | 🟡 prototype |  | `internal/quality/coverage.go`<br/>`internal/quality/parse_test.go#TestCoverage`<br/>`internal/api/quality_e2e_test.go#TestQuality` |
 | `CAP-DEL-001` | Pipeline visualization and run history | 🟡 prototype |  | `internal/delivery/delivery.go`<br/>`internal/delivery/webhooks.go`<br/>`internal/api/delivery_e2e_test.go#TestDelivery` |
 | `CAP-DEL-002` | CI/CD orchestration and pipeline templates | 🟡 prototype |  | `internal/delivery/lineage.go`<br/>`internal/api/delivery_e2e_test.go#TestDelivery` |
+| `CAP-DEL-003` | Build agents | 🟡 prototype |  | `internal/worker/docbuild.go`<br/>`internal/docbuild/docbuild.go`<br/>`internal/api/toolchain_e2e_test.go` |
 | `CAP-DEL-004` | Test reports and approvals | 🟡 prototype |  | `internal/delivery/junit.go`<br/>`internal/delivery/releases.go`<br/>`internal/api/delivery_e2e_test.go#TestDelivery` |
 | `CAP-DEL-006` | Artifact lineage (commit → pipeline → tests → artifact → release → deployment → runtime) | 🟡 prototype |  | `internal/delivery/lineage.go`<br/>`internal/api/delivery_e2e_test.go#TestDelivery` |
 | `CAP-DEL-007` | Release management | 🟡 prototype |  | `internal/delivery/releases.go`<br/>`internal/api/delivery_e2e_test.go#TestDelivery` |
@@ -406,6 +409,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-EXT-003` | Extension registry | 🟡 prototype |  | `internal/extensions/registry.go`<br/>`internal/platform/db/migrations/0028_extensions.sql`<br/>`internal/api/extensions_e2e_test.go#TestExtensions` |
 | `CAP-EXT-004` | Universal Extension Manager | 🟡 prototype |  | `internal/extensions/installs.go`<br/>`internal/api/extensions.go`<br/>`cmd/aeth/ext.go`<br/>`internal/api/extensions_e2e_test.go#TestExtensions` |
 | `CAP-EXT-005` | Dependency resolver with semver and lockfiles | 🟡 prototype |  | `internal/extensions/semver.go`<br/>`internal/extensions/semver_test.go#TestResolve`<br/>`internal/api/extensions_e2e_test.go#TestExtensions` |
+| `CAP-EXT-006` | Isolated build and packaging service | 🟡 prototype |  | `providers/docker/build.go`<br/>`pkg/provider/build.go`<br/>`internal/docbuild/docbuild.go`<br/>`internal/api/toolchain_e2e_test.go`<br/>`internal/api/docbuild_e2e_test.go` |
 | `CAP-EXT-007` | Extension runtime (out-of-process, constrained WASM) | 🟡 prototype |  | `internal/sandbox/wasm.go`<br/>`internal/sandbox/wasm_test.go#TestRun`<br/>`internal/sandbox/wasm_test.go#TestNoHostAccess`<br/>`internal/worker/extension.go` |
 | `CAP-EXT-008` | Integration gateway | 🟡 prototype |  | `internal/extensions/lifecycle.go`<br/>`internal/extensions/installs.go`<br/>`internal/api/extensions_e2e_test.go#TestExtensions` |
 | `CAP-EXT-010` | Trust and verification (signatures, digests, SBOM, provenance, license and vuln scan) | 🟡 prototype |  | `internal/extensions/installs.go`<br/>`internal/extensions/manifest.go`<br/>`internal/api/extensions_e2e_test.go#TestExtensions` |
@@ -486,7 +490,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 - **Phase 2** (1): CAP-INT-026
 - **Phase 3** (2): CAP-PRV-005, CAP-INT-015
 - **Phase 4** (16): CAP-INT-007, CAP-INT-010, CAP-INT-017, CAP-RPF-005, CAP-RPF-006, CAP-RPF-010, CAP-RPF-011, CAP-S2P-005, CAP-S2P-008, CAP-S2P-009, CAP-INF-003, CAP-ENV-007, CAP-ENV-008, CAP-ENV-009, CAP-ENV-011, CAP-DEV-012
-- **Phase 5** (20): CAP-INT-028, CAP-INT-029, CAP-INT-030, CAP-INT-076, CAP-INT-088, CAP-S2P-006, CAP-S2P-007, CAP-S2P-011, CAP-S2P-013, CAP-S2P-014, CAP-S2P-015, CAP-DEV-003, CAP-DEV-008, CAP-DEV-009, CAP-DEV-010, CAP-DEV-011, CAP-DEV-013, CAP-DEL-003, CAP-DEL-005, CAP-DPL-009
+- **Phase 5** (17): CAP-INT-028, CAP-INT-029, CAP-INT-030, CAP-INT-076, CAP-INT-088, CAP-S2P-006, CAP-S2P-007, CAP-S2P-011, CAP-S2P-013, CAP-S2P-014, CAP-S2P-015, CAP-DEV-003, CAP-DEV-009, CAP-DEV-010, CAP-DEV-013, CAP-DEL-005, CAP-DPL-009
 - **Phase 6** (7): CAP-INT-050, CAP-INT-059, CAP-INT-061, CAP-MIG-011, CAP-MIG-018, CAP-MIG-020, CAP-MIG-027
 - **Phase 7** (3): CAP-SEC-015, CAP-INT-043, CAP-S2P-016
 - **Phase 8** (4): CAP-TEN-009, CAP-INT-003, CAP-INT-100, CAP-XPR-008
@@ -494,6 +498,6 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 - **Phase 10** (2): CAP-INT-096, CAP-NEX-029
 - **Phase 11** (9): CAP-INT-101, CAP-UXW-003, CAP-S2P-017, CAP-BRK-008, CAP-FIN-010, CAP-FIN-011, CAP-FIN-012, CAP-FIN-014, CAP-NEX-035
 - **Phase 12** (22): CAP-INT-102, CAP-UXW-002, CAP-S2P-001, CAP-S2P-002, CAP-S2P-003, CAP-S2P-004, CAP-AIC-001, CAP-AIC-002, CAP-AIC-003, CAP-AIC-004, CAP-AIC-007, CAP-AIC-008, CAP-AIC-009, CAP-AIC-010, CAP-AIC-011, CAP-AIC-012, CAP-AIC-013, CAP-AIC-016, CAP-AIF-009, CAP-AIF-011, CAP-AIF-012, CAP-AIF-013
-- **Phase 13** (3): CAP-EXT-006, CAP-EXT-009, CAP-EXT-014
+- **Phase 13** (2): CAP-EXT-009, CAP-EXT-014
 - **Phase 14** (10): CAP-KRN-005, CAP-TEN-016, CAP-SEC-005, CAP-INF-005, CAP-DPL-003, CAP-DPL-004, CAP-DPL-005, CAP-DPL-007, CAP-DPL-008, CAP-DPL-010
 - **Phase 15** (19): CAP-RES-013, CAP-INT-008, CAP-INT-009, CAP-INT-018, CAP-INT-089, CAP-UXW-006, CAP-BRK-012, CAP-INF-004, CAP-DAT-013, CAP-DAT-014, CAP-MIG-023, CAP-MIG-024, CAP-MIG-028, CAP-MIG-030, CAP-MIG-031, CAP-MIG-033, CAP-MIG-034, CAP-NEX-038, CAP-XPR-004
