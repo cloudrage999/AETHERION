@@ -9,6 +9,13 @@ import (
 
 var _ = url.PathEscape
 
+// AbortFailoverRun: Abort a run with a reason; steps already applied stay applied and are listed in the evidence
+//
+// POST /orgs/{org}/failover/runs/{id}/abort
+func (c *Client) AbortFailoverRun(ctx context.Context, org string, id string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/failover/runs/"+url.PathEscape(id)+"/abort", query, body)
+}
+
 // AckAlert: Ack alert
 //
 // POST /orgs/{org}/alerts/{id}/ack
@@ -443,6 +450,13 @@ func (c *Client) ConfigureExtension(ctx context.Context, org string, id string, 
 	return c.Do(ctx, "PUT", "/orgs/"+url.PathEscape(org)+"/extensions/installs/"+url.PathEscape(id)+"/config", query, body)
 }
 
+// ConfirmFailoverStep: Confirm the manual step the run is waiting for
+//
+// POST /orgs/{org}/failover/runs/{id}/confirm
+func (c *Client) ConfirmFailoverStep(ctx context.Context, org string, id string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/failover/runs/"+url.PathEscape(id)+"/confirm", query, body)
+}
+
 // ConnectorActionDisable: Pause a connector
 //
 // POST /orgs/{org}/work/connectors/{id}/disable
@@ -707,6 +721,13 @@ func (c *Client) CreateEnvironment(ctx context.Context, org string, query url.Va
 // POST /orgs/{org}/escalation-policies
 func (c *Client) CreateEscalationPolicy(ctx context.Context, org string, query url.Values, body any) (*Response, error) {
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/escalation-policies", query, body)
+}
+
+// CreateFailoverPlan: Create a failover plan: ordered failover and failback steps (provider operations run as change requests, or manual steps), with RTO and RPO targets; step parameters may use facts verified by earlier steps ($step.fact)
+//
+// POST /orgs/{org}/failover/plans
+func (c *Client) CreateFailoverPlan(ctx context.Context, org string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/failover/plans", query, body)
 }
 
 // CreateGateway: Register an Apache Guacamole gateway (shared key as a secret reference)
@@ -1745,6 +1766,20 @@ func (c *Client) GetExtensionVersion(ctx context.Context, org string, ns string,
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/extensions/registry/"+url.PathEscape(ns)+"/"+url.PathEscape(name)+"/versions/"+url.PathEscape(version)+"", query, nil)
 }
 
+// GetFailoverPlan: Get a failover plan with its recent runs
+//
+// GET /orgs/{org}/failover/plans/{id}
+func (c *Client) GetFailoverPlan(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/failover/plans/"+url.PathEscape(id)+"", query, nil)
+}
+
+// GetFailoverRun: Get a failover run: each step's change, verified facts and confirmation, and the measured RTO and RPO against the targets
+//
+// GET /orgs/{org}/failover/runs/{id}
+func (c *Client) GetFailoverRun(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/failover/runs/"+url.PathEscape(id)+"", query, nil)
+}
+
 // GetGitMigration: Get a source-control migration with its last sync and verification results per branch and tag
 //
 // GET /orgs/{org}/git-migrations/{id}
@@ -2625,6 +2660,13 @@ func (c *Client) ListExtInvocations(ctx context.Context, org string, id string, 
 // GET /orgs/{org}/extensions/namespaces
 func (c *Client) ListExtNamespaces(ctx context.Context, org string, query url.Values) (*Response, error) {
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/extensions/namespaces", query, nil)
+}
+
+// ListFailoverPlans: List failover plans
+//
+// GET /orgs/{org}/failover/plans
+func (c *Client) ListFailoverPlans(ctx context.Context, org string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/failover/plans", query, nil)
 }
 
 // ListFindings: Evolution findings and SPOF register (filter by detector, status)
@@ -4039,6 +4081,13 @@ func (c *Client) StartDRDrill(ctx context.Context, org string, id string, query 
 // POST /orgs/{org}/doc-builds
 func (c *Client) StartDocBuild(ctx context.Context, org string, query url.Values, body any) (*Response, error) {
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/doc-builds", query, body)
+}
+
+// StartFailoverRun: Start a failover or failback run, or a rehearsal; one run per plan at a time, started by a signed-in person
+//
+// POST /orgs/{org}/failover/plans/{id}/runs
+func (c *Client) StartFailoverRun(ctx context.Context, org string, id string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/failover/plans/"+url.PathEscape(id)+"/runs", query, body)
 }
 
 // StartIncidentRunbook: Start incident runbook

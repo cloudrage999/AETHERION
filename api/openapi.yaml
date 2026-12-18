@@ -6288,6 +6288,71 @@ paths:
       x-permission: quality:read
       responses:
         "200": { description: OK }
+  /orgs/{org}/failover/plans:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      operationId: listFailoverPlans
+      tags: [dr]
+      summary: "List failover plans"
+      x-permission: backup:read
+      responses:
+        "200": { description: OK }
+    post:
+      operationId: createFailoverPlan
+      tags: [dr]
+      summary: "Create a failover plan: ordered failover and failback steps (provider operations run as change requests, or manual steps), with RTO and RPO targets; step parameters may use facts verified by earlier steps ($step.fact)"
+      x-permission: change:create
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "201": { description: OK }
+  /orgs/{org}/failover/plans/{id}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      operationId: getFailoverPlan
+      tags: [dr]
+      summary: "Get a failover plan with its recent runs"
+      x-permission: backup:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/failover/plans/{id}/runs:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      operationId: startFailoverRun
+      tags: [dr]
+      summary: "Start a failover or failback run, or a rehearsal; one run per plan at a time, started by a signed-in person"
+      x-permission: change:create
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "201": { description: OK }
+  /orgs/{org}/failover/runs/{id}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      operationId: getFailoverRun
+      tags: [dr]
+      summary: "Get a failover run: each step's change, verified facts and confirmation, and the measured RTO and RPO against the targets"
+      x-permission: backup:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/failover/runs/{id}/confirm:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      operationId: confirmFailoverStep
+      tags: [dr]
+      summary: "Confirm the manual step the run is waiting for"
+      x-permission: change:create
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/failover/runs/{id}/abort:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      operationId: abortFailoverRun
+      tags: [dr]
+      summary: "Abort a run with a reason; steps already applied stay applied and are listed in the evidence"
+      x-permission: change:create
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
 components:
   securitySchemes:
     bearer:

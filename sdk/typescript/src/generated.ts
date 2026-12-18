@@ -57,6 +57,11 @@ export class AetherionClient {
     return data as T;
   }
 
+  /** Abort a run with a reason; steps already applied stay applied and are listed in the evidence (POST /orgs/{org}/failover/runs/{id}/abort) */
+  abortFailoverRun(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/failover/runs/${enc(id)}/abort`, query, body);
+  }
+
   /** Ack alert (POST /orgs/{org}/alerts/{id}/ack) */
   ackAlert(org: string, id: string, query?: Query): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/alerts/${enc(id)}/ack`, query, undefined);
@@ -367,6 +372,11 @@ export class AetherionClient {
     return this.request("PUT", `/orgs/${enc(org)}/extensions/installs/${enc(id)}/config`, query, body);
   }
 
+  /** Confirm the manual step the run is waiting for (POST /orgs/{org}/failover/runs/{id}/confirm) */
+  confirmFailoverStep(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/failover/runs/${enc(id)}/confirm`, query, body);
+  }
+
   /** Pause a connector (POST /orgs/{org}/work/connectors/{id}/disable) */
   connectorActionDisable(org: string, id: string, query?: Query): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/work/connectors/${enc(id)}/disable`, query, undefined);
@@ -555,6 +565,11 @@ export class AetherionClient {
   /** Create escalation policy (POST /orgs/{org}/escalation-policies) */
   createEscalationPolicy(org: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/escalation-policies`, query, body);
+  }
+
+  /** Create a failover plan: ordered failover and failback steps (provider operations run as change requests, or manual steps), with RTO and RPO targets; step parameters may use facts verified by earlier steps ($step.fact) (POST /orgs/{org}/failover/plans) */
+  createFailoverPlan(org: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/failover/plans`, query, body);
   }
 
   /** Register an Apache Guacamole gateway (shared key as a secret reference) (POST /orgs/{org}/remote/gateways) */
@@ -1297,6 +1312,16 @@ export class AetherionClient {
     return this.request("GET", `/orgs/${enc(org)}/extensions/registry/${enc(ns)}/${enc(name)}/versions/${enc(version)}`, query, undefined);
   }
 
+  /** Get a failover plan with its recent runs (GET /orgs/{org}/failover/plans/{id}) */
+  getFailoverPlan(org: string, id: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/failover/plans/${enc(id)}`, query, undefined);
+  }
+
+  /** Get a failover run: each step's change, verified facts and confirmation, and the measured RTO and RPO against the targets (GET /orgs/{org}/failover/runs/{id}) */
+  getFailoverRun(org: string, id: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/failover/runs/${enc(id)}`, query, undefined);
+  }
+
   /** Get a source-control migration with its last sync and verification results per branch and tag (GET /orgs/{org}/git-migrations/{id}) */
   getGitMigration(org: string, id: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/git-migrations/${enc(id)}`, query, undefined);
@@ -1925,6 +1950,11 @@ export class AetherionClient {
   /** Publisher namespaces (GET /orgs/{org}/extensions/namespaces) */
   listExtNamespaces(org: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/extensions/namespaces`, query, undefined);
+  }
+
+  /** List failover plans (GET /orgs/{org}/failover/plans) */
+  listFailoverPlans(org: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/failover/plans`, query, undefined);
   }
 
   /** Evolution findings and SPOF register (filter by detector, status) (GET /orgs/{org}/evolution/findings) */
@@ -2935,6 +2965,11 @@ export class AetherionClient {
   /** Build documentation from a repository branch or tag with Sphinx, Doxygen, MkDocs, Graphviz or Structurizr (C4) in an isolated sandbox on a build host (no network, no credentials, unprivileged, limited) (POST /orgs/{org}/doc-builds) */
   startDocBuild(org: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/doc-builds`, query, body);
+  }
+
+  /** Start a failover or failback run, or a rehearsal; one run per plan at a time, started by a signed-in person (POST /orgs/{org}/failover/plans/{id}/runs) */
+  startFailoverRun(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/failover/plans/${enc(id)}/runs`, query, body);
   }
 
   /** Start incident runbook (POST /orgs/{org}/incidents/{id}/runbooks) */

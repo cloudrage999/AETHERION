@@ -156,7 +156,7 @@ type Request struct {
 	ProjectID      string         `json:"project_id,omitempty"`
 	IdempotencyKey string         `json:"-"`
 	ActorKind      string         `json:"-"` // defaults to "user"; "system" for orchestrated changes
-	Origin         string         `json:"-"` // user | environment_apply | environment_teardown
+	Origin         string         `json:"-"` // user | environment_apply | environment_teardown | drift_remediation | failover
 	EnvironmentID  string         `json:"-"`
 }
 
@@ -559,8 +559,8 @@ func (s *Service) onVerified(ctx context.Context, tx pgx.Tx, job *workflow.Job, 
 	if to == "" {
 		to = StatusInconclusive
 	}
-	if _, err := tx.Exec(ctx, `UPDATE change_requests SET verification=COALESCE(verification,'{}'::jsonb) || jsonb_build_object('outcome',$2::text,'checks',$3::jsonb,'verified_at',now()), outcome=$2 WHERE id=$1`,
-		in.ChangeID, vr.Outcome, vr.Checks); err != nil {
+	if _, err := tx.Exec(ctx, `UPDATE change_requests SET verification=COALESCE(verification,'{}'::jsonb) || jsonb_build_object('outcome',$2::text,'checks',$3::jsonb,'facts',$4::jsonb,'verified_at',now()), outcome=$2 WHERE id=$1`,
+		in.ChangeID, vr.Outcome, vr.Checks, vr.Facts); err != nil {
 		return err
 	}
 	if err := s.compare(ctx, tx, in.ChangeID, vr); err != nil {

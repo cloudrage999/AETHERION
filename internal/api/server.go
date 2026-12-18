@@ -39,6 +39,7 @@ import (
 	"github.com/aetherion/aetherion/internal/events"
 	"github.com/aetherion/aetherion/internal/evidence"
 	"github.com/aetherion/aetherion/internal/extensions"
+	"github.com/aetherion/aetherion/internal/failover"
 	"github.com/aetherion/aetherion/internal/federation"
 	"github.com/aetherion/aetherion/internal/finops"
 	"github.com/aetherion/aetherion/internal/identity"
@@ -117,6 +118,7 @@ type Server struct {
 	License      *license.Service
 	Observe      *observe.Service
 	DocBuilds    *docbuild.Service
+	Failover     *failover.Service
 	Benchmarks   *benchmark.Service
 	Workspaces   *workspace.Service
 	Workload     *workload.Service
@@ -591,6 +593,13 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET "+o+"/correlations", s.authn(s.listCorrelations))
 	mux.HandleFunc("POST "+o+"/correlations", s.authn(s.startCorrelation))
 	mux.HandleFunc("GET "+o+"/correlations/{id}", s.authn(s.getCorrelation))
+	mux.HandleFunc("GET "+o+"/failover/plans", s.authn(s.listFailoverPlans))
+	mux.HandleFunc("POST "+o+"/failover/plans", s.authn(s.createFailoverPlan))
+	mux.HandleFunc("GET "+o+"/failover/plans/{id}", s.authn(s.getFailoverPlan))
+	mux.HandleFunc("POST "+o+"/failover/plans/{id}/runs", s.authn(s.startFailoverRun))
+	mux.HandleFunc("GET "+o+"/failover/runs/{id}", s.authn(s.getFailoverRun))
+	mux.HandleFunc("POST "+o+"/failover/runs/{id}/confirm", s.authn(s.confirmFailoverStep))
+	mux.HandleFunc("POST "+o+"/failover/runs/{id}/abort", s.authn(s.abortFailoverRun))
 	mux.HandleFunc("GET "+o+"/doc-builds", s.authn(s.listDocBuilds))
 	mux.HandleFunc("POST "+o+"/doc-builds", s.authn(s.startDocBuild))
 	mux.HandleFunc("GET "+o+"/doc-builds/{id}", s.authn(s.getDocBuild))
@@ -948,6 +957,7 @@ func mapErr(err error) error {
 	var trferr *transfer.Error
 	var obserr *observe.Error
 	var dberr *docbuild.Error
+	var foerr *failover.Error
 	var bmerr *benchmark.Error
 	var wserr *workspace.Error
 	var polerr *policy.Error
@@ -975,6 +985,8 @@ func mapErr(err error) error {
 		return httpx.Errorf(obserr.Code, errCode(obserr.Code), "%s", obserr.Msg)
 	case errors.As(err, &dberr):
 		return httpx.Errorf(dberr.Code, errCode(dberr.Code), "%s", dberr.Msg)
+	case errors.As(err, &foerr):
+		return httpx.Errorf(foerr.Code, errCode(foerr.Code), "%s", foerr.Msg)
 	case errors.As(err, &brkerr):
 		return httpx.Errorf(brkerr.Code, errCode(brkerr.Code), "%s", brkerr.Msg)
 	case errors.As(err, &aierr):
