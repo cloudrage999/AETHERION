@@ -5997,9 +5997,17 @@ domains:
         title: "RESILIENCE LAB: isolated, authorized, bounded fault injection with auto-abort"
         mode: native
         phase: 10
-        status: planned
+        status: prototype
         security: critical
         airgap: full
+        evidence:
+          - "internal/chaos/chaos.go"
+          - "internal/worker/fault.go"
+          - "providers/docker/fault.go"
+          - "pkg/provider/fault.go"
+          - "internal/api/chaos_e2e_test.go"
+          - "docs/guides/fault-injection.md"
+        notes: "Fault experiments: never production (API + DB constraint), opt-in label required on the target, two-person approval, one fault (pause/stop/disconnect) max 600 s, steady-state probe, auto-abort after N consecutive probe failures, always reverted, recovery checked, evidence. Tested live on Docker: tolerant pause completes, strict kill aborts in <1 s, network disconnect, opt-out refused, unsteady aborts. Docker targets only."
       - id: CAP-NEX-030
         title: "RESILIENCE LAB: failover rehearsal and RTO/RPO validation"
         mode: native

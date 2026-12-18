@@ -420,6 +420,10 @@ class _Operations:
         """Create a failover plan: ordered failover and failback steps (provider operations run as change requests, or manual steps), with RTO and RPO targets; step parameters may use facts verified by earlier steps ($step.fact) (POST /orgs/{org}/failover/plans)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/failover/plans", query, body)
 
+    def create_fault_experiment(self, org, query=None, body=None):
+        """Request a bounded fault-injection experiment (pause, stop or disconnect one opted-in target for at most 10 minutes, never in production) with a steady-state probe and an automatic abort; it waits for a second person's approval (POST /orgs/{org}/fault-experiments)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/fault-experiments", query, body)
+
     def create_gateway(self, org, query=None, body=None):
         """Register an Apache Guacamole gateway (shared key as a secret reference) (POST /orgs/{org}/remote/gateways)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/remote/gateways", query, body)
@@ -619,6 +623,14 @@ class _Operations:
     def decide_data_query_reject(self, org, id, query=None, body=None):
         """Reject a pending write (POST /orgs/{org}/data/queries/{id}/reject)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/data/queries/{_q(id, safe='')}/reject", query, body)
+
+    def decide_fault_experiment(self, org, id, query=None, body=None):
+        """Approve and start an experiment (an approver, admin or owner other than the requester) (POST /orgs/{org}/fault-experiments/{id}/approve)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/fault-experiments/{_q(id, safe='')}/approve", query, body)
+
+    def decide_fault_experiment_post(self, org, id, query=None, body=None):
+        """Reject an experiment (POST /orgs/{org}/fault-experiments/{id}/reject)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/fault-experiments/{_q(id, safe='')}/reject", query, body)
 
     def decide_git_cutover(self, org, id, query=None, body=None):
         """Approve or reject cutover (a second person; approval writes an evidence bundle listing every ref and hash) (POST /orgs/{org}/git-migrations/{id}/cutover/decision)"""
@@ -1031,6 +1043,10 @@ class _Operations:
     def get_failover_run(self, org, id, query=None):
         """Get a failover run: each step's change, verified facts and confirmation, and the measured RTO and RPO against the targets (GET /orgs/{org}/failover/runs/{id})"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/failover/runs/{_q(id, safe='')}", query, None)
+
+    def get_fault_experiment(self, org, id, query=None):
+        """Get an experiment with its probe timeline, abort reason, revert and recovery time (GET /orgs/{org}/fault-experiments/{id})"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/fault-experiments/{_q(id, safe='')}", query, None)
 
     def get_git_migration(self, org, id, query=None):
         """Get a source-control migration with its last sync and verification results per branch and tag (GET /orgs/{org}/git-migrations/{id})"""
@@ -1547,6 +1563,10 @@ class _Operations:
     def list_failover_plans(self, org, query=None):
         """List failover plans (GET /orgs/{org}/failover/plans)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/failover/plans", query, None)
+
+    def list_fault_experiments(self, org, query=None):
+        """List fault-injection experiments (probe samples left out) (GET /orgs/{org}/fault-experiments)"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/fault-experiments", query, None)
 
     def list_findings(self, org, query=None):
         """Evolution findings and SPOF register (filter by detector, status) (GET /orgs/{org}/evolution/findings)"""

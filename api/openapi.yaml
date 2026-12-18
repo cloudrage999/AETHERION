@@ -6414,6 +6414,52 @@ paths:
       x-permission: data:read
       responses:
         "200": { description: OK }
+  /orgs/{org}/fault-experiments:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      operationId: listFaultExperiments
+      tags: [ops]
+      summary: "List fault-injection experiments (probe samples left out)"
+      x-permission: ops:read
+      responses:
+        "200": { description: OK }
+    post:
+      operationId: createFaultExperiment
+      tags: [ops]
+      summary: "Request a bounded fault-injection experiment (pause, stop or disconnect one opted-in target for at most 10 minutes, never in production) with a steady-state probe and an automatic abort; it waits for a second person's approval"
+      x-permission: change:create
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "201": { description: OK }
+  /orgs/{org}/fault-experiments/{id}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      operationId: getFaultExperiment
+      tags: [ops]
+      summary: "Get an experiment with its probe timeline, abort reason, revert and recovery time"
+      x-permission: ops:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/fault-experiments/{id}/approve:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      operationId: decideFaultExperiment
+      tags: [ops]
+      summary: "Approve and start an experiment (an approver, admin or owner other than the requester)"
+      x-permission: change:approve
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/fault-experiments/{id}/reject:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      operationId: decideFaultExperimentPost
+      tags: [ops]
+      summary: "Reject an experiment"
+      x-permission: change:approve
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
 components:
   securitySchemes:
     bearer:

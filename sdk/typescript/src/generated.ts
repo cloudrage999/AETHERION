@@ -572,6 +572,11 @@ export class AetherionClient {
     return this.request("POST", `/orgs/${enc(org)}/failover/plans`, query, body);
   }
 
+  /** Request a bounded fault-injection experiment (pause, stop or disconnect one opted-in target for at most 10 minutes, never in production) with a steady-state probe and an automatic abort; it waits for a second person's approval (POST /orgs/{org}/fault-experiments) */
+  createFaultExperiment(org: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/fault-experiments`, query, body);
+  }
+
   /** Register an Apache Guacamole gateway (shared key as a secret reference) (POST /orgs/{org}/remote/gateways) */
   createGateway(org: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/remote/gateways`, query, body);
@@ -820,6 +825,16 @@ export class AetherionClient {
   /** Reject a pending write (POST /orgs/{org}/data/queries/{id}/reject) */
   decideDataQueryReject(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/data/queries/${enc(id)}/reject`, query, body);
+  }
+
+  /** Approve and start an experiment (an approver, admin or owner other than the requester) (POST /orgs/{org}/fault-experiments/{id}/approve) */
+  decideFaultExperiment(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/fault-experiments/${enc(id)}/approve`, query, body);
+  }
+
+  /** Reject an experiment (POST /orgs/{org}/fault-experiments/{id}/reject) */
+  decideFaultExperimentPost(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/fault-experiments/${enc(id)}/reject`, query, body);
   }
 
   /** Approve or reject cutover (a second person; approval writes an evidence bundle listing every ref and hash) (POST /orgs/{org}/git-migrations/{id}/cutover/decision) */
@@ -1335,6 +1350,11 @@ export class AetherionClient {
   /** Get a failover run: each step's change, verified facts and confirmation, and the measured RTO and RPO against the targets (GET /orgs/{org}/failover/runs/{id}) */
   getFailoverRun(org: string, id: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/failover/runs/${enc(id)}`, query, undefined);
+  }
+
+  /** Get an experiment with its probe timeline, abort reason, revert and recovery time (GET /orgs/{org}/fault-experiments/{id}) */
+  getFaultExperiment(org: string, id: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/fault-experiments/${enc(id)}`, query, undefined);
   }
 
   /** Get a source-control migration with its last sync and verification results per branch and tag (GET /orgs/{org}/git-migrations/{id}) */
@@ -1980,6 +2000,11 @@ export class AetherionClient {
   /** List failover plans (GET /orgs/{org}/failover/plans) */
   listFailoverPlans(org: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/failover/plans`, query, undefined);
+  }
+
+  /** List fault-injection experiments (probe samples left out) (GET /orgs/{org}/fault-experiments) */
+  listFaultExperiments(org: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/fault-experiments`, query, undefined);
   }
 
   /** Evolution findings and SPOF register (filter by detector, status) (GET /orgs/{org}/evolution/findings) */
