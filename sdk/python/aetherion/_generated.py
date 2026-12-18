@@ -332,6 +332,10 @@ class _Operations:
         """Start a manual backup of a policy or of connection schemas (POST /orgs/{org}/backups)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/backups", query, body)
 
+    def create_backup_migration(self, org, query=None, body=None):
+        """Create a backup repository migration between two restic connections (POST /orgs/{org}/backup-migrations)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/backup-migrations", query, body)
+
     def create_backup_policy(self, org, query=None, body=None):
         """Create a backup policy (schedule, retention, keep_last, restore-test verification, RPO/RTO targets); the first backup is due immediately (POST /orgs/{org}/backup-policies)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/backup-policies", query, body)
@@ -544,6 +548,10 @@ class _Operations:
         """Create a browser-IDE workspace (OpenVSCode Server or code-server) within the quotas, optionally from a snapshot (POST /orgs/{org}/workspaces)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/workspaces", query, body)
 
+    def cutover_backup_migration(self, org, id, query=None, body=None):
+        """Request cutover after a clean verification (POST /orgs/{org}/backup-migrations/{id}/cutover)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/backup-migrations/{_q(id, safe='')}/cutover", query, body)
+
     def cutover_git_migration(self, org, id, query=None, body=None):
         """Request cutover after a clean verification (POST /orgs/{org}/git-migrations/{id}/cutover)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/git-migrations/{_q(id, safe='')}/cutover", query, body)
@@ -575,6 +583,10 @@ class _Operations:
     def decide_access_item(self, org, id, item_id, query=None, body=None):
         """Keep or revoke one grant (no self-certification) (POST /orgs/{org}/access-reviews/{id}/items/{item_id}/decide)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/access-reviews/{_q(id, safe='')}/items/{_q(item_id, safe='')}/decide", query, body)
+
+    def decide_backup_cutover(self, org, id, query=None, body=None):
+        """Approve or reject cutover (a second person; approval writes an evidence bundle) (POST /orgs/{org}/backup-migrations/{id}/cutover/decision)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/backup-migrations/{_q(id, safe='')}/cutover/decision", query, body)
 
     def decide_brk_request(self, org, id, query=None, body=None):
         """Approve (not the requester; two approvals above the threshold) (POST /orgs/{org}/brokerage/requests/{id}/approve)"""
@@ -851,6 +863,10 @@ class _Operations:
     def get_backup(self, org, id, query=None):
         """A backup with its versioned manifest, checksums, consistency label and restore runs (GET /orgs/{org}/backups/{id})"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/backups/{_q(id, safe='')}", query, None)
+
+    def get_backup_migration(self, org, id, query=None):
+        """Get a backup repository migration with its last copy and verification per snapshot (GET /orgs/{org}/backup-migrations/{id})"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/backup-migrations/{_q(id, safe='')}", query, None)
 
     def get_backup_policy(self, org, id, query=None):
         """A backup policy with its recent backups (GET /orgs/{org}/backup-policies/{id})"""
@@ -1307,6 +1323,10 @@ class _Operations:
     def list_audit(self, org, query=None):
         """Audit entries, newest first (GET /orgs/{org}/audit)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/audit", query, None)
+
+    def list_backup_migrations(self, org, query=None):
+        """List backup repository migrations (restic to restic) (GET /orgs/{org}/backup-migrations)"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/backup-migrations", query, None)
 
     def list_backup_policies(self, org, query=None):
         """Backup policies (GET /orgs/{org}/backup-policies)"""
@@ -2320,6 +2340,10 @@ class _Operations:
         """Stop expired workspaces and check running ones for idleness now (also runs every minute) (POST /orgs/{org}/workspaces/sweep)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/workspaces/sweep", query, None)
 
+    def sync_backup_migration(self, org, id, query=None):
+        """Start a copy pass in a worker: restic copy of every snapshot the target lacks (the target is created with the source's chunker parameters when missing) (POST /orgs/{org}/backup-migrations/{id}/sync)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/backup-migrations/{_q(id, safe='')}/sync", query, None)
+
     def sync_git_migration(self, org, id, query=None):
         """Start a mirror pass in a worker: fetch branches and tags into a bare store and push the refs that differ; nothing in the repository is executed (POST /orgs/{org}/git-migrations/{id}/sync)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/git-migrations/{_q(id, safe='')}/sync", query, None)
@@ -2479,6 +2503,10 @@ class _Operations:
     def verify_backup(self, org, id, query=None):
         """Run an isolated restore test into scratch schemas; the backup becomes verified only if every table matches its manifest (POST /orgs/{org}/backups/{id}/verify)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/backups/{_q(id, safe='')}/verify", query, None)
+
+    def verify_backup_migration(self, org, id, query=None):
+        """Start a verification pass: every source snapshot must have a copy with the same tree, and restic check (10% of pack data) must pass on the target (POST /orgs/{org}/backup-migrations/{id}/verify)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/backup-migrations/{_q(id, safe='')}/verify", query, None)
 
     def verify_blueprint(self, org, id, query=None):
         """Recompute the digest and verify the signature (GET /orgs/{org}/blueprints/{id}/verify)"""

@@ -80,7 +80,7 @@ func (s *Service) registryConnection(ctx context.Context, tx pgx.Tx, id, role, k
 	if c.Status == "retired" {
 		return nil, discovery.ErrRetired
 	}
-	if want := map[string]string{"oci": "oci_registry", "git": "git", "grafana": "grafana"}[kind]; c.Provider != want {
+	if want := map[string]string{"oci": "oci_registry", "git": "git", "grafana": "grafana", "restic": "restic"}[kind]; c.Provider != want {
 		return nil, bad("connection %s (%s) is not a %s connection", c.Name, c.Provider, want)
 	}
 	return c, nil
@@ -98,7 +98,11 @@ func (s *Service) CreateRegistry(ctx context.Context, tx pgx.Tx, tenantID, cellI
 		in.Kind = "oci"
 	}
 	re := registryRepoRe
-	if in.Kind == "grafana" {
+	if in.Kind == "restic" {
+		if len(in.Repositories) > 0 || in.TargetPrefix != "" {
+			return nil, bad("backup migrations copy every snapshot; repositories and target_prefix are not used")
+		}
+	} else if in.Kind == "grafana" {
 		re = regexp.MustCompile(`^[A-Za-z0-9_-]{1,40}$`) // folder uids; empty means everything
 		if in.TargetPrefix != "" {
 			return nil, bad("target_prefix is not used for Grafana migrations: uids are kept")
@@ -127,7 +131,7 @@ func (s *Service) CreateRegistry(ctx context.Context, tx pgx.Tx, tenantID, cellI
 	if err != nil {
 		return nil, err
 	}
-	if src.ID == dst.ID && (in.TargetPrefix == "" || in.Kind == "grafana") {
+	if src.ID == dst.ID && (in.TargetPrefix == "" || in.Kind == "grafana" || in.Kind == "restic") {
 		return nil, bad("source and target are the same registry; set a target_prefix")
 	}
 	if in.Repositories == nil {

@@ -11,6 +11,7 @@ import (
 	"github.com/aetherion/aetherion/providers/git"
 	"github.com/aetherion/aetherion/providers/grafana"
 	"github.com/aetherion/aetherion/providers/ociregistry"
+	"github.com/aetherion/aetherion/providers/restic"
 )
 
 // runRegistry runs a pass of an artifact repository migration (CAP-MIG-026): copy every tag
@@ -29,6 +30,9 @@ func (w *Worker) runRegistry(ctx context.Context, job *jobs.Job) (any, error) {
 	tp, tconn, err := w.connectionAs(ctx, job, in.Target, "target")
 	if err != nil {
 		return nil, err
+	}
+	if rp, ok := sp.(*restic.Provider); ok && tp.Describe().Name == restic.Name {
+		return ResticPass(ctx, job.Kind == jobs.KindRegistryVerify, rp, sconn, tconn)
 	}
 	if sp.Describe().Name == grafana.Name && tp.Describe().Name == grafana.Name {
 		return GrafanaPass(ctx, job.Kind == jobs.KindRegistryVerify, sconn, tconn, in)
@@ -229,5 +233,28 @@ func GrafanaPass(ctx context.Context, verify bool, src, dst provider.Connection,
 			Error: "contact points hold credentials; re-create them on the target"})
 	}
 	res.OK = res.Counts["failed"]+res.Counts["mismatch"]+res.Counts["missing_on_target"] == 0
+	return res, nil
+}
+
+// ResticPass copies (or verifies) snapshots between two restic repositories (CAP-MIG-032).
+// Repository holds the snapshot's host, Tag the source snapshot id and Digest its tree;
+// verification also runs restic check on the target, reading 10% of the pack data.
+func ResticPass(ctx context.Context, verify bool, p *restic.Provider, src, dst provider.Connection) (*jobs.RegistryResult, error) {
+	var out []restic.CopyOutcome
+	var err error
+	if verify {
+		out, err = p.VerifyCopy(ctx, src, dst, "10%")
+	} else {
+		out, err = p.Copy(ctx, src, dst)
+	}
+	if err != nil {
+		return nil, err
+	}
+	res := &jobs.RegistryResult{Repositories: 1, Tags: []jobs.RegistryTag{}, Counts: map[string]int{}}
+	for _, o := range out {
+		res.Counts[o.Status]++
+		res.Tags = append(res.Tags, jobs.RegistryTag{Repository: o.Host, Tag: o.ID, TargetRepository: o.Host, Digest: o.Tree, TargetDigest: o.TargetID, Status: o.Status})
+	}
+	res.OK = res.Counts["missing"]+res.Counts["tree_differs"] == 0
 	return res, nil
 }
