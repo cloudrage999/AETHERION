@@ -536,6 +536,10 @@ class _Operations:
         """Create a SCIM provisioning token (shown once) (POST /orgs/{org}/scim-tokens)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/scim-tokens", query, body)
 
+    def create_secret_migration(self, org, query=None, body=None):
+        """Plan moving connection credentials to a target store (vault or local) by re-issuing them; never by copying (POST /orgs/{org}/secret-migrations)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/secret-migrations", query, body)
+
     def create_service_account(self, org, query=None, body=None):
         """Create a non-human service account with a role (POST /orgs/{org}/service-accounts)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/service-accounts", query, body)
@@ -1220,6 +1224,10 @@ class _Operations:
         """Get schedule (GET /orgs/{org}/oncall/schedules/{id})"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/oncall/schedules/{_q(id, safe='')}", query, None)
 
+    def get_secret_migration(self, org, id, query=None):
+        """A secret migration with per-connection results (references only) (GET /orgs/{org}/secret-migrations/{id})"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/secret-migrations/{_q(id, safe='')}", query, None)
+
     def get_settings(self, org, query=None):
         """Organisation settings enforced server-side (GET /orgs/{org}/settings)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/settings", query, None)
@@ -1808,6 +1816,10 @@ class _Operations:
         """List SCIM provisioning tokens and the SCIM base URL (GET /orgs/{org}/scim-tokens)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/scim-tokens", query, None)
 
+    def list_secret_migrations(self, org, query=None):
+        """Secret migrations by re-issuance (GET /orgs/{org}/secret-migrations)"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/secret-migrations", query, None)
+
     def list_service_accounts(self, org, query=None):
         """Service accounts with their tokens (GET /orgs/{org}/service-accounts)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/service-accounts", query, None)
@@ -2335,6 +2347,10 @@ class _Operations:
     def run_scenario(self, org, id, query=None):
         """Re-run a saved scenario against the current graph: cascade waves and what changed since the previous run (POST /orgs/{org}/resilience/scenarios/{id}/run)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/resilience/scenarios/{_q(id, safe='')}/run", query, None)
+
+    def run_secret_migration(self, org, id, query=None):
+        """Stage new credentials in the target and re-issue them at the issuer (organization admin) (POST /orgs/{org}/secret-migrations/{id}/run)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/secret-migrations/{_q(id, safe='')}/run", query, None)
 
     def saml_a_c_s(self, org, query=None):
         """Assertion consumer service (HTTP-POST binding); redirects to the console with a one-time code to exchange at /auth/oidc/exchange (POST /auth/saml/{org}/acs)"""

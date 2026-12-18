@@ -717,6 +717,11 @@ export class AetherionClient {
     return this.request("POST", `/orgs/${enc(org)}/scim-tokens`, query, body);
   }
 
+  /** Plan moving connection credentials to a target store (vault or local) by re-issuing them; never by copying (POST /orgs/{org}/secret-migrations) */
+  createSecretMigration(org: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/secret-migrations`, query, body);
+  }
+
   /** Create a non-human service account with a role (POST /orgs/{org}/service-accounts) */
   createServiceAccount(org: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/service-accounts`, query, body);
@@ -1572,6 +1577,11 @@ export class AetherionClient {
     return this.request("GET", `/orgs/${enc(org)}/oncall/schedules/${enc(id)}`, query, undefined);
   }
 
+  /** A secret migration with per-connection results (references only) (GET /orgs/{org}/secret-migrations/{id}) */
+  getSecretMigration(org: string, id: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/secret-migrations/${enc(id)}`, query, undefined);
+  }
+
   /** Organisation settings enforced server-side (GET /orgs/{org}/settings) */
   getSettings(org: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/settings`, query, undefined);
@@ -2307,6 +2317,11 @@ export class AetherionClient {
     return this.request("GET", `/orgs/${enc(org)}/scim-tokens`, query, undefined);
   }
 
+  /** Secret migrations by re-issuance (GET /orgs/{org}/secret-migrations) */
+  listSecretMigrations(org: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/secret-migrations`, query, undefined);
+  }
+
   /** Service accounts with their tokens (GET /orgs/{org}/service-accounts) */
   listServiceAccounts(org: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/service-accounts`, query, undefined);
@@ -2965,6 +2980,11 @@ export class AetherionClient {
   /** Re-run a saved scenario against the current graph: cascade waves and what changed since the previous run (POST /orgs/{org}/resilience/scenarios/{id}/run) */
   runScenario(org: string, id: string, query?: Query): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/resilience/scenarios/${enc(id)}/run`, query, undefined);
+  }
+
+  /** Stage new credentials in the target and re-issue them at the issuer (organization admin) (POST /orgs/{org}/secret-migrations/{id}/run) */
+  runSecretMigration(org: string, id: string, query?: Query): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/secret-migrations/${enc(id)}/run`, query, undefined);
   }
 
   /** Assertion consumer service (HTTP-POST binding); redirects to the console with a one-time code to exchange at /auth/oidc/exchange (POST /auth/saml/{org}/acs) */

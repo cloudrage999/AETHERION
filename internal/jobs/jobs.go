@@ -657,3 +657,14 @@ func DocCommand(tool, p string) []string {
 	}
 	return nil
 }
+
+// KindSecretReissue re-issues one connection's credential at its issuer (CAP-MIG-030). The worker
+// authenticates with the current credential and receives the new one from the credential broker
+// (role "reissue"); neither ever appears in the job input or result.
+const KindSecretReissue = "secret.reissue"
+
+// SecretReissueInput is the input of secret.reissue.
+type SecretReissueInput struct {
+	ItemID     string        `json:"item_id"`
+	Connection ConnectionRef `json:"connection"`
+}

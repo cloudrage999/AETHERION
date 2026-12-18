@@ -101,3 +101,50 @@ func (o *OpenBao) Read(ctx context.Context, rest string) (string, error) {
 	}
 	return s, nil
 }
+
+// Create writes a new KV v2 secret holding one field, refusing to overwrite an existing one
+// (check-and-set 0). Used to stage re-issued credentials (CAP-MIG-030).
+func (o *OpenBao) Create(ctx context.Context, rest, value string) error {
+	if o == nil || o.Addr == "" || o.Token == "" {
+		return fmt.Errorf("vault targets need AETHER_OPENBAO_ADDR and AETHER_OPENBAO_TOKEN on the control plane")
+	}
+	mount, path, field, err := ParseVaultRef(rest)
+	if err != nil {
+		return err
+	}
+	segs := strings.Split(path, "/")
+	for i := range segs {
+		segs[i] = url.PathEscape(segs[i])
+	}
+	body, _ := json.Marshal(map[string]any{"options": map[string]any{"cas": 0}, "data": map[string]string{field: value}})
+	u := strings.TrimRight(o.Addr, "/") + "/v1/" + url.PathEscape(mount) + "/data/" + strings.Join(segs, "/")
+	req, err := http.NewRequestWithContext(ctx, "POST", u, strings.NewReader(string(body)))
+	if err != nil {
+		return err
+	}
+	req.Header.Set("X-Vault-Token", o.Token)
+	req.Header.Set("Content-Type", "application/json")
+	if o.Namespace != "" {
+		req.Header.Set("X-Vault-Namespace", o.Namespace)
+	}
+	c := o.Client
+	if c == nil {
+		c = &http.Client{Timeout: 10 * time.Second}
+	}
+	resp, err := c.Do(req)
+	if err != nil {
+		return fmt.Errorf("openbao: %v", err)
+	}
+	defer resp.Body.Close()
+	_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 1<<20))
+	switch {
+	case resp.StatusCode == 200 || resp.StatusCode == 204:
+		return nil
+	case resp.StatusCode == 400:
+		return fmt.Errorf("openbao: %s/%s already exists or the request was refused", mount, path)
+	case resp.StatusCode == 403:
+		return fmt.Errorf("openbao: permission denied for %s/%s", mount, path)
+	default:
+		return fmt.Errorf("openbao: status %d", resp.StatusCode)
+	}
+}
