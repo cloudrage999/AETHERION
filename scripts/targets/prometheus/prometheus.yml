@@ -1,0 +1,11 @@
+# Test target for the prometheus provider and correlation: scrapes a test endpoint that the
+# tests serve on 127.0.0.1:19091 (OpenMetrics with exemplars) every second.
+global:
+  scrape_interval: 1s
+  evaluation_interval: 1s
+scrape_configs:
+  - job_name: aeth-exemplars
+    scrape_protocols: [OpenMetricsText1.0.0]
+    static_configs:
+      - targets: ["127.0.0.1:19091"]
+rule_files: ["/etc/prometheus/rules.yml"]

@@ -5,6 +5,8 @@ package tempo
 
 import (
 	"context"
+	"encoding/base64"
+	"encoding/hex"
 	"net/url"
 	"regexp"
 	"sort"
@@ -137,9 +139,13 @@ func (p *Provider) Discover(ctx context.Context, cn provider.Connection) (*provi
 
 // SpanSummary is one span of a trace looked up for evidence.
 type SpanSummary struct {
-	Service string `json:"service"`
-	Name    string `json:"name"`
-	Error   bool   `json:"error"`
+	Service    string    `json:"service"`
+	Name       string    `json:"name"`
+	Error      bool      `json:"error"`
+	SpanID     string    `json:"span_id,omitempty"`
+	ParentID   string    `json:"parent_id,omitempty"`
+	Start      time.Time `json:"start"`
+	DurationMS float64   `json:"duration_ms"`
 }
 
 // Trace looks up one trace by id (32 hex characters) and summarises its spans.
@@ -163,8 +169,12 @@ func Trace(ctx context.Context, cn provider.Connection, id string) ([]SpanSummar
 			} `json:"resource"`
 			ScopeSpans []struct {
 				Spans []struct {
-					Name   string `json:"name"`
-					Status struct {
+					Name         string `json:"name"`
+					SpanID       string `json:"spanId"`
+					ParentSpanID string `json:"parentSpanId"`
+					Start        string `json:"startTimeUnixNano"`
+					End          string `json:"endTimeUnixNano"`
+					Status       struct {
 						Code string `json:"code"`
 					} `json:"status"`
 				} `json:"spans"`
@@ -188,11 +198,26 @@ func Trace(ctx context.Context, cn provider.Connection, id string) ([]SpanSummar
 		}
 		for _, ss := range b.ScopeSpans {
 			for _, s := range ss.Spans {
-				out = append(out, SpanSummary{Service: svc, Name: s.Name, Error: s.Status.Code == "STATUS_CODE_ERROR"})
+				st, _ := strconv.ParseInt(s.Start, 10, 64)
+				en, _ := strconv.ParseInt(s.End, 10, 64)
+				out = append(out, SpanSummary{Service: svc, Name: s.Name, Error: s.Status.Code == "STATUS_CODE_ERROR", SpanID: hexID(s.SpanID), ParentID: hexID(s.ParentSpanID),
+					Start: time.Unix(0, st).UTC(), DurationMS: float64(en-st) / 1e6})
 			}
 		}
 	}
 	return out, nil
+}
+
+// hexID turns Tempo's base64 span ids into the usual hex form.
+func hexID(b64 string) string {
+	if b64 == "" {
+		return ""
+	}
+	b, err := base64.StdEncoding.DecodeString(b64)
+	if err != nil {
+		return b64
+	}
+	return hex.EncodeToString(b)
 }
 
 func readOnly() error {

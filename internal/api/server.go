@@ -46,6 +46,7 @@ import (
 	"github.com/aetherion/aetherion/internal/memory"
 	"github.com/aetherion/aetherion/internal/migration"
 	"github.com/aetherion/aetherion/internal/nexus"
+	"github.com/aetherion/aetherion/internal/observe"
 	"github.com/aetherion/aetherion/internal/ops"
 	"github.com/aetherion/aetherion/internal/oracle"
 	"github.com/aetherion/aetherion/internal/platform/config"
@@ -113,6 +114,7 @@ type Server struct {
 	Brokerage    *brokerage.Service
 	Transfers    *transfer.Service
 	License      *license.Service
+	Observe      *observe.Service
 	Benchmarks   *benchmark.Service
 	Workspaces   *workspace.Service
 	Workload     *workload.Service
@@ -581,6 +583,9 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST "+o+"/transfers/{id}/cancel", s.authn(s.cancelTransfer))
 	mux.HandleFunc("GET "+o+"/transfer-settings", s.authn(s.getTransferSettings))
 	mux.HandleFunc("PUT "+o+"/transfer-settings", s.authn(s.putTransferSettings))
+	mux.HandleFunc("GET "+o+"/correlations", s.authn(s.listCorrelations))
+	mux.HandleFunc("POST "+o+"/correlations", s.authn(s.startCorrelation))
+	mux.HandleFunc("GET "+o+"/correlations/{id}", s.authn(s.getCorrelation))
 	mux.HandleFunc("GET "+o+"/tree-migrations", s.authn(s.listTreeMigrations))
 	mux.HandleFunc("POST "+o+"/tree-migrations", s.authn(s.createTreeMigration))
 	mux.HandleFunc("GET "+o+"/tree-migrations/{id}", s.authn(s.getTreeMigration))
@@ -902,6 +907,7 @@ func mapErr(err error) error {
 	var aierr *ai.Error
 	var brkerr *brokerage.Error
 	var trferr *transfer.Error
+	var obserr *observe.Error
 	var bmerr *benchmark.Error
 	var wserr *workspace.Error
 	var polerr *policy.Error
@@ -925,6 +931,8 @@ func mapErr(err error) error {
 		return httpx.Errorf(bmerr.Code, errCode(bmerr.Code), "%s", bmerr.Msg)
 	case errors.As(err, &trferr):
 		return httpx.Errorf(trferr.Code, errCode(trferr.Code), "%s", trferr.Msg)
+	case errors.As(err, &obserr):
+		return httpx.Errorf(obserr.Code, errCode(obserr.Code), "%s", obserr.Msg)
 	case errors.As(err, &brkerr):
 		return httpx.Errorf(brkerr.Code, errCode(brkerr.Code), "%s", brkerr.Msg)
 	case errors.As(err, &aierr):

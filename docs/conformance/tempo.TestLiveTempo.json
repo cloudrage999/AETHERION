@@ -6,7 +6,7 @@
     "Tempo 2.6"
   ],
   "test": "TestLiveTempo",
-  "run_at": "2026-12-12T00:18:08.979831051Z",
+  "run_at": "2026-12-18T09:50:32.966714171Z",
   "results": [
     {
       "check": "declaration",
@@ -15,52 +15,52 @@
     {
       "check": "discovery",
       "passed": true,
-      "detail": "4 entities, 3 relationships"
+      "detail": "6 entities, 5 relationships"
     },
     {
       "check": "discovery",
       "passed": true,
-      "detail": "4 entities, 3 relationships"
+      "detail": "6 entities, 5 relationships"
     },
     {
       "check": "discovery",
       "passed": true,
-      "detail": "4 entities, 3 relationships"
+      "detail": "6 entities, 5 relationships"
     },
     {
       "check": "discovery",
       "passed": true,
-      "detail": "4 entities, 3 relationships"
+      "detail": "6 entities, 5 relationships"
     },
     {
       "check": "discovery",
       "passed": true,
-      "detail": "4 entities, 3 relationships"
+      "detail": "6 entities, 5 relationships"
     },
     {
       "check": "discovery",
       "passed": true,
-      "detail": "4 entities, 3 relationships"
+      "detail": "6 entities, 5 relationships"
     },
     {
       "check": "discovery",
       "passed": true,
-      "detail": "4 entities, 3 relationships"
+      "detail": "6 entities, 5 relationships"
     },
     {
       "check": "discovery",
       "passed": true,
-      "detail": "4 entities, 3 relationships"
+      "detail": "6 entities, 5 relationships"
     },
     {
       "check": "discovery",
       "passed": true,
-      "detail": "4 entities, 3 relationships"
+      "detail": "6 entities, 5 relationships"
     },
     {
       "check": "discovery",
       "passed": true,
-      "detail": "5 entities, 4 relationships"
+      "detail": "7 entities, 6 relationships"
     }
   ]
 }

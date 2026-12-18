@@ -1507,6 +1507,13 @@ func (c *Client) GetConnection(ctx context.Context, org string, id string, query
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/connections/"+url.PathEscape(id)+"", query, nil)
 }
 
+// GetCorrelation: Get a correlation and its result
+//
+// GET /orgs/{org}/correlations/{id}
+func (c *Client) GetCorrelation(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/correlations/"+url.PathEscape(id)+"", query, nil)
+}
+
 // GetDRDrill: A DR drill with per-policy results and evidence
 //
 // GET /orgs/{org}/dr/drills/{id}
@@ -2310,6 +2317,13 @@ func (c *Client) ListConnectors(ctx context.Context, org string, query url.Value
 // GET /orgs/{org}/apis/{api}/contract-checks
 func (c *Client) ListContractRuns(ctx context.Context, org string, api string, query url.Values) (*Response, error) {
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/apis/"+url.PathEscape(api)+"/contract-checks", query, nil)
+}
+
+// ListCorrelations: List metric/log/trace correlations
+//
+// GET /orgs/{org}/correlations
+func (c *Client) ListCorrelations(ctx context.Context, org string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/correlations", query, nil)
 }
 
 // ListCostImports: Recent cost imports
@@ -3822,6 +3836,13 @@ func (c *Client) StartAccessReview(ctx context.Context, org string, query url.Va
 // POST /orgs/{org}/blueprints/{id}/tests
 func (c *Client) StartBlueprintTest(ctx context.Context, org string, id string, query url.Values, body any) (*Response, error) {
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/blueprints/"+url.PathEscape(id)+"/tests", query, body)
+}
+
+// StartCorrelation: Correlate an incident window across Prometheus, Loki and Tempo connections (exemplars, trace spans, trace-linked logs, metric series); runs on a worker
+//
+// POST /orgs/{org}/correlations
+func (c *Client) StartCorrelation(ctx context.Context, org string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/correlations", query, body)
 }
 
 // StartDRDrill: Start a DR drill: isolated restore tests with measured RPO/RTO
