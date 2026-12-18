@@ -1234,6 +1234,13 @@ func (c *Client) DeleteRemoteTarget(ctx context.Context, org string, id string, 
 	return c.Do(ctx, "DELETE", "/orgs/"+url.PathEscape(org)+"/remote/targets/"+url.PathEscape(id)+"", query, nil)
 }
 
+// DeleteSAML: Remove the SAML configuration
+//
+// DELETE /orgs/{org}/sso/saml
+func (c *Client) DeleteSAML(ctx context.Context, org string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "DELETE", "/orgs/"+url.PathEscape(org)+"/sso/saml", query, nil)
+}
+
 // DeleteSavedDataQuery: Delete a saved statement
 //
 // DELETE /orgs/{org}/data/profiles/{id}/saved/{saved}
@@ -2044,6 +2051,13 @@ func (c *Client) GetRun(ctx context.Context, org string, id string, query url.Va
 // GET /orgs/{org}/runbooks/{id}
 func (c *Client) GetRunbook(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/runbooks/"+url.PathEscape(id)+"", query, nil)
+}
+
+// GetSAML: The organization's SAML identity provider configuration and the service provider endpoints to register with it
+//
+// GET /orgs/{org}/sso/saml
+func (c *Client) GetSAML(ctx context.Context, org string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/sso/saml", query, nil)
 }
 
 // GetSLO: Get s l o
@@ -3544,6 +3558,13 @@ func (c *Client) PutRetentionSettings(ctx context.Context, org string, query url
 	return c.Do(ctx, "PUT", "/orgs/"+url.PathEscape(org)+"/compliance/retention", query, body)
 }
 
+// PutSAML: Configure SAML 2.0 sign-in from pasted IdP metadata, with attribute and group-to-role mapping
+//
+// PUT /orgs/{org}/sso/saml
+func (c *Client) PutSAML(ctx context.Context, org string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "PUT", "/orgs/"+url.PathEscape(org)+"/sso/saml", query, body)
+}
+
 // PutSSO: Configure OIDC single sign-on (issuer, client, secret reference, group-to-role mapping, domains, JIT)
 //
 // PUT /orgs/{org}/sso
@@ -3969,6 +3990,27 @@ func (c *Client) RunDetectors(ctx context.Context, org string, query url.Values)
 // POST /orgs/{org}/resilience/scenarios/{id}/run
 func (c *Client) RunScenario(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/resilience/scenarios/"+url.PathEscape(id)+"/run", query, nil)
+}
+
+// SamlACS: Assertion consumer service (HTTP-POST binding); redirects to the console with a one-time code to exchange at /auth/oidc/exchange
+//
+// POST /auth/saml/{org}/acs
+func (c *Client) SamlACS(ctx context.Context, org string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "POST", "/auth/saml/"+url.PathEscape(org)+"/acs", query, nil)
+}
+
+// SamlMetadata: Service provider metadata XML for the organization
+//
+// GET /auth/saml/{org}/metadata
+func (c *Client) SamlMetadata(ctx context.Context, org string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/auth/saml/"+url.PathEscape(org)+"/metadata", query, nil)
+}
+
+// SamlStart: Start SP-initiated SAML sign-in; redirects to the IdP (HTTP-Redirect binding)
+//
+// GET /auth/saml/{org}/start
+func (c *Client) SamlStart(ctx context.Context, org string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/auth/saml/"+url.PathEscape(org)+"/start", query, nil)
 }
 
 // SaveDataQuery: Save a named statement

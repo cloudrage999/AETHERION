@@ -708,6 +708,10 @@ class _Operations:
         """Delete a target without active sessions (DELETE /orgs/{org}/remote/targets/{id})"""
         return self.request("DELETE", f"/orgs/{_q(org, safe='')}/remote/targets/{_q(id, safe='')}", query, None)
 
+    def delete_s_a_m_l(self, org, query=None):
+        """Remove the SAML configuration (DELETE /orgs/{org}/sso/saml)"""
+        return self.request("DELETE", f"/orgs/{_q(org, safe='')}/sso/saml", query, None)
+
     def delete_saved_data_query(self, org, id, saved, query=None):
         """Delete a saved statement (DELETE /orgs/{org}/data/profiles/{id}/saved/{saved})"""
         return self.request("DELETE", f"/orgs/{_q(org, safe='')}/data/profiles/{_q(id, safe='')}/saved/{_q(saved, safe='')}", query, None)
@@ -1171,6 +1175,10 @@ class _Operations:
     def get_runbook(self, org, id, query=None):
         """Get runbook (GET /orgs/{org}/runbooks/{id})"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/runbooks/{_q(id, safe='')}", query, None)
+
+    def get_s_a_m_l(self, org, query=None):
+        """The organization's SAML identity provider configuration and the service provider endpoints to register with it (GET /orgs/{org}/sso/saml)"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/sso/saml", query, None)
 
     def get_s_l_o(self, org, id, query=None):
         """Get s l o (GET /orgs/{org}/slos/{id})"""
@@ -2028,6 +2036,10 @@ class _Operations:
         """Set retention and legal hold (PUT /orgs/{org}/compliance/retention)"""
         return self.request("PUT", f"/orgs/{_q(org, safe='')}/compliance/retention", query, body)
 
+    def put_s_a_m_l(self, org, query=None, body=None):
+        """Configure SAML 2.0 sign-in from pasted IdP metadata, with attribute and group-to-role mapping (PUT /orgs/{org}/sso/saml)"""
+        return self.request("PUT", f"/orgs/{_q(org, safe='')}/sso/saml", query, body)
+
     def put_s_s_o(self, org, query=None, body=None):
         """Configure OIDC single sign-on (issuer, client, secret reference, group-to-role mapping, domains, JIT) (PUT /orgs/{org}/sso)"""
         return self.request("PUT", f"/orgs/{_q(org, safe='')}/sso", query, body)
@@ -2271,6 +2283,18 @@ class _Operations:
     def run_scenario(self, org, id, query=None):
         """Re-run a saved scenario against the current graph: cascade waves and what changed since the previous run (POST /orgs/{org}/resilience/scenarios/{id}/run)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/resilience/scenarios/{_q(id, safe='')}/run", query, None)
+
+    def saml_a_c_s(self, org, query=None):
+        """Assertion consumer service (HTTP-POST binding); redirects to the console with a one-time code to exchange at /auth/oidc/exchange (POST /auth/saml/{org}/acs)"""
+        return self.request("POST", f"/auth/saml/{_q(org, safe='')}/acs", query, None)
+
+    def saml_metadata(self, org, query=None):
+        """Service provider metadata XML for the organization (GET /auth/saml/{org}/metadata)"""
+        return self.request("GET", f"/auth/saml/{_q(org, safe='')}/metadata", query, None)
+
+    def saml_start(self, org, query=None):
+        """Start SP-initiated SAML sign-in; redirects to the IdP (HTTP-Redirect binding) (GET /auth/saml/{org}/start)"""
+        return self.request("GET", f"/auth/saml/{_q(org, safe='')}/start", query, None)
 
     def save_data_query(self, org, id, query=None, body=None):
         """Save a named statement (POST /orgs/{org}/data/profiles/{id}/saved)"""
