@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 447 |
-| ⚪ planned | 147 |
+| 🟡 prototype | 448 |
+| ⚪ planned | 146 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -27,7 +27,7 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [RPF — Resource & Product Factory](#rpf-resource--product-factory) (13, 9 started)
 - [S2P — Startup-to-Production Factory](#s2p-startup-to-production-factory) (17, 2 started)
 - [BRK — Cloud Resource Brokerage & Marketplace](#brk-cloud-resource-brokerage--marketplace) (12, 10 started)
-- [INF — Infrastructure & Cloud Orchestration](#inf-infrastructure--cloud-orchestration) (18, 10 started)
+- [INF — Infrastructure & Cloud Orchestration](#inf-infrastructure--cloud-orchestration) (18, 11 started)
 - [ENV — Blueprint Engine & Environment Factory](#env-blueprint-engine--environment-factory) (15, 11 started)
 - [DEV — Developer Experience & Workspaces](#dev-developer-experience--workspaces) (20, 12 started)
 - [CQS — Code Intelligence, Quality & DevSecOps](#cqs-code-intelligence-quality--devsecops) (18, 15 started)
@@ -413,7 +413,7 @@ _Source: v6 §7; v7 §4.3_
 | `CAP-INF-009` | Networking: networks, subnets and segmentation | connected | 4 | ⚪ planned | high |  |
 | `CAP-INF-010` | DNS management<br/><sub>PowerDNS Authoritative: zones and record sets in the connection's zones, exact plans with old/new records and TTL warning, CNAME exclusivity and per-type content checks, verification through the API and over DNS for A/AAAA/CNAME/MX/TXT/NS. SOA, DNSSEC and apex NS not managed; other DNS services not yet supported.</sub> | connected | 4 | 🟡 prototype | high |  |
 | `CAP-INF-011` | Load balancers and ingress/egress | connected | 4 | ⚪ planned | high |  |
-| `CAP-INF-012` | Firewall policies | connected | 4 | ⚪ planned | critical |  |
+| `CAP-INF-012` | Firewall policies<br/><sub>nftables over SSH with a pinned host key: one managed inet table from a declarative policy (input/forward/output chains, ordered proto/port/address rules), rule-level plans by fingerprint, refusal of policies that block the management SSH connection, commit-confirm with host-side automatic rollback, verification by fingerprint plus reachability probes. Other tables are reported, not managed; cloud security groups and other firewalls not yet supported. Tested with nftables 1.0.9 on Ubuntu 24.04.</sub> | connected | 4 | 🟡 prototype | critical |  |
 | `CAP-INF-013` | Certificates lifecycle<br/><sub>Vault PKI provider: discovers issuers, roles and issued certificates with expiry and revocation; issues into a KV v2 path, rotates with optional revocation of the replaced certificate and revokes by serial, all through the change engine and verified by reading Vault back; the private key never reaches AETHERION. Certificate report by expiry state. Tested against HashiCorp Vault 1.18; ACME and cert-manager not driven.</sub> | connected | 7 | 🟡 prototype | high |  |
 | `CAP-INF-014` | Storage, volumes and object stores | connected | 4 | ⚪ planned | medium |  |
 | `CAP-INF-015` | Capacity and quota management<br/><sub>Node capacity and ResourceQuota limits with current usage are discovered; quotas and limit ranges are applied as planned, verified changes.</sub> | connected | 4 | 🟡 prototype | medium |  |

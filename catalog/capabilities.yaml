@@ -2967,9 +2967,14 @@ domains:
         title: "Firewall policies"
         mode: connected
         phase: 4
-        status: planned
+        status: prototype
         security: critical
         airgap: full
+        evidence:
+          - "providers/nftables/nftables_test.go#TestLiveFirewall"
+          - "providers/nftables/nftables_test.go#TestPolicy"
+          - "docs/conformance/nftables.TestLiveFirewall.json"
+        notes: "nftables over SSH with a pinned host key: one managed inet table from a declarative policy (input/forward/output chains, ordered proto/port/address rules), rule-level plans by fingerprint, refusal of policies that block the management SSH connection, commit-confirm with host-side automatic rollback, verification by fingerprint plus reachability probes. Other tables are reported, not managed; cloud security groups and other firewalls not yet supported. Tested with nftables 1.0.9 on Ubuntu 24.04."
       - id: CAP-INF-013
         title: "Certificates lifecycle"
         mode: connected
