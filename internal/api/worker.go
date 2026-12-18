@@ -92,6 +92,10 @@ func (s *Server) workerCredentials(w http.ResponseWriter, r *http.Request) {
 		s.workspaceToken(w, r, job)
 		return
 	}
+	if req.Role == "reissue" {
+		s.reissueCredential(w, r, job)
+		return
+	}
 	// A role names the job input field that holds the connection: "" is the job's connection,
 	// "target" a transfer or migration target, "loki" and "prometheus" a correlation's sources,
 	// "builder" the build host of a sandboxed build.
