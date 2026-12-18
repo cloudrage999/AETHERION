@@ -16,6 +16,7 @@ import (
 	"github.com/aetherion/aetherion/providers/grafana"
 	"github.com/aetherion/aetherion/providers/haproxy"
 	"github.com/aetherion/aetherion/providers/helm"
+	"github.com/aetherion/aetherion/providers/ipmi"
 	"github.com/aetherion/aetherion/providers/jaeger"
 	"github.com/aetherion/aetherion/providers/jenkins"
 	"github.com/aetherion/aetherion/providers/k6"
@@ -84,6 +85,7 @@ func Default() *Registry {
 	r.Register(restic.New())
 	r.Register(s3.New())
 	r.Register(redfish.New())
+	r.Register(ipmi.New())
 	r.Register(openfga.New())
 	r.Register(zabbix.New())
 	r.Register(nagios.New())
