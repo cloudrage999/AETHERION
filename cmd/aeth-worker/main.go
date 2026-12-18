@@ -14,6 +14,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/aetherion/aetherion/internal/platform/config"
 	"github.com/aetherion/aetherion/internal/platform/ids"
 	"github.com/aetherion/aetherion/internal/platform/logx"
 	"github.com/aetherion/aetherion/internal/providers"
@@ -44,8 +45,21 @@ func main() {
 		}
 		return
 	}
-	token := os.Getenv("AETHER_WORKER_TOKEN")
+	token, err := config.SecretEnv("AETHER_WORKER_TOKEN")
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(2)
+	}
 	var ident *worker.Identity
+	var serverCAs *x509.CertPool
+	if caFile := os.Getenv("AETHER_CONTROL_PLANE_CA_FILE"); caFile != "" {
+		pemb, err := os.ReadFile(caFile)
+		serverCAs = x509.NewCertPool()
+		if err != nil || !serverCAs.AppendCertsFromPEM(pemb) {
+			fmt.Fprintln(os.Stderr, "AETHER_CONTROL_PLANE_CA_FILE must be a readable PEM bundle")
+			os.Exit(2)
+		}
+	}
 	if dir := os.Getenv("AETHER_WORKER_IDENTITY_DIR"); dir != "" {
 		// Workload identity (CAP-SEC-019): mTLS with a short-lived certificate instead of, or
 		// alongside, the shared token.
@@ -54,15 +68,7 @@ func main() {
 			os.Exit(2)
 		}
 		ident = &worker.Identity{Dir: dir, EnrollToken: os.Getenv("AETHER_WORKER_ENROLL_TOKEN")}
-		if caFile := os.Getenv("AETHER_CONTROL_PLANE_CA_FILE"); caFile != "" {
-			pemb, err := os.ReadFile(caFile)
-			pool := x509.NewCertPool()
-			if err != nil || !pool.AppendCertsFromPEM(pemb) {
-				fmt.Fprintln(os.Stderr, "AETHER_CONTROL_PLANE_CA_FILE must be a readable PEM bundle")
-				os.Exit(2)
-			}
-			ident.ServerCAs = pool
-		}
+		ident.ServerCAs = serverCAs
 	} else if len(token) < 32 {
 		fmt.Fprintln(os.Stderr, "set AETHER_WORKER_TOKEN (>= 32 chars) or AETHER_WORKER_IDENTITY_DIR")
 		os.Exit(2)
@@ -89,6 +95,7 @@ func main() {
 		Pools:        strings.Split(env("AETHER_WORKER_POOLS", "discovery,changes,backups,migrations,data,extensions,transfers,delivery"), ","),
 		Concurrency:  conc,
 		Identity:     ident,
+		ServerCAs:    serverCAs,
 	}
 	log := logx.New(env("AETHER_LOG_LEVEL", "info"), env("AETHER_LOG_FORMAT", "json")).With("worker_id", cfg.ID)
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)

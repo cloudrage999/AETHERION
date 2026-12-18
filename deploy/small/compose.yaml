@@ -1,0 +1,138 @@
+# AETHERION small self-hosted profile (CAP-DPL-002): one host, single node, explicitly non-HA.
+# Compared with deploy/compose (local evaluation) it adds:
+#   - HTTPS served by aetherd itself, and the worker pinned to that certificate's CA;
+#   - every secret read from a file (NAME_FILE), never from the container environment;
+#   - read-only root file systems, no capabilities, no privilege escalation, memory, CPU and
+#     process limits on every container;
+#   - scheduled platform backups (database + evidence blobs, with checksums) kept on a volume.
+#
+# Prepare a directory (mode 0700) with the files listed under "secrets" below, then:
+#   SECRETS_DIR=/etc/aetherion docker compose -f deploy/small/compose.yaml up -d --wait
+# Files must be readable by the containers' non-root users (mode 0444 inside the 0700 directory).
+# Sizing, ports, backup and restore: docs/guides/small-profile.md.
+name: aetherion-small
+
+x-hardening: &hardening
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  restart: unless-stopped
+  tmpfs: ["/tmp:size=256m,mode=1777"]
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: aether
+      POSTGRES_DB: aetherion
+      POSTGRES_PASSWORD_FILE: /run/secrets/pg_password
+    secrets: [pg_password]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    command: ["postgres", "-c", "shared_buffers=256MB", "-c", "max_connections=60", "-c", "wal_compression=on"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U aether -d aetherion"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+    mem_limit: 1g
+    cpus: 1.0
+    pids_limit: 200
+    shm_size: 256m
+
+  aetherd:
+    <<: *hardening
+    image: ${AETHERD_IMAGE:-aetherion/aetherd:dev}
+    depends_on:
+      postgres: { condition: service_healthy }
+    environment:
+      AETHER_LISTEN: ":8443"
+      AETHER_DATABASE_URL_FILE: /run/secrets/db_url
+      AETHER_MASTER_KEY_FILE: /run/secrets/master_key
+      AETHER_WORKER_TOKEN_FILE: /run/secrets/worker_token
+      AETHER_BOOTSTRAP_ADMIN_EMAIL: ${AETHER_BOOTSTRAP_ADMIN_EMAIL:-admin@aetherion.local}
+      AETHER_BOOTSTRAP_ADMIN_PASSWORD_FILE: /run/secrets/admin_password
+      AETHER_BOOTSTRAP_ORG: ${AETHER_BOOTSTRAP_ORG:-acme}
+      AETHER_TLS_CERT_FILE: /run/secrets/tls.crt
+      AETHER_TLS_KEY_FILE: /run/secrets/tls.key
+      AETHER_PUBLIC_URL: ${AETHER_PUBLIC_URL:-https://localhost}
+      AETHER_DB_MAX_CONNS: "20"
+      AETHER_LOG_FORMAT: json
+    secrets: [db_url, master_key, worker_token, admin_password, tls.crt, tls.key]
+    ports: ["${AETHER_HTTPS_PORT:-443}:8443"]
+    volumes: [blobs:/var/lib/aetherion/blobs]
+    mem_limit: 512m
+    cpus: 1.0
+    pids_limit: 200
+
+  worker:
+    <<: *hardening
+    image: ${WORKER_IMAGE:-aetherion/aeth-worker:dev}
+    depends_on: [aetherd]
+    environment:
+      AETHER_CONTROL_PLANE_URL: https://aetherd:8443
+      AETHER_CONTROL_PLANE_CA_FILE: /run/secrets/ca.crt
+      AETHER_WORKER_TOKEN_FILE: /run/secrets/worker_token
+      AETHER_WORKER_ID: small-worker-1
+      AETHER_WORKER_POOLS: discovery,changes,backups,migrations,data,extensions,transfers,delivery
+      AETHER_WORKER_CONCURRENCY: "4"
+      AETHER_WORKER_EGRESS_ALLOW: ${AETHER_WORKER_EGRESS_ALLOW:-}
+    secrets: [worker_token, ca.crt]
+    mem_limit: 1g
+    cpus: 2.0
+    pids_limit: 400
+
+  backup-init:
+    # One-shot: gives the backup volume to the non-root user that also owns the blob store.
+    image: postgres:17-alpine
+    user: "0:0"
+    entrypoint: ["chown", "65532:65532", "/backups"]
+    volumes: [backups:/backups]
+    cap_drop: [ALL]
+    cap_add: [CHOWN]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    restart: "no"
+
+  backup:
+    # Platform backups with scripts/backup.sh: a consistent pg_dump plus the blob store and a
+    # checksum manifest, every BACKUP_INTERVAL_SECONDS, keeping the newest BACKUP_KEEP.
+    image: postgres:17-alpine
+    depends_on:
+      postgres: { condition: service_healthy }
+      backup-init: { condition: service_completed_successfully }
+    user: "65532:65532" # the blob store's owner, so evidence files (mode 0440) are readable
+    environment:
+      BACKUP_INTERVAL_SECONDS: ${BACKUP_INTERVAL_SECONDS:-86400}
+      BACKUP_KEEP: ${BACKUP_KEEP:-7}
+    secrets: [db_url]
+    volumes:
+      - ../../scripts/backup.sh:/usr/local/bin/aetherion-backup:ro
+      - ../../scripts/backup-loop.sh:/usr/local/bin/aetherion-backup-loop:ro
+      - blobs:/blobs:ro
+      - backups:/backups
+    entrypoint: ["/bin/bash", "/usr/local/bin/aetherion-backup-loop"]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs: ["/tmp:size=64m"]
+    restart: unless-stopped
+    mem_limit: 256m
+    cpus: 0.5
+    pids_limit: 100
+
+secrets:
+  pg_password: { file: "${SECRETS_DIR:?set SECRETS_DIR}/pg_password" }   # database password
+  db_url: { file: "${SECRETS_DIR}/db_url" }             # postgres://aether:<pw>@postgres:5432/aetherion?sslmode=disable
+  master_key: { file: "${SECRETS_DIR}/master_key" }     # 64 hex chars; back it up separately
+  worker_token: { file: "${SECRETS_DIR}/worker_token" } # 32+ random characters
+  admin_password: { file: "${SECRETS_DIR}/admin_password" }
+  tls.crt: { file: "${SECRETS_DIR}/tls.crt" }           # aetherd's server certificate
+  tls.key: { file: "${SECRETS_DIR}/tls.key" }
+  ca.crt: { file: "${SECRETS_DIR}/ca.crt" }             # the CA the worker trusts
+
+volumes:
+  pgdata:
+  blobs:
+  backups:
