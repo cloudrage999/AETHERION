@@ -5940,6 +5940,70 @@ paths:
       requestBody: { content: { application/json: { schema: { type: object } } } }
       responses:
         "202": { description: OK }
+  /orgs/{org}/registry-migrations:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      operationId: listRegistryMigrations
+      tags: [transfers]
+      summary: "List artifact repository migrations"
+      x-permission: transfer:read
+      responses:
+        "200": { description: OK }
+    post:
+      operationId: createRegistryMigration
+      tags: [transfers]
+      summary: "Create an artifact repository migration between two OCI registry connections (named repositories or the whole catalog, optional target prefix)"
+      x-permission: transfer:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "201": { description: OK }
+  /orgs/{org}/registry-migrations/{id}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      operationId: getRegistryMigration
+      tags: [transfers]
+      summary: "Get a registry migration with its last sync and verification results per tag"
+      x-permission: transfer:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/registry-migrations/{id}/sync:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      operationId: syncRegistryMigration
+      tags: [transfers]
+      summary: "Start a sync pass in a worker: copy every tag by content (blobs streamed and digest-checked, manifests and image indexes byte-identical); unchanged tags are skipped"
+      x-permission: transfer:write
+      responses:
+        "202": { description: OK }
+  /orgs/{org}/registry-migrations/{id}/verify:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      operationId: verifyRegistryMigration
+      tags: [transfers]
+      summary: "Start a verification pass: every tag must resolve to the same digest on both registries with every referenced blob present on the target"
+      x-permission: transfer:write
+      responses:
+        "202": { description: OK }
+  /orgs/{org}/registry-migrations/{id}/cutover:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      operationId: cutoverRegistryMigration
+      tags: [transfers]
+      summary: "Request cutover after a clean verification"
+      x-permission: transfer:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/registry-migrations/{id}/cutover/decision:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      operationId: decideRegistryCutover
+      tags: [transfers]
+      summary: "Approve or reject cutover (a second person; approval writes an evidence bundle listing every tag and digest)"
+      x-permission: migration:approve
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
 components:
   securitySchemes:
     bearer:

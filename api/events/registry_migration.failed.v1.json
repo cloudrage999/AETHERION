@@ -1,0 +1,11 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["registry_migration_id", "error"],
+  "properties": {
+    "registry_migration_id": { "type": "string" },
+    "error": { "type": "string" }
+  },
+  "title": "registry_migration.failed",
+  "description": "Payload of the registry_migration.failed event (schema version 1)."
+}

@@ -87,3 +87,28 @@ final sync and verify first; permissions, owners and timestamps are not carried 
 Evidence: `internal/api/treemig_e2e_test.go#TestTreeMigration` (SFTP to S3: three passes while
 the source changes, a same-size edit caught only by hashing, cutover refused until clean and
 decided by a second person, target and source compared byte for byte).
+
+## Migrating artifact repositories (CAP-MIG-026)
+
+`/api/v1/orgs/{org}/registry-migrations` moves OCI repositories (container images, Helm
+charts stored as OCI artifacts, anything an OCI Distribution registry holds) from one
+`oci_registry` connection to another. Name the repositories, or leave the list empty to take
+every repository in the source catalog; `target_prefix` places them under a namespace on the
+target (required when source and target are the same registry).
+
+1. **Sync** (`POST .../sync`) runs in a worker. Every tag is copied by content: blobs stream
+   from the source to the target and are hashed on the way, so a corrupted transfer fails
+   instead of landing; manifests and image indexes (with every platform manifest) are written
+   with their exact bytes, so each tag resolves to the same digest on both registries. Tags
+   whose digest already matches are skipped, so passes can repeat while the source is in use.
+2. **Verify** (`POST .../verify`) resolves every tag on both registries and checks that the
+   target holds every blob each manifest references. A tag that moved on the source since the
+   last sync fails verification; a new sync invalidates the previous verification.
+3. **Cutover** needs a clean verification, a reason, and approval by a second person with
+   `migration:approve`. Approval writes an evidence bundle with every repository, tag and
+   digest. The source registry is never modified or deleted.
+
+One pass handles at most 2,000 tags; larger registries are split into several migrations.
+Credentials stay secret references and are brokered to the worker for each job. Tested
+between two real `registry:2` servers, including a 12 MiB layer and a two-platform image
+index (`providers/ociregistry/copy_test.go`, `internal/api/registrymig_e2e_test.go`).

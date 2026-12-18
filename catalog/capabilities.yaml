@@ -4480,9 +4480,15 @@ domains:
         title: "Type: artifact repositories"
         mode: native
         phase: 6
-        status: planned
+        status: prototype
         security: medium
         airgap: full
+        evidence:
+          - "internal/api/registrymig_e2e_test.go#TestRegistryMigration"
+          - "providers/ociregistry/copy_test.go#TestLiveRegistryCopy"
+          - "internal/transfer/registry.go"
+          - "docs/guides/transfers.md"
+        notes: "OCI registry to registry migrations: repeatable sync passes in a worker copy every tag by content (streamed, digest-checked blobs; byte-identical manifests and image indexes; unchanged tags skipped), verification compares every tag's digest and checks every referenced blob on the target, and cutover needs a clean verification and a second person's approval with an evidence bundle. Tested between two real registry:2 servers."
       - id: CAP-MIG-027
         title: "Type: CI/CD pipelines"
         mode: native

@@ -472,6 +472,10 @@ class _Operations:
         """Add a quota for all environment types or one type (POST /orgs/{org}/environment-quotas)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/environment-quotas", query, body)
 
+    def create_registry_migration(self, org, query=None, body=None):
+        """Create an artifact repository migration between two OCI registry connections (named repositories or the whole catalog, optional target prefix) (POST /orgs/{org}/registry-migrations)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/registry-migrations", query, body)
+
     def create_release(self, org, query=None, body=None):
         """Create a release from artifacts or a build run (POST /orgs/{org}/releases)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/releases", query, body)
@@ -532,6 +536,10 @@ class _Operations:
         """Create a browser-IDE workspace (OpenVSCode Server or code-server) within the quotas, optionally from a snapshot (POST /orgs/{org}/workspaces)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/workspaces", query, body)
 
+    def cutover_registry_migration(self, org, id, query=None, body=None):
+        """Request cutover after a clean verification (POST /orgs/{org}/registry-migrations/{id}/cutover)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/registry-migrations/{_q(id, safe='')}/cutover", query, body)
+
     def cutover_tree_migration(self, org, id, query=None, body=None):
         """Request cutover once the last verification matched every file; needs a reason (POST /orgs/{org}/tree-migrations/{id}/cutover)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/tree-migrations/{_q(id, safe='')}/cutover", query, body)
@@ -587,6 +595,10 @@ class _Operations:
     def decide_recommendation(self, org, id, query=None, body=None):
         """Accept or dismiss (with a reason) (POST /orgs/{org}/cost-recommendations/{id}/decide)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/cost-recommendations/{_q(id, safe='')}/decide", query, body)
+
+    def decide_registry_cutover(self, org, id, query=None, body=None):
+        """Approve or reject cutover (a second person; approval writes an evidence bundle listing every tag and digest) (POST /orgs/{org}/registry-migrations/{id}/cutover/decision)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/registry-migrations/{_q(id, safe='')}/cutover/decision", query, body)
 
     def decide_tree_cutover(self, org, id, query=None, body=None):
         """Approve or reject a requested cutover (not by the requester); approval saves an evidence bundle with the file manifest (POST /orgs/{org}/tree-migrations/{id}/cutover/decision)"""
@@ -1015,6 +1027,10 @@ class _Operations:
     def get_quality_scan(self, org, id, query=None):
         """Get a scan with its severity counts (GET /orgs/{org}/quality/scans/{id})"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/quality/scans/{_q(id, safe='')}", query, None)
+
+    def get_registry_migration(self, org, id, query=None):
+        """Get a registry migration with its last sync and verification results per tag (GET /orgs/{org}/registry-migrations/{id})"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/registry-migrations/{_q(id, safe='')}", query, None)
 
     def get_release(self, org, id, query=None):
         """A release and where it is deployed (GET /orgs/{org}/releases/{id})"""
@@ -1535,6 +1551,10 @@ class _Operations:
     def list_recommendations(self, org, query=None):
         """Optimisation recommendations with evidence, impact, risk, change cost and rollback (GET /orgs/{org}/cost-recommendations)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/cost-recommendations", query, None)
+
+    def list_registry_migrations(self, org, query=None):
+        """List artifact repository migrations (GET /orgs/{org}/registry-migrations)"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/registry-migrations", query, None)
 
     def list_releases(self, org, query=None):
         """Releases (GET /orgs/{org}/releases)"""
@@ -2260,6 +2280,10 @@ class _Operations:
         """Stop expired workspaces and check running ones for idleness now (also runs every minute) (POST /orgs/{org}/workspaces/sweep)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/workspaces/sweep", query, None)
 
+    def sync_registry_migration(self, org, id, query=None):
+        """Start a sync pass in a worker: copy every tag by content (blobs streamed and digest-checked, manifests and image indexes byte-identical); unchanged tags are skipped (POST /orgs/{org}/registry-migrations/{id}/sync)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/registry-migrations/{_q(id, safe='')}/sync", query, None)
+
     def sync_tree_migration(self, org, id, query=None):
         """Start a pass: list both trees, then copy new, resized, failed and mismatched files in worker batches (POST /orgs/{org}/tree-migrations/{id}/sync)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/tree-migrations/{_q(id, safe='')}/sync", query, None)
@@ -2423,6 +2447,10 @@ class _Operations:
     def verify_ext_namespace(self, org, name, query=None, body=None):
         """Mark a publisher verified (platform administrators) (POST /orgs/{org}/extensions/namespaces/{name}/verify)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/extensions/namespaces/{_q(name, safe='')}/verify", query, body)
+
+    def verify_registry_migration(self, org, id, query=None):
+        """Start a verification pass: every tag must resolve to the same digest on both registries with every referenced blob present on the target (POST /orgs/{org}/registry-migrations/{id}/verify)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/registry-migrations/{_q(id, safe='')}/verify", query, None)
 
     def verify_tree_migration(self, org, id, query=None):
         """Hash every copied file on source and target with SHA-256; mismatches are copied again by the next sync (POST /orgs/{org}/tree-migrations/{id}/verify)"""

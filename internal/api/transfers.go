@@ -132,3 +132,65 @@ func (s *Server) decideTreeCutover(w http.ResponseWriter, r *http.Request) {
 		return s.Transfers.DecideTreeCutover(r.Context(), tx, t.Org.ID, t.Org.CellID, t.actor(), r.PathValue("id"), in.Approve, in.Note)
 	})
 }
+
+// ---- artifact repository migrations (CAP-MIG-026) ----
+
+func (s *Server) listRegistryMigrations(w http.ResponseWriter, r *http.Request) {
+	s.opsTx(w, r, authz.TransferRead, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
+		out, err := s.Transfers.ListRegistries(r.Context(), tx)
+		return map[string]any{"items": out}, err
+	})
+}
+
+func (s *Server) createRegistryMigration(w http.ResponseWriter, r *http.Request) {
+	in, ok := decodeInto[transfer.RegistryInput](w, r)
+	if !ok {
+		return
+	}
+	s.opsTx(w, r, authz.TransferWrite, 201, func(t *tenantCtx, tx pgx.Tx) (any, error) {
+		return s.Transfers.CreateRegistry(r.Context(), tx, t.Org.ID, t.Org.CellID, t.actor(), in)
+	})
+}
+
+func (s *Server) getRegistryMigration(w http.ResponseWriter, r *http.Request) {
+	s.opsTx(w, r, authz.TransferRead, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
+		return s.Transfers.GetRegistry(r.Context(), tx, r.PathValue("id"))
+	})
+}
+
+func (s *Server) syncRegistryMigration(w http.ResponseWriter, r *http.Request) {
+	s.opsTx(w, r, authz.TransferWrite, 202, func(t *tenantCtx, tx pgx.Tx) (any, error) {
+		return s.Transfers.StartRegistrySync(r.Context(), tx, t.Org.ID, t.Org.CellID, t.actor(), r.PathValue("id"))
+	})
+}
+
+func (s *Server) verifyRegistryMigration(w http.ResponseWriter, r *http.Request) {
+	s.opsTx(w, r, authz.TransferWrite, 202, func(t *tenantCtx, tx pgx.Tx) (any, error) {
+		return s.Transfers.StartRegistryVerify(r.Context(), tx, t.Org.ID, t.Org.CellID, t.actor(), r.PathValue("id"))
+	})
+}
+
+func (s *Server) cutoverRegistryMigration(w http.ResponseWriter, r *http.Request) {
+	in, ok := decodeInto[struct {
+		Reason string `json:"reason"`
+	}](w, r)
+	if !ok {
+		return
+	}
+	s.opsTx(w, r, authz.TransferWrite, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
+		return s.Transfers.RequestRegistryCutover(r.Context(), tx, t.Org.ID, t.Org.CellID, t.actor(), r.PathValue("id"), in.Reason)
+	})
+}
+
+func (s *Server) decideRegistryCutover(w http.ResponseWriter, r *http.Request) {
+	in, ok := decodeInto[struct {
+		Approve bool   `json:"approve"`
+		Note    string `json:"note"`
+	}](w, r)
+	if !ok {
+		return
+	}
+	s.opsTx(w, r, authz.MigrationApprove, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
+		return s.Transfers.DecideRegistryCutover(r.Context(), tx, t.Org.ID, t.Org.CellID, t.actor(), r.PathValue("id"), in.Approve, in.Note)
+	})
+}

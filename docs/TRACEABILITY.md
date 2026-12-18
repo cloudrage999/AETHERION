@@ -332,6 +332,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-MIG-019` | Type: PostgreSQL to PostgreSQL | 🟡 prototype |  | `providers/postgres/migrate.go`<br/>`providers/postgres/migrate_test.go`<br/>`internal/api/migration_e2e_test.go` |
 | `CAP-MIG-021` | Type: database version, schema and data upgrade | 🟡 prototype |  | `internal/api/dbupgrade_e2e_test.go#TestDatabaseUpgrade`<br/>`internal/migration/upgrade.go`<br/>`providers/postgres/provision.go`<br/>`docs/guides/data-migrations.md` |
 | `CAP-MIG-022` | Type: file and object storage | 🟡 prototype |  | `internal/api/treemig_e2e_test.go#TestTreeMigration`<br/>`internal/worker/transfer_test.go#TestTransferResumeVerifyAndLimits`<br/>`docs/guides/transfers.md` |
+| `CAP-MIG-026` | Type: artifact repositories | 🟡 prototype |  | `internal/api/registrymig_e2e_test.go#TestRegistryMigration`<br/>`providers/ociregistry/copy_test.go#TestLiveRegistryCopy`<br/>`internal/transfer/registry.go`<br/>`docs/guides/transfers.md` |
 | `CAP-TRF-001` | Worker-side server-to-server transfer (never through the browser) | 🟡 prototype |  | `internal/api/transfer_e2e_test.go#TestLiveTransfers`<br/>`internal/worker/transfer.go`<br/>`internal/transfer/transfer.go` |
 | `CAP-TRF-002` | Transfer resume, retry, checksum and progress | 🟡 prototype |  | `internal/worker/transfer_test.go#TestTransferResumeVerifyAndLimits`<br/>`internal/api/transfer_e2e_test.go#TestLiveTransfers`<br/>`internal/worker/transfer.go` |
 | `CAP-TRF-003` | Transfer audit, encryption, quotas and bandwidth controls | 🟡 prototype |  | `internal/api/transfer_e2e_test.go#TestLiveTransfers`<br/>`internal/worker/transfer_test.go#TestTransferResumeVerifyAndLimits`<br/>`internal/transfer/transfer.go` |
@@ -471,7 +472,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 - **Phase 3** (4): CAP-PRV-005, CAP-INT-015, CAP-DEL-016, CAP-DPL-002
 - **Phase 4** (16): CAP-INT-007, CAP-INT-010, CAP-INT-017, CAP-RPF-005, CAP-RPF-006, CAP-RPF-010, CAP-RPF-011, CAP-S2P-005, CAP-S2P-008, CAP-S2P-009, CAP-INF-003, CAP-ENV-007, CAP-ENV-008, CAP-ENV-009, CAP-ENV-011, CAP-DEV-012
 - **Phase 5** (25): CAP-INT-028, CAP-INT-029, CAP-INT-030, CAP-INT-076, CAP-INT-082, CAP-INT-083, CAP-INT-088, CAP-S2P-006, CAP-S2P-007, CAP-S2P-011, CAP-S2P-013, CAP-S2P-014, CAP-S2P-015, CAP-DEV-003, CAP-DEV-008, CAP-DEV-009, CAP-DEV-010, CAP-DEV-011, CAP-DEV-013, CAP-DEV-020, CAP-CQS-014, CAP-CQS-017, CAP-DEL-003, CAP-DEL-005, CAP-DPL-009
-- **Phase 6** (9): CAP-INT-050, CAP-INT-059, CAP-INT-061, CAP-MIG-011, CAP-MIG-018, CAP-MIG-020, CAP-MIG-025, CAP-MIG-026, CAP-MIG-027
+- **Phase 6** (8): CAP-INT-050, CAP-INT-059, CAP-INT-061, CAP-MIG-011, CAP-MIG-018, CAP-MIG-020, CAP-MIG-025, CAP-MIG-027
 - **Phase 7** (3): CAP-SEC-015, CAP-INT-043, CAP-S2P-016
 - **Phase 8** (6): CAP-TEN-009, CAP-INT-003, CAP-INT-100, CAP-MIG-032, CAP-BDR-014, CAP-XPR-008
 - **Phase 9** (4): CAP-DAT-012, CAP-NEX-012, CAP-NEX-016, CAP-XPR-001
