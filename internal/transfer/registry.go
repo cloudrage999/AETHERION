@@ -13,6 +13,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"regexp"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -29,6 +30,8 @@ import (
 // RegistryMaxTags bounds one pass.
 const RegistryMaxTags = 2000
 
+var gitRepoRe = regexp.MustCompile(`^[A-Za-z0-9_.-]{1,100}(/[A-Za-z0-9_.-]{1,100}){1,3}$`)
+
 var registryRepoRe = regexp.MustCompile(`^[a-z0-9]+([._-][a-z0-9]+)*(/[a-z0-9]+([._-][a-z0-9]+)*){0,6}$`)
 
 // RegistryInput creates an artifact repository migration.
@@ -37,12 +40,14 @@ type RegistryInput struct {
 	SourceConnectionID string   `json:"source_connection_id"`
 	TargetConnectionID string   `json:"target_connection_id"`
 	Repositories       []string `json:"repositories"`  // empty: every repository in the source catalog
-	TargetPrefix       string   `json:"target_prefix"` // optional namespace on the target
+	TargetPrefix       string   `json:"target_prefix"` // optional namespace on the target (for git: the target owner)
+	Kind               string   `json:"-"`             // oci or git, set by the route
 }
 
 // RegistryMigration is one artifact repository migration.
 type RegistryMigration struct {
 	ID                 string          `json:"id"`
+	Kind               string          `json:"kind"` // oci | git
 	Name               string          `json:"name"`
 	SourceConnectionID string          `json:"source_connection_id"`
 	TargetConnectionID string          `json:"target_connection_id"`
@@ -64,7 +69,7 @@ type RegistryMigration struct {
 	UpdatedAt          time.Time       `json:"updated_at"`
 }
 
-func (s *Service) registryConnection(ctx context.Context, tx pgx.Tx, id, role string) (*discovery.Connection, error) {
+func (s *Service) registryConnection(ctx context.Context, tx pgx.Tx, id, role, kind string) (*discovery.Connection, error) {
 	if id == "" {
 		return nil, bad("%s_connection_id is required", role)
 	}
@@ -75,8 +80,8 @@ func (s *Service) registryConnection(ctx context.Context, tx pgx.Tx, id, role st
 	if c.Status == "retired" {
 		return nil, discovery.ErrRetired
 	}
-	if c.Provider != "oci_registry" {
-		return nil, bad("connection %s (%s) is not an OCI registry", c.Name, c.Provider)
+	if want := map[string]string{"oci": "oci_registry", "git": "git"}[kind]; c.Provider != want {
+		return nil, bad("connection %s (%s) is not a %s connection", c.Name, c.Provider, want)
 	}
 	return c, nil
 }
@@ -89,19 +94,31 @@ func (s *Service) CreateRegistry(ctx context.Context, tx pgx.Tx, tenantID, cellI
 	if len(in.Repositories) > 200 {
 		return nil, bad("at most 200 repositories per migration")
 	}
+	if in.Kind == "" {
+		in.Kind = "oci"
+	}
+	re := registryRepoRe
+	if in.Kind == "git" {
+		re = gitRepoRe
+		if len(in.Repositories) == 0 {
+			return nil, bad("name the repositories (owner/name) to migrate")
+		}
+		if in.TargetPrefix != "" && !regexp.MustCompile(`^[A-Za-z0-9_.-]{1,100}$`).MatchString(in.TargetPrefix) {
+			return nil, bad("target_prefix must be an owner name")
+		}
+	} else if in.TargetPrefix != "" && !registryRepoRe.MatchString(in.TargetPrefix) {
+		return nil, bad("invalid target_prefix")
+	}
 	for _, r := range in.Repositories {
-		if !registryRepoRe.MatchString(r) {
+		if !re.MatchString(r) || strings.Contains(r, "..") {
 			return nil, bad("invalid repository name %q", r)
 		}
 	}
-	if in.TargetPrefix != "" && !registryRepoRe.MatchString(in.TargetPrefix) {
-		return nil, bad("invalid target_prefix")
-	}
-	src, err := s.registryConnection(ctx, tx, in.SourceConnectionID, "source")
+	src, err := s.registryConnection(ctx, tx, in.SourceConnectionID, "source", in.Kind)
 	if err != nil {
 		return nil, err
 	}
-	dst, err := s.registryConnection(ctx, tx, in.TargetConnectionID, "target")
+	dst, err := s.registryConnection(ctx, tx, in.TargetConnectionID, "target", in.Kind)
 	if err != nil {
 		return nil, err
 	}
@@ -112,12 +129,12 @@ func (s *Service) CreateRegistry(ctx context.Context, tx pgx.Tx, tenantID, cellI
 		in.Repositories = []string{}
 	}
 	id := ids.New()
-	if _, err := tx.Exec(ctx, `INSERT INTO registry_migrations(id,tenant_id,cell_id,name,source_connection_id,target_connection_id,repositories,target_prefix,status,created_by)
-		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,'created',$9)`, id, tenantID, cellID, in.Name, src.ID, dst.ID, in.Repositories, in.TargetPrefix, actor); err != nil {
+	if _, err := tx.Exec(ctx, `INSERT INTO registry_migrations(id,tenant_id,cell_id,name,source_connection_id,target_connection_id,repositories,target_prefix,status,created_by,kind)
+		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,'created',$9,$10)`, id, tenantID, cellID, in.Name, src.ID, dst.ID, in.Repositories, in.TargetPrefix, actor, in.Kind); err != nil {
 		return nil, err
 	}
 	if err := s.registryAudit(ctx, tx, tenantID, cellID, actor, "registry_migration.created", id, map[string]any{"source_connection_id": src.ID,
-		"target_connection_id": dst.ID, "repositories": in.Repositories, "target_prefix": in.TargetPrefix}); err != nil {
+		"target_connection_id": dst.ID, "repositories": in.Repositories, "target_prefix": in.TargetPrefix, "kind": in.Kind}); err != nil {
 		return nil, err
 	}
 	return s.GetRegistry(ctx, tx, id)
@@ -129,13 +146,13 @@ func (s *Service) registryAudit(ctx context.Context, tx pgx.Tx, tenantID, cellID
 	return err
 }
 
-const registryCols = `id,name,source_connection_id,target_connection_id,repositories,target_prefix,status,pass,sync_result,verification,verified_at,
+const registryCols = `id,kind,name,source_connection_id,target_connection_id,repositories,target_prefix,status,pass,sync_result,verification,verified_at,
 	cutover_requested_by,cutover_reason,decided_by,decision_note,evidence_id::text,error,created_by,created_at,updated_at`
 
 func scanRegistry(r pgx.Row) (*RegistryMigration, error) {
 	m := &RegistryMigration{}
 	var sr, ver []byte
-	err := r.Scan(&m.ID, &m.Name, &m.SourceConnectionID, &m.TargetConnectionID, &m.Repositories, &m.TargetPrefix, &m.Status, &m.Pass, &sr, &ver, &m.VerifiedAt,
+	err := r.Scan(&m.ID, &m.Kind, &m.Name, &m.SourceConnectionID, &m.TargetConnectionID, &m.Repositories, &m.TargetPrefix, &m.Status, &m.Pass, &sr, &ver, &m.VerifiedAt,
 		&m.CutoverRequestedBy, &m.CutoverReason, &m.DecidedBy, &m.DecisionNote, &m.EvidenceID, &m.Error, &m.CreatedBy, &m.CreatedAt, &m.UpdatedAt)
 	m.SyncResult, m.Verification = sr, ver
 	return m, err
@@ -159,10 +176,10 @@ func (s *Service) lockRegistry(ctx context.Context, tx pgx.Tx, id string) (*Regi
 }
 
 // ListRegistries lists registry migrations without their per-tag results.
-func (s *Service) ListRegistries(ctx context.Context, tx pgx.Tx) ([]RegistryMigration, error) {
-	rows, err := tx.Query(ctx, `SELECT id,name,source_connection_id,target_connection_id,repositories,target_prefix,status,pass,NULL::jsonb,NULL::jsonb,verified_at,
+func (s *Service) ListRegistries(ctx context.Context, tx pgx.Tx, kind string) ([]RegistryMigration, error) {
+	rows, err := tx.Query(ctx, `SELECT id,kind,name,source_connection_id,target_connection_id,repositories,target_prefix,status,pass,NULL::jsonb,NULL::jsonb,verified_at,
 		cutover_requested_by,cutover_reason,decided_by,decision_note,evidence_id::text,error,created_by,created_at,updated_at
-		FROM registry_migrations ORDER BY created_at DESC LIMIT 200`)
+		FROM registry_migrations WHERE kind=$1 ORDER BY created_at DESC LIMIT 200`, kind)
 	if err != nil {
 		return nil, err
 	}
@@ -197,11 +214,11 @@ func (s *Service) startRegistryPass(ctx context.Context, tx pgx.Tx, tenantID, ce
 		}
 		m.Pass++
 	}
-	src, err := s.registryConnection(ctx, tx, m.SourceConnectionID, "source")
+	src, err := s.registryConnection(ctx, tx, m.SourceConnectionID, "source", m.Kind)
 	if err != nil {
 		return nil, err
 	}
-	dst, err := s.registryConnection(ctx, tx, m.TargetConnectionID, "target")
+	dst, err := s.registryConnection(ctx, tx, m.TargetConnectionID, "target", m.Kind)
 	if err != nil {
 		return nil, err
 	}
