@@ -62,6 +62,12 @@ type Record struct {
 	Product       string            `json:"product,omitempty"`
 	Service       string            `json:"service,omitempty"`
 	Labels        map[string]string `json:"labels,omitempty"`
+	// ProviderRef attributes the line to the discovered entity with this provider reference
+	// (for example a cloud resource ID from a cost export) when entity_id is not given.
+	ProviderRef string `json:"provider_ref,omitempty"`
+	// TagProject is a project taken from a resource tag in a cost export. Unlike project, an
+	// unknown value leaves the line unattributed (kept as a label) instead of rejecting it.
+	TagProject string `json:"-"`
 }
 
 // Import is a batch of cost data from one source (CAP-FIN-001).
@@ -341,6 +347,18 @@ func (s *Service) importOne(ctx context.Context, tx pgx.Tx, tenantID, cellID str
 			projects[r.Project] = pid
 		}
 		project, method = &pid, "direct"
+	}
+	if project == nil && r.TagProject != "" {
+		var pid string
+		if tx.QueryRow(ctx, `SELECT id::text FROM projects WHERE slug=$1 OR id::text=$1`, r.TagProject).Scan(&pid) == nil {
+			project, method = &pid, "direct"
+		}
+	}
+	if entity == nil && r.ProviderRef != "" && len(r.ProviderRef) <= 1024 {
+		var eid string
+		if tx.QueryRow(ctx, `SELECT id::text FROM entities WHERE provider_ref=$1 ORDER BY last_seen DESC LIMIT 1`, r.ProviderRef).Scan(&eid) == nil {
+			entity = &eid
+		}
 	}
 	if project == nil && entity != nil {
 		var pid *string
