@@ -63,6 +63,7 @@ import (
 	"github.com/aetherion/aetherion/internal/providers"
 	"github.com/aetherion/aetherion/internal/quality"
 	"github.com/aetherion/aetherion/internal/quota"
+	"github.com/aetherion/aetherion/internal/readiness"
 	"github.com/aetherion/aetherion/internal/reconcile"
 	"github.com/aetherion/aetherion/internal/remote"
 	"github.com/aetherion/aetherion/internal/resource"
@@ -123,6 +124,7 @@ type Server struct {
 	Failover     *failover.Service
 	Analyses     *analysis.Service
 	Chaos        *chaos.Service
+	Readiness    *readiness.Service
 	Benchmarks   *benchmark.Service
 	Workspaces   *workspace.Service
 	Workload     *workload.Service
@@ -311,6 +313,9 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST "+o+"/cost-recommendations/refresh", s.authn(s.refreshRecommendations))
 	mux.HandleFunc("POST "+o+"/cost-recommendations/{id}/decide", s.authn(s.decideRecommendation))
 	mux.HandleFunc("POST "+o+"/cost-recommendations/auto-remediate", s.authn(s.autoRemediate))
+	mux.HandleFunc("GET "+o+"/readiness-evaluations", s.authn(s.listReadiness))
+	mux.HandleFunc("POST "+o+"/readiness-evaluations", s.authn(s.evaluateReadiness))
+	mux.HandleFunc("GET "+o+"/readiness-evaluations/{id}", s.authn(s.getReadiness))
 	mux.HandleFunc("GET "+o+"/cost-remediation-policies", s.authn(s.listRemediationPolicies))
 	mux.HandleFunc("POST "+o+"/cost-remediation-policies", s.authn(s.proposeRemediationPolicy))
 	mux.HandleFunc("POST "+o+"/cost-remediation-policies/{id}/decide", s.authn(s.decideRemediationPolicy))
@@ -986,6 +991,7 @@ func mapErr(err error) error {
 	var foerr *failover.Error
 	var anerr *analysis.Error
 	var cxerr *chaos.Error
+	var rderr *readiness.Error
 	var bmerr *benchmark.Error
 	var wserr *workspace.Error
 	var polerr *policy.Error
@@ -1015,6 +1021,8 @@ func mapErr(err error) error {
 		return httpx.Errorf(dberr.Code, errCode(dberr.Code), "%s", dberr.Msg)
 	case errors.As(err, &cxerr):
 		return httpx.Errorf(cxerr.Code, errCode(cxerr.Code), "%s", cxerr.Msg)
+	case errors.As(err, &rderr):
+		return httpx.Errorf(rderr.Code, errCode(rderr.Code), "%s", rderr.Msg)
 	case errors.As(err, &anerr):
 		return httpx.Errorf(anerr.Code, errCode(anerr.Code), "%s", anerr.Msg)
 	case errors.As(err, &foerr):

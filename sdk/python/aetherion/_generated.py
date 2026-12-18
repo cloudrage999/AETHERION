@@ -816,6 +816,10 @@ class _Operations:
         """Evaluate the quality gate for a repo and commit (GET /orgs/{org}/quality/evaluate)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/quality/evaluate", query, None)
 
+    def evaluate_readiness(self, org, query=None, body=None):
+        """Evaluate product or production readiness of a service from live records; stored with evidence (POST /orgs/{org}/readiness-evaluations)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/readiness-evaluations", query, body)
+
     def event_stream(self, org, query=None):
         """Server-sent events for the organisation (GET /orgs/{org}/events/stream)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/events/stream", query, None)
@@ -1147,6 +1151,10 @@ class _Operations:
     def get_quality_scan(self, org, id, query=None):
         """Get a scan with its severity counts (GET /orgs/{org}/quality/scans/{id})"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/quality/scans/{_q(id, safe='')}", query, None)
+
+    def get_readiness(self, org, id, query=None):
+        """One readiness evaluation with every check, its detail and references (GET /orgs/{org}/readiness-evaluations/{id})"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/readiness-evaluations/{_q(id, safe='')}", query, None)
 
     def get_registry_migration(self, org, id, query=None):
         """Get a registry migration with its last sync and verification results per tag (GET /orgs/{org}/registry-migrations/{id})"""
@@ -1707,6 +1715,10 @@ class _Operations:
     def list_rates(self, org, query=None):
         """Rate card used for estimates (GET /orgs/{org}/cost-rates)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/cost-rates", query, None)
+
+    def list_readiness(self, org, query=None):
+        """Readiness evaluations, newest first (filter by service_id), and the checks each profile requires (GET /orgs/{org}/readiness-evaluations)"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/readiness-evaluations", query, None)
 
     def list_recommendations(self, org, query=None):
         """Optimisation recommendations with evidence, impact, risk, change cost and rollback (GET /orgs/{org}/cost-recommendations)"""

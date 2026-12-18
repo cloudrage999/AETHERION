@@ -2605,9 +2605,12 @@ domains:
         title: "Product readiness evaluation"
         mode: native
         phase: 4
-        status: planned
+        status: prototype
         security: medium
         airgap: full
+        evidence:
+          - "internal/api/readiness_e2e_test.go#TestReadiness"
+        notes: "Product profile: ownership, runbook, pipeline, passing latest tests, approved release whose artifacts pass the supply-chain policy. Every check reads live records and fails when there is nothing to read; results stored with an evidence bundle and audited."
       - id: CAP-RPF-012
         title: "Contractual ownership records (IP, data, infrastructure rights explicit)"
         mode: native
@@ -2735,9 +2738,12 @@ domains:
         title: "Production readiness assessment"
         mode: native
         phase: 5
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/api/readiness_e2e_test.go#TestReadiness"
+        notes: "Production profile adds on-call, alerting with runbooks, SLOs, deployment of the approved release to the last promotion stage, verified backups within 2x interval, a passed DR drill within its interval and no open sev1/sev2 incidents; postmortem gaps are warnings. Tested with a real PostgreSQL backup and isolated-restore drill."
       - id: CAP-S2P-015
         title: "Production deployment"
         mode: native
