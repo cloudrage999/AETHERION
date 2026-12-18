@@ -6544,6 +6544,32 @@ paths:
       x-permission: cost:write
       responses:
         "200": { description: OK }
+  /orgs/{org}/readiness-evaluations:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      operationId: listReadiness
+      tags: [ops]
+      summary: "Readiness evaluations, newest first (filter by service_id), and the checks each profile requires"
+      x-permission: ops:read
+      responses:
+        "200": { description: OK }
+    post:
+      operationId: evaluateReadiness
+      tags: [ops]
+      summary: "Evaluate product or production readiness of a service from live records; stored with evidence"
+      x-permission: ops:read
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "201": { description: OK }
+  /orgs/{org}/readiness-evaluations/{id}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      operationId: getReadiness
+      tags: [ops]
+      summary: "One readiness evaluation with every check, its detail and references"
+      x-permission: ops:read
+      responses:
+        "200": { description: OK }
 components:
   securitySchemes:
     bearer:

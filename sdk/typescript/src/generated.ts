@@ -1067,6 +1067,11 @@ export class AetherionClient {
     return this.request("GET", `/orgs/${enc(org)}/quality/evaluate`, query, undefined);
   }
 
+  /** Evaluate product or production readiness of a service from live records; stored with evidence (POST /orgs/{org}/readiness-evaluations) */
+  evaluateReadiness(org: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/readiness-evaluations`, query, body);
+  }
+
   /** Server-sent events for the organisation (GET /orgs/{org}/events/stream) */
   eventStream(org: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/events/stream`, query, undefined);
@@ -1480,6 +1485,11 @@ export class AetherionClient {
   /** Get a scan with its severity counts (GET /orgs/{org}/quality/scans/{id}) */
   getQualityScan(org: string, id: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/quality/scans/${enc(id)}`, query, undefined);
+  }
+
+  /** One readiness evaluation with every check, its detail and references (GET /orgs/{org}/readiness-evaluations/{id}) */
+  getReadiness(org: string, id: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/readiness-evaluations/${enc(id)}`, query, undefined);
   }
 
   /** Get a registry migration with its last sync and verification results per tag (GET /orgs/{org}/registry-migrations/{id}) */
@@ -2180,6 +2190,11 @@ export class AetherionClient {
   /** Rate card used for estimates (GET /orgs/{org}/cost-rates) */
   listRates(org: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/cost-rates`, query, undefined);
+  }
+
+  /** Readiness evaluations, newest first (filter by service_id), and the checks each profile requires (GET /orgs/{org}/readiness-evaluations) */
+  listReadiness(org: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/readiness-evaluations`, query, undefined);
   }
 
   /** Optimisation recommendations with evidence, impact, risk, change cost and rollback (GET /orgs/{org}/cost-recommendations) */
