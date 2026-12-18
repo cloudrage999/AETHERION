@@ -60,6 +60,7 @@ import (
 	"github.com/aetherion/aetherion/internal/platform/metrics"
 	"github.com/aetherion/aetherion/internal/pm"
 	"github.com/aetherion/aetherion/internal/policy"
+	"github.com/aetherion/aetherion/internal/preview"
 	"github.com/aetherion/aetherion/internal/providers"
 	"github.com/aetherion/aetherion/internal/quality"
 	"github.com/aetherion/aetherion/internal/quota"
@@ -127,6 +128,7 @@ type Server struct {
 	Chaos            *chaos.Service
 	Readiness        *readiness.Service
 	SecretMigrations *secretmig.Service
+	Previews         *preview.Service
 	Benchmarks       *benchmark.Service
 	Workspaces       *workspace.Service
 	Workload         *workload.Service
@@ -321,6 +323,9 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST "+o+"/cost-plans", s.authn(s.createCostPlan))
 	mux.HandleFunc("GET "+o+"/cost-plans/{id}", s.authn(s.getCostPlan))
 	mux.HandleFunc("POST "+o+"/cost-plans/{id}/decide", s.authn(s.decideCostPlan))
+	mux.HandleFunc("GET "+o+"/pipelines/{id}/previews", s.authn(s.listPreviews))
+	mux.HandleFunc("GET "+o+"/pipelines/{id}/preview-settings", s.authn(s.getPreviewSettings))
+	mux.HandleFunc("PUT "+o+"/pipelines/{id}/preview-settings", s.authn(s.putPreviewSettings))
 	mux.HandleFunc("GET "+o+"/secret-migrations", s.authn(s.listSecretMigrations))
 	mux.HandleFunc("POST "+o+"/secret-migrations", s.authn(s.createSecretMigration))
 	mux.HandleFunc("GET "+o+"/secret-migrations/{id}", s.authn(s.getSecretMigration))
@@ -1005,6 +1010,7 @@ func mapErr(err error) error {
 	var cxerr *chaos.Error
 	var rderr *readiness.Error
 	var smerr *secretmig.Error
+	var pverr *preview.Error
 	var bmerr *benchmark.Error
 	var wserr *workspace.Error
 	var polerr *policy.Error
@@ -1038,6 +1044,8 @@ func mapErr(err error) error {
 		return httpx.Errorf(rderr.Code, errCode(rderr.Code), "%s", rderr.Msg)
 	case errors.As(err, &smerr):
 		return httpx.Errorf(smerr.Code, errCode(smerr.Code), "%s", smerr.Msg)
+	case errors.As(err, &pverr):
+		return httpx.Errorf(pverr.Code, errCode(pverr.Code), "%s", pverr.Msg)
 	case errors.As(err, &anerr):
 		return httpx.Errorf(anerr.Code, errCode(anerr.Code), "%s", anerr.Msg)
 	case errors.As(err, &foerr):

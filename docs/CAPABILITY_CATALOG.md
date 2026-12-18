@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 490 |
-| ⚪ planned | 104 |
+| 🟡 prototype | 491 |
+| ⚪ planned | 103 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -29,7 +29,7 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [BRK — Cloud Resource Brokerage & Marketplace](#brk-cloud-resource-brokerage--marketplace) (12, 10 started)
 - [INF — Infrastructure & Cloud Orchestration](#inf-infrastructure--cloud-orchestration) (18, 15 started)
 - [ENV — Blueprint Engine & Environment Factory](#env-blueprint-engine--environment-factory) (15, 11 started)
-- [DEV — Developer Experience & Workspaces](#dev-developer-experience--workspaces) (20, 15 started)
+- [DEV — Developer Experience & Workspaces](#dev-developer-experience--workspaces) (20, 16 started)
 - [CQS — Code Intelligence, Quality & DevSecOps](#cqs-code-intelligence-quality--devsecops) (18, 18 started)
 - [DEL — DevOps, CI/CD, Artifacts & Release](#del-devops-cicd-artifacts--release) (16, 15 started)
 - [OBS — Operate & Observe](#obs-operate--observe) (15, 15 started)
@@ -460,7 +460,7 @@ _Source: v6 §8; v7 §4.5_
 | `CAP-DEV-009` | IDE integrations: VS Code, Visual Studio, JetBrains IDEs, CLion, Qt Creator, IntelliJ, terminal | extension | 5 | ⚪ planned | low |  |
 | `CAP-DEV-010` | Browser IDE providers (code-server, OpenVSCode Server, Eclipse Theia) | managed | 5 | ⚪ planned | low |  |
 | `CAP-DEV-011` | Build hosts, SDKs and compilers<br/><sub>Build hosts are docker connections; the toolchain image provides GCC 13, CMake, OpenJDK 21, .NET 8 SDK, Go 1.22, Python 3.12, Node 18 + TypeScript, Rust 1.75 from Ubuntu 24.04 packages. Tested live.</sub> | native | 5 | 🟡 prototype | medium |  |
-| `CAP-DEV-012` | Ephemeral preview environments | native | 4 | ⚪ planned | low |  |
+| `CAP-DEV-012` | Ephemeral preview environments<br/><sub>Signed GitHub pull_request and GitLab merge request webhooks install a fresh preview environment per head commit from a published blueprint that allows the preview type, supersede and tear down the previous one, ignore redeliveries, and tear down (verified) on close or merge; every preview also carries a TTL. Tested with real PostgreSQL schemas created and dropped.</sub> | native | 4 | 🟡 prototype | low |  |
 | `CAP-DEV-013` | Developer self-service workflows | native | 5 | ⚪ planned | low |  |
 | `CAP-DEV-014` | Task-to-code traceability<br/><sub>Commits reported by CI carry issue keys (PROJ-123, #123) parsed from messages; an issue is traced to commits, pipeline runs (also by branch name), releases built from them and deployments, with the stages reached.</sub> | native | 5 | 🟡 prototype | low |  |
 | `CAP-DEV-015` | API catalog and schema explorer<br/><sub>Catalog of APIs owned by services with versioned OpenAPI 3.0/3.1 documents (JSON or YAML); operations, parameters, responses and schemas can be explored per version; each import records changes against the previous version.</sub> | native | 5 | 🟡 prototype | low |  |

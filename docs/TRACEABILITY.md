@@ -257,6 +257,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-DEV-007` | Workspace isolation, egress controls and secret isolation | 🟡 prototype |  | `providers/docker/workspace_test.go#TestLiveWorkspaces`<br/>`internal/api/workspace_e2e_test.go#TestWorkspaces` |
 | `CAP-DEV-008` | Toolchain profiles: C/C++, Java, .NET, Go, Python, JavaScript/TypeScript, Rust | 🟡 prototype |  | `internal/jobs/jobs.go`<br/>`deploy/images/toolchains/Dockerfile`<br/>`internal/api/toolchain_e2e_test.go`<br/>`docs/guides/toolchain-builds.md` |
 | `CAP-DEV-011` | Build hosts, SDKs and compilers | 🟡 prototype |  | `deploy/images/toolchains/Dockerfile`<br/>`providers/docker/build.go`<br/>`docs/guides/toolchain-builds.md` |
+| `CAP-DEV-012` | Ephemeral preview environments | 🟡 prototype |  | `internal/api/preview_e2e_test.go#TestPreviewEnvironments` |
 | `CAP-DEV-014` | Task-to-code traceability | 🟡 prototype |  | `internal/api/devportal_e2e_test.go#TestDeveloperPortal`<br/>`internal/devportal/openapi_test.go`<br/>`internal/devportal/trace.go` |
 | `CAP-DEV-015` | API catalog and schema explorer | 🟡 prototype |  | `internal/api/devportal_e2e_test.go#TestDeveloperPortal`<br/>`internal/devportal/openapi_test.go`<br/>`internal/devportal/openapi.go` |
 | `CAP-DEV-016` | Dependency intelligence | 🟡 prototype |  | `internal/api/devportal_e2e_test.go#TestDeveloperPortal`<br/>`internal/devportal/trace.go` |
@@ -504,7 +505,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 - **Phase 0** (1): CAP-REL-009
 - **Phase 2** (1): CAP-INT-026
 - **Phase 3** (1): CAP-INT-015
-- **Phase 4** (15): CAP-INT-007, CAP-INT-010, CAP-INT-017, CAP-RPF-005, CAP-RPF-006, CAP-RPF-010, CAP-S2P-005, CAP-S2P-008, CAP-S2P-009, CAP-INF-003, CAP-ENV-007, CAP-ENV-008, CAP-ENV-009, CAP-ENV-011, CAP-DEV-012
+- **Phase 4** (14): CAP-INT-007, CAP-INT-010, CAP-INT-017, CAP-RPF-005, CAP-RPF-006, CAP-RPF-010, CAP-S2P-005, CAP-S2P-008, CAP-S2P-009, CAP-INF-003, CAP-ENV-007, CAP-ENV-008, CAP-ENV-009, CAP-ENV-011
 - **Phase 5** (16): CAP-INT-028, CAP-INT-029, CAP-INT-030, CAP-INT-076, CAP-INT-088, CAP-S2P-006, CAP-S2P-007, CAP-S2P-011, CAP-S2P-013, CAP-S2P-015, CAP-DEV-003, CAP-DEV-009, CAP-DEV-010, CAP-DEV-013, CAP-DEL-005, CAP-DPL-009
 - **Phase 6** (7): CAP-INT-050, CAP-INT-059, CAP-INT-061, CAP-MIG-011, CAP-MIG-018, CAP-MIG-020, CAP-MIG-027
 - **Phase 7** (2): CAP-INT-043, CAP-S2P-016

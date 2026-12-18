@@ -1487,6 +1487,11 @@ export class AetherionClient {
     return this.request("GET", `/orgs/${enc(org)}/incidents/${enc(id)}/postmortem`, query, undefined);
   }
 
+  /** Preview environment settings of a pipeline (GET /orgs/{org}/pipelines/{id}/preview-settings) */
+  getPreviewSettings(org: string, id: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/pipelines/${enc(id)}/preview-settings`, query, undefined);
+  }
+
   /** Project or product with members (GET /orgs/{org}/projects/{id}) */
   getProject(org: string, id: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/projects/${enc(id)}`, query, undefined);
@@ -2182,6 +2187,11 @@ export class AetherionClient {
     return this.request("GET", `/orgs/${enc(org)}/pipelines`, query, undefined);
   }
 
+  /** Preview environments of a pipeline's pull or merge requests (?number= for one) (GET /orgs/{org}/pipelines/{id}/previews) */
+  listPreviews(org: string, id: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/pipelines/${enc(id)}/previews`, query, undefined);
+  }
+
   /** List projects (GET /orgs/{org}/projects) */
   listProjects(org: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/projects`, query, undefined);
@@ -2635,6 +2645,11 @@ export class AetherionClient {
   /** Save a new mapping version (tables, key, columns and transforms); validated against the assessment (PUT /orgs/{org}/migrations/{id}/mapping) */
   putMapping(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("PUT", `/orgs/${enc(org)}/migrations/${enc(id)}/mapping`, query, body);
+  }
+
+  /** Enable previews: a published blueprint allowing the preview type, bindings, inputs and TTL (PUT /orgs/{org}/pipelines/{id}/preview-settings) */
+  putPreviewSettings(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("PUT", `/orgs/${enc(org)}/pipelines/${enc(id)}/preview-settings`, query, body);
   }
 
   /** Set a project role (lead, contributor, viewer) (PUT /orgs/{org}/projects/{id}/members/{user_id}) */

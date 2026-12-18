@@ -6658,6 +6658,32 @@ paths:
       x-permission: org:admin
       responses:
         "202": { description: OK }
+  /orgs/{org}/pipelines/{id}/previews:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      operationId: listPreviews
+      tags: [delivery]
+      summary: "Preview environments of a pipeline's pull or merge requests (?number= for one)"
+      x-permission: delivery:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/pipelines/{id}/preview-settings:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      operationId: getPreviewSettings
+      tags: [delivery]
+      summary: "Preview environment settings of a pipeline"
+      x-permission: delivery:read
+      responses:
+        "200": { description: OK }
+    put:
+      operationId: putPreviewSettings
+      tags: [delivery]
+      summary: "Enable previews: a published blueprint allowing the preview type, bindings, inputs and TTL"
+      x-permission: environment:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
 components:
   securitySchemes:
     bearer:
