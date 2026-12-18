@@ -1,9 +1,14 @@
 # AETHERION on Kubernetes. One control-plane replica (the blob store is a ReadWriteOnce volume),
 # any number of workers. This chart does not claim high availability: see docs/guides/kubernetes.md.
 
+# Air-gapped installs (CAP-DPL-006): push the images of a signed offline bundle to a local
+# registry with `aeth offline apply --registry`, then set global.imageRegistry to it and pin
+# each image by the digest the bundle signed (image.*.digest wins over tag).
+global:
+  imageRegistry: ""
 image:
-  aetherd: {repository: aetherion/aetherd, tag: "", pullPolicy: IfNotPresent}
-  worker: {repository: aetherion/aeth-worker, tag: "", pullPolicy: IfNotPresent}
+  aetherd: {repository: aetherion/aetherd, tag: "", digest: "", pullPolicy: IfNotPresent}
+  worker: {repository: aetherion/aeth-worker, tag: "", digest: "", pullPolicy: IfNotPresent}
 imagePullSecrets: []
 
 # Secrets. Production: create a Secret yourself and name it here, with the keys

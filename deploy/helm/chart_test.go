@@ -159,6 +159,26 @@ func TestChartRenders(t *testing.T) {
 	if b := string(mustJSON(byKind(docs, "NetworkPolicy", "aeth-aetherion-worker"))); !strings.Contains(b, "169.254.0.0/16") {
 		t.Fatalf("allowAll must still exclude metadata: %s", b)
 	}
+	// Air-gapped: images come from the local registry, pinned by the bundle's signed digest.
+	vals = evalValues()
+	vals["global"] = map[string]any{"imageRegistry": "registry.local:5000/"}
+	vals["image"] = map[string]any{"aetherd": map[string]any{"digest": "sha256:" + strings.Repeat("a", 64)}}
+	docs, err = render(t, vals)
+	if err != nil {
+		t.Fatal(err)
+	}
+	img := func(kind, name string) any {
+		return dig(byKind(docs, kind, name), "spec", "template", "spec", "containers", 0, "image")
+	}
+	if got := img("Deployment", "aeth-aetherion-aetherd"); got != "registry.local:5000/aetherion/aetherd@sha256:"+strings.Repeat("a", 64) {
+		t.Fatalf("aetherd image: %v", got)
+	}
+	if got, _ := img("Deployment", "aeth-aetherion-worker").(string); !strings.HasPrefix(got, "registry.local:5000/aetherion/aeth-worker:") {
+		t.Fatalf("worker image: %v", got)
+	}
+	if got, _ := img("StatefulSet", "aeth-aetherion-postgresql").(string); got != "registry.local:5000/postgres:17-alpine" {
+		t.Fatalf("postgresql image: %v", got)
+	}
 	// existingSecret: the chart creates no Secret and references the given one.
 	docs, err = render(t, map[string]any{"existingSecret": "mine"})
 	if err != nil {

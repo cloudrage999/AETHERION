@@ -5533,9 +5533,14 @@ domains:
         title: "Offline signed updates"
         mode: native
         phase: 14
-        status: planned
+        status: prototype
         security: critical
         airgap: full
+        evidence:
+          - "pkg/offline/offline_test.go#TestVerifyRejects"
+          - "pkg/offline/offline_test.go#TestApplyAndRollback"
+          - "pkg/offline/offline_test.go#TestLiveImagePush"
+        notes: "aeth offline: Ed25519-signed bundles verified before anything is written (signature, version policy with min_from, every payload entry and image blob by SHA-256); staged apply with atomic symlink switch and rollback. Rollback does not reverse database migrations. No hardware-key signing or delta bundles."
   - code: NEX
     name: "AETHERION NEXUS — Engineering Intelligence"
     source: "v6 §22; v7 §5"
@@ -6077,9 +6082,14 @@ domains:
         title: "Air-gapped and restricted profile with signed offline bundles and local registries"
         mode: native
         phase: 14
-        status: planned
+        status: prototype
         security: critical
         airgap: full
+        evidence:
+          - "pkg/offline/offline_test.go#TestLiveImagePush"
+          - "deploy/helm/chart_test.go#TestChartRenders"
+          - "docs/guides/offline-updates.md"
+        notes: "Bundle images pushed to a registry inside the air gap with the pushed digest checked against the signed one (tested against registry:2 and pulled back with Docker); Helm global.imageRegistry and per-image digest pinning. The live air-gapped Kubernetes install itself is not tested."
       - id: CAP-DPL-007
         title: "Managed cloud with isolated cells"
         mode: native
