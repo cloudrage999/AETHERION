@@ -2340,6 +2340,13 @@ func (c *Client) IncidentCorrelation(ctx context.Context, org string, id string,
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/incidents/"+url.PathEscape(id)+"/correlation", query, nil)
 }
 
+// IngestLineage: Ingest an OpenLineage run event (COMPLETE records datasets, edges and column lineage; FAIL and ABORT mark the job; redelivery is ignored)
+//
+// POST /orgs/{org}/lineage/events
+func (c *Client) IngestLineage(ctx context.Context, org string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/lineage/events", query, body)
+}
+
 // InstallExtension: Install: resolve dependencies, admit through supply-chain policy, write the lockfile
 //
 // POST /orgs/{org}/extensions/installs
@@ -2401,6 +2408,20 @@ func (c *Client) LdapLogin(ctx context.Context, org string, query url.Values, bo
 // GET /orgs/{org}/lineage
 func (c *Client) Lineage(ctx context.Context, org string, query url.Values) (*Response, error) {
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/lineage", query, nil)
+}
+
+// LineageDatasets: Datasets known to lineage, filtered by a substring
+//
+// GET /orgs/{org}/lineage/datasets
+func (c *Client) LineageDatasets(ctx context.Context, org string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/lineage/datasets", query, nil)
+}
+
+// LineageGraph: Walk lineage from a dataset upstream, downstream or both, including migrations (with encryption in transit) and transfers
+//
+// GET /orgs/{org}/lineage/graph
+func (c *Client) LineageGraph(ctx context.Context, org string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/lineage/graph", query, nil)
 }
 
 // LinkRunArtifact: Link an artifact the run produced

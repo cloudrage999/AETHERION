@@ -48,6 +48,7 @@ import (
 	"github.com/aetherion/aetherion/internal/identity"
 	"github.com/aetherion/aetherion/internal/inventory"
 	"github.com/aetherion/aetherion/internal/license"
+	"github.com/aetherion/aetherion/internal/lineage"
 	"github.com/aetherion/aetherion/internal/memory"
 	"github.com/aetherion/aetherion/internal/migration"
 	"github.com/aetherion/aetherion/internal/nexus"
@@ -133,6 +134,7 @@ type Server struct {
 	Previews         *preview.Service
 	EvidenceVault    *evidencevault.Service
 	RelAuthz         *relauthz.Service
+	Lineage          *lineage.Service
 	Benchmarks       *benchmark.Service
 	Workspaces       *workspace.Service
 	Workload         *workload.Service
@@ -339,6 +341,9 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST "+o+"/relationship-grants", s.authn(s.addRelGrant))
 	mux.HandleFunc("DELETE "+o+"/relationship-grants/{id}", s.authn(s.removeRelGrant))
 	mux.HandleFunc("GET "+o+"/relationship-check", s.authn(s.checkRelation))
+	mux.HandleFunc("POST "+o+"/lineage/events", s.authn(s.ingestLineage))
+	mux.HandleFunc("GET "+o+"/lineage/graph", s.authn(s.lineageGraph))
+	mux.HandleFunc("GET "+o+"/lineage/datasets", s.authn(s.lineageDatasets))
 	mux.HandleFunc("GET "+o+"/pipelines/{id}/previews", s.authn(s.listPreviews))
 	mux.HandleFunc("GET "+o+"/pipelines/{id}/preview-settings", s.authn(s.getPreviewSettings))
 	mux.HandleFunc("PUT "+o+"/pipelines/{id}/preview-settings", s.authn(s.putPreviewSettings))
@@ -1045,6 +1050,7 @@ func mapErr(err error) error {
 	var pverr *preview.Error
 	var evverr *evidencevault.Error
 	var rerr2 *relauthz.Error
+	var lerr *lineage.Error
 	var bmerr *benchmark.Error
 	var wserr *workspace.Error
 	var polerr *policy.Error
@@ -1084,6 +1090,8 @@ func mapErr(err error) error {
 		return httpx.Errorf(evverr.Code, errCode(evverr.Code), "%s", evverr.Msg)
 	case errors.As(err, &rerr2):
 		return httpx.Errorf(rerr2.Code, errCode(rerr2.Code), "%s", rerr2.Msg)
+	case errors.As(err, &lerr):
+		return httpx.Errorf(lerr.Code, errCode(lerr.Code), "%s", lerr.Msg)
 	case errors.As(err, &anerr):
 		return httpx.Errorf(anerr.Code, errCode(anerr.Code), "%s", anerr.Msg)
 	case errors.As(err, &foerr):

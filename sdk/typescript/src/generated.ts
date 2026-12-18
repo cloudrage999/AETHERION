@@ -1722,6 +1722,11 @@ export class AetherionClient {
     return this.request("GET", `/orgs/${enc(org)}/incidents/${enc(id)}/correlation`, query, undefined);
   }
 
+  /** Ingest an OpenLineage run event (COMPLETE records datasets, edges and column lineage; FAIL and ABORT mark the job; redelivery is ignored) (POST /orgs/{org}/lineage/events) */
+  ingestLineage(org: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/lineage/events`, query, body);
+  }
+
   /** Install: resolve dependencies, admit through supply-chain policy, write the lockfile (POST /orgs/{org}/extensions/installs) */
   installExtension(org: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/extensions/installs`, query, body);
@@ -1765,6 +1770,16 @@ export class AetherionClient {
   /** Commit or artifact lineage to deployments and runtime (GET /orgs/{org}/lineage) */
   lineage(org: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/lineage`, query, undefined);
+  }
+
+  /** Datasets known to lineage, filtered by a substring (GET /orgs/{org}/lineage/datasets) */
+  lineageDatasets(org: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/lineage/datasets`, query, undefined);
+  }
+
+  /** Walk lineage from a dataset upstream, downstream or both, including migrations (with encryption in transit) and transfers (GET /orgs/{org}/lineage/graph) */
+  lineageGraph(org: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/lineage/graph`, query, undefined);
   }
 
   /** Link an artifact the run produced (POST /orgs/{org}/pipeline-runs/{id}/artifacts) */
