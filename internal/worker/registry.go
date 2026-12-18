@@ -9,6 +9,7 @@ import (
 	"github.com/aetherion/aetherion/internal/jobs"
 	"github.com/aetherion/aetherion/pkg/provider"
 	"github.com/aetherion/aetherion/providers/git"
+	"github.com/aetherion/aetherion/providers/grafana"
 	"github.com/aetherion/aetherion/providers/ociregistry"
 )
 
@@ -28,6 +29,9 @@ func (w *Worker) runRegistry(ctx context.Context, job *jobs.Job) (any, error) {
 	tp, tconn, err := w.connectionAs(ctx, job, in.Target, "target")
 	if err != nil {
 		return nil, err
+	}
+	if sp.Describe().Name == grafana.Name && tp.Describe().Name == grafana.Name {
+		return GrafanaPass(ctx, job.Kind == jobs.KindRegistryVerify, sconn, tconn, in)
 	}
 	if sp.Describe().Name == git.Name && tp.Describe().Name == git.Name {
 		return GitPass(ctx, job.Kind == jobs.KindRegistryVerify, sconn, tconn, in, "")
@@ -169,5 +173,61 @@ func GitPass(ctx context.Context, verify bool, src, dst provider.Connection, in 
 	}
 	bad := res.Counts["failed"] + res.Counts["mismatch"]
 	res.OK = bad == 0
+	return res, nil
+}
+
+// GrafanaPass copies (or verifies) folders, dashboards and alert rules between two Grafana
+// servers (CAP-MIG-029). Repository holds the item kind, Tag its uid and Digest its content
+// hash. Data sources referenced by the content must exist on the target (they carry
+// credentials and are never copied); missing ones fail verification. Contact points are
+// reported as not migrated.
+func GrafanaPass(ctx context.Context, verify bool, src, dst provider.Connection, in jobs.RegistryInput) (*jobs.RegistryResult, error) {
+	inv, err := grafana.Content(ctx, src, in.Repositories)
+	if err != nil {
+		return nil, err
+	}
+	res := &jobs.RegistryResult{Repositories: len(in.Repositories), Tags: []jobs.RegistryTag{}, Counts: map[string]int{}}
+	add := func(rt jobs.RegistryTag) {
+		res.Counts[rt.Status]++
+		res.Tags = append(res.Tags, rt)
+	}
+	if verify {
+		cur, err := grafana.Content(ctx, dst, nil)
+		if err != nil {
+			return nil, err
+		}
+		have := map[string]string{}
+		for _, it := range cur.Items {
+			have[it.Kind+"/"+it.UID] = it.Hash
+		}
+		for _, it := range inv.Items {
+			st := "match"
+			if have[it.Kind+"/"+it.UID] != it.Hash {
+				st = "mismatch"
+			}
+			add(jobs.RegistryTag{Repository: it.Kind, Tag: it.UID, TargetRepository: it.Kind, Digest: it.Hash, TargetDigest: have[it.Kind+"/"+it.UID], Status: st})
+		}
+	} else {
+		copied, err := grafana.Copy(ctx, inv, dst)
+		if err != nil {
+			return nil, err
+		}
+		for _, r := range copied {
+			add(jobs.RegistryTag{Repository: r.Kind, Tag: r.UID, TargetRepository: r.Kind, Digest: r.Hash, TargetDigest: r.Hash, Status: r.Status, Error: r.Error})
+		}
+	}
+	missing, err := grafana.MissingDataSources(ctx, dst, inv.DataSources)
+	if err != nil {
+		return nil, err
+	}
+	for _, u := range missing {
+		add(jobs.RegistryTag{Repository: "data_source", Tag: u, TargetRepository: "data_source", Status: "missing_on_target",
+			Error: "create this data source on the target with its own credentials; data sources are never copied"})
+	}
+	for _, n := range inv.Contacts {
+		add(jobs.RegistryTag{Repository: "contact_point", Tag: n, TargetRepository: "contact_point", Status: "not_migrated",
+			Error: "contact points hold credentials; re-create them on the target"})
+	}
+	res.OK = res.Counts["failed"]+res.Counts["mismatch"]+res.Counts["missing_on_target"] == 0
 	return res, nil
 }

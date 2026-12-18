@@ -132,3 +132,23 @@ The target repository must exist or the server must allow push-to-create. Pull r
 issues, wikis, CI settings and Git LFS objects are not migrated. Tested between two real
 Gitea 1.22 servers with private repositories (`providers/git/git_test.go`,
 `internal/api/gitmig_e2e_test.go`).
+
+## Migrating monitoring: dashboards and alerts (CAP-MIG-029)
+
+`/api/v1/orgs/{org}/monitoring-migrations` moves Grafana content between two `grafana`
+connections. `repositories` optionally limits the migration to folder uids; uids are kept,
+so links and alert references keep working.
+
+- **Sync** writes folders, then dashboards, then Grafana-managed alert rules whose content
+  hash differs on the target. Rules are written without provisioning provenance, so they stay
+  editable in the target's UI. Nothing on the target is deleted.
+- **Data sources and contact points carry credentials and are never copied.** Every data
+  source uid referenced by a dashboard or rule must exist on the target; a missing one is
+  listed as `missing_on_target` and fails verification until it is created there with its own
+  credentials. Contact points are listed as `not_migrated` so they can be re-created.
+- **Verify** compares every item's hash; **cutover** is the same two-person decision with
+  evidence.
+
+Tested between two real Grafana 11.3 servers (`providers/grafana/migrate_test.go`,
+`internal/api/monmig_e2e_test.go`). Notification policies, library panels, users, teams and
+permissions are not migrated.

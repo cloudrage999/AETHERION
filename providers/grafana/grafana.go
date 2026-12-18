@@ -60,8 +60,8 @@ func (p *Provider) Describe() provider.Capabilities {
 			{Name: "grafana.delete_dashboard", Title: "Delete dashboard", Support: provider.Supported, BaseRisk: "medium", Destructive: true, Idempotent: true, PlanExact: true,
 				Description: "Deletes a dashboard by uid.", Rollback: "re-create from the model captured in the plan facts", Params: []provider.ParamSpec{uid}},
 		},
-		Limitations: []string{"Alert rules, users, teams and permissions are not managed.", "Library panels are not resolved.", "Discovery is bounded to 1000 dashboards."},
-		CatalogIDs:  []string{"CAP-INT-034"},
+		Limitations: []string{"Alert rules are copied only by monitoring migrations; users, teams and permissions are not managed.", "Library panels are not resolved.", "Discovery is bounded to 1000 dashboards."},
+		CatalogIDs:  []string{"CAP-INT-034", "CAP-MIG-029"},
 	}
 }
 

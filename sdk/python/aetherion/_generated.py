@@ -408,6 +408,10 @@ class _Operations:
         """Register an Apache Guacamole gateway (shared key as a secret reference) (POST /orgs/{org}/remote/gateways)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/remote/gateways", query, body)
 
+    def create_git_migration(self, org, query=None, body=None):
+        """Create a source-control migration between two Git connections (owner/name repositories; target_prefix sets the target owner) (POST /orgs/{org}/git-migrations)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/git-migrations", query, body)
+
     def create_incident(self, org, query=None, body=None):
         """Create incident (POST /orgs/{org}/incidents)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/incidents", query, body)
@@ -439,6 +443,10 @@ class _Operations:
     def create_milestone(self, org, query=None, body=None):
         """Create a milestone (POST /orgs/{org}/work/milestones)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/work/milestones", query, body)
+
+    def create_monitoring_migration(self, org, query=None, body=None):
+        """Create a monitoring migration between two Grafana connections (optionally limited to folder uids) (POST /orgs/{org}/monitoring-migrations)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/monitoring-migrations", query, body)
 
     def create_ops_service(self, org, query=None, body=None):
         """Create ops service (POST /orgs/{org}/ops/services)"""
@@ -483,10 +491,6 @@ class _Operations:
     def create_remote_target(self, org, query=None, body=None):
         """Add an SSH, RDP or VNC target (POST /orgs/{org}/remote/targets)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/remote/targets", query, body)
-
-    def create_repo_migration(self, org, query=None, body=None):
-        """Create a source-control migration between two Git connections (owner/name repositories; target_prefix sets the target owner) (POST /orgs/{org}/git-migrations)"""
-        return self.request("POST", f"/orgs/{_q(org, safe='')}/git-migrations", query, body)
 
     def create_s_l_o(self, org, query=None, body=None):
         """Create s l o (POST /orgs/{org}/slos)"""
@@ -540,13 +544,17 @@ class _Operations:
         """Create a browser-IDE workspace (OpenVSCode Server or code-server) within the quotas, optionally from a snapshot (POST /orgs/{org}/workspaces)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/workspaces", query, body)
 
+    def cutover_git_migration(self, org, id, query=None, body=None):
+        """Request cutover after a clean verification (POST /orgs/{org}/git-migrations/{id}/cutover)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/git-migrations/{_q(id, safe='')}/cutover", query, body)
+
+    def cutover_monitoring_migration(self, org, id, query=None, body=None):
+        """Request cutover after a clean verification (POST /orgs/{org}/monitoring-migrations/{id}/cutover)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/monitoring-migrations/{_q(id, safe='')}/cutover", query, body)
+
     def cutover_registry_migration(self, org, id, query=None, body=None):
         """Request cutover after a clean verification (POST /orgs/{org}/registry-migrations/{id}/cutover)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/registry-migrations/{_q(id, safe='')}/cutover", query, body)
-
-    def cutover_repo_migration(self, org, id, query=None, body=None):
-        """Request cutover after a clean verification (POST /orgs/{org}/git-migrations/{id}/cutover)"""
-        return self.request("POST", f"/orgs/{_q(org, safe='')}/git-migrations/{_q(id, safe='')}/cutover", query, body)
 
     def cutover_tree_migration(self, org, id, query=None, body=None):
         """Request cutover once the last verification matched every file; needs a reason (POST /orgs/{org}/tree-migrations/{id}/cutover)"""
@@ -588,6 +596,10 @@ class _Operations:
         """Reject a pending write (POST /orgs/{org}/data/queries/{id}/reject)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/data/queries/{_q(id, safe='')}/reject", query, body)
 
+    def decide_git_cutover(self, org, id, query=None, body=None):
+        """Approve or reject cutover (a second person; approval writes an evidence bundle listing every ref and hash) (POST /orgs/{org}/git-migrations/{id}/cutover/decision)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/git-migrations/{_q(id, safe='')}/cutover/decision", query, body)
+
     def decide_item_approval(self, org, id, query=None, body=None):
         """Approve, reject (named approver) or withdraw (requester) (POST /orgs/{org}/work/approvals/{id}/decision)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/work/approvals/{_q(id, safe='')}/decision", query, body)
@@ -595,6 +607,10 @@ class _Operations:
     def decide_migration_approval(self, org, id, aid, query=None, body=None):
         """Approve or reject a cutover or decommission request (not by its requester) (POST /orgs/{org}/migrations/{id}/approvals/{aid}/decide)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/migrations/{_q(id, safe='')}/approvals/{_q(aid, safe='')}/decide", query, body)
+
+    def decide_monitoring_cutover(self, org, id, query=None, body=None):
+        """Approve or reject cutover (a second person; approval writes an evidence bundle) (POST /orgs/{org}/monitoring-migrations/{id}/cutover/decision)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/monitoring-migrations/{_q(id, safe='')}/cutover/decision", query, body)
 
     def decide_post(self, org, id, query=None, body=None):
         """Reject (POST /orgs/{org}/changes/{id}/reject)"""
@@ -607,10 +623,6 @@ class _Operations:
     def decide_registry_cutover(self, org, id, query=None, body=None):
         """Approve or reject cutover (a second person; approval writes an evidence bundle listing every tag and digest) (POST /orgs/{org}/registry-migrations/{id}/cutover/decision)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/registry-migrations/{_q(id, safe='')}/cutover/decision", query, body)
-
-    def decide_repo_migration(self, org, id, query=None, body=None):
-        """Approve or reject cutover (a second person; approval writes an evidence bundle listing every ref and hash) (POST /orgs/{org}/git-migrations/{id}/cutover/decision)"""
-        return self.request("POST", f"/orgs/{_q(org, safe='')}/git-migrations/{_q(id, safe='')}/cutover/decision", query, body)
 
     def decide_tree_cutover(self, org, id, query=None, body=None):
         """Approve or reject a requested cutover (not by the requester); approval saves an evidence bundle with the file manifest (POST /orgs/{org}/tree-migrations/{id}/cutover/decision)"""
@@ -960,6 +972,10 @@ class _Operations:
         """One published version (GET /orgs/{org}/extensions/registry/{ns}/{name}/versions/{version})"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/extensions/registry/{_q(ns, safe='')}/{_q(name, safe='')}/versions/{_q(version, safe='')}", query, None)
 
+    def get_git_migration(self, org, id, query=None):
+        """Get a source-control migration with its last sync and verification results per branch and tag (GET /orgs/{org}/git-migrations/{id})"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/git-migrations/{_q(id, safe='')}", query, None)
+
     def get_governance(self, org, id, query=None):
         """The governance record of an entity (GET /orgs/{org}/entities/{id}/governance)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/entities/{_q(id, safe='')}/governance", query, None)
@@ -995,6 +1011,10 @@ class _Operations:
     def get_migration_run(self, org, id, rid, query=None):
         """A run with its chunks, checksums, adjustments and validation (GET /orgs/{org}/migrations/{id}/runs/{rid})"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/migrations/{_q(id, safe='')}/runs/{_q(rid, safe='')}", query, None)
+
+    def get_monitoring_migration(self, org, id, query=None):
+        """Get a monitoring migration with its last sync and verification per folder, dashboard and alert rule (GET /orgs/{org}/monitoring-migrations/{id})"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/monitoring-migrations/{_q(id, safe='')}", query, None)
 
     def get_msg_request(self, org, id, query=None):
         """Read a messaging overview or peek and its result (peeks need data:query) (GET /orgs/{org}/messaging/requests/{id})"""
@@ -1055,10 +1075,6 @@ class _Operations:
     def get_remote_target(self, org, id, query=None):
         """Get a remote target (GET /orgs/{org}/remote/targets/{id})"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/remote/targets/{_q(id, safe='')}", query, None)
-
-    def get_repo_migration(self, org, id, query=None):
-        """Get a source-control migration with its last sync and verification results per branch and tag (GET /orgs/{org}/git-migrations/{id})"""
-        return self.request("GET", f"/orgs/{_q(org, safe='')}/git-migrations/{_q(id, safe='')}", query, None)
 
     def get_resource(self, org, id, query=None):
         """Resource with allocations and owner usage report (GET /orgs/{org}/resources/{id})"""
@@ -1456,6 +1472,10 @@ class _Operations:
         """List session gateways (GET /orgs/{org}/remote/gateways)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/remote/gateways", query, None)
 
+    def list_git_migrations(self, org, query=None):
+        """List source-control migrations (GET /orgs/{org}/git-migrations)"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/git-migrations", query, None)
+
     def list_incidents(self, org, query=None):
         """List incidents (GET /orgs/{org}/incidents)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/incidents", query, None)
@@ -1503,6 +1523,10 @@ class _Operations:
     def list_milestones(self, org, query=None):
         """Milestones with progress and risk (GET /orgs/{org}/work/milestones)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/work/milestones", query, None)
+
+    def list_monitoring_migrations(self, org, query=None):
+        """List monitoring migrations (Grafana to Grafana) (GET /orgs/{org}/monitoring-migrations)"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/monitoring-migrations", query, None)
 
     def list_notifications(self, org, query=None):
         """Your notifications in this organisation (GET /orgs/{org}/notifications)"""
@@ -1583,10 +1607,6 @@ class _Operations:
     def list_remote_targets(self, org, query=None):
         """List remote targets (filter by protocol, tier, q) (GET /orgs/{org}/remote/targets)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/remote/targets", query, None)
-
-    def list_repo_migrations(self, org, query=None):
-        """List source-control migrations (GET /orgs/{org}/git-migrations)"""
-        return self.request("GET", f"/orgs/{_q(org, safe='')}/git-migrations", query, None)
 
     def list_repos(self, org, query=None):
         """Repositories seen in pipelines, scans, coverage and commits with their health (GET /orgs/{org}/repos)"""
@@ -1783,14 +1803,6 @@ class _Operations:
     def org_quotas(self, org, query=None):
         """The organization's quotas (set by platform operators) and current usage: connections, secrets, workspaces, backup storage, concurrent jobs (GET /orgs/{org}/quotas)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/quotas", query, None)
-
-    def pass_repo_migration(self, org, id, query=None):
-        """Start a mirror pass in a worker: fetch branches and tags into a bare store and push the refs that differ; nothing in the repository is executed (POST /orgs/{org}/git-migrations/{id}/sync)"""
-        return self.request("POST", f"/orgs/{_q(org, safe='')}/git-migrations/{_q(id, safe='')}/sync", query, None)
-
-    def pass_repo_migration_post(self, org, id, query=None):
-        """Start a verification pass: every branch and tag must point at the same object on both servers (POST /orgs/{org}/git-migrations/{id}/verify)"""
-        return self.request("POST", f"/orgs/{_q(org, safe='')}/git-migrations/{_q(id, safe='')}/verify", query, None)
 
     def pause_migration_run(self, org, id, rid, query=None):
         """Pause a run; chunks already handed to workers finish (POST /orgs/{org}/migrations/{id}/runs/{rid}/pause)"""
@@ -2308,6 +2320,14 @@ class _Operations:
         """Stop expired workspaces and check running ones for idleness now (also runs every minute) (POST /orgs/{org}/workspaces/sweep)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/workspaces/sweep", query, None)
 
+    def sync_git_migration(self, org, id, query=None):
+        """Start a mirror pass in a worker: fetch branches and tags into a bare store and push the refs that differ; nothing in the repository is executed (POST /orgs/{org}/git-migrations/{id}/sync)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/git-migrations/{_q(id, safe='')}/sync", query, None)
+
+    def sync_monitoring_migration(self, org, id, query=None):
+        """Start a copy pass in a worker: folders, dashboards and alert rules whose content hash differs are written by uid; data sources and contact points are never copied (POST /orgs/{org}/monitoring-migrations/{id}/sync)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/monitoring-migrations/{_q(id, safe='')}/sync", query, None)
+
     def sync_registry_migration(self, org, id, query=None):
         """Start a sync pass in a worker: copy every tag by content (blobs streamed and digest-checked, manifests and image indexes byte-identical); unchanged tags are skipped (POST /orgs/{org}/registry-migrations/{id}/sync)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/registry-migrations/{_q(id, safe='')}/sync", query, None)
@@ -2475,6 +2495,14 @@ class _Operations:
     def verify_ext_namespace(self, org, name, query=None, body=None):
         """Mark a publisher verified (platform administrators) (POST /orgs/{org}/extensions/namespaces/{name}/verify)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/extensions/namespaces/{_q(name, safe='')}/verify", query, body)
+
+    def verify_git_migration(self, org, id, query=None):
+        """Start a verification pass: every branch and tag must point at the same object on both servers (POST /orgs/{org}/git-migrations/{id}/verify)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/git-migrations/{_q(id, safe='')}/verify", query, None)
+
+    def verify_monitoring_migration(self, org, id, query=None):
+        """Start a verification pass: every item must hash the same on both servers and every referenced data source must exist on the target (POST /orgs/{org}/monitoring-migrations/{id}/verify)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/monitoring-migrations/{_q(id, safe='')}/verify", query, None)
 
     def verify_registry_migration(self, org, id, query=None):
         """Start a verification pass: every tag must resolve to the same digest on both registries with every referenced blob present on the target (POST /orgs/{org}/registry-migrations/{id}/verify)"""
