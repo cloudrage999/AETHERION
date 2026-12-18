@@ -6004,6 +6004,70 @@ paths:
       requestBody: { content: { application/json: { schema: { type: object } } } }
       responses:
         "200": { description: OK }
+  /orgs/{org}/git-migrations:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      operationId: listRepoMigrations
+      tags: [transfers]
+      summary: "List source-control migrations"
+      x-permission: transfer:read
+      responses:
+        "200": { description: OK }
+    post:
+      operationId: createRepoMigration
+      tags: [transfers]
+      summary: "Create a source-control migration between two Git connections (owner/name repositories; target_prefix sets the target owner)"
+      x-permission: transfer:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "201": { description: OK }
+  /orgs/{org}/git-migrations/{id}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      operationId: getRepoMigration
+      tags: [transfers]
+      summary: "Get a source-control migration with its last sync and verification results per branch and tag"
+      x-permission: transfer:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/git-migrations/{id}/sync:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      operationId: passRepoMigration
+      tags: [transfers]
+      summary: "Start a mirror pass in a worker: fetch branches and tags into a bare store and push the refs that differ; nothing in the repository is executed"
+      x-permission: transfer:write
+      responses:
+        "202": { description: OK }
+  /orgs/{org}/git-migrations/{id}/verify:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      operationId: passRepoMigrationPost
+      tags: [transfers]
+      summary: "Start a verification pass: every branch and tag must point at the same object on both servers"
+      x-permission: transfer:write
+      responses:
+        "202": { description: OK }
+  /orgs/{org}/git-migrations/{id}/cutover:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      operationId: cutoverRepoMigration
+      tags: [transfers]
+      summary: "Request cutover after a clean verification"
+      x-permission: transfer:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/git-migrations/{id}/cutover/decision:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      operationId: decideRepoMigration
+      tags: [transfers]
+      summary: "Approve or reject cutover (a second person; approval writes an evidence bundle listing every ref and hash)"
+      x-permission: migration:approve
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
 components:
   securitySchemes:
     bearer:

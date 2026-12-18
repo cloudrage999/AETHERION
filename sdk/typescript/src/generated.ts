@@ -652,6 +652,11 @@ export class AetherionClient {
     return this.request("POST", `/orgs/${enc(org)}/remote/targets`, query, body);
   }
 
+  /** Create a source-control migration between two Git connections (owner/name repositories; target_prefix sets the target owner) (POST /orgs/{org}/git-migrations) */
+  createRepoMigration(org: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/git-migrations`, query, body);
+  }
+
   /** Create s l o (POST /orgs/{org}/slos) */
   createSLO(org: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/slos`, query, body);
@@ -720,6 +725,11 @@ export class AetherionClient {
   /** Request cutover after a clean verification (POST /orgs/{org}/registry-migrations/{id}/cutover) */
   cutoverRegistryMigration(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/registry-migrations/${enc(id)}/cutover`, query, body);
+  }
+
+  /** Request cutover after a clean verification (POST /orgs/{org}/git-migrations/{id}/cutover) */
+  cutoverRepoMigration(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/git-migrations/${enc(id)}/cutover`, query, body);
   }
 
   /** Request cutover once the last verification matched every file; needs a reason (POST /orgs/{org}/tree-migrations/{id}/cutover) */
@@ -795,6 +805,11 @@ export class AetherionClient {
   /** Approve or reject cutover (a second person; approval writes an evidence bundle listing every tag and digest) (POST /orgs/{org}/registry-migrations/{id}/cutover/decision) */
   decideRegistryCutover(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/registry-migrations/${enc(id)}/cutover/decision`, query, body);
+  }
+
+  /** Approve or reject cutover (a second person; approval writes an evidence bundle listing every ref and hash) (POST /orgs/{org}/git-migrations/{id}/cutover/decision) */
+  decideRepoMigration(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/git-migrations/${enc(id)}/cutover/decision`, query, body);
   }
 
   /** Approve or reject a requested cutover (not by the requester); approval saves an evidence bundle with the file manifest (POST /orgs/{org}/tree-migrations/{id}/cutover/decision) */
@@ -1350,6 +1365,11 @@ export class AetherionClient {
   /** Get a remote target (GET /orgs/{org}/remote/targets/{id}) */
   getRemoteTarget(org: string, id: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/remote/targets/${enc(id)}`, query, undefined);
+  }
+
+  /** Get a source-control migration with its last sync and verification results per branch and tag (GET /orgs/{org}/git-migrations/{id}) */
+  getRepoMigration(org: string, id: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/git-migrations/${enc(id)}`, query, undefined);
   }
 
   /** Resource with allocations and owner usage report (GET /orgs/{org}/resources/{id}) */
@@ -2007,6 +2027,11 @@ export class AetherionClient {
     return this.request("GET", `/orgs/${enc(org)}/remote/targets`, query, undefined);
   }
 
+  /** List source-control migrations (GET /orgs/{org}/git-migrations) */
+  listRepoMigrations(org: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/git-migrations`, query, undefined);
+  }
+
   /** Repositories seen in pipelines, scans, coverage and commits with their health (GET /orgs/{org}/repos) */
   listRepos(org: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/repos`, query, undefined);
@@ -2250,6 +2275,16 @@ export class AetherionClient {
   /** The organization's quotas (set by platform operators) and current usage: connections, secrets, workspaces, backup storage, concurrent jobs (GET /orgs/{org}/quotas) */
   orgQuotas(org: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/quotas`, query, undefined);
+  }
+
+  /** Start a mirror pass in a worker: fetch branches and tags into a bare store and push the refs that differ; nothing in the repository is executed (POST /orgs/{org}/git-migrations/{id}/sync) */
+  passRepoMigration(org: string, id: string, query?: Query): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/git-migrations/${enc(id)}/sync`, query, undefined);
+  }
+
+  /** Start a verification pass: every branch and tag must point at the same object on both servers (POST /orgs/{org}/git-migrations/{id}/verify) */
+  passRepoMigrationPost(org: string, id: string, query?: Query): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/git-migrations/${enc(id)}/verify`, query, undefined);
   }
 
   /** Pause a run; chunks already handed to workers finish (POST /orgs/{org}/migrations/{id}/runs/{rid}/pause) */
