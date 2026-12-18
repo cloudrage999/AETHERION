@@ -267,6 +267,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-CQS-012` | IaC scanning | 🟡 prototype |  | `internal/quality/parse.go`<br/>`internal/quality/parse_test.go#TestSARIFTools` |
 | `CAP-CQS-013` | Testing integrations: GoogleTest, Catch2, pytest, JUnit, Playwright | 🟡 prototype |  | `internal/delivery/junit.go`<br/>`internal/delivery/junit_test.go#TestParseJUnitTools`<br/>`internal/api/delivery_e2e_test.go#TestDelivery` |
 | `CAP-CQS-014` | Contract testing | 🟡 prototype |  | `internal/api/contract_e2e_test.go#TestContracts`<br/>`pkg/contract/contract_test.go#TestLiveContractGitea`<br/>`pkg/contract/contract_test.go#TestDiff`<br/>`docs/guides/contract-testing.md` |
+| `CAP-CQS-015` | Fuzzing | 🟡 prototype |  | `internal/quality/fuzz_test.go#TestLiveFuzzers`<br/>`internal/api/fuzz_e2e_test.go#TestFuzzing`<br/>`docs/guides/code-quality.md` |
 | `CAP-CQS-016` | Performance and load testing | 🟡 prototype |  | `internal/api/loadtest_e2e_test.go#TestLoadTests`<br/>`internal/quality/loadtest.go` |
 | `CAP-CQS-018` | Metrics: coverage, complexity, duplication, coupling/cohesion, dependency freshness, architecture boundaries, technical debt | 🟡 prototype |  | `internal/quality/coverage.go`<br/>`internal/quality/parse_test.go#TestCoverage`<br/>`internal/api/quality_e2e_test.go#TestQuality` |
 | `CAP-DEL-001` | Pipeline visualization and run history | 🟡 prototype |  | `internal/delivery/delivery.go`<br/>`internal/delivery/webhooks.go`<br/>`internal/api/delivery_e2e_test.go#TestDelivery` |
@@ -484,7 +485,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 - **Phase 7** (3): CAP-SEC-015, CAP-INT-043, CAP-S2P-016
 - **Phase 8** (5): CAP-TEN-009, CAP-INT-003, CAP-INT-100, CAP-BDR-014, CAP-XPR-008
 - **Phase 9** (4): CAP-DAT-012, CAP-NEX-012, CAP-NEX-016, CAP-XPR-001
-- **Phase 10** (4): CAP-INT-096, CAP-CQS-015, CAP-NEX-029, CAP-NEX-030
+- **Phase 10** (3): CAP-INT-096, CAP-NEX-029, CAP-NEX-030
 - **Phase 11** (9): CAP-INT-101, CAP-UXW-003, CAP-S2P-017, CAP-BRK-008, CAP-FIN-010, CAP-FIN-011, CAP-FIN-012, CAP-FIN-014, CAP-NEX-035
 - **Phase 12** (22): CAP-INT-102, CAP-UXW-002, CAP-S2P-001, CAP-S2P-002, CAP-S2P-003, CAP-S2P-004, CAP-AIC-001, CAP-AIC-002, CAP-AIC-003, CAP-AIC-004, CAP-AIC-007, CAP-AIC-008, CAP-AIC-009, CAP-AIC-010, CAP-AIC-011, CAP-AIC-012, CAP-AIC-013, CAP-AIC-016, CAP-AIF-009, CAP-AIF-011, CAP-AIF-012, CAP-AIF-013
 - **Phase 13** (3): CAP-EXT-006, CAP-EXT-009, CAP-EXT-014
