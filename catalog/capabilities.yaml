@@ -3399,9 +3399,14 @@ domains:
         title: "Git hooks integration"
         mode: extension
         phase: 5
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "pkg/githooks/githooks_test.go#TestRealGitHooks"
+          - "pkg/githooks/githooks_test.go#TestScanLine"
+          - "docs/guides/git-hooks.md"
+        notes: "aeth hooks install|uninstall|status writes pre-commit, commit-msg and pre-push shims (core.hooksPath respected; foreign hooks kept, or moved aside with --force and restored on uninstall). Checks: secrets on added lines (value never printed, aeth:allow-secret marker), conflict markers, oversized files, optional Conventional Commits, pre-push scan of every pushed commit and protected branches. Tested with real git commit/push and the real aeth binary. Hooks are skippable with --no-verify; server-side gates enforce."
   - code: CQS
     name: "Code Intelligence, Quality & DevSecOps"
     source: "v6 §9"
