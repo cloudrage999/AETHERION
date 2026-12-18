@@ -174,6 +174,9 @@ func (s *Service) Upload(ctx context.Context, tx pgx.Tx, tenantID, cellID, actor
 			newN++
 		}
 	}
+	if p.Format == "libfuzzer" {
+		raw = RedactFuzzInput(raw) // the evidence keeps the report, not the crashing input
+	}
 	item, err := evidence.NewItem("report", string(raw))
 	if err != nil {
 		return nil, err

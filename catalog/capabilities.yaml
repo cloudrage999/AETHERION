@@ -3590,9 +3590,14 @@ domains:
         title: "Fuzzing"
         mode: connected
         phase: 10
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/quality/fuzz_test.go#TestLiveFuzzers"
+          - "internal/api/fuzz_e2e_test.go#TestFuzzing"
+          - "docs/guides/code-quality.md"
+        notes: "Go native fuzzing and libFuzzer (ASan/UBSan) output is parsed into fuzzing findings at the first frame in project code, with target, reproducer path and run statistics; fingerprints survive different crashing inputs; the crashing input is redacted from stored evidence; the quality gate can require and block on fuzzing. Tested with real go test -fuzz and a real clang 18 libFuzzer binary. Fuzzers are run by CI, not by AETHERION; no corpus management, AFL++/Jazzer/Atheris parsers or OSS-Fuzz integration."
       - id: CAP-CQS-016
         title: "Performance and load testing"
         mode: connected

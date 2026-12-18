@@ -42,7 +42,7 @@ type Parsed struct {
 }
 
 // Categories are the finding categories.
-var Categories = []string{"sast", "secrets", "sca", "container", "iac", "lint", "format", "runtime", "quality"}
+var Categories = []string{"sast", "secrets", "sca", "container", "iac", "lint", "format", "runtime", "quality", "fuzzing"}
 
 // DefaultCategory guesses a category from a tool name; the caller can always override it.
 func DefaultCategory(tool string) string {
@@ -56,6 +56,8 @@ func DefaultCategory(tool string) string {
 		return "container"
 	case strings.Contains(t, "checkov"), strings.Contains(t, "tfsec"), strings.Contains(t, "kics"):
 		return "iac"
+	case strings.Contains(t, "fuzz"):
+		return "fuzzing"
 	case strings.Contains(t, "sanitizer"), strings.Contains(t, "valgrind"):
 		return "runtime"
 	case strings.Contains(t, "sonar"):
@@ -472,6 +474,12 @@ func Parse(format, tool, category string, raw []byte) (*Parsed, error) {
 		return ParseValgrind(raw, category)
 	case "format-list":
 		return ParseFormatList(raw, tool)
+	case "fuzz", "go-fuzz", "libfuzzer":
+		p, err := ParseFuzz(raw, category)
+		if err == nil && format != "fuzz" && p.Format != format {
+			return nil, fmt.Errorf("output is %s, not %s", p.Format, format)
+		}
+		return p, err
 	}
-	return nil, fmt.Errorf("format must be sarif, sonarqube, clang-tidy, sanitizer, valgrind or format-list")
+	return nil, fmt.Errorf("format must be sarif, sonarqube, clang-tidy, sanitizer, valgrind, format-list, fuzz, go-fuzz or libfuzzer")
 }
