@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "tree_migration_id",
+    "files",
+    "bytes",
+    "passes",
+    "evidence_id"
+  ],
+  "properties": {
+    "tree_migration_id": {
+      "type": "string"
+    },
+    "files": {
+      "type": "integer"
+    },
+    "bytes": {
+      "type": "integer"
+    },
+    "passes": {
+      "type": "integer"
+    },
+    "all_verified": {
+      "type": "boolean"
+    },
+    "evidence_id": {
+      "type": "string"
+    }
+  },
+  "title": "tree_migration.cut_over",
+  "description": "A tree migration's cutover was approved by a second person after a clean verification (schema version 1). The source is left in place."
+}

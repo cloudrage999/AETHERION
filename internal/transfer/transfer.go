@@ -51,6 +51,9 @@ func conflict(f string, a ...any) error { return &Error{409, fmt.Sprintf(f, a...
 // Register installs the job handlers. Transfers advance a status machine and are not replayable.
 func (s *Service) Register() {
 	s.Engine.Register(jobs.KindTransferRun, workflow.Handler{OnSuccess: s.onSuccess, OnFailure: s.onFailure})
+	for _, k := range []string{jobs.KindTreeInventory, jobs.KindTreeCopy, jobs.KindTreeVerify} {
+		s.Engine.Register(k, workflow.Handler{OnSuccess: s.onTreeSuccess, OnFailure: s.onTreeFailure})
+	}
 }
 
 // Transfer is one transfer.

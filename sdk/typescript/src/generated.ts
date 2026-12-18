@@ -687,6 +687,11 @@ export class AetherionClient {
     return this.request("POST", `/orgs/${enc(org)}/tokens`, query, body);
   }
 
+  /** Create a migration of a directory tree from one file-store connection to another; nothing runs until a sync (POST /orgs/{org}/tree-migrations) */
+  createTreeMigration(org: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/tree-migrations`, query, body);
+  }
+
   /** Accept a vulnerability risk for up to 180 days (POST /orgs/{org}/vulnerability-exceptions) */
   createVulnException(org: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/vulnerability-exceptions`, query, body);
@@ -705,6 +710,11 @@ export class AetherionClient {
   /** Create a browser-IDE workspace (OpenVSCode Server or code-server) within the quotas, optionally from a snapshot (POST /orgs/{org}/workspaces) */
   createWorkspace(org: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/workspaces`, query, body);
+  }
+
+  /** Request cutover once the last verification matched every file; needs a reason (POST /orgs/{org}/tree-migrations/{id}/cutover) */
+  cutoverTreeMigration(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/tree-migrations/${enc(id)}/cutover`, query, body);
   }
 
   /** Approve (separation of duties - the requester cannot approve) (POST /orgs/{org}/changes/{id}/approve) */
@@ -770,6 +780,11 @@ export class AetherionClient {
   /** Accept or dismiss (with a reason) (POST /orgs/{org}/cost-recommendations/{id}/decide) */
   decideRecommendation(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/cost-recommendations/${enc(id)}/decide`, query, body);
+  }
+
+  /** Approve or reject a requested cutover (not by the requester); approval saves an evidence bundle with the file manifest (POST /orgs/{org}/tree-migrations/{id}/cutover/decision) */
+  decideTreeCutover(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/tree-migrations/${enc(id)}/cutover/decision`, query, body);
   }
 
   /** Token exchange: mint a short-lived token no broader than the caller (POST /orgs/{org}/tokens/delegate) */
@@ -1360,6 +1375,11 @@ export class AetherionClient {
   /** Daily byte quota, bandwidth ceiling and encryption requirement (GET /orgs/{org}/transfer-settings) */
   getTransferSettings(org: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/transfer-settings`, query, undefined);
+  }
+
+  /** A tree migration with its last inventory, last verification and file counts (GET /orgs/{org}/tree-migrations/{id}) */
+  getTreeMigration(org: string, id: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/tree-migrations/${enc(id)}`, query, undefined);
   }
 
   /** Read one external verification (GET /orgs/{org}/deployments/{id}/verifications/{vid}) */
@@ -2020,6 +2040,11 @@ export class AetherionClient {
   /** Recent transfers with live progress and bytes moved in the last 24 hours (GET /orgs/{org}/transfers) */
   listTransfers(org: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/transfers`, query, undefined);
+  }
+
+  /** File and object storage migrations (directory trees) with file counts by state (GET /orgs/{org}/tree-migrations) */
+  listTreeMigrations(org: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/tree-migrations`, query, undefined);
   }
 
   /** Known-unknowns register (GET /orgs/{org}/unknowns) */
@@ -2812,6 +2837,11 @@ export class AetherionClient {
     return this.request("POST", `/orgs/${enc(org)}/workspaces/sweep`, query, undefined);
   }
 
+  /** Start a pass: list both trees, then copy new, resized, failed and mismatched files in worker batches (POST /orgs/{org}/tree-migrations/{id}/sync) */
+  syncTreeMigration(org: string, id: string, query?: Query): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/tree-migrations/${enc(id)}/sync`, query, undefined);
+  }
+
   /** Start verified teardown in reverse dependency order (POST /orgs/{org}/environments/{id}/teardown) */
   teardownEnvironment(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/environments/${enc(id)}/teardown`, query, body);
@@ -2835,6 +2865,11 @@ export class AetherionClient {
   /** Links plus the commit-to-deployment trace of the item key (GET /orgs/{org}/work/items/{key}/trace) */
   traceItem(org: string, key: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/work/items/${enc(key)}/trace`, query, undefined);
+  }
+
+  /** Files of a tree migration, optionally in one state (pending, copied, same, failed) or verdict (match, mismatch, error) (GET /orgs/{org}/tree-migrations/{id}/files) */
+  treeMigrationFiles(org: string, id: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/tree-migrations/${enc(id)}/files`, query, undefined);
   }
 
   /** Uninstall (and dependencies installed only for it) (DELETE /orgs/{org}/extensions/installs/{id}) */
@@ -3005,6 +3040,11 @@ export class AetherionClient {
   /** Mark a publisher verified (platform administrators) (POST /orgs/{org}/extensions/namespaces/{name}/verify) */
   verifyExtNamespace(org: string, name: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/extensions/namespaces/${enc(name)}/verify`, query, body);
+  }
+
+  /** Hash every copied file on source and target with SHA-256; mismatches are copied again by the next sync (POST /orgs/{org}/tree-migrations/{id}/verify) */
+  verifyTreeMigration(org: string, id: string, query?: Query): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/tree-migrations/${enc(id)}/verify`, query, undefined);
   }
 
   /** Simulate a scenario on the live graph without changing anything: entity failure, connection removal or replacement, traffic multiplier, database migration (POST /orgs/{org}/graph/what-if) */

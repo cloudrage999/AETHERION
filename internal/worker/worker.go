@@ -343,6 +343,8 @@ func (w *Worker) executeJob(ctx context.Context, job *jobs.Job) (any, error) {
 		return w.runTransfer(ctx, job)
 	case jobs.KindDeliveryProbe:
 		return w.runProbe(ctx, job)
+	case jobs.KindTreeInventory, jobs.KindTreeCopy, jobs.KindTreeVerify:
+		return w.runTree(ctx, job)
 	}
 	return nil, provider.Permanent("unknown job kind "+job.Kind, nil)
 }
