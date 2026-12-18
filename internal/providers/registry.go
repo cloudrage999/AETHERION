@@ -24,6 +24,7 @@ import (
 	"github.com/aetherion/aetherion/providers/mssql"
 	"github.com/aetherion/aetherion/providers/mysql"
 	"github.com/aetherion/aetherion/providers/nagios"
+	"github.com/aetherion/aetherion/providers/nftables"
 	"github.com/aetherion/aetherion/providers/ociregistry"
 	"github.com/aetherion/aetherion/providers/openfga"
 	"github.com/aetherion/aetherion/providers/opentofu"
@@ -57,6 +58,7 @@ func Default() *Registry {
 	r := &Registry{m: map[string]provider.Provider{}}
 	r.Register(ansible.New())
 	r.Register(powerdns.New())
+	r.Register(nftables.New())
 	r.Register(pgbackrest.New())
 	r.Register(clickhouse.New())
 	r.Register(helm.New())

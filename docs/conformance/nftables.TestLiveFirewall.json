@@ -1,0 +1,71 @@
+{
+  "provider": "nftables",
+  "version": "0.1.0",
+  "contract_version": "1.0",
+  "tested_versions": [
+    "nftables 1.0.9 on Ubuntu 24.04"
+  ],
+  "test": "TestLiveFirewall",
+  "run_at": "2026-12-18T09:20:34.786546749Z",
+  "results": [
+    {
+      "check": "refuses_invalid",
+      "operation": "nftables.apply_policy",
+      "passed": true,
+      "detail": "class business, code conflict"
+    },
+    {
+      "check": "verified",
+      "operation": "nftables.apply_policy",
+      "passed": true,
+      "detail": "outcome verified, expected verified"
+    },
+    {
+      "check": "idempotent",
+      "operation": "nftables.apply_policy",
+      "passed": true,
+      "detail": "re-plan noop=true, mutating changes=false"
+    },
+    {
+      "check": "verified",
+      "operation": "nftables.apply_policy",
+      "passed": true,
+      "detail": "outcome verified, expected verified"
+    },
+    {
+      "check": "idempotent",
+      "operation": "nftables.apply_policy",
+      "passed": true,
+      "detail": "re-plan noop=true, mutating changes=false"
+    },
+    {
+      "check": "verified",
+      "operation": "nftables.apply_policy",
+      "passed": true,
+      "detail": "outcome verified, expected verified"
+    },
+    {
+      "check": "idempotent",
+      "operation": "nftables.apply_policy",
+      "passed": true,
+      "detail": "re-plan noop=true, mutating changes=false"
+    },
+    {
+      "check": "discovery",
+      "passed": true,
+      "detail": "3 entities, 2 relationships"
+    },
+    {
+      "check": "verified",
+      "operation": "nftables.remove_policy",
+      "passed": true,
+      "detail": "outcome verified, expected verified"
+    },
+    {
+      "check": "idempotent",
+      "operation": "nftables.remove_policy",
+      "passed": true,
+      "detail": "re-plan noop=true, mutating changes=false"
+    }
+  ]
+}
