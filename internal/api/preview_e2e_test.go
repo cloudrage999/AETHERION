@@ -32,7 +32,9 @@ func TestPreviewEnvironments(t *testing.T) {
 	ref := e.do("POST", o+"/secrets", tok, map[string]any{"name": "pg-target", "value": pass}, 201)["ref"].(string)
 	conn := m(e.do("POST", o+"/connections", tok, map[string]any{"name": "warehouse", "provider": "postgresql", "discover": true, "secret_ref": ref,
 		"config": map[string]any{"host": host, "user": user, "database": dbname, "sslmode": "disable", "discover_all_databases": false}}, 201)["connection"])["id"].(string)
-	e.drive(func() bool { return m(e.do("GET", o+"/connections/"+conn, tok, nil, 200)["connection"])["status"] == "connected" })
+	e.drive(func() bool {
+		return m(e.do("GET", o+"/connections/"+conn, tok, nil, 200)["connection"])["status"] == "connected"
+	})
 	src, _ := fs.ReadFile(examples.FS, "analytics-sandbox.yaml")
 	draft := e.do("POST", o+"/blueprints", tok, map[string]any{"source": string(src)}, 201)["id"].(string)
 	load, _ := fs.ReadFile(examples.FS, "checkout-load-test.yaml")
