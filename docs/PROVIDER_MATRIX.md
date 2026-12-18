@@ -36,7 +36,7 @@ input is refused at plan time with a business error), **verified** (apply then v
 | `openfga` | security | 0.1.0 | OpenFGA 1.23 | supported | 3 | 1/1 | 1/1 | 2/2 | 5/5 | 5/5 | 1/1 | 2026-12-12 |
 | `opentofu` | infrastructure_as_code | 0.1.0 | OpenTofu 1.9 | supported_with_limits | 2 |  |  |  |  |  |  | no report |
 | `pgbackrest` | backup | 0.1.0 | pgBackRest 2.50 with PostgreSQL 16 (Ubuntu 24.04) | supported | 2 | 1/1 |  | 1/1 | 4/4 | 0/1 ⚠ | 1/1 | 2026-12-12 |
-| `postgresql` | database | 0.1.0 | 16 | supported | 5 |  |  |  |  |  |  | no report |
+| `postgresql` | database | 0.1.0 | 16 | supported | 7 |  |  |  |  |  |  | no report |
 | `powerdns` | network | 0.1.0 | PowerDNS Authoritative 4.9 (gsqlite3) | supported | 3 | 1/1 | 1/1 | 2/2 | 8/8 | 7/7 | 1/1 | 2026-12-12 |
 | `prometheus` | observability | 0.1.0 | Prometheus 3.0 | supported | 0 | 1/1 |  | 1/1 |  |  | 1/1 | 2026-12-18 |
 | `pulsar` | messaging | 0.1.0 | Apache Pulsar 4.0 (standalone) | supported | 4 | 1/1 |  | 2/2 | 4/4 | 3/3 | 1/1 | 2026-12-12 |

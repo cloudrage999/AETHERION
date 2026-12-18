@@ -364,6 +364,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-BDR-011` | Backup verified only after successful restore | 🟡 prototype |  | `internal/backup/handlers.go`<br/>`internal/api/backups_e2e_test.go` |
 | `CAP-BDR-012` | RPO/RTO tracking and reporting | 🟡 prototype |  | `internal/backup/schedule.go`<br/>`internal/api/backups_e2e_test.go`<br/>`web/src/pages/Backups.tsx` |
 | `CAP-BDR-013` | DR plans and drills | 🟡 prototype |  | `internal/dr/dr.go`<br/>`internal/api/dr_e2e_test.go#TestDRDrill` |
+| `CAP-BDR-014` | Failover and failback workflows | 🟡 prototype |  | `providers/postgres/replication.go`<br/>`internal/failover/failover.go`<br/>`internal/api/failover_e2e_test.go`<br/>`providers/postgres/replication_test.go`<br/>`docs/guides/failover.md` |
 | `CAP-BDR-015` | Recovery runbooks and evidence | 🟡 prototype |  | `internal/dr/dr.go`<br/>`internal/api/dr_e2e_test.go#TestDRDrill` |
 | `CAP-BDR-016` | Coverage and limitation documentation per datastore | 🟡 prototype |  | `docs/datastores/postgresql.md`<br/>`internal/backup/schedule.go`<br/>`providers/postgres/postgres.go` |
 | `CAP-FIN-001` | Cost data import with source, timestamp, currency, granularity and confidence | 🟡 prototype |  | `internal/api/finops_e2e_test.go#TestFinOps`<br/>`internal/finops/finops.go` |
@@ -446,6 +447,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-NEX-026` | ORACLE: cost growth prediction | 🟡 prototype |  | `internal/api/oracle_e2e_test.go#TestCapacityOracle`<br/>`internal/oracle/capacity.go` |
 | `CAP-NEX-027` | ORACLE: prediction backtesting and calibration tracking | 🟡 prototype |  | `internal/api/oracle_e2e_test.go#TestCapacityOracle`<br/>`internal/oracle/capacity.go` |
 | `CAP-NEX-028` | RESILIENCE LAB: failure scenario design and cascading failure analysis | 🟡 prototype |  | `internal/api/resilience_e2e_test.go#TestResilienceLab`<br/>`internal/nexus/resilience_test.go#TestCascadeAndDiff` |
+| `CAP-NEX-030` | RESILIENCE LAB: failover rehearsal and RTO/RPO validation | 🟡 prototype |  | `internal/failover/failover.go`<br/>`internal/api/failover_e2e_test.go`<br/>`docs/guides/failover.md` |
 | `CAP-NEX-031` | ENGINEERING BENCHMARK: API, database, broker, network, CPU/memory/storage benchmarks with full conditions | 🟡 prototype |  | `internal/api/benchmark_e2e_test.go#TestBenchmarks`<br/>`pkg/provider/bench/bench_test.go`<br/>`providers/kafka/bench_test.go#TestLiveBench`<br/>`providers/k6/bench_test.go#TestBench`<br/>`providers/ssh/bench_test.go#TestLiveBench` |
 | `CAP-NEX-032` | ENGINEERING BENCHMARK: performance regression detection and architecture comparison | 🟡 prototype |  | `internal/benchmark/compare_test.go#TestCompare`<br/>`internal/benchmark/compare_test.go#TestCompareRuns`<br/>`internal/api/benchmark_e2e_test.go#TestBenchmarks` |
 | `CAP-NEX-033` | DIGITAL TWIN: synchronized engineering model with simulation entry points | 🟡 prototype |  | `internal/api/whatif_e2e_test.go#TestWhatIf`<br/>`internal/api/e2e_test.go#TestVerticalSlice`<br/>`internal/api/intelligence_e2e_test.go#TestChangeIntelligence` |
@@ -487,9 +489,9 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 - **Phase 5** (20): CAP-INT-028, CAP-INT-029, CAP-INT-030, CAP-INT-076, CAP-INT-088, CAP-S2P-006, CAP-S2P-007, CAP-S2P-011, CAP-S2P-013, CAP-S2P-014, CAP-S2P-015, CAP-DEV-003, CAP-DEV-008, CAP-DEV-009, CAP-DEV-010, CAP-DEV-011, CAP-DEV-013, CAP-DEL-003, CAP-DEL-005, CAP-DPL-009
 - **Phase 6** (7): CAP-INT-050, CAP-INT-059, CAP-INT-061, CAP-MIG-011, CAP-MIG-018, CAP-MIG-020, CAP-MIG-027
 - **Phase 7** (3): CAP-SEC-015, CAP-INT-043, CAP-S2P-016
-- **Phase 8** (5): CAP-TEN-009, CAP-INT-003, CAP-INT-100, CAP-BDR-014, CAP-XPR-008
+- **Phase 8** (4): CAP-TEN-009, CAP-INT-003, CAP-INT-100, CAP-XPR-008
 - **Phase 9** (4): CAP-DAT-012, CAP-NEX-012, CAP-NEX-016, CAP-XPR-001
-- **Phase 10** (3): CAP-INT-096, CAP-NEX-029, CAP-NEX-030
+- **Phase 10** (2): CAP-INT-096, CAP-NEX-029
 - **Phase 11** (9): CAP-INT-101, CAP-UXW-003, CAP-S2P-017, CAP-BRK-008, CAP-FIN-010, CAP-FIN-011, CAP-FIN-012, CAP-FIN-014, CAP-NEX-035
 - **Phase 12** (22): CAP-INT-102, CAP-UXW-002, CAP-S2P-001, CAP-S2P-002, CAP-S2P-003, CAP-S2P-004, CAP-AIC-001, CAP-AIC-002, CAP-AIC-003, CAP-AIC-004, CAP-AIC-007, CAP-AIC-008, CAP-AIC-009, CAP-AIC-010, CAP-AIC-011, CAP-AIC-012, CAP-AIC-013, CAP-AIC-016, CAP-AIF-009, CAP-AIF-011, CAP-AIF-012, CAP-AIF-013
 - **Phase 13** (3): CAP-EXT-006, CAP-EXT-009, CAP-EXT-014

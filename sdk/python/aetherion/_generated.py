@@ -8,6 +8,10 @@ class _Operations:
     def request(self, method, path, query=None, body=None):  # implemented by Client
         raise NotImplementedError
 
+    def abort_failover_run(self, org, id, query=None, body=None):
+        """Abort a run with a reason; steps already applied stay applied and are listed in the evidence (POST /orgs/{org}/failover/runs/{id}/abort)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/failover/runs/{_q(id, safe='')}/abort", query, body)
+
     def ack_alert(self, org, id, query=None):
         """Ack alert (POST /orgs/{org}/alerts/{id}/ack)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/alerts/{_q(id, safe='')}/ack", query, None)
@@ -256,6 +260,10 @@ class _Operations:
         """Replace configuration (secret fields take references) (PUT /orgs/{org}/extensions/installs/{id}/config)"""
         return self.request("PUT", f"/orgs/{_q(org, safe='')}/extensions/installs/{_q(id, safe='')}/config", query, body)
 
+    def confirm_failover_step(self, org, id, query=None, body=None):
+        """Confirm the manual step the run is waiting for (POST /orgs/{org}/failover/runs/{id}/confirm)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/failover/runs/{_q(id, safe='')}/confirm", query, body)
+
     def connector_action_disable(self, org, id, query=None):
         """Pause a connector (POST /orgs/{org}/work/connectors/{id}/disable)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/work/connectors/{_q(id, safe='')}/disable", query, None)
@@ -407,6 +415,10 @@ class _Operations:
     def create_escalation_policy(self, org, query=None, body=None):
         """Create escalation policy (POST /orgs/{org}/escalation-policies)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/escalation-policies", query, body)
+
+    def create_failover_plan(self, org, query=None, body=None):
+        """Create a failover plan: ordered failover and failback steps (provider operations run as change requests, or manual steps), with RTO and RPO targets; step parameters may use facts verified by earlier steps ($step.fact) (POST /orgs/{org}/failover/plans)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/failover/plans", query, body)
 
     def create_gateway(self, org, query=None, body=None):
         """Register an Apache Guacamole gateway (shared key as a secret reference) (POST /orgs/{org}/remote/gateways)"""
@@ -1000,6 +1012,14 @@ class _Operations:
         """One published version (GET /orgs/{org}/extensions/registry/{ns}/{name}/versions/{version})"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/extensions/registry/{_q(ns, safe='')}/{_q(name, safe='')}/versions/{_q(version, safe='')}", query, None)
 
+    def get_failover_plan(self, org, id, query=None):
+        """Get a failover plan with its recent runs (GET /orgs/{org}/failover/plans/{id})"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/failover/plans/{_q(id, safe='')}", query, None)
+
+    def get_failover_run(self, org, id, query=None):
+        """Get a failover run: each step's change, verified facts and confirmation, and the measured RTO and RPO against the targets (GET /orgs/{org}/failover/runs/{id})"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/failover/runs/{_q(id, safe='')}", query, None)
+
     def get_git_migration(self, org, id, query=None):
         """Get a source-control migration with its last sync and verification results per branch and tag (GET /orgs/{org}/git-migrations/{id})"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/git-migrations/{_q(id, safe='')}", query, None)
@@ -1503,6 +1523,10 @@ class _Operations:
     def list_ext_namespaces(self, org, query=None):
         """Publisher namespaces (GET /orgs/{org}/extensions/namespaces)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/extensions/namespaces", query, None)
+
+    def list_failover_plans(self, org, query=None):
+        """List failover plans (GET /orgs/{org}/failover/plans)"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/failover/plans", query, None)
 
     def list_findings(self, org, query=None):
         """Evolution findings and SPOF register (filter by detector, status) (GET /orgs/{org}/evolution/findings)"""
@@ -2311,6 +2335,10 @@ class _Operations:
     def start_doc_build(self, org, query=None, body=None):
         """Build documentation from a repository branch or tag with Sphinx, Doxygen, MkDocs, Graphviz or Structurizr (C4) in an isolated sandbox on a build host (no network, no credentials, unprivileged, limited) (POST /orgs/{org}/doc-builds)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/doc-builds", query, body)
+
+    def start_failover_run(self, org, id, query=None, body=None):
+        """Start a failover or failback run, or a rehearsal; one run per plan at a time, started by a signed-in person (POST /orgs/{org}/failover/plans/{id}/runs)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/failover/plans/{_q(id, safe='')}/runs", query, body)
 
     def start_incident_runbook(self, org, id, query=None, body=None):
         """Start incident runbook (POST /orgs/{org}/incidents/{id}/runbooks)"""

@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 469 |
-| ⚪ planned | 125 |
+| 🟡 prototype | 471 |
+| ⚪ planned | 123 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -37,14 +37,14 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [DAT — Data Services, Messaging, API & Data Studio](#dat-data-services-messaging-api--data-studio) (17, 14 started)
 - [MIG — Migration & Consolidation Center](#mig-migration--consolidation-center) (34, 23 started)
 - [TRF — Universal Transfer & Knowledge Center](#trf-universal-transfer--knowledge-center) (6, 6 started)
-- [BDR — Backup & Disaster Recovery](#bdr-backup--disaster-recovery) (16, 15 started)
+- [BDR — Backup & Disaster Recovery](#bdr-backup--disaster-recovery) (16, 16 started)
 - [FIN — FinOps & Capacity Intelligence](#fin-finops--capacity-intelligence) (14, 10 started)
 - [PMC — Project Management, Collaboration & ITSM](#pmc-project-management-collaboration--itsm) (11, 11 started)
 - [AIC — AI & Compute Factory](#aic-ai--compute-factory) (16, 4 started)
 - [AIF — AI Engineering Fabric & Autopilot](#aif-ai-engineering-fabric--autopilot) (13, 9 started)
 - [EXT — Extensions & Marketplace](#ext-extensions--marketplace) (17, 14 started)
 - [ADM — Administration](#adm-administration) (6, 6 started)
-- [NEX — AETHERION NEXUS — Engineering Intelligence](#nex-aetherion-nexus--engineering-intelligence) (38, 32 started)
+- [NEX — AETHERION NEXUS — Engineering Intelligence](#nex-aetherion-nexus--engineering-intelligence) (38, 33 started)
 - [CHG — Change Pipeline](#chg-change-pipeline) (9, 9 started)
 - [DPL — Deployment Profiles](#dpl-deployment-profiles) (10, 3 started)
 - [REL — Reliability, Performance & Quality Engineering](#rel-reliability-performance--quality-engineering) (9, 8 started)
@@ -650,7 +650,7 @@ _Source: v6 §15; v7 §4.11_
 | `CAP-BDR-011` | Backup verified only after successful restore<br/><sub>Status moves completed -> verified only when every restored table matches the manifest's row count and checksum; mismatches or failed restores mark verification_failed, notify owners and admins, and real restores require a verified backup unless explicitly overridden.</sub> | native | 8 | 🟡 prototype | critical |  |
 | `CAP-BDR-012` | RPO/RTO tracking and reporting<br/><sub>Per-policy report of current RPO exposure (age of newest good backup) and measured RTO (newest successful restore test duration) against targets, with 30-day success/verification counts and ok/at_risk/breached/unverified status.</sub> | native | 8 | 🟡 prototype | high |  |
 | `CAP-BDR-013` | DR plans and drills<br/><sub>DR plans group backup policies with RPO/RTO targets and a drill interval; drills restore the newest restorable backup of each policy into isolated scratch schemas, measure achieved RPO (backup age) and RTO (restore duration), fail honestly when a policy has no backup or a target is missed, alert on failure and on overdue drills. Real cross-region failover is not built in.</sub> | native | 8 | 🟡 prototype | high |  |
-| `CAP-BDR-014` | Failover and failback workflows | native | 8 | ⚪ planned | critical |  |
+| `CAP-BDR-014` | Failover and failback workflows<br/><sub>Failover/failback plans: provider steps run as change requests (policy, approval, independent verification) with $step.fact parameters and manual confirmation steps. PostgreSQL fence (read-only + session termination) and promote (refuses unless the standby replayed the fenced primary's final LSN). Tested live on a PostgreSQL 17 streaming pair: failover and failback with RPO 0. PostgreSQL only; re-seeding is manual.</sub> | native | 8 | 🟡 prototype | critical |  |
 | `CAP-BDR-015` | Recovery runbooks and evidence<br/><sub>Plans link a versioned recovery runbook; each drill snapshots the runbook version it exercised and stores a hashed dr_drill evidence bundle (plan, per-policy results, outcome, runbook).</sub> | native | 8 | 🟡 prototype | high |  |
 | `CAP-BDR-016` | Coverage and limitation documentation per datastore<br/><sub>Providers declare backup support, method, consistency, scope, encryption and limitations; GET /backup-coverage lists every connection as protected/unverified/unprotected/unsupported with those limitations; docs/datastores/postgresql.md documents them.</sub> | native | 8 | 🟡 prototype | medium |  |
 
@@ -808,7 +808,7 @@ _Source: v6 §22; v7 §5_
 | `CAP-NEX-027` | ORACLE: prediction backtesting and calibration tracking<br/><sub>Every forecast is recorded with model and version; a scheduler scores it against actuals once due (inside range, absolute percentage error) and the calibration report gives coverage and MAPE per kind and model.</sub> | native | 9 | 🟡 prototype | low |  |
 | `CAP-NEX-028` | RESILIENCE LAB: failure scenario design and cascading failure analysis<br/><sub>Scenarios (entity failure, connection removal, traffic multiplier, database migration) are saved by name, validated by evaluating them once, and re-run against the current graph. Each run stores a cascade in waves by hop count and a diff against the previous run. Analysis is graph-derived; no fault is injected (that is CAP-NEX-029).</sub> | native | 10 | 🟡 prototype | high |  |
 | `CAP-NEX-029` | RESILIENCE LAB: isolated, authorized, bounded fault injection with auto-abort | native | 10 | ⚪ planned | critical |  |
-| `CAP-NEX-030` | RESILIENCE LAB: failover rehearsal and RTO/RPO validation | native | 10 | ⚪ planned | critical |  |
+| `CAP-NEX-030` | RESILIENCE LAB: failover rehearsal and RTO/RPO validation<br/><sub>Rehearsal runs measure RTO (start to service-restoring step verified, including approval wait) and RPO (bytes the promoted standby lacked) against plan targets; RPO is not claimed when unmeasured; evidence kind failover_rehearsal. Live tested on a real replication pair.</sub> | native | 10 | 🟡 prototype | critical |  |
 | `CAP-NEX-031` | ENGINEERING BENCHMARK: API, database, broker, network, CPU/memory/storage benchmarks with full conditions<br/><sub>Worker-run benchmarks with hard caps: API (k6 connections, fixed rate within max_rps), database (PostgreSQL select1 and read-only queries), broker (Kafka metadata and produce to bench-* topics), network (SSH round trip and rate-limited handshakes) and worker CPU/memory/storage. Open loop measures from the scheduled start. Single worker; MySQL, Redis and other targets have no workloads yet; no console page.</sub> | native | 10 | 🟡 prototype | medium |  |
 | `CAP-NEX-032` | ENGINEERING BENCHMARK: performance regression detection and architecture comparison<br/><sub>Each run is compared with up to five comparable runs (identical load generator, target version, workload, parameters, load shape); threshold is the larger of the tolerance and the baseline's spread; three runs needed for a verdict; regressions are audited. Architecture comparison puts two runs side by side and refuses to call them comparable when more than the target differs.</sub> | native | 10 | 🟡 prototype | low |  |
 | `CAP-NEX-033` | DIGITAL TWIN: synchronized engineering model with simulation entry points<br/><sub>The digital twin is the temporal resource graph kept in sync by discovery; simulation entry points are what-if scenarios, blast radius, the as-of graph and Change Intelligence on planned changes. No behavioural (load or latency) simulation.</sub> | native | 9 | 🟡 prototype | medium |  |
