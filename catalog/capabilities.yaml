@@ -4258,9 +4258,12 @@ domains:
         title: "Data lineage across sources, pipelines, tables, objects and consumers"
         mode: connected
         phase: 9
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/api/lineage_e2e_test.go#TestLineage"
+        notes: "OpenLineage run events (datasets, job edges, column lineage, failures, idempotent redelivery) plus lineage derived from AETHERION's own migrations (table and column edges from the mapping) and transfers, on OpenLineage dataset naming so external jobs and migrations share nodes; upstream/downstream walks with depth and edge caps. Tested with a real PostgreSQL migration and OpenLineage events; the transfer edge was seeded."
       - id: CAP-DAT-013
         title: "Data analysis: CSV, XLSX, JSON, JSONL, XML, Parquet, Arrow, databases, telemetry, APIs, object storage"
         mode: connected
@@ -4444,9 +4447,12 @@ domains:
         title: "Data lineage and encryption in transit"
         mode: native
         phase: 6
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/api/lineage_e2e_test.go#TestLineage"
+        notes: "Every migration's table and column lineage is in the lineage graph, with encryption in transit for both sides: the configured sslmode and the TLS state measured on the server (pg_stat_ssl) at assessment; the assessment warns when either side is unencrypted. Transfers report measured encryption. Measured once per assessment, not on every copy session."
       - id: CAP-MIG-012
         title: "Validation (row counts, aggregates, sampled deep comparison)"
         mode: native

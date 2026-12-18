@@ -71,6 +71,9 @@ type SchemaSnapshot struct {
 	Tables              []TableShape `json:"tables"`
 	Extensions          []string     `json:"extensions"`
 	Unsupported         []string     `json:"unsupported"` // objects present but not migratable
+	// Transport is the encryption of the connection the snapshot was taken over, as the server
+	// reports it (nil when the provider cannot tell).
+	Transport *Transport `json:"transport,omitempty"`
 }
 
 // Table returns a table by name.
@@ -253,4 +256,11 @@ var MigrationModes = []struct {
 	{"full_load_cdc", Unsupported, "Change data capture after the full load needs logical decoding; not implemented."},
 	{"replication", Unsupported, "Continuous replication is not implemented."},
 	{"dual_write", Unsupported, "Application-supported dual read/write is coordinated by the application, not by AETHERION."},
+}
+
+// Transport describes encryption in transit of a database session, as measured on the server.
+type Transport struct {
+	Encrypted bool   `json:"encrypted"`
+	Protocol  string `json:"protocol,omitempty"`
+	Cipher    string `json:"cipher,omitempty"`
 }
