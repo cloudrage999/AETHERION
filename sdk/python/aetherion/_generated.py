@@ -748,6 +748,10 @@ class _Operations:
         """Download an attachment (GET /orgs/{org}/work/attachments/{id})"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/work/attachments/{_q(id, safe='')}", query, None)
 
+    def download_build_artifact(self, org, id, query=None):
+        """Download the build's artifacts (gzip tar), checked against the recorded SHA-256 (GET /orgs/{org}/builds/{id}/artifact)"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/builds/{_q(id, safe='')}/artifact", query, None)
+
     def download_doc_build(self, org, id, query=None):
         """Download the generated site (gzip tar), checked against its recorded SHA-256 (GET /orgs/{org}/doc-builds/{id}/site)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/doc-builds/{_q(id, safe='')}/site", query, None)
@@ -915,6 +919,10 @@ class _Operations:
     def get_budget(self, org, id, query=None):
         """Budget with its alerts (GET /orgs/{org}/budgets/{id})"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/budgets/{_q(id, safe='')}", query, None)
+
+    def get_build(self, org, id, query=None):
+        """Get a build with its commit, log, sandbox settings and artifact checksum (GET /orgs/{org}/builds/{id})"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/builds/{_q(id, safe='')}", query, None)
 
     def get_capacity(self, org, id, query=None):
         """Get a capacity item with forecast range and exhaustion window (GET /orgs/{org}/capacity/{id})"""
@@ -1395,6 +1403,10 @@ class _Operations:
     def list_budgets(self, org, query=None):
         """Budgets with spend, forecast and status for the current period (GET /orgs/{org}/budgets)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/budgets", query, None)
+
+    def list_builds(self, org, query=None):
+        """List isolated builds (documentation and toolchain); logs are left out (GET /orgs/{org}/builds)"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/builds", query, None)
 
     def list_capacity(self, org, query=None):
         """List tracked capacity items with exhaustion forecasts (GET /orgs/{org}/capacity)"""
@@ -2323,6 +2335,10 @@ class _Operations:
     def start_blueprint_test(self, org, id, query=None, body=None):
         """Test a blueprint version (drafts included) in an ephemeral environment (POST /orgs/{org}/blueprints/{id}/tests)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/blueprints/{_q(id, safe='')}/tests", query, body)
+
+    def start_build(self, org, query=None, body=None):
+        """Compile and test a repository path with a toolchain profile (c-cpp, java, dotnet, go, python, node, rust) or build documentation, in an isolated sandbox on a build host (no network, no credentials, unprivileged, limited) (POST /orgs/{org}/builds)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/builds", query, body)
 
     def start_correlation(self, org, query=None, body=None):
         """Correlate an incident window across Prometheus, Loki and Tempo connections (exemplars, trace spans, trace-linked logs, metric series); runs on a worker (POST /orgs/{org}/correlations)"""

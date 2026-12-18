@@ -498,6 +498,56 @@ type DocBuildResult struct {
 // MaxDocArtifactBytes bounds one generated documentation site (gzip-compressed tar).
 const MaxDocArtifactBytes = 512 << 20
 
+// ToolchainProfiles are the language toolchains of the isolated build service (CAP-DEV-008).
+var ToolchainProfiles = []string{"c-cpp", "java", "dotnet", "go", "python", "node", "rust"}
+
+// ToolchainCommand returns the fixed build-and-test command of a toolchain profile. It runs in
+// the sandbox with no network, so it never fetches dependencies; the path is passed as an
+// argument. Every profile fails the build when compilation or the project's tests fail, and
+// leaves its artifacts in /work/out.
+func ToolchainCommand(profile, p string) []string {
+	var script string
+	switch profile {
+	case "go":
+		script = `export GOCACHE=/work/tmp/gocache GOPATH=/work/tmp/go GOPROXY=off GOTOOLCHAIN=local GOFLAGS=-mod=mod GOTELEMETRY=off && ` +
+			`go vet ./... && go test ./... && mkdir -p /work/out/bin && go build -trimpath -o /work/out/bin/ ./...`
+	case "rust":
+		script = `export CARGO_HOME=/work/tmp/cargo CARGO_TARGET_DIR=/work/tmp/target && cargo test --offline --release && cargo build --offline --release && ` +
+			`mkdir -p /work/out/bin && find /work/tmp/target/release -maxdepth 1 -type f -perm -u+x -exec cp {} /work/out/bin/ \;`
+	case "c-cpp":
+		script = `[ -f CMakeLists.txt ] || { echo "the c-cpp profile builds CMake projects; no CMakeLists.txt in $PWD" >&2; exit 2; } && ` +
+			`cmake -S . -B /work/tmp/build -DCMAKE_BUILD_TYPE=Release && cmake --build /work/tmp/build -j2 && (cd /work/tmp/build && ctest --output-on-failure) && ` +
+			`cmake --install /work/tmp/build --prefix /work/out && if [ -z "$(ls -A /work/out 2>/dev/null)" ]; then mkdir -p /work/out/bin && ` +
+			`find /work/tmp/build -maxdepth 1 -type f -perm -u+x -exec cp {} /work/out/bin/ \; ; fi`
+	case "java":
+		script = `src=src/main/java; [ -d "$src" ] || src=.; find "$src" -name '*.java' > /work/tmp/sources && [ -s /work/tmp/sources ] || { echo "no .java files" >&2; exit 2; }; ` +
+			`javac -encoding UTF-8 -d /work/tmp/classes @/work/tmp/sources && mkdir -p /work/out && ` +
+			`jar --create --file /work/out/app.jar -C /work/tmp/classes . && ` +
+			`if [ -d src/test/java ]; then find src/test/java -name '*.java' > /work/tmp/tests && javac -encoding UTF-8 -cp /work/tmp/classes -d /work/tmp/test-classes @/work/tmp/tests && ` +
+			`for t in $(cd /work/tmp/test-classes && find . -name '*Test.class' | sed 's|^./||; s|\.class$||; s|/|.|g'); do java -ea -cp /work/tmp/classes:/work/tmp/test-classes "$t" || exit 1; done; fi`
+	case "dotnet":
+		// NuGet sources are cleared: restore uses the SDK's own packs and, when present, a
+		// vendored local feed in ./packages.
+		script = `export HOME=/work/tmp DOTNET_CLI_HOME=/work/tmp NUGET_PACKAGES=/work/tmp/nuget && ` +
+			`{ printf '<configuration><packageSources><clear />'; [ -d packages ] && printf '<add key="vendored" value="%s/packages" />' "$PWD"; ` +
+			`printf '</packageSources></configuration>'; } > /work/tmp/nuget.config && ` +
+			`if find . -name '*Tests.csproj' | grep -q .; then dotnet test -c Release --configfile /work/tmp/nuget.config; fi && ` +
+			`dotnet publish -c Release --configfile /work/tmp/nuget.config -o /work/out/bin`
+	case "python":
+		script = `export HOME=/work/tmp PYTHONPYCACHEPREFIX=/work/tmp/pycache && python3 -m compileall -q . && ` +
+			`if [ -d tests ] || ls test_*.py >/dev/null 2>&1; then python3 -m pytest -q -p no:cacheprovider; fi && ` +
+			`if [ -f pyproject.toml ] || [ -f setup.py ]; then python3 -m pip wheel --no-deps --no-build-isolation --no-index -w /work/out . ; ` +
+			`else mkdir -p /work/out && tar -czf /work/out/source.tar.gz --exclude=__pycache__ .; fi`
+	case "node":
+		script = `export HOME=/work/tmp npm_config_cache=/work/tmp/npm npm_config_offline=true npm_config_update_notifier=false && ` +
+			`if [ -f tsconfig.json ]; then tsc -p . ; fi && npm test --if-present && mkdir -p /work/out && npm pack --pack-destination /work/out`
+	default:
+		return nil
+	}
+	// /tmp is a small noexec tmpfs, so compilers, test binaries and caches use /work/tmp.
+	return []string{"sh", "-c", `mkdir -p /work/tmp && export TMPDIR=/work/tmp && cd "$1" && ` + script, "sh", p}
+}
+
 // DocCommand returns the fixed command a tool runs in the sandbox. The path is passed as an
 // argument, never interpolated into a shell script.
 func DocCommand(tool, p string) []string {

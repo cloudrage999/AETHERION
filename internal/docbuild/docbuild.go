@@ -1,8 +1,10 @@
-// Package docbuild generates documentation from repositories in isolated builds (CAP-CQS-017,
+// Package docbuild runs isolated builds. It generates documentation from repositories in isolated builds (CAP-CQS-017,
 // CAP-INT-082, CAP-INT-083) on the sandboxed build service (CAP-EXT-006, CAP-DEL-016). The
 // control plane validates the request and keeps the result; a worker in the builds pool exports
 // the commit, runs Sphinx, Doxygen, MkDocs, Graphviz or the Structurizr CLI (C4) with no network and no credentials, and
-// uploads the generated site. Repository content, including Sphinx's conf.py and Doxygen
+// uploads the generated site. The same service compiles and tests code with the toolchain
+// profiles (CAP-DEV-008: C/C++, Java, .NET, Go, Python, JavaScript/TypeScript, Rust) on build
+// hosts (CAP-DEV-011, CAP-DEL-003) and keeps the artifacts. Repository content, including Sphinx's conf.py and Doxygen
 // filters, is treated as untrusted code: it only ever runs inside the sandbox.
 package docbuild
 
@@ -125,14 +127,18 @@ func (s *Service) conn(ctx context.Context, tx pgx.Tx, id, want, field string) (
 
 // Start validates and queues a build.
 func (s *Service) Start(ctx context.Context, tx pgx.Tx, tenantID, cellID, actor string, in Input) (*Build, error) {
-	if !slices.Contains(Tools, in.Tool) {
-		return nil, bad("tool must be one of %s", strings.Join(Tools, ", "))
+	toolchain := slices.Contains(jobs.ToolchainProfiles, in.Tool)
+	if !slices.Contains(Tools, in.Tool) && !toolchain {
+		return nil, bad("tool must be a documentation tool (%s) or a toolchain profile (%s)", strings.Join(Tools, ", "), strings.Join(jobs.ToolchainProfiles, ", "))
 	}
 	if in.Ref == "" {
 		in.Ref = "main"
 	}
 	if in.Path == "" {
-		in.Path = map[string]string{"sphinx": "docs", "mkdocs": ".", "doxygen": ".", "graphviz": ".", "c4": "."}[in.Tool]
+		in.Path = "."
+		if in.Tool == "sphinx" {
+			in.Path = "docs"
+		}
 	}
 	in.Path = path.Clean(in.Path)
 	if !pathRe.MatchString(in.Path) || path.IsAbs(in.Path) || strings.HasPrefix(in.Path, "..") || strings.HasPrefix(in.Path, "-") {
@@ -145,7 +151,7 @@ func (s *Service) Start(ctx context.Context, tx pgx.Tx, tenantID, cellID, actor 
 		return nil, bad("repository must be an owner/name path")
 	}
 	if in.Image == "" || !imageRe.MatchString(in.Image) {
-		return nil, bad("image must name the documentation tools image (see deploy/images/docs-tools)")
+		return nil, bad("image must name the documentation tools image (deploy/images/docs-tools) or the toolchain image (deploy/images/toolchains)")
 	}
 	if in.TimeoutS == 0 {
 		in.TimeoutS = 900
@@ -155,6 +161,9 @@ func (s *Service) Start(ctx context.Context, tx pgx.Tx, tenantID, cellID, actor 
 	}
 	if in.MemoryMB == 0 {
 		in.MemoryMB = 1024
+		if toolchain {
+			in.MemoryMB = 2048
+		}
 	}
 	if in.MemoryMB < 128 || in.MemoryMB > 16384 {
 		return nil, bad("memory_mb must be 128-16384")
@@ -203,11 +212,11 @@ func scan(r pgx.Row) (*Build, error) {
 // Get returns one build.
 func (s *Service) Get(ctx context.Context, tx pgx.Tx, id string) (*Build, error) {
 	if !ids.Valid(id) {
-		return nil, &Error{404, "documentation build not found"}
+		return nil, &Error{404, "build not found"}
 	}
 	b, err := scan(tx.QueryRow(ctx, `SELECT `+cols+` FROM doc_builds WHERE id=$1`, id))
 	if err == pgx.ErrNoRows {
-		return nil, &Error{404, "documentation build not found"}
+		return nil, &Error{404, "build not found"}
 	}
 	return b, err
 }
@@ -342,7 +351,7 @@ func (s *Service) onSuccess(ctx context.Context, tx pgx.Tx, job *workflow.Job, r
 	if err != nil {
 		return err
 	}
-	rec, err := s.Evidence.Save(ctx, tx, tenantID, cellID, &evidence.Bundle{Subject: "repo:" + in.Repository + "@" + r.Commit, Kind: "doc_build", CreatedAt: time.Now().UTC(),
+	rec, err := s.Evidence.Save(ctx, tx, tenantID, cellID, &evidence.Bundle{Subject: "repo:" + in.Repository + "@" + r.Commit, Kind: evidenceKind(in.Tool), CreatedAt: time.Now().UTC(),
 		Items: []evidence.BundleItem{logItem}, Summary: map[string]any{"build_id": in.BuildID, "tool": in.Tool, "commit": r.Commit, "image": in.Image, "image_digest": r.ImageDigest,
 			"exit_code": r.ExitCode, "timed_out": r.TimedOut, "status": status, "artifact_sha256": r.ArtifactSHA256, "output_files": r.OutputFiles, "sandbox": r.Sandbox}})
 	if err != nil {
@@ -365,6 +374,14 @@ func (s *Service) onSuccess(ctx context.Context, tx pgx.Tx, job *workflow.Job, r
 		return err
 	}
 	return s.Engine.FinishRun(ctx, tx, job.RunID, status, errMsg)
+}
+
+// evidenceKind separates documentation builds from toolchain (compile and test) builds.
+func evidenceKind(tool string) string {
+	if slices.Contains(jobs.ToolchainProfiles, tool) {
+		return "toolchain_build"
+	}
+	return "doc_build"
 }
 
 func (s *Service) onFailure(ctx context.Context, tx pgx.Tx, job *workflow.Job, class, msg string) error {
