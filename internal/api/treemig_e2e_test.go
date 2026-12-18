@@ -43,7 +43,9 @@ func TestTreeMigration(t *testing.T) {
 	connect := func(name, prov, secret string, cfg map[string]any) string {
 		ref := e.do("POST", o+"/secrets", tok, map[string]any{"name": name + "-secret", "value": secret}, 201)["ref"].(string)
 		id := m(e.do("POST", o+"/connections", tok, map[string]any{"name": name, "provider": prov, "discover": true, "config": cfg, "secret_ref": ref}, 201)["connection"])["id"].(string)
-		e.drive(func() bool { return m(e.do("GET", o+"/connections/"+id, tok, nil, 200)["connection"])["status"] == "connected" })
+		e.drive(func() bool {
+			return m(e.do("GET", o+"/connections/"+id, tok, nil, 200)["connection"])["status"] == "connected"
+		})
 		return id
 	}
 	id := fmt.Sprint(time.Now().UnixNano() % 1e9)
