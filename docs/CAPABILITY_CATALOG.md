@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 484 |
-| ⚪ planned | 110 |
+| 🟡 prototype | 486 |
+| ⚪ planned | 108 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -24,8 +24,8 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [CMD — Command Center](#cmd-command-center) (4, 4 started)
 - [UXW — Unified User Experience](#uxw-unified-user-experience) (6, 3 started)
 - [PRJ — Products & Projects](#prj-products--projects) (4, 4 started)
-- [RPF — Resource & Product Factory](#rpf-resource--product-factory) (13, 9 started)
-- [S2P — Startup-to-Production Factory](#s2p-startup-to-production-factory) (17, 2 started)
+- [RPF — Resource & Product Factory](#rpf-resource--product-factory) (13, 10 started)
+- [S2P — Startup-to-Production Factory](#s2p-startup-to-production-factory) (17, 3 started)
 - [BRK — Cloud Resource Brokerage & Marketplace](#brk-cloud-resource-brokerage--marketplace) (12, 10 started)
 - [INF — Infrastructure & Cloud Orchestration](#inf-infrastructure--cloud-orchestration) (18, 15 started)
 - [ENV — Blueprint Engine & Environment Factory](#env-blueprint-engine--environment-factory) (15, 11 started)
@@ -349,7 +349,7 @@ _Source: v7 §4.1, §3.3_
 | `CAP-RPF-008` | Environment creation from allocated resources<br/><sub>Environments are created from connections bound at install time and checked against the blueprint's provider bindings; connections onboarded as resources require an active allocation for the environment's project (resource e2e).</sub> | native | 4 | 🟡 prototype | high |  |
 | `CAP-RPF-009` | Resource lifecycle management (onboard → allocate → reclaim → retire)<br/><sub>onboard -> allocate -> reclaim (new environments refused at once; completes when the project's environments are gone) -> retire (only without open allocations).</sub> | native | 4 | 🟡 prototype | high |  |
 | `CAP-RPF-010` | Product delivery workflows | native | 4 | ⚪ planned | medium |  |
-| `CAP-RPF-011` | Product readiness evaluation | native | 4 | ⚪ planned | medium |  |
+| `CAP-RPF-011` | Product readiness evaluation<br/><sub>Product profile: ownership, runbook, pipeline, passing latest tests, approved release whose artifacts pass the supply-chain policy. Every check reads live records and fails when there is nothing to read; results stored with an evidence bundle and audited.</sub> | native | 4 | 🟡 prototype | medium |  |
 | `CAP-RPF-012` | Contractual ownership records (IP, data, infrastructure rights explicit)<br/><sub>Rights record with IP, data and infrastructure holders, all required at onboarding; the platform never fills them in.</sub> | native | 11 | 🟡 prototype | high |  |
 | `CAP-RPF-013` | Resource-owner usage and performance reporting<br/><sub>Per-resource 30-day changes, successes, failures, success rate, environments total and per-project breakdown.</sub> | native | 11 | 🟡 prototype | low |  |
 
@@ -372,7 +372,7 @@ _Source: v7 §4.2; v6 §2.3_
 | `CAP-S2P-011` | Automated testing setup | native | 5 | ⚪ planned | low |  |
 | `CAP-S2P-012` | Security scanning setup<br/><sub>Generated pipelines can include secret scanning (Gitleaks), SBOM generation (Syft) uploaded to AETHERION, and vulnerability scanning (Grype) failing on critical findings.</sub> | native | 5 | 🟡 prototype | low |  |
 | `CAP-S2P-013` | Staging deployment | native | 5 | ⚪ planned | low |  |
-| `CAP-S2P-014` | Production readiness assessment | native | 5 | ⚪ planned | low |  |
+| `CAP-S2P-014` | Production readiness assessment<br/><sub>Production profile adds on-call, alerting with runbooks, SLOs, deployment of the approved release to the last promotion stage, verified backups within 2x interval, a passed DR drill within its interval and no open sev1/sev2 incidents; postmortem gaps are warnings. Tested with a real PostgreSQL backup and isolated-restore drill.</sub> | native | 5 | 🟡 prototype | low |  |
 | `CAP-S2P-015` | Production deployment | native | 5 | ⚪ planned | high |  |
 | `CAP-S2P-016` | Observability and backup configuration | native | 7 | ⚪ planned | low |  |
 | `CAP-S2P-017` | Scaling and optimization guidance | native | 11 | ⚪ planned | low |  |

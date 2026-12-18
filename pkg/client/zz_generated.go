@@ -1423,6 +1423,13 @@ func (c *Client) EvaluateQuality(ctx context.Context, org string, query url.Valu
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/quality/evaluate", query, nil)
 }
 
+// EvaluateReadiness: Evaluate product or production readiness of a service from live records; stored with evidence
+//
+// POST /orgs/{org}/readiness-evaluations
+func (c *Client) EvaluateReadiness(ctx context.Context, org string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/readiness-evaluations", query, body)
+}
+
 // EventStream: Server-sent events for the organisation
 //
 // GET /orgs/{org}/events/stream
@@ -2002,6 +2009,13 @@ func (c *Client) GetQualityGate(ctx context.Context, org string, query url.Value
 // GET /orgs/{org}/quality/scans/{id}
 func (c *Client) GetQualityScan(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/quality/scans/"+url.PathEscape(id)+"", query, nil)
+}
+
+// GetReadiness: One readiness evaluation with every check, its detail and references
+//
+// GET /orgs/{org}/readiness-evaluations/{id}
+func (c *Client) GetReadiness(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/readiness-evaluations/"+url.PathEscape(id)+"", query, nil)
 }
 
 // GetRegistryMigration: Get a registry migration with its last sync and verification results per tag
@@ -2982,6 +2996,13 @@ func (c *Client) ListQuotas(ctx context.Context, org string, query url.Values) (
 // GET /orgs/{org}/cost-rates
 func (c *Client) ListRates(ctx context.Context, org string, query url.Values) (*Response, error) {
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/cost-rates", query, nil)
+}
+
+// ListReadiness: Readiness evaluations, newest first (filter by service_id), and the checks each profile requires
+//
+// GET /orgs/{org}/readiness-evaluations
+func (c *Client) ListReadiness(ctx context.Context, org string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/readiness-evaluations", query, nil)
 }
 
 // ListRecommendations: Optimisation recommendations with evidence, impact, risk, change cost and rollback
