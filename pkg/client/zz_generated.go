@@ -3117,6 +3117,13 @@ func (c *Client) ProviderScorecards(ctx context.Context, query url.Values) (*Res
 	return c.Do(ctx, "GET", "/providers/scorecards", query, nil)
 }
 
+// ProvisionMigrationTarget: Create the target schema and the source's missing tables (columns, keys, checks, foreign keys, indexes) on the target in one transaction, then re-assess; existing tables are never changed; refused once data was copied
+//
+// POST /orgs/{org}/migrations/{id}/provision-target
+func (c *Client) ProvisionMigrationTarget(ctx context.Context, org string, id string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/migrations/"+url.PathEscape(id)+"/provision-target", query, body)
+}
+
 // PublishBlueprint: Re-validate, sign (Ed25519) and freeze a draft
 //
 // POST /orgs/{org}/blueprints/{id}/publish

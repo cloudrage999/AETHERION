@@ -24,9 +24,10 @@ type ColumnShape struct {
 
 // ForeignKeyShape describes a foreign key.
 type ForeignKeyShape struct {
-	Name     string   `json:"name"`
-	Columns  []string `json:"columns"`
-	RefTable string   `json:"ref_table"` // schema.table
+	Name       string   `json:"name"`
+	Columns    []string `json:"columns"`
+	RefTable   string   `json:"ref_table"` // schema.table
+	RefColumns []string `json:"ref_columns,omitempty"`
 }
 
 // TableShape describes one table.
@@ -55,12 +56,21 @@ func (t TableShape) Column(name string) (ColumnShape, bool) {
 
 // SchemaSnapshot is the structure of one schema at a point in time.
 type SchemaSnapshot struct {
-	Schema        string       `json:"schema"`
-	Exists        bool         `json:"exists"`
-	ServerVersion string       `json:"server_version"`
-	Tables        []TableShape `json:"tables"`
-	Extensions    []string     `json:"extensions"`
-	Unsupported   []string     `json:"unsupported"` // objects present but not migratable
+	Schema        string `json:"schema"`
+	Exists        bool   `json:"exists"`
+	ServerVersion string `json:"server_version"`
+	// VersionNum is the numeric server version (for example 170002); 0 when unknown.
+	VersionNum int `json:"server_version_num,omitempty"`
+	// Encoding, Collation and CType describe the database; LocaleProvider is libc, icu or builtin.
+	Encoding       string `json:"encoding,omitempty"`
+	Collation      string `json:"collation,omitempty"`
+	CType          string `json:"ctype,omitempty"`
+	LocaleProvider string `json:"locale_provider,omitempty"`
+	// AvailableExtensions are the extensions the server can install.
+	AvailableExtensions []string     `json:"available_extensions,omitempty"`
+	Tables              []TableShape `json:"tables"`
+	Extensions          []string     `json:"extensions"`
+	Unsupported         []string     `json:"unsupported"` // objects present but not migratable
 }
 
 // Table returns a table by name.
@@ -176,6 +186,25 @@ type Migrator interface {
 	Validate(ctx context.Context, src, dst Connection, tables []ValidateTable) ([]TableValidation, error)
 	// ClearRange deletes target rows in [lo, hi) (all rows when unbounded); used by rollback.
 	ClearRange(ctx context.Context, dst Connection, schema, table, key string, lo, hi *int64) (int64, error)
+}
+
+// ProvisionResult reports what ProvisionSchema created.
+type ProvisionResult struct {
+	Schema        string   `json:"schema"`
+	SchemaCreated bool     `json:"schema_created"`
+	Created       []string `json:"created"` // tables
+	Skipped       []string `json:"skipped"` // tables that already existed, left untouched
+	ForeignKeys   int      `json:"foreign_keys"`
+	Indexes       int      `json:"indexes"`
+	Statements    []string `json:"statements"`
+	Notes         []string `json:"notes"`
+}
+
+// SchemaProvisioner is implemented by migrators that can create a target schema from a
+// source snapshot (CAP-MIG-021). It only creates missing objects: existing tables are never
+// altered or dropped, and everything happens in one transaction.
+type SchemaProvisioner interface {
+	ProvisionSchema(ctx context.Context, dst Connection, schema string, src SchemaSnapshot, tables []string) (*ProvisionResult, error)
 }
 
 // Transforms are versioned with the mapping that uses them. Each has a fixed meaning.

@@ -59,6 +59,33 @@ range at a time. The source is only ever read.
       made after cutover aren't copied back, so you must acknowledge the caveats;
     - **none**: after decommissioning.
 
+## Version upgrades and target provisioning (CAP-MIG-021)
+
+A migration whose target runs a newer PostgreSQL major version is a logical upgrade. The
+source is read only, so the old server keeps running until cutover.
+
+- **Assessment** adds an `upgrade` section: both server versions, the direction (`same`,
+  `upgrade`, `downgrade`), and what changes between them. A downgrade is a blocker. So are
+  extensions that the target server cannot install, columns of types removed in between (for
+  example `abstime` before 12), extensions removed in between (for example `adminpack` in 17),
+  and a target encoding that cannot hold the source's characters. A different default
+  collation or locale provider is a warning, because text may sort differently.
+- **`POST .../migrations/{id}/provision-target`** creates the target schema and every source
+  table that is missing there, in one transaction on the target: columns with their types,
+  NOT NULL and defaults, primary keys, CHECK constraints, then foreign keys and indexes
+  (expression and unique indexes included). Serial and identity columns become `BY DEFAULT`
+  identity columns so the copied keys are kept; the result notes that their sequences must
+  be advanced past the copied keys before new rows are written. Tables that already exist
+  are reported as skipped and never altered, nothing is dropped, and provisioning is refused
+  once data has been copied. Pass `{"tables": [...]}` to limit it to some tables.
+- When provisioning finishes, the migration is assessed again; a clean assessment produces
+  the default mapping, which a second person approves as usual. Waves, copy runs, validation
+  and cutover are unchanged.
+
+Tested from PostgreSQL 16 to a real PostgreSQL 17 server (`scripts/test-targets.sh pg17`,
+`internal/api/dbupgrade_e2e_test.go`): the data is compared row for row by digest, and the
+target's check constraint, foreign key and unique expression index are exercised.
+
 ## Consistency modes (CAP-MIG-013)
 
 | Mode | Support | Guarantee |

@@ -88,6 +88,22 @@ func (s *Server) assessMigration(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+func (s *Server) provisionMigrationTarget(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Tables []string `json:"tables"`
+	}
+	if r.ContentLength != 0 {
+		if err := httpx.Decode(r, &in); err != nil {
+			httpx.Fail(w, r, err)
+			return
+		}
+	}
+	s.migTx(w, r, authz.MigrationWrite, 202, func(t *tenantCtx, tx pgx.Tx) (any, error) {
+		m, err := s.Migrations.Provision(r.Context(), tx, t.Org.ID, t.Org.CellID, t.actor(), r.PathValue("id"), in.Tables)
+		return map[string]any{"migration": m}, err
+	})
+}
+
 func (s *Server) listMappings(w http.ResponseWriter, r *http.Request) {
 	s.migTx(w, r, authz.MigrationRead, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
 		out, err := s.Migrations.Mappings(r.Context(), tx, r.PathValue("id"))

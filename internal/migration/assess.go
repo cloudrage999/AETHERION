@@ -65,6 +65,7 @@ type Assessment struct {
 	Warnings  []string                `json:"warnings"`
 	TotalRows int64                   `json:"total_rows"`
 	TotalSize int64                   `json:"total_size_bytes"`
+	Upgrade   *Upgrade                `json:"upgrade,omitempty"` // server version comparison (CAP-MIG-021)
 }
 
 var typmodRe = regexp.MustCompile(`^([a-z ]+)\((\d+)(?:,(\d+))?\)$`)
@@ -175,8 +176,11 @@ func assess(src, dst provider.SchemaSnapshot) *Assessment {
 		a.Blockers = append(a.Blockers, "source schema "+src.Schema+" does not exist")
 	}
 	if !dst.Exists {
-		a.Blockers = append(a.Blockers, "target schema "+dst.Schema+" does not exist; create it and its tables first (for example with a postgres.create_schema change)")
+		a.Blockers = append(a.Blockers, "target schema "+dst.Schema+" does not exist; provision it from the source (POST .../provision-target) or create it and its tables first")
 	}
+	a.Upgrade = assessUpgrade(src, dst)
+	a.Blockers = append(a.Blockers, a.Upgrade.Blockers...)
+	a.Warnings = append(a.Warnings, a.Upgrade.Warnings...)
 	for _, u := range src.Unsupported {
 		a.Warnings = append(a.Warnings, "source "+u+" is not migrated")
 	}

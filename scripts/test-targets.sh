@@ -147,10 +147,19 @@ up_prometheus() {
   echo "export AETHER_TEST_PROMETHEUS=http://127.0.0.1:9090"
 }
 
+up_pg17() {
+  # A PostgreSQL 17 server on 127.0.0.1:5433 as the target of version-upgrade migrations
+  # (the CI database is PostgreSQL 16).
+  docker rm -f aeth-pg17 >/dev/null 2>&1 || true
+  docker run -d --name aeth-pg17 -p 127.0.0.1:5433:5432 -e POSTGRES_PASSWORD=aeth-test-pw postgres:17-alpine >/dev/null
+  for _ in $(seq 1 30); do docker exec aeth-pg17 pg_isready -U postgres -h 127.0.0.1 >/dev/null 2>&1 && break; sleep 1; done
+  echo "export AETHER_TEST_PG17=127.0.0.1:5433 AETHER_TEST_PG17_PASSWORD=aeth-test-pw"
+}
+
 up_lb() {
   # HAProxy 3.0 balancing two tiny HTTP servers (each answers with its name) plus a third,
   # unused server for add/remove tests. Frontend on 127.0.0.1:18480, Runtime API on 127.0.0.1:19999.
-  docker rm -f aeth-lb aeth-lb-s1 aeth-lb-s2 aeth-lb-s3 aeth-prometheus >/dev/null 2>&1 || true
+  docker rm -f aeth-lb aeth-lb-s1 aeth-lb-s2 aeth-lb-s3 >/dev/null 2>&1 || true
   docker network create aeth-lb >/dev/null 2>&1 || true
   for s in s1 s2 s3; do
     docker run -d --name "aeth-lb-$s" --network aeth-lb alpine:3.20 sh -c \
@@ -326,13 +335,14 @@ up_kms() {
 }
 
 case "${1:-up}" in
-  up) up_k3s; up_sshd; up_data; up_observability; up_delivery; up_ansible; up_dns; up_pgbackrest; up_workspaces; up_infra; up_kms; up_firewall; up_lb; up_prometheus ;;
+  up) up_k3s; up_sshd; up_data; up_observability; up_delivery; up_ansible; up_dns; up_pgbackrest; up_workspaces; up_infra; up_kms; up_firewall; up_lb; up_prometheus; up_pg17 ;;
   infra) up_infra ;;
   kms) up_kms ;;
   pki) setup_pki ;;
   firewall) up_firewall ;;
   lb) up_lb ;;
   prometheus) up_prometheus ;;
+  pg17) up_pg17 ;;
   workspaces) up_workspaces ;;
   pgbackrest) up_pgbackrest ;;
   chart-images) chart_images ;;
@@ -343,6 +353,6 @@ case "${1:-up}" in
   data) up_data ;;
   k3s) up_k3s ;;
   sshd) up_sshd ;;
-  down) docker rm -f aeth-k3s aeth-sshd aeth-mysql aeth-valkey aeth-mongo aeth-redpanda aeth-kafka aeth-rabbitmq aeth-clickhouse aeth-s3 aeth-mssql aeth-webdav aeth-smb aeth-nats aeth-registry aeth-jaeger aeth-grafana aeth-loki aeth-alertmanager aeth-tempo aeth-jenkins aeth-pulsar aeth-ansible-host aeth-pdns aeth-pg-host aeth-redfish aeth-openfga aeth-zabbix-web aeth-zabbix aeth-zbx-db aeth-fw aeth-lb aeth-lb-s1 aeth-lb-s2 aeth-lb-s3 >/dev/null 2>&1 || true ;;
+  down) docker rm -f aeth-k3s aeth-sshd aeth-mysql aeth-valkey aeth-mongo aeth-redpanda aeth-kafka aeth-rabbitmq aeth-clickhouse aeth-s3 aeth-mssql aeth-webdav aeth-smb aeth-nats aeth-registry aeth-jaeger aeth-grafana aeth-loki aeth-alertmanager aeth-tempo aeth-jenkins aeth-pulsar aeth-ansible-host aeth-pdns aeth-pg-host aeth-redfish aeth-openfga aeth-zabbix-web aeth-zabbix aeth-zbx-db aeth-fw aeth-lb aeth-lb-s1 aeth-lb-s2 aeth-lb-s3 aeth-prometheus aeth-pg17 >/dev/null 2>&1 || true ;;
   *) echo "usage: $0 up|k3s|sshd|data|observability|delivery|ansible|dns|pgbackrest|workspaces|infra|chart-images|down" >&2; exit 2 ;;
 esac

@@ -483,6 +483,7 @@ func (s *Service) Register() {
 	s.Engine.Register(jobs.KindMigChunk, workflow.Handler{OnSuccess: s.onChunk, OnFailure: s.onChunkFailure})
 	s.Engine.Register(jobs.KindMigValidate, workflow.Handler{OnSuccess: s.onValidate, OnFailure: s.onRunJobFailure})
 	s.Engine.Register(jobs.KindMigClear, workflow.Handler{OnSuccess: s.onClear, OnFailure: s.onRunJobFailure})
+	s.Engine.Register(jobs.KindMigProvision, workflow.Handler{OnSuccess: s.onProvision, OnFailure: s.onProvisionFailure})
 }
 
 func (s *Service) onAssess(ctx context.Context, tx pgx.Tx, job *workflow.Job, result json.RawMessage) error {

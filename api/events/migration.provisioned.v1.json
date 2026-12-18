@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["migration_id", "schema_created", "tables_created", "tables_skipped"],
+  "properties": {
+    "migration_id": { "type": "string" },
+    "schema_created": { "type": "boolean" },
+    "tables_created": { "type": "integer" },
+    "tables_skipped": { "type": "integer" }
+  },
+  "title": "migration.provisioned",
+  "description": "Payload of the migration.provisioned event (schema version 1)."
+}

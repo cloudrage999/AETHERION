@@ -4434,9 +4434,15 @@ domains:
         title: "Type: database version, schema and data upgrade"
         mode: native
         phase: 6
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/api/dbupgrade_e2e_test.go#TestDatabaseUpgrade"
+          - "internal/migration/upgrade.go"
+          - "providers/postgres/provision.go"
+          - "docs/guides/data-migrations.md"
+        notes: "Logical PostgreSQL major-version upgrades: the assessment compares server versions, refuses downgrades, flags removed types and extensions, unavailable extensions, encoding and collation changes; the target schema (columns, keys, checks, foreign keys, indexes) is provisioned from the source in one transaction without touching existing tables; data is copied and validated by the chunked engine. Tested from PostgreSQL 16 to a real PostgreSQL 17 server."
       - id: CAP-MIG-022
         title: "Type: file and object storage"
         mode: native
