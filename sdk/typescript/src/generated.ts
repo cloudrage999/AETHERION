@@ -2277,6 +2277,11 @@ export class AetherionClient {
     return this.request("GET", `/providers/scorecards`, query, undefined);
   }
 
+  /** Create the target schema and the source's missing tables (columns, keys, checks, foreign keys, indexes) on the target in one transaction, then re-assess; existing tables are never changed; refused once data was copied (POST /orgs/{org}/migrations/{id}/provision-target) */
+  provisionMigrationTarget(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/migrations/${enc(id)}/provision-target`, query, body);
+  }
+
   /** Re-validate, sign (Ed25519) and freeze a draft (POST /orgs/{org}/blueprints/{id}/publish) */
   publishBlueprint(org: string, id: string, query?: Query): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/blueprints/${enc(id)}/publish`, query, undefined);

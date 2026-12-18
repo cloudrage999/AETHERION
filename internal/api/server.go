@@ -730,6 +730,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST "+o+"/migrations", s.authn(s.createMigration))
 	mux.HandleFunc("GET "+o+"/migrations/{id}", s.authn(s.getMigration))
 	mux.HandleFunc("POST "+o+"/migrations/{id}/assess", s.authn(s.assessMigration))
+	mux.HandleFunc("POST "+o+"/migrations/{id}/provision-target", s.authn(s.provisionMigrationTarget))
 	mux.HandleFunc("GET "+o+"/migrations/{id}/mappings", s.authn(s.listMappings))
 	mux.HandleFunc("PUT "+o+"/migrations/{id}/mapping", s.authn(s.putMapping))
 	mux.HandleFunc("POST "+o+"/migrations/{id}/mappings/{version}/approve", s.authn(s.approveMapping))

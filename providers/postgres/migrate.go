@@ -52,7 +52,25 @@ func (p *Provider) Snapshot(ctx context.Context, c provider.Connection, schema s
 	if err := tx.QueryRow(ctx, `SELECT current_setting('server_version'), EXISTS(SELECT 1 FROM pg_namespace WHERE nspname=$1)`, schema).Scan(&s.ServerVersion, &s.Exists); err != nil {
 		return nil, classify("schema", err)
 	}
-	rows, err := tx.Query(ctx, `SELECT extname FROM pg_extension WHERE extname<>'plpgsql' ORDER BY 1`)
+	if err := tx.QueryRow(ctx, `SELECT current_setting('server_version_num')::int, pg_encoding_to_char(encoding), datcollate, datctype
+		FROM pg_database WHERE datname=current_database()`).Scan(&s.VersionNum, &s.Encoding, &s.Collation, &s.CType); err != nil {
+		return nil, classify("database", err)
+	}
+	s.LocaleProvider = "libc"
+	if s.VersionNum >= 150000 {
+		if err := tx.QueryRow(ctx, `SELECT CASE datlocprovider WHEN 'i' THEN 'icu' WHEN 'b' THEN 'builtin' ELSE 'libc' END FROM pg_database WHERE datname=current_database()`).
+			Scan(&s.LocaleProvider); err != nil {
+			return nil, classify("locale provider", err)
+		}
+	}
+	rows, err := tx.Query(ctx, `SELECT name FROM pg_available_extensions ORDER BY 1`)
+	if err != nil {
+		return nil, classify("available extensions", err)
+	}
+	if s.AvailableExtensions, err = pgx.CollectRows(rows, pgx.RowTo[string]); err != nil {
+		return nil, classify("available extensions", err)
+	}
+	rows, err = tx.Query(ctx, `SELECT extname FROM pg_extension WHERE extname<>'plpgsql' ORDER BY 1`)
 	if err != nil {
 		return nil, classify("extensions", err)
 	}
@@ -129,13 +147,15 @@ func tableShape(ctx context.Context, tx pgx.Tx, schema, name string) (*provider.
 		return nil, classify("count", err)
 	}
 	rows, err = tx.Query(ctx, `SELECT conname, ARRAY(SELECT a.attname FROM unnest(conkey) WITH ORDINALITY k(n,o) JOIN pg_attribute a ON a.attrelid=conrelid AND a.attnum=k.n ORDER BY k.o),
-		confrelid::regclass::text FROM pg_constraint WHERE conrelid=$1::regclass AND contype='f' ORDER BY conname`, rel)
+		confrelid::regclass::text,
+		ARRAY(SELECT a.attname FROM unnest(confkey) WITH ORDINALITY k(n,o) JOIN pg_attribute a ON a.attrelid=confrelid AND a.attnum=k.n ORDER BY k.o)
+		FROM pg_constraint WHERE conrelid=$1::regclass AND contype='f' ORDER BY conname`, rel)
 	if err != nil {
 		return nil, classify("foreign keys", err)
 	}
 	if t.ForeignKeys, err = pgx.CollectRows(rows, func(r pgx.CollectableRow) (provider.ForeignKeyShape, error) {
 		var f provider.ForeignKeyShape
-		err := r.Scan(&f.Name, &f.Columns, &f.RefTable)
+		err := r.Scan(&f.Name, &f.Columns, &f.RefTable, &f.RefColumns)
 		if !strings.Contains(f.RefTable, ".") {
 			f.RefTable = schema + "." + f.RefTable
 		}
