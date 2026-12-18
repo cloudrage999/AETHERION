@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "tree_migration_id",
+    "pass",
+    "copied",
+    "failed"
+  ],
+  "properties": {
+    "tree_migration_id": {
+      "type": "string"
+    },
+    "pass": {
+      "type": "integer"
+    },
+    "copied": {
+      "type": "integer"
+    },
+    "failed": {
+      "type": "integer"
+    }
+  },
+  "title": "tree_migration.synced",
+  "description": "A sync pass of a tree migration finished copying (schema version 1). Each copied file was verified as it was written; failed files are retried by the next sync."
+}

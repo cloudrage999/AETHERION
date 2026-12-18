@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "tree_migration_id",
+    "pass",
+    "error"
+  ],
+  "properties": {
+    "tree_migration_id": {
+      "type": "string"
+    },
+    "pass": {
+      "type": "integer"
+    },
+    "error": {
+      "type": "string"
+    }
+  },
+  "title": "tree_migration.failed",
+  "description": "A tree migration pass failed (schema version 1)."
+}
