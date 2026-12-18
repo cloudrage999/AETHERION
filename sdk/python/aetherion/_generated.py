@@ -916,6 +916,10 @@ class _Operations:
         """Get a connection (GET /orgs/{org}/connections/{id})"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/connections/{_q(id, safe='')}", query, None)
 
+    def get_contract(self, org, id, query=None):
+        """Get one API contract with its breaking and non-breaking changes (GET /orgs/{org}/quality/contracts/{id})"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/quality/contracts/{_q(id, safe='')}", query, None)
+
     def get_correlation(self, org, id, query=None):
         """Get a correlation and its result (GET /orgs/{org}/correlations/{id})"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/correlations/{_q(id, safe='')}", query, None)
@@ -1395,6 +1399,10 @@ class _Operations:
     def list_contract_runs(self, org, api, query=None):
         """Recent contract checks (GET /orgs/{org}/apis/{api}/contract-checks)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/apis/{_q(api, safe='')}/contract-checks", query, None)
+
+    def list_contracts(self, org, query=None):
+        """List a repository's API contracts with their compatibility (query repo, optional name) (GET /orgs/{org}/quality/contracts)"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/quality/contracts", query, None)
 
     def list_correlations(self, org, query=None):
         """List metric/log/trace correlations (GET /orgs/{org}/correlations)"""
@@ -2467,6 +2475,10 @@ class _Operations:
     def upload_attachment(self, org, key, query=None, body=None):
         """Attach a file (raw body, ?name=; 10 MiB; active content stored as octet-stream) (POST /orgs/{org}/work/items/{key}/attachments)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/work/items/{_q(key, safe='')}/attachments", query, body)
+
+    def upload_contract(self, org, query=None, body=None):
+        """Upload an OpenAPI 3 or Swagger 2.0 contract (JSON or YAML; query repo, commit or run_id, and name); it is compared with the latest contract of the same name from another commit and breaking changes are reported (POST /orgs/{org}/quality/contracts)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/quality/contracts", query, body)
 
     def upload_coverage(self, org, query=None, body=None):
         """Upload a coverage report (Cobertura, LCOV or Go profile) (POST /orgs/{org}/quality/coverage)"""

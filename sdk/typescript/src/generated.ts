@@ -1192,6 +1192,11 @@ export class AetherionClient {
     return this.request("GET", `/orgs/${enc(org)}/connections/${enc(id)}`, query, undefined);
   }
 
+  /** Get one API contract with its breaking and non-breaking changes (GET /orgs/{org}/quality/contracts/{id}) */
+  getContract(org: string, id: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/quality/contracts/${enc(id)}`, query, undefined);
+  }
+
   /** Get a correlation and its result (GET /orgs/{org}/correlations/{id}) */
   getCorrelation(org: string, id: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/correlations/${enc(id)}`, query, undefined);
@@ -1790,6 +1795,11 @@ export class AetherionClient {
   /** Recent contract checks (GET /orgs/{org}/apis/{api}/contract-checks) */
   listContractRuns(org: string, api: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/apis/${enc(api)}/contract-checks`, query, undefined);
+  }
+
+  /** List a repository's API contracts with their compatibility (query repo, optional name) (GET /orgs/{org}/quality/contracts) */
+  listContracts(org: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/quality/contracts`, query, undefined);
   }
 
   /** List metric/log/trace correlations (GET /orgs/{org}/correlations) */
@@ -3132,6 +3142,11 @@ export class AetherionClient {
     return this.request("POST", `/orgs/${enc(org)}/work/items/${enc(key)}/attachments`, query, body);
   }
 
+  /** Upload an OpenAPI 3 or Swagger 2.0 contract (JSON or YAML; query repo, commit or run_id, and name); it is compared with the latest contract of the same name from another commit and breaking changes are reported (POST /orgs/{org}/quality/contracts) */
+  uploadContract(org: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/quality/contracts`, query, body);
+  }
+
   /** Upload a coverage report (Cobertura, LCOV or Go profile) (POST /orgs/{org}/quality/coverage) */
   uploadCoverage(org: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/quality/coverage`, query, body);
@@ -3266,6 +3281,32 @@ export class AetherionClient {
   yankExtension(org: string, ns: string, name: string, version: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/extensions/registry/${enc(ns)}/${enc(name)}/versions/${enc(version)}/yank`, query, body);
   }
+}
+
+export interface ApiContract {
+  baseline_id?: string;
+  breaking_count: number;
+  commit: string;
+  compatible: boolean;
+  created_at: string;
+  created_by: string;
+  evidence_id?: string;
+  format: "openapi-3" | "swagger-2";
+  id: string;
+  name: string;
+  nonbreaking_count: number;
+  operations: number;
+  repo: string;
+  report?: {
+    breaking: Array<ContractChange>;
+    compatible: boolean;
+    non_breaking: Array<ContractChange>;
+    operations: number;
+    operations_added?: number;
+    operations_removed?: number;
+  };
+  title: string;
+  version: string;
 }
 
 export interface AuditVerify {
@@ -3427,6 +3468,14 @@ export interface Connection {
   simulated?: boolean;
   status?: string;
   tier?: "unspecified" | "production" | "non_production";
+}
+
+export interface ContractChange {
+  breaking: boolean;
+  detail: string;
+  kind: string;
+  location: string;
+  operation: string;
 }
 
 export interface DeadLetter {
@@ -3755,6 +3804,21 @@ export interface Provider {
   secret_hint?: string;
   simulated?: boolean;
   version?: string;
+}
+
+export interface QualityGate {
+  block_categories: Array<string>;
+  block_secrets: boolean;
+  block_severity: "critical" | "high" | "medium" | "low" | "none";
+  configured: boolean;
+  max_new_findings: number;
+  max_p95_regression_pct?: number;
+  min_coverage?: number;
+  require_compatible_contracts: boolean;
+  require_load_test: boolean;
+  required_categories: Array<string>;
+  updated_at?: string;
+  updated_by?: string;
 }
 
 export interface Resource {

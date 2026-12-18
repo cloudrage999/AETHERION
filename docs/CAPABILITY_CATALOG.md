@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 460 |
-| ⚪ planned | 134 |
+| 🟡 prototype | 461 |
+| ⚪ planned | 133 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -30,7 +30,7 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [INF — Infrastructure & Cloud Orchestration](#inf-infrastructure--cloud-orchestration) (18, 14 started)
 - [ENV — Blueprint Engine & Environment Factory](#env-blueprint-engine--environment-factory) (15, 11 started)
 - [DEV — Developer Experience & Workspaces](#dev-developer-experience--workspaces) (20, 12 started)
-- [CQS — Code Intelligence, Quality & DevSecOps](#cqs-code-intelligence-quality--devsecops) (18, 15 started)
+- [CQS — Code Intelligence, Quality & DevSecOps](#cqs-code-intelligence-quality--devsecops) (18, 16 started)
 - [DEL — DevOps, CI/CD, Artifacts & Release](#del-devops-cicd-artifacts--release) (16, 13 started)
 - [OBS — Operate & Observe](#obs-operate--observe) (15, 15 started)
 - [ROC — Remote Operations Center](#roc-remote-operations-center) (6, 6 started)
@@ -489,7 +489,7 @@ _Source: v6 §9_
 | `CAP-CQS-011` | Container scanning (Trivy, Grype)<br/><sub>Trivy and Grype SARIF as category 'container', CVSS security-severity mapped to critical/high/medium/low.</sub> | connected | 5 | 🟡 prototype | high |  |
 | `CAP-CQS-012` | IaC scanning<br/><sub>Checkov, tfsec and KICS SARIF detected as category 'iac'.</sub> | connected | 5 | 🟡 prototype | high |  |
 | `CAP-CQS-013` | Testing integrations: GoogleTest, Catch2, pytest, JUnit, Playwright<br/><sub>JUnit XML from GoogleTest, Catch2, pytest, Playwright and JUnit with tool detection, flaky/recurring failure tracking, and a tests deployment gate.</sub> | connected | 5 | 🟡 prototype | low |  |
-| `CAP-CQS-014` | Contract testing | connected | 5 | ⚪ planned | low |  |
+| `CAP-CQS-014` | Contract testing<br/><sub>OpenAPI 3 and Swagger 2.0 contracts (JSON/YAML) are diffed for breaking changes per repository and name, stored with evidence, and enforced by the quality gate (require_compatible_contracts). Providers are verified with GET-only calls whose JSON responses are validated against the documented schema. Tested with AETHERION's own contract against the running server and with Gitea 1.22's real Swagger contract against a live Gitea. No request bodies are generated, oneOf/anyOf are not validated, no Pact broker.</sub> | connected | 5 | 🟡 prototype | low |  |
 | `CAP-CQS-015` | Fuzzing | connected | 10 | ⚪ planned | low |  |
 | `CAP-CQS-016` | Performance and load testing<br/><sub>k6 --summary-export uploads per repository, commit and test name with p95/p99/avg, error rate, crossed thresholds and p95 change against the previous run; raw summary kept as evidence; quality gate can require a passing load test and cap p95 regression. k6 is the only accepted format (no JMeter, Gatling or Locust).</sub> | connected | 10 | 🟡 prototype | low |  |
 | `CAP-CQS-017` | Documentation generation: Doxygen, Sphinx, MkDocs, Graphviz, C4 tooling | connected | 5 | ⚪ planned | low |  |

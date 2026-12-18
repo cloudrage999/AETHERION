@@ -147,3 +147,30 @@ func (s *Server) listLoadTests(w http.ResponseWriter, r *http.Request) {
 		return map[string]any{"items": out}, err
 	})
 }
+
+// ---- API contracts (CAP-CQS-014) ----
+
+func (s *Server) uploadContract(w http.ResponseWriter, r *http.Request) {
+	raw, ok := readReport(w, r)
+	if !ok {
+		return
+	}
+	s.opsTx(w, r, authz.QualityWrite, 201, func(t *tenantCtx, tx pgx.Tx) (any, error) {
+		c, err := s.Quality.UploadContract(r.Context(), tx, t.Org.ID, t.Org.CellID, t.actor(), qualityTarget(r), r.URL.Query().Get("name"), raw)
+		return map[string]any{"contract": c}, err
+	})
+}
+
+func (s *Server) listContracts(w http.ResponseWriter, r *http.Request) {
+	s.opsTx(w, r, authz.QualityRead, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
+		out, err := s.Quality.Contracts(r.Context(), tx, r.URL.Query().Get("repo"), r.URL.Query().Get("name"), httpx.QueryInt(r, "limit", 50, 1, 500))
+		return map[string]any{"items": out}, err
+	})
+}
+
+func (s *Server) getContract(w http.ResponseWriter, r *http.Request) {
+	s.opsTx(w, r, authz.QualityRead, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
+		c, err := s.Quality.GetContract(r.Context(), tx, r.PathValue("id"))
+		return map[string]any{"contract": c}, err
+	})
+}
