@@ -24,6 +24,8 @@ import (
 
 	"github.com/aetherion/aetherion/internal/platform/db"
 	"github.com/aetherion/aetherion/internal/platform/ids"
+	"github.com/aetherion/aetherion/pkg/plugin"
+	"github.com/aetherion/aetherion/pkg/provider"
 )
 
 // Service manages the local secret store.
@@ -31,6 +33,9 @@ type Service struct {
 	DB    *db.DB
 	Key   []byte   // 32 bytes
 	Vault *OpenBao // nil when no OpenBao is configured
+	// Plugins are operator-installed secret-store plugins by name (CAP-SEC-015); a reference
+	// plugin:<name>:<path> resolves through one of them.
+	Plugins map[string]*plugin.SecretClient
 
 	// Customer-managed keys (byok.go).
 	KMSHTTP      *http.Client  // nil: TransitHTTP()
@@ -76,6 +81,8 @@ func (s *Service) Put(ctx context.Context, tx pgx.Tx, tenantID, cellID, name, va
 	return "local:" + name, err
 }
 
+var pluginNameRe = regexp.MustCompile(`^[a-z][a-z0-9-]{0,31}$`)
+
 // ValidRef reports whether ref is syntactically a supported reference (or empty).
 func ValidRef(ref string) bool {
 	if ref == "" {
@@ -92,6 +99,13 @@ func ValidRef(ref string) bool {
 		return regexp.MustCompile(`^AETHER_SECRET_[A-Z0-9_]+$`).MatchString(rest)
 	case "vault":
 		_, _, _, err := ParseVaultRef(rest)
+		return err == nil
+	case "plugin":
+		name, p, ok := strings.Cut(rest, ":")
+		if !ok || !pluginNameRe.MatchString(name) {
+			return false
+		}
+		_, err := provider.CleanFilePath(p)
 		return err == nil
 	}
 	return false
@@ -116,6 +130,17 @@ func (s *Service) Resolve(ctx context.Context, tenantID, ref string) (string, er
 		return v, nil
 	case "vault":
 		return s.Vault.Read(ctx, rest)
+	case "plugin":
+		name, p, _ := strings.Cut(rest, ":")
+		c := s.Plugins[name]
+		if c == nil {
+			return "", fmt.Errorf("secret reference %s: no secret-store plugin named %s is installed", ref, name)
+		}
+		v, err := c.Resolve(ctx, p)
+		if err != nil {
+			return "", fmt.Errorf("secret reference %s: %w", ref, err)
+		}
+		return v, nil
 	}
 	var pt []byte
 	err := s.DB.InTenant(ctx, tenantID, func(tx pgx.Tx) error {

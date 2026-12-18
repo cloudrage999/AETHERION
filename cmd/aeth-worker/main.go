@@ -20,6 +20,7 @@ import (
 	"github.com/aetherion/aetherion/internal/providers"
 	"github.com/aetherion/aetherion/internal/worker"
 	"github.com/aetherion/aetherion/pkg/forward"
+	"github.com/aetherion/aetherion/pkg/plugin"
 	"github.com/aetherion/aetherion/pkg/tracing"
 )
 
@@ -111,7 +112,22 @@ func main() {
 	}
 	defer tr.Shutdown()
 	cfg.Tracer = tr
-	wk := worker.New(cfg, providers.Default(), log)
+	reg := providers.Default()
+	// Operator-installed provider plugins (CAP-PRV-005), the same list as the control plane's.
+	specs, err := plugin.ParseSpecs(os.Getenv("AETHER_PROVIDER_PLUGINS"))
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(2)
+	}
+	plugins, err := reg.LoadPlugins(ctx, specs)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(2)
+	}
+	for _, p := range plugins {
+		defer p.Host.Close()
+	}
+	wk := worker.New(cfg, reg, log)
 	for ident != nil {
 		err := wk.EnsureIdentity(ctx)
 		if err == nil {
