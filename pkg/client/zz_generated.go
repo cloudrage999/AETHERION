@@ -3313,6 +3313,13 @@ func (c *Client) ListSprints(ctx context.Context, org string, query url.Values) 
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/work/sprints", query, nil)
 }
 
+// ListStackProfiles: Supported technology stack profiles with what each is good for and its trade-offs
+//
+// GET /orgs/{org}/stack-profiles
+func (c *Client) ListStackProfiles(ctx context.Context, org string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/stack-profiles", query, nil)
+}
+
 // ListTokens: List API tokens (metadata only)
 //
 // GET /orgs/{org}/tokens
@@ -3878,6 +3885,13 @@ func (c *Client) ReadNotificationPost(ctx context.Context, org string, id string
 // POST /orgs/{org}/resource-allocations/{id}/reclaim
 func (c *Client) ReclaimAllocation(ctx context.Context, org string, id string, query url.Values, body any) (*Response, error) {
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/resource-allocations/"+url.PathEscape(id)+"/reclaim", query, body)
+}
+
+// RecommendStack: Rank stack profiles for stated requirements with every scoring reason, and return a repository-init spec for the winner
+//
+// POST /orgs/{org}/stack-recommendations
+func (c *Client) RecommendStack(ctx context.Context, org string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/stack-recommendations", query, body)
 }
 
 // ReconstructIncident: Rebuild an incident from recorded facts with candidate causes and evidence-backed counterfactuals

@@ -30,3 +30,20 @@ branch is read back and must point at the new commit.
 
 Tested in `internal/api/repoinit_e2e_test.go` against a real Gitea. The test clones the pushed
 repository back and runs its generated Go tests.
+
+## Choosing a stack
+
+`GET /orgs/{org}/stack-profiles` lists the supported stacks: language, runtime, framework,
+tests, database, image, what each is good for and its trade-offs.
+
+`POST /orgs/{org}/stack-recommendations` ranks them for stated requirements:
+
+```json
+{"workload": "api", "team_languages": ["TypeScript"], "latency": "low", "throughput": "high",
+ "realtime": false, "small_footprint": true}
+```
+
+The ranking is rule-based and transparent. It scores workload fit, team experience (weighted
+highest), latency, throughput, real-time needs and footprint, and lists every point with its
+reason. The answer includes a `repository_init` spec for the winner. Add `connection_id` and
+`repository`, then post it to `repository-inits`. Tested in `internal/api/stacks_e2e_test.go`.

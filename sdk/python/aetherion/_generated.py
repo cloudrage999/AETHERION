@@ -1896,6 +1896,10 @@ class _Operations:
         """Sprints with committed and completed points (GET /orgs/{org}/work/sprints)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/work/sprints", query, None)
 
+    def list_stack_profiles(self, org, query=None):
+        """Supported technology stack profiles with what each is good for and its trade-offs (GET /orgs/{org}/stack-profiles)"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/stack-profiles", query, None)
+
     def list_tokens(self, org, query=None):
         """List API tokens (metadata only) (GET /orgs/{org}/tokens)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/tokens", query, None)
@@ -2219,6 +2223,10 @@ class _Operations:
     def reclaim_allocation(self, org, id, query=None, body=None):
         """Reclaim an allocation; completes when the project's environments on the resource are gone (POST /orgs/{org}/resource-allocations/{id}/reclaim)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/resource-allocations/{_q(id, safe='')}/reclaim", query, body)
+
+    def recommend_stack(self, org, query=None, body=None):
+        """Rank stack profiles for stated requirements with every scoring reason, and return a repository-init spec for the winner (POST /orgs/{org}/stack-recommendations)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/stack-recommendations", query, body)
 
     def reconstruct_incident(self, org, id, query=None):
         """Rebuild an incident from recorded facts with candidate causes and evidence-backed counterfactuals (GET /orgs/{org}/incidents/{id}/reconstruction)"""

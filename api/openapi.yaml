@@ -6853,6 +6853,25 @@ paths:
       x-permission: delivery:read
       responses:
         "200": { description: OK }
+  /orgs/{org}/stack-profiles:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      operationId: listStackProfiles
+      tags: [delivery]
+      summary: "Supported technology stack profiles with what each is good for and its trade-offs"
+      x-permission: delivery:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/stack-recommendations:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    post:
+      operationId: recommendStack
+      tags: [delivery]
+      summary: "Rank stack profiles for stated requirements with every scoring reason, and return a repository-init spec for the winner"
+      x-permission: delivery:read
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
 components:
   securitySchemes:
     bearer:
