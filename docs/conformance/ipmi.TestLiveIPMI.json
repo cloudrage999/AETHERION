@@ -1,0 +1,87 @@
+{
+  "provider": "ipmi",
+  "version": "0.1.0",
+  "contract_version": "1.0",
+  "tested_versions": [
+    "OpenIPMI 2.0.33 ipmi_sim (IPMI 2.0 LAN, RMCP+ cipher suites 3 and 17)"
+  ],
+  "test": "TestLiveIPMI",
+  "run_at": "2026-12-18T14:51:17.002824127Z",
+  "results": [
+    {
+      "check": "declaration",
+      "passed": true
+    },
+    {
+      "check": "discovery",
+      "passed": true,
+      "detail": "2 entities, 1 relationships"
+    },
+    {
+      "check": "refuses_invalid",
+      "operation": "ipmi.power",
+      "passed": true,
+      "detail": "class business, code conflict"
+    },
+    {
+      "check": "refuses_invalid",
+      "operation": "ipmi.set_boot_device",
+      "passed": true,
+      "detail": "class business, code conflict"
+    },
+    {
+      "check": "verified",
+      "operation": "ipmi.set_boot_device",
+      "passed": true,
+      "detail": "outcome verified, expected verified"
+    },
+    {
+      "check": "idempotent",
+      "operation": "ipmi.set_boot_device",
+      "passed": true,
+      "detail": "re-plan noop=true, mutating changes=false"
+    },
+    {
+      "check": "verified",
+      "operation": "ipmi.set_boot_device",
+      "passed": true,
+      "detail": "outcome verified, expected verified"
+    },
+    {
+      "check": "idempotent",
+      "operation": "ipmi.set_boot_device",
+      "passed": false,
+      "detail": "re-plan noop=false, mutating changes=true"
+    },
+    {
+      "check": "verified",
+      "operation": "ipmi.power",
+      "passed": true,
+      "detail": "outcome verified, expected verified"
+    },
+    {
+      "check": "refuses_invalid",
+      "operation": "ipmi.power",
+      "passed": true,
+      "detail": "class business, code conflict"
+    },
+    {
+      "check": "verified",
+      "operation": "ipmi.power",
+      "passed": true,
+      "detail": "outcome verified, expected verified"
+    },
+    {
+      "check": "verified",
+      "operation": "ipmi.power",
+      "passed": true,
+      "detail": "outcome verified, expected verified"
+    },
+    {
+      "check": "verified",
+      "operation": "ipmi.power",
+      "passed": true,
+      "detail": "outcome failed, expected failed"
+    }
+  ]
+}

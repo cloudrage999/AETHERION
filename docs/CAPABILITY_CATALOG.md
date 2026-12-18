@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 462 |
-| ⚪ planned | 132 |
+| 🟡 prototype | 464 |
+| ⚪ planned | 130 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -20,14 +20,14 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [SEC — Security & Governance](#sec-security--governance) (30, 28 started)
 - [RES — Unified Resource Model & Inventory](#res-unified-resource-model--inventory) (13, 12 started)
 - [PRV — Provider Framework](#prv-provider-framework) (10, 9 started)
-- [INT — Integration Catalog](#int-integration-catalog) (104, 78 started)
+- [INT — Integration Catalog](#int-integration-catalog) (104, 79 started)
 - [CMD — Command Center](#cmd-command-center) (4, 4 started)
 - [UXW — Unified User Experience](#uxw-unified-user-experience) (6, 3 started)
 - [PRJ — Products & Projects](#prj-products--projects) (4, 4 started)
 - [RPF — Resource & Product Factory](#rpf-resource--product-factory) (13, 9 started)
 - [S2P — Startup-to-Production Factory](#s2p-startup-to-production-factory) (17, 2 started)
 - [BRK — Cloud Resource Brokerage & Marketplace](#brk-cloud-resource-brokerage--marketplace) (12, 10 started)
-- [INF — Infrastructure & Cloud Orchestration](#inf-infrastructure--cloud-orchestration) (18, 14 started)
+- [INF — Infrastructure & Cloud Orchestration](#inf-infrastructure--cloud-orchestration) (18, 15 started)
 - [ENV — Blueprint Engine & Environment Factory](#env-blueprint-engine--environment-factory) (15, 11 started)
 - [DEV — Developer Experience & Workspaces](#dev-developer-experience--workspaces) (20, 13 started)
 - [CQS — Code Intelligence, Quality & DevSecOps](#cqs-code-intelligence-quality--devsecops) (18, 16 started)
@@ -204,7 +204,7 @@ _Source: v6 §28; v7 §10_
 | `CAP-INT-009` | OpenStack | connected | 15 | ⚪ planned | high | OpenStack |
 | `CAP-INT-010` | libvirt / KVM | connected | 4 | ⚪ planned | high | libvirt |
 | `CAP-INT-011` | Bare-metal inventory<br/><sub>Bare-metal and VM inventory through the SSH provider (host facts, filesystems, interfaces, listeners). Hardware details come only from DMI files readable by the user; no IPMI/Redfish.</sub> | connected | 4 | 🟡 prototype | high | bare-metal |
-| `CAP-INT-012` | IPMI | connected | 15 | ⚪ planned | critical | IPMI |
+| `CAP-INT-012` | IPMI<br/><sub>Pure-Go IPMI 2.0 LAN (RMCP+) provider: BMC and chassis discovery, chassis power actions verified by reading the power state back, boot device set and read back, worker egress policy checked before sending. Tested against OpenIPMI 2.0.33 ipmi_sim driving a simulated host, including a host that ignores power commands (verification_failed). No IPMI 1.5, SOL, sensors, FRU or physical server yet.</sub> | connected | 15 | 🟡 prototype | critical | IPMI |
 | `CAP-INT-013` | Redfish<br/><sub>Discovery of systems, chassis and managers, verified boot overrides, and power actions verified by PowerState. Tested against the DMTF Redfish Mockup Server only; the mockup does not change power state, so the power test asserts verification_failed.</sub> | connected | 15 | 🟡 prototype | critical | Redfish |
 | `CAP-INT-014` | OpenTofu<br/><sub>OpenTofu 1.9 binary driven by the worker; tested with the real binary and the builtin terraform provider. State is local to the worker.</sub> | managed | 3 | 🟡 prototype | high | OpenTofu |
 | `CAP-INT-015` | Terraform-compatible providers<br/><sub>License review required for Terraform BSL; OpenTofu preferred</sub> | managed | 3 | ⚪ planned | high | Terraform |
@@ -403,7 +403,7 @@ _Source: v6 §7; v7 §4.3_
 | ID | Capability | Mode | Phase | Status | Security | Providers |
 |---|---|---|---|---|---|---|
 | `CAP-INF-001` | Bare-metal inventory and lifecycle<br/><sub>Hosts are discovered over SSH with pinned host keys: OS, kernel, CPUs, memory, uptime, machine kind from DMI data, filesystems, interfaces and listening ports. Lifecycle is limited to file changes with backup and allowlisted commands; no power or BMC control (see CAP-INF-002). Tested against a live OpenSSH server.</sub> | connected | 4 | 🟡 prototype | high |  |
-| `CAP-INF-002` | BMC management via IPMI and Redfish where supported and safe | connected | 15 | ⚪ planned | critical |  |
+| `CAP-INF-002` | BMC management via IPMI and Redfish where supported and safe<br/><sub>BMC management through the Redfish and IPMI providers: discovery, boot device and power actions as high-risk changes with exact plans, policy and approvals, verified only by the power state the BMC reports afterwards. Tested against the DMTF Redfish mockup (power acknowledged but not performed: verification_failed) and OpenIPMI ipmi_sim with a simulated host (power verified). Firmware, BIOS settings and BMC accounts are not managed.</sub> | connected | 15 | 🟡 prototype | critical |  |
 | `CAP-INF-003` | Virtual machine provisioning and lifecycle | connected | 4 | ⚪ planned | high |  |
 | `CAP-INF-004` | Public cloud account integration | connected | 15 | ⚪ planned | high |  |
 | `CAP-INF-005` | Private and hybrid cloud orchestration | connected | 14 | ⚪ planned | high |  |

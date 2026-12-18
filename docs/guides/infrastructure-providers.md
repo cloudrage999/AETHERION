@@ -1,4 +1,4 @@
-# Infrastructure providers: Kubernetes, SSH hosts, OpenTofu, Docker and Redfish BMCs
+# Infrastructure providers: Kubernetes, SSH hosts, OpenTofu, Docker, Redfish and IPMI BMCs
 
 First-party providers that change real infrastructure. They all run only in the worker,
 take credentials from a secret reference resolved for one job, plan before they act and
@@ -124,7 +124,41 @@ Connects to a server's baseboard management controller over the DMTF Redfish API
 
 Limitations:
 
-- IPMI, firmware updates, BIOS settings, virtual media and BMC accounts are not managed.
+- Firmware updates, BIOS settings, virtual media and BMC accounts are not managed (IPMI has its own provider, below).
 - Tested only against the DMTF Redfish Mockup Server (`scripts/test-targets.sh infra`). The
   mockup stores boot overrides, but it only acknowledges power actions without changing
   state, so its power test is expected to end in `verification_failed`.
+
+## IPMI BMCs (`ipmi`, CAP-INT-012)
+
+For servers whose BMC has no Redfish, or where Redfish is disabled. IPMI 2.0 over LAN (RMCP+,
+"lanplus") is spoken in pure Go; nothing shells out to `ipmitool`.
+
+- **Configuration:** `host`, `port` (623), `user` (an operator account; IPMI names are at most
+  16 characters) and the password as the secret. `cipher_suite` pins 3, 8, 12 or 17; 0 lets
+  the client negotiate. IPMI 1.5 sessions are not offered, because their authentication is weak.
+  The worker egress policy is checked against the resolved address before any packet is sent.
+- **Discovery:** the BMC (manufacturer and product ids, firmware, IPMI version, SEL fill level)
+  and its chassis (power state, power, cooling and drive faults, intrusion, power restore policy).
+- **`ipmi.power`:** Chassis Control with `on`, `off`, `soft_off` (ACPI shutdown request),
+  `cycle` or `reset`. High-risk and destructive, so change policies and approvals apply. The
+  plan states the current power state and is a noop when nothing would change; cycle and reset
+  are refused while the machine is off. Verified only when the chassis power state reaches the
+  expected state within the wait.
+- **`ipmi.set_boot_device`:** `none`, `pxe`, `disk`, `cdrom` or `bios`, for the next boot or
+  persistently, legacy or EFI. The device selector is read back.
+
+Tested by `providers/ipmi/ipmi_test.go#TestLiveIPMI` against OpenIPMI's BMC simulator
+(`scripts/test-targets.sh ipmi`), which drives a simulated host that really changes power state
+and boot device. The test also holds the host's power fixed while the BMC acknowledges a power
+down, and checks the result is `verification_failed`, not success.
+
+Limitations: no serial-over-LAN, sensors, FRU or SEL entries, firmware or BMC configuration; the
+persistent and EFI boot flags are set but not read back; not yet run against a physical server.
+
+## BMC management (CAP-INF-002)
+
+Both BMC providers follow the same rules: power actions are high-risk changes with an exact plan,
+policy and approvals; success means the BMC reports the expected power state afterwards, not that
+it accepted the command; credentials are secret references for an operator account; and the
+worker's egress policy applies. Use Redfish where the BMC offers it and IPMI otherwise.
