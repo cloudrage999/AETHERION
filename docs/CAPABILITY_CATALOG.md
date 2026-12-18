@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 453 |
-| ⚪ planned | 141 |
+| 🟡 prototype | 454 |
+| ⚪ planned | 140 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -32,7 +32,7 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [DEV — Developer Experience & Workspaces](#dev-developer-experience--workspaces) (20, 12 started)
 - [CQS — Code Intelligence, Quality & DevSecOps](#cqs-code-intelligence-quality--devsecops) (18, 15 started)
 - [DEL — DevOps, CI/CD, Artifacts & Release](#del-devops-cicd-artifacts--release) (16, 13 started)
-- [OBS — Operate & Observe](#obs-operate--observe) (15, 14 started)
+- [OBS — Operate & Observe](#obs-operate--observe) (15, 15 started)
 - [ROC — Remote Operations Center](#roc-remote-operations-center) (6, 6 started)
 - [DAT — Data Services, Messaging, API & Data Studio](#dat-data-services-messaging-api--data-studio) (17, 14 started)
 - [MIG — Migration & Consolidation Center](#mig-migration--consolidation-center) (34, 18 started)
@@ -225,7 +225,7 @@ _Source: v6 §28; v7 §10_
 | `CAP-INT-030` | Harbor | connected | 5 | ⚪ planned | medium | Harbor |
 | `CAP-INT-031` | OCI registries<br/><sub>OCI Distribution API: discovery of repositories, tags and digests; promotion of an image by digest to a tag (manifest bytes copied unchanged) verified by resolving the tag. Tested against CNCF Distribution (registry:2). Harbor and token-service registries are implemented through the Bearer challenge flow but not tested.</sub> | connected | 5 | 🟡 prototype | medium | OCI |
 | `CAP-INT-032` | OpenTelemetry<br/><sub>aetherd and aeth-worker export their own spans over OTLP/HTTP JSON (own exporter, no SDK): route-template server spans, W3C traceparent continued, job spans. Tested by reading the traces back from a real Jaeger OTLP receiver. Worker job spans do not yet continue the API trace; metrics and logs are not exported over OTLP.</sub> | connected | 7 | 🟡 prototype | low | OpenTelemetry |
-| `CAP-INT-033` | Prometheus<br/><sub>Pulls PromQL range queries over the Prometheus HTTP API (bearer token as a secret reference); incremental pulls; tested against a fake Prometheus endpoint.</sub> | connected | 2 | 🟡 prototype | low | Prometheus |
+| `CAP-INT-033` | Prometheus<br/><sub>Read-only Prometheus provider (instance, scrape jobs and target health, rule groups) tested against Prometheus 3.0; range queries, exemplars and series feed correlations. The capacity oracle pulls PromQL range queries over the HTTP API (bearer token as a secret reference), tested against a fake endpoint.</sub> | connected | 2 | 🟡 prototype | low | Prometheus |
 | `CAP-INT-034` | Grafana<br/><sub>Discovery of folders, dashboards and data sources; dashboards as code (content-compared plan, upsert, delete keeping the model) verified by reading back. Tested against Grafana 11.3. Alerting, users and permissions are not managed.</sub> | connected | 7 | 🟡 prototype | low | Grafana |
 | `CAP-INT-035` | Loki<br/><sub>Read-only: log streams grouped by service within a lookback window, and a bounded LogQL log query helper (100 lines max). Tested against Loki 3.2. The query helper is not yet exposed through the API.</sub> | connected | 7 | 🟡 prototype | low | Loki |
 | `CAP-INT-036` | Tempo<br/><sub>Read-only: services and span names from Tempo's tag search API, single-trace lookup with error spans; spans are exported to Tempo with AETHERION's own OTLP exporter in the test. Tested against Tempo 2.6. The service graph (metrics-generator) is not read.</sub> | connected | 7 | 🟡 prototype | low | Tempo |
@@ -525,7 +525,7 @@ _Source: v6 §11; v7 §4.10_
 | ID | Capability | Mode | Phase | Status | Security | Providers |
 |---|---|---|---|---|---|---|
 | `CAP-OBS-001` | Unified service health<br/><sub>Health per service from open incidents, firing alerts and SLO state; services with no telemetry are 'unknown', never healthy.</sub> | native | 7 | 🟡 prototype | low |  |
-| `CAP-OBS-002` | Correlated metrics, logs and traces | connected | 7 | ⚪ planned | low |  |
+| `CAP-OBS-002` | Correlated metrics, logs and traces<br/><sub>Correlates one trace (given, or picked from the highest-value Prometheus exemplar) with its Tempo spans, the Loki lines that mention it within the trace window, and PromQL series for the trace's services over the same window; every query runs on a worker with brokered credentials; results are stored per organization and can be linked to an incident. Tested end to end against Prometheus 3.0, Loki 3.2 and Tempo 2.6.</sub> | connected | 7 | 🟡 prototype | low |  |
 | `CAP-OBS-003` | Service dependency map<br/><sub>Declared service dependencies (cycle-checked) plus edges derived from inventory depends_on paths with path confidence.</sub> | native | 2 | 🟡 prototype | low |  |
 | `CAP-OBS-004` | SLI/SLO and error budgets<br/><sub>Rolling-window SLOs from good/total samples; error budget and multiwindow burn-rate alerts (14.4x fast, 6x slow) through routing rules.</sub> | native | 7 | 🟡 prototype | low |  |
 | `CAP-OBS-005` | SLA tracking<br/><sub>Monthly SLA attainment from outage incidents (start to mitigation, overlaps merged), partial current month, met/breached vs target.</sub> | native | 7 | 🟡 prototype | low |  |

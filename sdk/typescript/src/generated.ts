@@ -1127,6 +1127,11 @@ export class AetherionClient {
     return this.request("GET", `/orgs/${enc(org)}/connections/${enc(id)}`, query, undefined);
   }
 
+  /** Get a correlation and its result (GET /orgs/{org}/correlations/{id}) */
+  getCorrelation(org: string, id: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/correlations/${enc(id)}`, query, undefined);
+  }
+
   /** A DR drill with per-policy results and evidence (GET /orgs/{org}/dr/drills/{id}) */
   getDRDrill(org: string, id: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/dr/drills/${enc(id)}`, query, undefined);
@@ -1700,6 +1705,11 @@ export class AetherionClient {
   /** Recent contract checks (GET /orgs/{org}/apis/{api}/contract-checks) */
   listContractRuns(org: string, api: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/apis/${enc(api)}/contract-checks`, query, undefined);
+  }
+
+  /** List metric/log/trace correlations (GET /orgs/{org}/correlations) */
+  listCorrelations(org: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/correlations`, query, undefined);
   }
 
   /** Recent cost imports (GET /orgs/{org}/costs/imports) */
@@ -2780,6 +2790,11 @@ export class AetherionClient {
   /** Test a blueprint version (drafts included) in an ephemeral environment (POST /orgs/{org}/blueprints/{id}/tests) */
   startBlueprintTest(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/blueprints/${enc(id)}/tests`, query, body);
+  }
+
+  /** Correlate an incident window across Prometheus, Loki and Tempo connections (exemplars, trace spans, trace-linked logs, metric series); runs on a worker (POST /orgs/{org}/correlations) */
+  startCorrelation(org: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/correlations`, query, body);
   }
 
   /** Start a DR drill: isolated restore tests with measured RPO/RTO (POST /orgs/{org}/dr/plans/{id}/drills) */

@@ -24,7 +24,7 @@ input is refused at plan time with a business error), **verified** (apply then v
 | `k6` | testing | 0.1.0 | k6 0.54 | supported | 1 | 1/1 |  | 1/1 |  |  | 1/1 | 2026-12-12 |
 | `kafka` | messaging | 0.1.0 | Apache Kafka 3.9 (KRaft); Redpanda 25 | supported | 5 | 1/1 |  | 14/14 | 10/10 | 10/10 | 2/2 | 2026-12-12 |
 | `kubernetes` | compute | 0.1.0 | k3s v1.31 | supported | 3 |  | 1/1 |  |  |  |  | 2026-12-12 |
-| `loki` | observability | 0.1.0 | Loki 3.2 | supported_with_limits | 0 | 1/1 |  |  |  |  | 1/1 | 2026-12-12 |
+| `loki` | observability | 0.1.0 | Loki 3.2 | supported_with_limits | 0 | 1/1 |  |  |  |  | 1/1 | 2026-12-18 |
 | `mongodb` | database | 0.1.0 | MongoDB 7 | supported | 2 | 1/1 | 1/1 | 4/4 | 2/2 | 2/2 | 1/1 | 2026-12-12 |
 | `mssql` | database | 0.1.0 | SQL Server 2022 (Developer edition, Linux container) | supported | 3 | 1/1 | 1/1 | 3/3 | 3/3 | 3/3 | 1/1 | 2026-12-12 |
 | `mysql` | database | 0.1.0 | MySQL 8.4 | supported | 2 | 1/1 | 1/1 | 3/3 | 2/2 | 2/2 | 1/1 | 2026-12-12 |
@@ -36,6 +36,7 @@ input is refused at plan time with a business error), **verified** (apply then v
 | `pgbackrest` | backup | 0.1.0 | pgBackRest 2.50 with PostgreSQL 16 (Ubuntu 24.04) | supported | 2 | 1/1 |  | 1/1 | 4/4 | 0/1 ⚠ | 1/1 | 2026-12-12 |
 | `postgresql` | database | 0.1.0 | 16 | supported | 5 |  |  |  |  |  |  | no report |
 | `powerdns` | network | 0.1.0 | PowerDNS Authoritative 4.9 (gsqlite3) | supported | 3 | 1/1 | 1/1 | 2/2 | 8/8 | 7/7 | 1/1 | 2026-12-12 |
+| `prometheus` | observability | 0.1.0 | Prometheus 3.0 | supported | 0 | 1/1 |  | 1/1 |  |  | 1/1 | 2026-12-18 |
 | `pulsar` | messaging | 0.1.0 | Apache Pulsar 4.0 (standalone) | supported | 4 | 1/1 |  | 2/2 | 4/4 | 3/3 | 1/1 | 2026-12-12 |
 | `rabbitmq` | messaging | 0.1.0 | RabbitMQ 3.13 | supported | 3 | 1/1 | 1/1 | 5/5 | 4/4 | 3/3 | 1/1 | 2026-12-12 |
 | `redfish` | infrastructure | 0.1.0 | DMTF Redfish Mockup Server 1.3 (public-rackmount1 mockup) | supported | 2 | 1/1 |  | 3/3 | 3/3 | 2/2 | 1/1 | 2026-12-12 |
@@ -46,7 +47,7 @@ input is refused at plan time with a business error), **verified** (apply then v
 | `simulated` (simulated) | simulation | 0.1.0 | n/a | supported | 1 |  |  |  |  |  |  | no report |
 | `smb` | storage | 0.1.0 | Samba 4 | supported_with_limits | 0 |  |  |  |  |  |  | no report |
 | `ssh` | compute | 0.1.0 | OpenSSH 9 on Alpine Linux | supported | 3 |  |  |  |  |  |  | no report |
-| `tempo` | observability | 0.1.0 | Tempo 2.6 | supported_with_limits | 0 | 1/1 |  |  |  |  | 10/10 | 2026-12-12 |
+| `tempo` | observability | 0.1.0 | Tempo 2.6 | supported_with_limits | 0 | 1/1 |  |  |  |  | 10/10 | 2026-12-18 |
 | `vaultpki` | security | 0.1.0 | HashiCorp Vault 1.18 (PKI and KV v2 engines) | supported | 2 | 1/1 | 1/1 | 4/4 | 3/3 | 1/1 | 1/1 | 2026-12-12 |
 | `webdav` | storage | 0.1.0 | Apache httpd 2.4 mod_dav | supported_with_limits | 0 |  |  |  |  |  |  | no report |
 | `zabbix` | observability | 0.1.0 | Zabbix 7.0 LTS | supported | 3 | 1/1 | 1/1 | 3/3 | 4/4 | 4/4 | 1/1 | 2026-12-12 |
