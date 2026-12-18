@@ -3306,9 +3306,15 @@ domains:
         title: "Toolchain profiles: C/C++, Java, .NET, Go, Python, JavaScript/TypeScript, Rust"
         mode: native
         phase: 5
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/jobs/jobs.go"
+          - "deploy/images/toolchains/Dockerfile"
+          - "internal/api/toolchain_e2e_test.go"
+          - "docs/guides/toolchain-builds.md"
+        notes: "Toolchain profiles c-cpp (CMake/ctest), java (javac + test classes), dotnet (test/publish), go (vet/test/build), python (pytest/wheel), node (tsc/npm test/pack), rust (cargo test/build) with fixed commands. All seven built live from a real Gitea repo in a no-network Docker sandbox; failing pytest and TS type error fail builds. Dependencies must be vendored; no Maven/Gradle."
       - id: CAP-DEV-009
         title: "IDE integrations: VS Code, Visual Studio, JetBrains IDEs, CLion, Qt Creator, IntelliJ, terminal"
         mode: extension
@@ -3327,9 +3333,14 @@ domains:
         title: "Build hosts, SDKs and compilers"
         mode: native
         phase: 5
-        status: planned
+        status: prototype
         security: medium
         airgap: full
+        evidence:
+          - "deploy/images/toolchains/Dockerfile"
+          - "providers/docker/build.go"
+          - "docs/guides/toolchain-builds.md"
+        notes: "Build hosts are docker connections; the toolchain image provides GCC 13, CMake, OpenJDK 21, .NET 8 SDK, Go 1.22, Python 3.12, Node 18 + TypeScript, Rust 1.75 from Ubuntu 24.04 packages. Tested live."
       - id: CAP-DEV-012
         title: "Ephemeral preview environments"
         mode: native
@@ -3671,9 +3682,14 @@ domains:
         title: "Build agents"
         mode: connected
         phase: 5
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/worker/docbuild.go"
+          - "internal/docbuild/docbuild.go"
+          - "internal/api/toolchain_e2e_test.go"
+        notes: "Workers in the builds pool act as build agents: export the commit, run the sandboxed build on a build host, upload checksummed artifacts, record evidence. Tested live end to end."
       - id: CAP-DEL-004
         title: "Test reports and approvals"
         mode: connected
@@ -5463,9 +5479,16 @@ domains:
         title: "Isolated build and packaging service"
         mode: native
         phase: 13
-        status: planned
+        status: prototype
         security: critical
         airgap: full
+        evidence:
+          - "providers/docker/build.go"
+          - "pkg/provider/build.go"
+          - "internal/docbuild/docbuild.go"
+          - "internal/api/toolchain_e2e_test.go"
+          - "internal/api/docbuild_e2e_test.go"
+        notes: "Isolated build and packaging service: network none, uid 65534, read-only root, cap drop ALL, no-new-privileges, memory/cpu/pids/nofile limits, deadline kill; produces jars, wheels, npm packages, binaries and doc sites with SHA-256. Hostile build code tested (no network/secrets/rootfs)."
       - id: CAP-EXT-007
         title: "Extension runtime (out-of-process, constrained WASM)"
         mode: native
