@@ -191,6 +191,34 @@ up_grafana2() {
   echo "export AETHER_TEST_GRAFANA2=http://127.0.0.1:3013"
 }
 
+up_ipmi() {
+  # OpenIPMI's BMC simulator (ipmi_sim) on 127.0.0.1:9623/udp, IPMI 2.0 LAN, driving a simulated
+  # host whose power state and boot device are kept by scripts/targets/ipmi/chassis.sh.
+  # Needs the openipmi package (apt-get install openipmi ipmitool).
+  command -v ipmi_sim >/dev/null || { echo "ipmi_sim not installed (apt-get install openipmi)" >&2; return 1; }
+  pkill -f 'ipmi_sim -c /tmp/aeth-ipmi/lan.conf' 2>/dev/null || true
+  mkdir -p /tmp/aeth-ipmi && rm -f /tmp/aeth-ipmi/power /tmp/aeth-ipmi/boot
+  cat > /tmp/aeth-ipmi/lan.conf <<CONF
+name "aeth-bmc"
+set_working_mc 0x20
+  startlan 1
+    addr 127.0.0.1 9623
+    priv_limit admin
+    allowed_auths_callback md5
+    allowed_auths_user md5
+    allowed_auths_operator md5
+    allowed_auths_admin md5
+    guid a123456789abcdefa123456789abcdef
+  endlan
+  chassis_control "$ROOT/scripts/targets/ipmi/chassis.sh"
+  user 2 true "operator" "aeth-ipmi-pw" operator 10 md5
+CONF
+  (AETH_IPMI_STATE=/tmp/aeth-ipmi nohup ipmi_sim -c /tmp/aeth-ipmi/lan.conf -f "$ROOT/scripts/targets/ipmi/sim.emu" -n -s /tmp/aeth-ipmi/state \
+    > /tmp/aeth-ipmi/sim.log 2>&1 &)
+  sleep 1
+  echo "export AETHER_TEST_IPMI=127.0.0.1:9623 AETHER_TEST_IPMI_PASSWORD=aeth-ipmi-pw AETHER_TEST_IPMI_STATE=/tmp/aeth-ipmi"
+}
+
 up_lb() {
   # HAProxy 3.0 balancing two tiny HTTP servers (each answers with its name) plus a third,
   # unused server for add/remove tests. Frontend on 127.0.0.1:18480, Runtime API on 127.0.0.1:19999.
@@ -381,6 +409,7 @@ case "${1:-up}" in
   registry2) up_registry2 ;;
   git) up_git ;;
   grafana2) up_grafana2 ;;
+  ipmi) up_ipmi ;;
   workspaces) up_workspaces ;;
   pgbackrest) up_pgbackrest ;;
   chart-images) chart_images ;;
