@@ -182,6 +182,15 @@ up_git() {
   echo "export$env"
 }
 
+up_grafana2() {
+  # A second Grafana 11.3 on 127.0.0.1:3013 as the target of monitoring migrations.
+  docker rm -f aeth-grafana2 >/dev/null 2>&1 || true
+  docker run -d --name aeth-grafana2 "${NET_ARGS[@]}" -e GF_SECURITY_ADMIN_PASSWORD=aeth-test-pw -e GF_SERVER_HTTP_ADDR=127.0.0.1 -e GF_SERVER_HTTP_PORT=3013 \
+    -e GF_ANALYTICS_REPORTING_ENABLED=false -e GF_ANALYTICS_CHECK_FOR_UPDATES=false grafana/grafana:11.3.0 >/dev/null
+  for _ in $(seq 1 60); do curl -sf http://127.0.0.1:3013/api/health >/dev/null && break; sleep 1; done
+  echo "export AETHER_TEST_GRAFANA2=http://127.0.0.1:3013"
+}
+
 up_lb() {
   # HAProxy 3.0 balancing two tiny HTTP servers (each answers with its name) plus a third,
   # unused server for add/remove tests. Frontend on 127.0.0.1:18480, Runtime API on 127.0.0.1:19999.
@@ -361,7 +370,7 @@ up_kms() {
 }
 
 case "${1:-up}" in
-  up) up_k3s; up_sshd; up_data; up_observability; up_delivery; up_ansible; up_dns; up_pgbackrest; up_workspaces; up_infra; up_kms; up_firewall; up_lb; up_prometheus; up_pg17; up_registry2; up_git ;;
+  up) up_k3s; up_sshd; up_data; up_observability; up_delivery; up_ansible; up_dns; up_pgbackrest; up_workspaces; up_infra; up_kms; up_firewall; up_lb; up_prometheus; up_pg17; up_registry2; up_git; up_grafana2 ;;
   infra) up_infra ;;
   kms) up_kms ;;
   pki) setup_pki ;;
@@ -371,6 +380,7 @@ case "${1:-up}" in
   pg17) up_pg17 ;;
   registry2) up_registry2 ;;
   git) up_git ;;
+  grafana2) up_grafana2 ;;
   workspaces) up_workspaces ;;
   pgbackrest) up_pgbackrest ;;
   chart-images) chart_images ;;
@@ -381,6 +391,6 @@ case "${1:-up}" in
   data) up_data ;;
   k3s) up_k3s ;;
   sshd) up_sshd ;;
-  down) docker rm -f aeth-k3s aeth-sshd aeth-mysql aeth-valkey aeth-mongo aeth-redpanda aeth-kafka aeth-rabbitmq aeth-clickhouse aeth-s3 aeth-mssql aeth-webdav aeth-smb aeth-nats aeth-registry aeth-jaeger aeth-grafana aeth-loki aeth-alertmanager aeth-tempo aeth-jenkins aeth-pulsar aeth-ansible-host aeth-pdns aeth-pg-host aeth-redfish aeth-openfga aeth-zabbix-web aeth-zabbix aeth-zbx-db aeth-fw aeth-lb aeth-lb-s1 aeth-lb-s2 aeth-lb-s3 aeth-prometheus aeth-pg17 aeth-registry2 aeth-gitea-a aeth-gitea-b >/dev/null 2>&1 || true ;;
+  down) docker rm -f aeth-k3s aeth-sshd aeth-mysql aeth-valkey aeth-mongo aeth-redpanda aeth-kafka aeth-rabbitmq aeth-clickhouse aeth-s3 aeth-mssql aeth-webdav aeth-smb aeth-nats aeth-registry aeth-jaeger aeth-grafana aeth-loki aeth-alertmanager aeth-tempo aeth-jenkins aeth-pulsar aeth-ansible-host aeth-pdns aeth-pg-host aeth-redfish aeth-openfga aeth-zabbix-web aeth-zabbix aeth-zbx-db aeth-fw aeth-lb aeth-lb-s1 aeth-lb-s2 aeth-lb-s3 aeth-prometheus aeth-pg17 aeth-registry2 aeth-gitea-a aeth-gitea-b aeth-grafana2 >/dev/null 2>&1 || true ;;
   *) echo "usage: $0 up|k3s|sshd|data|observability|delivery|ansible|dns|pgbackrest|workspaces|infra|chart-images|down" >&2; exit 2 ;;
 esac
