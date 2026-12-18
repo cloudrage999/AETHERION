@@ -302,6 +302,47 @@ const (
 	KindTreeVerify    = "transfer.tree_verify"
 )
 
+// Registry migrations (CAP-MIG-026): OCI repositories move between registries by content.
+const (
+	KindRegistrySync   = "transfer.registry_sync"
+	KindRegistryVerify = "transfer.registry_verify"
+)
+
+// RegistryInput is the input of the registry migration jobs.
+type RegistryInput struct {
+	MigrationID  string        `json:"migration_id"`
+	Pass         int           `json:"pass"`
+	Connection   ConnectionRef `json:"connection"` // source registry
+	Target       ConnectionRef `json:"target"`
+	Repositories []string      `json:"repositories,omitempty"` // empty: every repository in the source catalog
+	TargetPrefix string        `json:"target_prefix,omitempty"`
+	MaxTags      int           `json:"max_tags"`
+}
+
+// RegistryTag is the outcome for one tag.
+type RegistryTag struct {
+	Repository       string `json:"repository"`
+	Tag              string `json:"tag"`
+	TargetRepository string `json:"target_repository"`
+	Digest           string `json:"digest,omitempty"`
+	TargetDigest     string `json:"target_digest,omitempty"`
+	Status           string `json:"status"` // copied | unchanged | failed | match | mismatch | missing_blobs
+	Blobs            int    `json:"blobs,omitempty"`
+	BlobsCopied      int    `json:"blobs_copied,omitempty"`
+	BytesCopied      int64  `json:"bytes_copied,omitempty"`
+	Error            string `json:"error,omitempty"`
+}
+
+// RegistryResult is the result of a registry sync or verify pass.
+type RegistryResult struct {
+	Repositories int            `json:"repositories"`
+	Tags         []RegistryTag  `json:"tags"`
+	Counts       map[string]int `json:"counts"`
+	BytesCopied  int64          `json:"bytes_copied"`
+	Truncated    bool           `json:"truncated"`
+	OK           bool           `json:"ok"`
+}
+
 // TreeFile is one file of a tree migration, relative to the migrated directories.
 type TreeFile struct {
 	Path string `json:"path"`

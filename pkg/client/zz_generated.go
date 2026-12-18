@@ -821,6 +821,13 @@ func (c *Client) CreateQuota(ctx context.Context, org string, query url.Values, 
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/environment-quotas", query, body)
 }
 
+// CreateRegistryMigration: Create an artifact repository migration between two OCI registry connections (named repositories or the whole catalog, optional target prefix)
+//
+// POST /orgs/{org}/registry-migrations
+func (c *Client) CreateRegistryMigration(ctx context.Context, org string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/registry-migrations", query, body)
+}
+
 // CreateRelease: Create a release from artifacts or a build run
 //
 // POST /orgs/{org}/releases
@@ -926,6 +933,13 @@ func (c *Client) CreateWorkspace(ctx context.Context, org string, query url.Valu
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/workspaces", query, body)
 }
 
+// CutoverRegistryMigration: Request cutover after a clean verification
+//
+// POST /orgs/{org}/registry-migrations/{id}/cutover
+func (c *Client) CutoverRegistryMigration(ctx context.Context, org string, id string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/registry-migrations/"+url.PathEscape(id)+"/cutover", query, body)
+}
+
 // CutoverTreeMigration: Request cutover once the last verification matched every file; needs a reason
 //
 // POST /orgs/{org}/tree-migrations/{id}/cutover
@@ -1022,6 +1036,13 @@ func (c *Client) DecidePost(ctx context.Context, org string, id string, query ur
 // POST /orgs/{org}/cost-recommendations/{id}/decide
 func (c *Client) DecideRecommendation(ctx context.Context, org string, id string, query url.Values, body any) (*Response, error) {
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/cost-recommendations/"+url.PathEscape(id)+"/decide", query, body)
+}
+
+// DecideRegistryCutover: Approve or reject cutover (a second person; approval writes an evidence bundle listing every tag and digest)
+//
+// POST /orgs/{org}/registry-migrations/{id}/cutover/decision
+func (c *Client) DecideRegistryCutover(ctx context.Context, org string, id string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/registry-migrations/"+url.PathEscape(id)+"/cutover/decision", query, body)
 }
 
 // DecideTreeCutover: Approve or reject a requested cutover (not by the requester); approval saves an evidence bundle with the file manifest
@@ -1771,6 +1792,13 @@ func (c *Client) GetQualityGate(ctx context.Context, org string, query url.Value
 // GET /orgs/{org}/quality/scans/{id}
 func (c *Client) GetQualityScan(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/quality/scans/"+url.PathEscape(id)+"", query, nil)
+}
+
+// GetRegistryMigration: Get a registry migration with its last sync and verification results per tag
+//
+// GET /orgs/{org}/registry-migrations/{id}
+func (c *Client) GetRegistryMigration(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/registry-migrations/"+url.PathEscape(id)+"", query, nil)
 }
 
 // GetRelease: A release and where it is deployed
@@ -2681,6 +2709,13 @@ func (c *Client) ListRates(ctx context.Context, org string, query url.Values) (*
 // GET /orgs/{org}/cost-recommendations
 func (c *Client) ListRecommendations(ctx context.Context, org string, query url.Values) (*Response, error) {
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/cost-recommendations", query, nil)
+}
+
+// ListRegistryMigrations: List artifact repository migrations
+//
+// GET /orgs/{org}/registry-migrations
+func (c *Client) ListRegistryMigrations(ctx context.Context, org string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/registry-migrations", query, nil)
 }
 
 // ListReleases: Releases
@@ -3950,6 +3985,13 @@ func (c *Client) SweepWorkspaces(ctx context.Context, org string, query url.Valu
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/workspaces/sweep", query, nil)
 }
 
+// SyncRegistryMigration: Start a sync pass in a worker: copy every tag by content (blobs streamed and digest-checked, manifests and image indexes byte-identical); unchanged tags are skipped
+//
+// POST /orgs/{org}/registry-migrations/{id}/sync
+func (c *Client) SyncRegistryMigration(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/registry-migrations/"+url.PathEscape(id)+"/sync", query, nil)
+}
+
 // SyncTreeMigration: Start a pass: list both trees, then copy new, resized, failed and mismatched files in worker batches
 //
 // POST /orgs/{org}/tree-migrations/{id}/sync
@@ -4235,6 +4277,13 @@ func (c *Client) VerifyDeployment(ctx context.Context, org string, id string, qu
 // POST /orgs/{org}/extensions/namespaces/{name}/verify
 func (c *Client) VerifyExtNamespace(ctx context.Context, org string, name string, query url.Values, body any) (*Response, error) {
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/extensions/namespaces/"+url.PathEscape(name)+"/verify", query, body)
+}
+
+// VerifyRegistryMigration: Start a verification pass: every tag must resolve to the same digest on both registries with every referenced blob present on the target
+//
+// POST /orgs/{org}/registry-migrations/{id}/verify
+func (c *Client) VerifyRegistryMigration(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/registry-migrations/"+url.PathEscape(id)+"/verify", query, nil)
 }
 
 // VerifyTreeMigration: Hash every copied file on source and target with SHA-256; mismatches are copied again by the next sync
