@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 486 |
-| ⚪ planned | 108 |
+| 🟡 prototype | 489 |
+| ⚪ planned | 105 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -38,13 +38,13 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [MIG — Migration & Consolidation Center](#mig-migration--consolidation-center) (34, 23 started)
 - [TRF — Universal Transfer & Knowledge Center](#trf-universal-transfer--knowledge-center) (6, 6 started)
 - [BDR — Backup & Disaster Recovery](#bdr-backup--disaster-recovery) (16, 16 started)
-- [FIN — FinOps & Capacity Intelligence](#fin-finops--capacity-intelligence) (14, 11 started)
+- [FIN — FinOps & Capacity Intelligence](#fin-finops--capacity-intelligence) (14, 13 started)
 - [PMC — Project Management, Collaboration & ITSM](#pmc-project-management-collaboration--itsm) (11, 11 started)
 - [AIC — AI & Compute Factory](#aic-ai--compute-factory) (16, 4 started)
 - [AIF — AI Engineering Fabric & Autopilot](#aif-ai-engineering-fabric--autopilot) (13, 9 started)
 - [EXT — Extensions & Marketplace](#ext-extensions--marketplace) (17, 15 started)
 - [ADM — Administration](#adm-administration) (6, 6 started)
-- [NEX — AETHERION NEXUS — Engineering Intelligence](#nex-aetherion-nexus--engineering-intelligence) (38, 34 started)
+- [NEX — AETHERION NEXUS — Engineering Intelligence](#nex-aetherion-nexus--engineering-intelligence) (38, 35 started)
 - [CHG — Change Pipeline](#chg-change-pipeline) (9, 9 started)
 - [DPL — Deployment Profiles](#dpl-deployment-profiles) (10, 3 started)
 - [REL — Reliability, Performance & Quality Engineering](#rel-reliability-performance--quality-engineering) (9, 8 started)
@@ -669,8 +669,8 @@ _Source: v6 §17; v7 §4.12_
 | `CAP-FIN-007` | Rightsizing and overprovisioning detection<br/><sub>Flags items whose p95 utilization is under 40% and suggests a limit of p95 x 1.3 / threshold.</sub> | native | 11 | 🟡 prototype | low |  |
 | `CAP-FIN-008` | Orphan and idle resource detection<br/><sub>Finds spend on entities discovery no longer sees, unattributed spend, onboarded resources without allocations past an idle window, and expired environments still standing; each with its basis (actual, estimate, declared).</sub> | native | 11 | 🟡 prototype | low |  |
 | `CAP-FIN-009` | Capacity planning, trends and forecasts<br/><sub>Capacity items with trend, forecast range and exhaustion window, plus monthly cost forecasts.</sub> | native | 11 | 🟡 prototype | low |  |
-| `CAP-FIN-010` | Cost-aware architecture planning | native | 11 | ⚪ planned | low |  |
-| `CAP-FIN-011` | Cloud provider comparison | native | 11 | ⚪ planned | low |  |
+| `CAP-FIN-010` | Cost-aware architecture planning<br/><sub>Plans with up to 10 sized architecture alternatives priced on rate cards with per-component breakdown; decision fixes the projection with a rationale. Prices are user-entered with a mandatory source, never fetched.</sub> | native | 11 | 🟡 prototype | low |  |
+| `CAP-FIN-011` | Cloud provider comparison<br/><sub>Every alternative priced on every provider rate card; unpriced units make a cell incomplete (listed, unranked, never zero); ranking and cheapest option per currency without conversion.</sub> | native | 11 | 🟡 prototype | low |  |
 | `CAP-FIN-012` | GPU and AI workload cost analysis | native | 11 | ⚪ planned | low |  |
 | `CAP-FIN-013` | Optimization recommendations with evidence, impact, risk, change cost and rollback<br/><sub>Recommendations from findings carry evidence, monthly impact, risk, change cost, rollback and the API action; accept or dismiss with reason; idempotent refresh resolves recommendations whose finding disappeared.</sub> | native | 11 | 🟡 prototype | medium |  |
 | `CAP-FIN-014` | Auto-remediation only for low-risk pre-approved cases<br/><sub>Policies pre-approve automatic action per recommendation kind; only low-risk kinds with a verified action (expired_environment teardown) are eligible, production is excluded by validation, a DB constraint and an execution-time check. Proposer and approver must differ and the approver must be admin/owner. Runs are bounded (max_impact, max_per_run), support dry run, settle only on verified teardown, and never retry a failed remediation. Background loop in aetherd with a per-org advisory lock. The failed-teardown path is not exercised (simulated provider).</sub> | native | 11 | 🟡 prototype | high |  |
@@ -813,7 +813,7 @@ _Source: v6 §22; v7 §5_
 | `CAP-NEX-032` | ENGINEERING BENCHMARK: performance regression detection and architecture comparison<br/><sub>Each run is compared with up to five comparable runs (identical load generator, target version, workload, parameters, load shape); threshold is the larger of the tolerance and the baseline's spread; three runs needed for a verdict; regressions are audited. Architecture comparison puts two runs side by side and refuses to call them comparable when more than the target differs.</sub> | native | 10 | 🟡 prototype | low |  |
 | `CAP-NEX-033` | DIGITAL TWIN: synchronized engineering model with simulation entry points<br/><sub>The digital twin is the temporal resource graph kept in sync by discovery; simulation entry points are what-if scenarios, blast radius, the as-of graph and Change Intelligence on planned changes. No behavioural (load or latency) simulation.</sub> | native | 9 | 🟡 prototype | medium |  |
 | `CAP-NEX-034` | COMPLIANCE INTELLIGENCE: continuous policy evaluation and evidence<br/><sub>Controls are re-evaluated on a daily schedule and on demand, each assessment is stored with an evidence bundle, failing controls raise alerts that resolve when they pass, regressions are reported, and organization Rego policies evaluate every change. The scheduler loop itself is exercised through Assess, not a timed test.</sub> | native | 8 | 🟡 prototype | high |  |
-| `CAP-NEX-035` | COST INTELLIGENCE: architecture choices linked to actual and projected costs | native | 11 | ⚪ planned | low |  |
+| `CAP-NEX-035` | COST INTELLIGENCE: architecture choices linked to actual and projected costs<br/><sub>Decided plans tied to a project compare the fixed projection with the project's actual cost records over the last 30 days (no_data / within_10pct / over / under, delta and percentage).</sub> | native | 11 | 🟡 prototype | low |  |
 | `CAP-NEX-036` | ENGINEERING KNOWLEDGE GRAPH: decisions, rationale, incidents, lessons, constraints, outcomes<br/><sub>Typed links between decisions, lessons, incidents, services, entities, changes, deployments, projects, findings and unknowns, plus topology and operations facts, explored as a neighbourhood graph up to 3 hops.</sub> | native | 9 | 🟡 prototype | low |  |
 | `CAP-NEX-037` | EVOLUTION ENGINE: detectors for SPOFs, duplicate tools, overprovisioning, legacy, security weaknesses, cost, deployment complexity<br/><sub>Hourly detectors for single points of failure, unowned tier 1-2 services, overprovisioned capacity, versions past end of life (built-in, dated table for PostgreSQL, Kubernetes and MySQL) and duplicate CI, metric or scanning tools; findings resolve when no longer detected and can be accepted with a reason.</sub> | native | 15 | 🟡 prototype | medium |  |
 | `CAP-NEX-038` | EVOLUTION ENGINE: staged evolution paths with validation, pilots and decommissioning decisions | native | 15 | ⚪ planned | high |  |
