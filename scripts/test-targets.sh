@@ -138,6 +138,24 @@ up_ansible() {
   echo "export AETHER_TEST_ANSIBLE_ADDR=127.0.0.1:2223 AETHER_TEST_ANSIBLE_HOST_KEY=$DIR/ssh/ansible_host_key.pub AETHER_TEST_ANSIBLE_KEY=$DIR/ssh/id_ed25519"
 }
 
+up_firewall() {
+  # An Ubuntu host with nftables and OpenSSH on port 2227 (on the container address) plus a TCP listener on 28080, for the
+  # nftables provider. It runs in its own network namespace with NET_ADMIN, never the host's, so
+  # policies change only the container's firewall.
+  mkdir -p "$DIR/ssh"
+  [ -s "$DIR/ssh/id_ed25519" ] || ssh-keygen -q -t ed25519 -N '' -f "$DIR/ssh/id_ed25519"
+  docker rm -f aeth-fw >/dev/null 2>&1 || true
+  docker build -q -t aetherion/firewall-host:test "$(dirname "$0")/targets/firewall-host" >/dev/null
+  docker run -d --name aeth-fw --cap-add NET_ADMIN \
+    -e PUBLIC_KEY="$(cat "$DIR/ssh/id_ed25519.pub")" aetherion/firewall-host:test >/dev/null
+  # Tests reach the container's own address: through published ports, docker-proxy would
+  # accept connections that the container's firewall drops.
+  local ip; ip=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' aeth-fw)
+  for _ in $(seq 1 60); do nc -z "$ip" 2227 2>/dev/null && break; sleep 1; done
+  docker exec aeth-fw cat /etc/ssh/ssh_host_ed25519_key.pub >"$DIR/ssh/firewall_host_key.pub"
+  echo "export AETHER_TEST_FIREWALL_ADDR=$ip:2227 AETHER_TEST_FIREWALL_HOST_KEY=$DIR/ssh/firewall_host_key.pub AETHER_TEST_SSH_CLIENT_KEY=$DIR/ssh/id_ed25519"
+}
+
 up_pgbackrest() {
   # PostgreSQL 16 archiving into a pgBackRest repository, reached over OpenSSH on 127.0.0.1:2224 by a
   # user that may only run pgbackrest as postgres. Uses the same fresh client key as the other SSH targets.
@@ -283,10 +301,11 @@ up_kms() {
 }
 
 case "${1:-up}" in
-  up) up_k3s; up_sshd; up_data; up_observability; up_delivery; up_ansible; up_dns; up_pgbackrest; up_workspaces; up_infra; up_kms ;;
+  up) up_k3s; up_sshd; up_data; up_observability; up_delivery; up_ansible; up_dns; up_pgbackrest; up_workspaces; up_infra; up_kms; up_firewall ;;
   infra) up_infra ;;
   kms) up_kms ;;
   pki) setup_pki ;;
+  firewall) up_firewall ;;
   workspaces) up_workspaces ;;
   pgbackrest) up_pgbackrest ;;
   chart-images) chart_images ;;
@@ -297,6 +316,6 @@ case "${1:-up}" in
   data) up_data ;;
   k3s) up_k3s ;;
   sshd) up_sshd ;;
-  down) docker rm -f aeth-k3s aeth-sshd aeth-mysql aeth-valkey aeth-mongo aeth-redpanda aeth-kafka aeth-rabbitmq aeth-clickhouse aeth-s3 aeth-mssql aeth-webdav aeth-smb aeth-nats aeth-registry aeth-jaeger aeth-grafana aeth-loki aeth-alertmanager aeth-tempo aeth-jenkins aeth-pulsar aeth-ansible-host aeth-pdns aeth-pg-host aeth-redfish aeth-openfga aeth-zabbix-web aeth-zabbix aeth-zbx-db >/dev/null 2>&1 || true ;;
+  down) docker rm -f aeth-k3s aeth-sshd aeth-mysql aeth-valkey aeth-mongo aeth-redpanda aeth-kafka aeth-rabbitmq aeth-clickhouse aeth-s3 aeth-mssql aeth-webdav aeth-smb aeth-nats aeth-registry aeth-jaeger aeth-grafana aeth-loki aeth-alertmanager aeth-tempo aeth-jenkins aeth-pulsar aeth-ansible-host aeth-pdns aeth-pg-host aeth-redfish aeth-openfga aeth-zabbix-web aeth-zabbix aeth-zbx-db aeth-fw >/dev/null 2>&1 || true ;;
   *) echo "usage: $0 up|k3s|sshd|data|observability|delivery|ansible|dns|pgbackrest|workspaces|infra|chart-images|down" >&2; exit 2 ;;
 esac
