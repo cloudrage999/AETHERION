@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 459 |
-| ⚪ planned | 135 |
+| 🟡 prototype | 460 |
+| ⚪ planned | 134 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -46,7 +46,7 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [ADM — Administration](#adm-administration) (6, 6 started)
 - [NEX — AETHERION NEXUS — Engineering Intelligence](#nex-aetherion-nexus--engineering-intelligence) (38, 32 started)
 - [CHG — Change Pipeline](#chg-change-pipeline) (9, 9 started)
-- [DPL — Deployment Profiles](#dpl-deployment-profiles) (10, 2 started)
+- [DPL — Deployment Profiles](#dpl-deployment-profiles) (10, 3 started)
 - [REL — Reliability, Performance & Quality Engineering](#rel-reliability-performance--quality-engineering) (9, 8 started)
 - [XPR — Expert Recommendations](#xpr-expert-recommendations) (8, 5 started)
 
@@ -841,7 +841,7 @@ _Source: v6 §27; v7 §12_
 | ID | Capability | Mode | Phase | Status | Security | Providers |
 |---|---|---|---|---|---|---|
 | `CAP-DPL-001` | Local evaluation profile (single node / Compose, explicitly non-HA)<br/><sub>Compose stack (PostgreSQL 17, aetherd, 2 workers) built from the Dockerfile and smoke-tested in CI on every push: health and readiness, console, bootstrap login, a connection discovered by a worker container, a change applied and verified through the worker pool, state kept across a control-plane restart. Explicitly non-HA. The first run found a real bug: the blob volume was not writable by the non-root user, which left discovery and verification stuck; fixed in the Dockerfile.</sub> | native | 0 | 🟡 prototype | low |  |
-| `CAP-DPL-002` | Small self-hosted profile | native | 3 | ⚪ planned | low |  |
+| `CAP-DPL-002` | Small self-hosted profile<br/><sub>Single-host, explicitly non-HA Compose profile: aetherd serves HTTPS itself and the worker trusts only the configured CA; every secret is a mounted file read through NAME_FILE (none in container environments); non-root, read-only, capability-free containers with memory, CPU and process limits; scheduled platform backups with checksums and retention. The smoke test (run in CI) checks all of this plus a discovered connection, a verified change, a restore drill of the latest backup into a scratch PostgreSQL and a restart.</sub> | native | 3 | 🟡 prototype | low |  |
 | `CAP-DPL-003` | Resilient multi-node profile | native | 14 | ⚪ planned | high |  |
 | `CAP-DPL-004` | Enterprise private cloud profile (Kubernetes, VMs) | native | 14 | ⚪ planned | high |  |
 | `CAP-DPL-005` | Bare-metal enterprise deployment profile | native | 14 | ⚪ planned | high |  |

@@ -6,6 +6,8 @@ package worker
 import (
 	"bytes"
 	"context"
+	"crypto/tls"
+	"crypto/x509"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -36,6 +38,7 @@ type Config struct {
 	JobTimeout   time.Duration
 	Tracer       *tracing.Tracer // optional; spans per job when set
 	Identity     *Identity       // optional workload identity (mTLS); Token may then be empty
+	ServerCAs    *x509.CertPool  // optional roots for the control plane's TLS certificate (token auth)
 }
 
 // Worker runs jobs.
@@ -62,6 +65,8 @@ func New(cfg Config, reg *providers.Registry, log *slog.Logger) *Worker {
 	hc := &http.Client{Timeout: 60 * time.Second}
 	if cfg.Identity != nil {
 		hc.Transport = cfg.Identity.Transport()
+	} else if cfg.ServerCAs != nil {
+		hc.Transport = &http.Transport{Proxy: http.ProxyFromEnvironment, TLSClientConfig: &tls.Config{MinVersion: tls.VersionTLS12, RootCAs: cfg.ServerCAs}}
 	}
 	return &Worker{Cfg: cfg, Registry: reg, Log: log, HTTP: hc, Breaker: NewBreaker(3, 30*time.Second)}
 }
