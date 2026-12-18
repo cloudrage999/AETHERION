@@ -189,3 +189,5 @@ jobs:
       - uses: docker/setup-buildx-action@v3
       - name: Build the images and run the Compose stack (health, login, discovery and a change through 2 workers, restart)
         run: scripts/compose-smoke.sh
+      - name: Small self-hosted profile (HTTPS only, file secrets, hardened containers, scheduled backup and restore drill, restart)
+        run: SKIP_BUILD=1 scripts/small-smoke.sh

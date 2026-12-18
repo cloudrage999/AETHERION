@@ -6121,9 +6121,15 @@ domains:
         title: "Small self-hosted profile"
         mode: native
         phase: 3
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "scripts/small-smoke.sh"
+          - "deploy/small/compose.yaml"
+          - "internal/platform/config/config_test.go#TestFileSecrets"
+          - "docs/guides/small-profile.md"
+        notes: "Single-host, explicitly non-HA Compose profile: aetherd serves HTTPS itself and the worker trusts only the configured CA; every secret is a mounted file read through NAME_FILE (none in container environments); non-root, read-only, capability-free containers with memory, CPU and process limits; scheduled platform backups with checksums and retention. The smoke test (run in CI) checks all of this plus a discovered connection, a verified change, a restore drill of the latest backup into a scratch PostgreSQL and a restart."
       - id: CAP-DPL-003
         title: "Resilient multi-node profile"
         mode: native
