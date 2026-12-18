@@ -6388,6 +6388,32 @@ paths:
       x-permission: quality:read
       responses:
         "200": { description: OK }
+  /orgs/{org}/analyses:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      operationId: listAnalyses
+      tags: [data]
+      summary: "List data analyses (results and logs left out)"
+      x-permission: data:read
+      responses:
+        "200": { description: OK }
+    post:
+      operationId: startAnalysis
+      tags: [data]
+      summary: "Analyze CSV, TSV, JSON, JSONL, Parquet, Arrow, XLSX or XML files from a file store or object storage with one read-only DuckDB query, in the isolated build sandbox (no network; file access off during the query)"
+      x-permission: data:query
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "202": { description: OK }
+  /orgs/{org}/analyses/{id}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      operationId: getAnalysis
+      tags: [data]
+      summary: "Get an analysis: result columns and rows, input profiles (rows, column types, nulls, approximate distinct counts), log and sandbox settings"
+      x-permission: data:read
+      responses:
+        "200": { description: OK }
 components:
   securitySchemes:
     bearer:

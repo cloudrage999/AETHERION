@@ -20,6 +20,7 @@ import (
 
 	"github.com/aetherion/aetherion/internal/access"
 	"github.com/aetherion/aetherion/internal/ai"
+	"github.com/aetherion/aetherion/internal/analysis"
 	"github.com/aetherion/aetherion/internal/audit"
 	"github.com/aetherion/aetherion/internal/authz"
 	"github.com/aetherion/aetherion/internal/backup"
@@ -119,6 +120,7 @@ type Server struct {
 	Observe      *observe.Service
 	DocBuilds    *docbuild.Service
 	Failover     *failover.Service
+	Analyses     *analysis.Service
 	Benchmarks   *benchmark.Service
 	Workspaces   *workspace.Service
 	Workload     *workload.Service
@@ -593,6 +595,9 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET "+o+"/correlations", s.authn(s.listCorrelations))
 	mux.HandleFunc("POST "+o+"/correlations", s.authn(s.startCorrelation))
 	mux.HandleFunc("GET "+o+"/correlations/{id}", s.authn(s.getCorrelation))
+	mux.HandleFunc("GET "+o+"/analyses", s.authn(s.listAnalyses))
+	mux.HandleFunc("POST "+o+"/analyses", s.authn(s.startAnalysis))
+	mux.HandleFunc("GET "+o+"/analyses/{id}", s.authn(s.getAnalysis))
 	mux.HandleFunc("GET "+o+"/failover/plans", s.authn(s.listFailoverPlans))
 	mux.HandleFunc("POST "+o+"/failover/plans", s.authn(s.createFailoverPlan))
 	mux.HandleFunc("GET "+o+"/failover/plans/{id}", s.authn(s.getFailoverPlan))
@@ -962,6 +967,7 @@ func mapErr(err error) error {
 	var obserr *observe.Error
 	var dberr *docbuild.Error
 	var foerr *failover.Error
+	var anerr *analysis.Error
 	var bmerr *benchmark.Error
 	var wserr *workspace.Error
 	var polerr *policy.Error
@@ -989,6 +995,8 @@ func mapErr(err error) error {
 		return httpx.Errorf(obserr.Code, errCode(obserr.Code), "%s", obserr.Msg)
 	case errors.As(err, &dberr):
 		return httpx.Errorf(dberr.Code, errCode(dberr.Code), "%s", dberr.Msg)
+	case errors.As(err, &anerr):
+		return httpx.Errorf(anerr.Code, errCode(anerr.Code), "%s", anerr.Msg)
 	case errors.As(err, &foerr):
 		return httpx.Errorf(foerr.Code, errCode(foerr.Code), "%s", foerr.Msg)
 	case errors.As(err, &brkerr):
