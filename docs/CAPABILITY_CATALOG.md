@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 461 |
-| ⚪ planned | 133 |
+| 🟡 prototype | 462 |
+| ⚪ planned | 132 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -29,7 +29,7 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [BRK — Cloud Resource Brokerage & Marketplace](#brk-cloud-resource-brokerage--marketplace) (12, 10 started)
 - [INF — Infrastructure & Cloud Orchestration](#inf-infrastructure--cloud-orchestration) (18, 14 started)
 - [ENV — Blueprint Engine & Environment Factory](#env-blueprint-engine--environment-factory) (15, 11 started)
-- [DEV — Developer Experience & Workspaces](#dev-developer-experience--workspaces) (20, 12 started)
+- [DEV — Developer Experience & Workspaces](#dev-developer-experience--workspaces) (20, 13 started)
 - [CQS — Code Intelligence, Quality & DevSecOps](#cqs-code-intelligence-quality--devsecops) (18, 16 started)
 - [DEL — DevOps, CI/CD, Artifacts & Release](#del-devops-cicd-artifacts--release) (16, 13 started)
 - [OBS — Operate & Observe](#obs-operate--observe) (15, 15 started)
@@ -468,7 +468,7 @@ _Source: v6 §8; v7 §4.5_
 | `CAP-DEV-017` | Build and test history<br/><sub>Pipeline history: success rate, mean duration, per-run test trend, and tests failing in more than one run.</sub> | native | 5 | 🟡 prototype | low |  |
 | `CAP-DEV-018` | Architecture visualization<br/><sub>Layered architecture view: services ordered by call depth with dependencies, the inventory entities they run on and the APIs they expose.</sub> | native | 5 | 🟡 prototype | low |  |
 | `CAP-DEV-019` | Developer dashboards<br/><sub>Personal dashboard: services the caller owns with open incidents, their open changes, changes awaiting others' approval, failing pipelines and recent deployments of their services, and their environments.</sub> | native | 5 | 🟡 prototype | low |  |
-| `CAP-DEV-020` | Git hooks integration | extension | 5 | ⚪ planned | low |  |
+| `CAP-DEV-020` | Git hooks integration<br/><sub>aeth hooks install\|uninstall\|status writes pre-commit, commit-msg and pre-push shims (core.hooksPath respected; foreign hooks kept, or moved aside with --force and restored on uninstall). Checks: secrets on added lines (value never printed, aeth:allow-secret marker), conflict markers, oversized files, optional Conventional Commits, pre-push scan of every pushed commit and protected branches. Tested with real git commit/push and the real aeth binary. Hooks are skippable with --no-verify; server-side gates enforce.</sub> | extension | 5 | 🟡 prototype | low |  |
 
 ## CQS Code Intelligence, Quality & DevSecOps
 
