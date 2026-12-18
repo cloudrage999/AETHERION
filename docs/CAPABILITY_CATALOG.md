@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 489 |
-| ⚪ planned | 105 |
+| 🟡 prototype | 490 |
+| ⚪ planned | 104 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -35,7 +35,7 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [OBS — Operate & Observe](#obs-operate--observe) (15, 15 started)
 - [ROC — Remote Operations Center](#roc-remote-operations-center) (6, 6 started)
 - [DAT — Data Services, Messaging, API & Data Studio](#dat-data-services-messaging-api--data-studio) (17, 16 started)
-- [MIG — Migration & Consolidation Center](#mig-migration--consolidation-center) (34, 23 started)
+- [MIG — Migration & Consolidation Center](#mig-migration--consolidation-center) (34, 24 started)
 - [TRF — Universal Transfer & Knowledge Center](#trf-universal-transfer--knowledge-center) (6, 6 started)
 - [BDR — Backup & Disaster Recovery](#bdr-backup--disaster-recovery) (16, 16 started)
 - [FIN — FinOps & Capacity Intelligence](#fin-finops--capacity-intelligence) (14, 13 started)
@@ -612,7 +612,7 @@ _Source: v6 §16; v7 §4.7_
 | `CAP-MIG-027` | Type: CI/CD pipelines | native | 6 | ⚪ planned | medium |  |
 | `CAP-MIG-028` | Type: identity and access | native | 15 | ⚪ planned | critical |  |
 | `CAP-MIG-029` | Type: monitoring, dashboards and alerts<br/><sub>Grafana to Grafana: folders, dashboards and Grafana-managed alert rules copied by uid in repeatable worker passes (only changed content hashes are written; rules stay editable), verification compares every hash and requires every referenced data source on the target; data sources and contact points are never copied because they carry credentials. Cutover needs a second person with evidence. Tested between two real Grafana 11.3 servers; notification policies and library panels are not migrated.</sub> | native | 15 | 🟡 prototype | low |  |
-| `CAP-MIG-030` | Type: secrets by secure re-issuance (never plaintext export) | native | 15 | ⚪ planned | critical |  |
+| `CAP-MIG-030` | Type: secrets by secure re-issuance (never plaintext export)<br/><sub>Connection credentials move to Vault (KV v2, check-and-set 0) or local secrets by re-issuance: a new random credential is staged only in the target, a worker sets it at the issuer with the current credential (PostgreSQL ALTER ROLE), proves a fresh login and confirms the old one is refused, then the connection switches reference. Old values are never exported; providers without re-issuance are reported for manual re-issue. Tested against PostgreSQL and a Vault dev server, including a scan proving no password reaches jobs, audit or API responses.</sub> | native | 15 | 🟡 prototype | critical |  |
 | `CAP-MIG-031` | Type: projects, tasks, documentation and knowledge bases | native | 15 | ⚪ planned | low |  |
 | `CAP-MIG-032` | Type: backup repositories<br/><sub>restic to restic: repeatable worker passes run restic copy (snapshots re-encrypted under the target's password; the target is created with the source's chunker parameters so trees keep their ids), verification matches every snapshot by tree and runs restic check on 10% of the target's pack data, and cutover needs a second person with evidence. Tested from a local repository to SeaweedFS S3 with restic 0.17.</sub> | native | 8 | 🟡 prototype | high |  |
 | `CAP-MIG-033` | Type: DNS, network, certificates and endpoints | native | 15 | ⚪ planned | critical |  |

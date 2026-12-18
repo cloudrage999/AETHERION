@@ -4629,9 +4629,12 @@ domains:
         title: "Type: secrets by secure re-issuance (never plaintext export)"
         mode: native
         phase: 15
-        status: planned
+        status: prototype
         security: critical
         airgap: full
+        evidence:
+          - "internal/api/secretmig_e2e_test.go#TestSecretMigration"
+        notes: "Connection credentials move to Vault (KV v2, check-and-set 0) or local secrets by re-issuance: a new random credential is staged only in the target, a worker sets it at the issuer with the current credential (PostgreSQL ALTER ROLE), proves a fresh login and confirms the old one is refused, then the connection switches reference. Old values are never exported; providers without re-issuance are reported for manual re-issue. Tested against PostgreSQL and a Vault dev server, including a scan proving no password reaches jobs, audit or API responses."
       - id: CAP-MIG-031
         title: "Type: projects, tasks, documentation and knowledge bases"
         mode: native

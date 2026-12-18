@@ -933,6 +933,13 @@ func (c *Client) CreateScimToken(ctx context.Context, org string, query url.Valu
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/scim-tokens", query, body)
 }
 
+// CreateSecretMigration: Plan moving connection credentials to a target store (vault or local) by re-issuing them; never by copying
+//
+// POST /orgs/{org}/secret-migrations
+func (c *Client) CreateSecretMigration(ctx context.Context, org string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/secret-migrations", query, body)
+}
+
 // CreateServiceAccount: Create a non-human service account with a role
 //
 // POST /orgs/{org}/service-accounts
@@ -2130,6 +2137,13 @@ func (c *Client) GetSchedule(ctx context.Context, org string, id string, query u
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/oncall/schedules/"+url.PathEscape(id)+"", query, nil)
 }
 
+// GetSecretMigration: A secret migration with per-connection results (references only)
+//
+// GET /orgs/{org}/secret-migrations/{id}
+func (c *Client) GetSecretMigration(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/secret-migrations/"+url.PathEscape(id)+"", query, nil)
+}
+
 // GetSettings: Organisation settings enforced server-side
 //
 // GET /orgs/{org}/settings
@@ -3159,6 +3173,13 @@ func (c *Client) ListScimTokens(ctx context.Context, org string, query url.Value
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/scim-tokens", query, nil)
 }
 
+// ListSecretMigrations: Secret migrations by re-issuance
+//
+// GET /orgs/{org}/secret-migrations
+func (c *Client) ListSecretMigrations(ctx context.Context, org string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/secret-migrations", query, nil)
+}
+
 // ListServiceAccounts: Service accounts with their tokens
 //
 // GET /orgs/{org}/service-accounts
@@ -4081,6 +4102,13 @@ func (c *Client) RunDetectors(ctx context.Context, org string, query url.Values)
 // POST /orgs/{org}/resilience/scenarios/{id}/run
 func (c *Client) RunScenario(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/resilience/scenarios/"+url.PathEscape(id)+"/run", query, nil)
+}
+
+// RunSecretMigration: Stage new credentials in the target and re-issue them at the issuer (organization admin)
+//
+// POST /orgs/{org}/secret-migrations/{id}/run
+func (c *Client) RunSecretMigration(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/secret-migrations/"+url.PathEscape(id)+"/run", query, nil)
 }
 
 // SamlACS: Assertion consumer service (HTTP-POST binding); redirects to the console with a one-time code to exchange at /auth/oidc/exchange
