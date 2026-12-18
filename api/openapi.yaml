@@ -6253,6 +6253,41 @@ paths:
       x-permission: quality:read
       responses:
         "200": { description: OK, content: { application/json: { schema: { type: object, required: [contract], properties: { contract: { $ref: "#/components/schemas/ApiContract" } } } } } }
+  /orgs/{org}/doc-builds:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      operationId: listDocBuilds
+      tags: [quality]
+      summary: "List documentation builds (query repository); logs are left out"
+      x-permission: quality:read
+      responses:
+        "200": { description: OK }
+    post:
+      operationId: startDocBuild
+      tags: [quality]
+      summary: "Build documentation from a repository branch or tag with Sphinx, Doxygen, MkDocs, Graphviz or Structurizr (C4) in an isolated sandbox on a build host (no network, no credentials, unprivileged, limited)"
+      x-permission: quality:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "202": { description: OK }
+  /orgs/{org}/doc-builds/{id}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      operationId: getDocBuild
+      tags: [quality]
+      summary: "Get a documentation build with its commit, log, sandbox settings and site checksum"
+      x-permission: quality:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/doc-builds/{id}/site:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      operationId: downloadDocBuild
+      tags: [quality]
+      summary: "Download the generated site (gzip tar), checked against its recorded SHA-256"
+      x-permission: quality:read
+      responses:
+        "200": { description: OK }
 components:
   securitySchemes:
     bearer:

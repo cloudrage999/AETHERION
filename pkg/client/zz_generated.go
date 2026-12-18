@@ -1283,6 +1283,13 @@ func (c *Client) DownloadAttachment(ctx context.Context, org string, id string, 
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/work/attachments/"+url.PathEscape(id)+"", query, nil)
 }
 
+// DownloadDocBuild: Download the generated site (gzip tar), checked against its recorded SHA-256
+//
+// GET /orgs/{org}/doc-builds/{id}/site
+func (c *Client) DownloadDocBuild(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/doc-builds/"+url.PathEscape(id)+"/site", query, nil)
+}
+
 // DownloadEvidence: Raw bundle bytes for offline verification (`aeth evidence verify`)
 //
 // GET /orgs/{org}/evidence/{id}/download
@@ -1666,6 +1673,13 @@ func (c *Client) GetDeployment(ctx context.Context, org string, id string, query
 // GET /orgs/{org}/knowledge/{slug}
 func (c *Client) GetDoc(ctx context.Context, org string, slug string, query url.Values) (*Response, error) {
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/knowledge/"+url.PathEscape(slug)+"", query, nil)
+}
+
+// GetDocBuild: Get a documentation build with its commit, log, sandbox settings and site checksum
+//
+// GET /orgs/{org}/doc-builds/{id}
+func (c *Client) GetDocBuild(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/doc-builds/"+url.PathEscape(id)+"", query, nil)
 }
 
 // GetEntity: Entity with its live relationships
@@ -2520,6 +2534,13 @@ func (c *Client) ListDependencies(ctx context.Context, org string, query url.Val
 // GET /orgs/{org}/deployments
 func (c *Client) ListDeployments(ctx context.Context, org string, query url.Values) (*Response, error) {
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/deployments", query, nil)
+}
+
+// ListDocBuilds: List documentation builds (query repository); logs are left out
+//
+// GET /orgs/{org}/doc-builds
+func (c *Client) ListDocBuilds(ctx context.Context, org string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/doc-builds", query, nil)
 }
 
 // ListDocs: Knowledge center: list or search documents you can read
@@ -4011,6 +4032,13 @@ func (c *Client) StartCorrelation(ctx context.Context, org string, query url.Val
 // POST /orgs/{org}/dr/plans/{id}/drills
 func (c *Client) StartDRDrill(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/dr/plans/"+url.PathEscape(id)+"/drills", query, nil)
+}
+
+// StartDocBuild: Build documentation from a repository branch or tag with Sphinx, Doxygen, MkDocs, Graphviz or Structurizr (C4) in an isolated sandbox on a build host (no network, no credentials, unprivileged, limited)
+//
+// POST /orgs/{org}/doc-builds
+func (c *Client) StartDocBuild(ctx context.Context, org string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/doc-builds", query, body)
 }
 
 // StartIncidentRunbook: Start incident runbook

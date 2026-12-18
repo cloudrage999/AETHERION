@@ -167,6 +167,8 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-INT-079` | pytest | 🟡 prototype |  | `internal/delivery/junit.go`<br/>`internal/delivery/junit_test.go`<br/>`internal/api/delivery_e2e_test.go#TestDelivery` |
 | `CAP-INT-080` | JUnit | 🟡 prototype |  | `internal/delivery/junit.go`<br/>`internal/delivery/junit_test.go` |
 | `CAP-INT-081` | Playwright | 🟡 prototype |  | `internal/delivery/junit.go`<br/>`internal/delivery/junit_test.go` |
+| `CAP-INT-082` | Doxygen | 🟡 prototype |  | `internal/api/docbuild_e2e_test.go#TestDocBuilds`<br/>`docs/guides/documentation-builds.md` |
+| `CAP-INT-083` | Sphinx | 🟡 prototype |  | `internal/api/docbuild_e2e_test.go#TestDocBuilds`<br/>`docs/guides/documentation-builds.md` |
 | `CAP-INT-084` | MkDocs | 🟡 prototype |  | `internal/api/pm_e2e_test.go#TestProjectManagement` |
 | `CAP-INT-085` | Graphviz | 🟡 prototype |  | `internal/api/graph_export_e2e_test.go#TestGraphExport`<br/>`internal/inventory/dot_test.go#TestDOTEscapesAndRenders`<br/>`internal/inventory/dot.go` |
 | `CAP-INT-086` | code-server | 🟡 prototype |  | `providers/docker/workspace_test.go#TestLiveCodeServer` |
@@ -269,6 +271,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-CQS-014` | Contract testing | 🟡 prototype |  | `internal/api/contract_e2e_test.go#TestContracts`<br/>`pkg/contract/contract_test.go#TestLiveContractGitea`<br/>`pkg/contract/contract_test.go#TestDiff`<br/>`docs/guides/contract-testing.md` |
 | `CAP-CQS-015` | Fuzzing | 🟡 prototype |  | `internal/quality/fuzz_test.go#TestLiveFuzzers`<br/>`internal/api/fuzz_e2e_test.go#TestFuzzing`<br/>`docs/guides/code-quality.md` |
 | `CAP-CQS-016` | Performance and load testing | 🟡 prototype |  | `internal/api/loadtest_e2e_test.go#TestLoadTests`<br/>`internal/quality/loadtest.go` |
+| `CAP-CQS-017` | Documentation generation: Doxygen, Sphinx, MkDocs, Graphviz, C4 tooling | 🟡 prototype |  | `internal/api/docbuild_e2e_test.go#TestDocBuilds`<br/>`docs/guides/documentation-builds.md` |
 | `CAP-CQS-018` | Metrics: coverage, complexity, duplication, coupling/cohesion, dependency freshness, architecture boundaries, technical debt | 🟡 prototype |  | `internal/quality/coverage.go`<br/>`internal/quality/parse_test.go#TestCoverage`<br/>`internal/api/quality_e2e_test.go#TestQuality` |
 | `CAP-DEL-001` | Pipeline visualization and run history | 🟡 prototype |  | `internal/delivery/delivery.go`<br/>`internal/delivery/webhooks.go`<br/>`internal/api/delivery_e2e_test.go#TestDelivery` |
 | `CAP-DEL-002` | CI/CD orchestration and pipeline templates | 🟡 prototype |  | `internal/delivery/lineage.go`<br/>`internal/api/delivery_e2e_test.go#TestDelivery` |
@@ -283,6 +286,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-DEL-013` | Database migration gates | 🟡 prototype |  | `internal/delivery/releases.go`<br/>`internal/api/delivery_e2e_test.go#TestDelivery` |
 | `CAP-DEL-014` | Reproducible build guidance and pinned dependencies | 🟡 prototype |  | `internal/delivery/lineage.go`<br/>`internal/api/delivery_e2e_test.go#TestDelivery` |
 | `CAP-DEL-015` | Software supply-chain security gates (SBOM, signature, provenance) | 🟡 prototype |  | `internal/delivery/releases.go`<br/>`internal/supplychain/trust.go`<br/>`internal/api/delivery_e2e_test.go#TestDelivery` |
+| `CAP-DEL-016` | Treat repository code and build scripts as untrusted | 🟡 prototype |  | `providers/docker/build_test.go#TestLiveSandboxBuild`<br/>`internal/api/docbuild_e2e_test.go#TestDocBuilds`<br/>`docs/guides/documentation-builds.md` |
 | `CAP-OBS-001` | Unified service health | 🟡 prototype |  | `internal/ops/slo.go`<br/>`internal/api/ops_e2e_test.go#TestOperationsIncidents` |
 | `CAP-OBS-002` | Correlated metrics, logs and traces | 🟡 prototype |  | `internal/api/correlation_e2e_test.go#TestCorrelation`<br/>`providers/prometheus/prometheus_test.go#TestLivePrometheus`<br/>`internal/worker/correlate.go`<br/>`docs/guides/observability-providers.md` |
 | `CAP-OBS-003` | Service dependency map | 🟡 prototype |  | `internal/ops/ops.go`<br/>`internal/api/ops_e2e_test.go#TestOperationsIncidents` |
@@ -478,9 +482,9 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 
 - **Phase 0** (1): CAP-REL-009
 - **Phase 2** (1): CAP-INT-026
-- **Phase 3** (3): CAP-PRV-005, CAP-INT-015, CAP-DEL-016
+- **Phase 3** (2): CAP-PRV-005, CAP-INT-015
 - **Phase 4** (16): CAP-INT-007, CAP-INT-010, CAP-INT-017, CAP-RPF-005, CAP-RPF-006, CAP-RPF-010, CAP-RPF-011, CAP-S2P-005, CAP-S2P-008, CAP-S2P-009, CAP-INF-003, CAP-ENV-007, CAP-ENV-008, CAP-ENV-009, CAP-ENV-011, CAP-DEV-012
-- **Phase 5** (23): CAP-INT-028, CAP-INT-029, CAP-INT-030, CAP-INT-076, CAP-INT-082, CAP-INT-083, CAP-INT-088, CAP-S2P-006, CAP-S2P-007, CAP-S2P-011, CAP-S2P-013, CAP-S2P-014, CAP-S2P-015, CAP-DEV-003, CAP-DEV-008, CAP-DEV-009, CAP-DEV-010, CAP-DEV-011, CAP-DEV-013, CAP-CQS-017, CAP-DEL-003, CAP-DEL-005, CAP-DPL-009
+- **Phase 5** (20): CAP-INT-028, CAP-INT-029, CAP-INT-030, CAP-INT-076, CAP-INT-088, CAP-S2P-006, CAP-S2P-007, CAP-S2P-011, CAP-S2P-013, CAP-S2P-014, CAP-S2P-015, CAP-DEV-003, CAP-DEV-008, CAP-DEV-009, CAP-DEV-010, CAP-DEV-011, CAP-DEV-013, CAP-DEL-003, CAP-DEL-005, CAP-DPL-009
 - **Phase 6** (7): CAP-INT-050, CAP-INT-059, CAP-INT-061, CAP-MIG-011, CAP-MIG-018, CAP-MIG-020, CAP-MIG-027
 - **Phase 7** (3): CAP-SEC-015, CAP-INT-043, CAP-S2P-016
 - **Phase 8** (5): CAP-TEN-009, CAP-INT-003, CAP-INT-100, CAP-BDR-014, CAP-XPR-008

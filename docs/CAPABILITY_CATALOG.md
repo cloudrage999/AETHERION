@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 465 |
-| ⚪ planned | 129 |
+| 🟡 prototype | 469 |
+| ⚪ planned | 125 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -20,7 +20,7 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [SEC — Security & Governance](#sec-security--governance) (30, 28 started)
 - [RES — Unified Resource Model & Inventory](#res-unified-resource-model--inventory) (13, 12 started)
 - [PRV — Provider Framework](#prv-provider-framework) (10, 9 started)
-- [INT — Integration Catalog](#int-integration-catalog) (104, 79 started)
+- [INT — Integration Catalog](#int-integration-catalog) (104, 81 started)
 - [CMD — Command Center](#cmd-command-center) (4, 4 started)
 - [UXW — Unified User Experience](#uxw-unified-user-experience) (6, 3 started)
 - [PRJ — Products & Projects](#prj-products--projects) (4, 4 started)
@@ -30,8 +30,8 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [INF — Infrastructure & Cloud Orchestration](#inf-infrastructure--cloud-orchestration) (18, 15 started)
 - [ENV — Blueprint Engine & Environment Factory](#env-blueprint-engine--environment-factory) (15, 11 started)
 - [DEV — Developer Experience & Workspaces](#dev-developer-experience--workspaces) (20, 13 started)
-- [CQS — Code Intelligence, Quality & DevSecOps](#cqs-code-intelligence-quality--devsecops) (18, 17 started)
-- [DEL — DevOps, CI/CD, Artifacts & Release](#del-devops-cicd-artifacts--release) (16, 13 started)
+- [CQS — Code Intelligence, Quality & DevSecOps](#cqs-code-intelligence-quality--devsecops) (18, 18 started)
+- [DEL — DevOps, CI/CD, Artifacts & Release](#del-devops-cicd-artifacts--release) (16, 14 started)
 - [OBS — Operate & Observe](#obs-operate--observe) (15, 15 started)
 - [ROC — Remote Operations Center](#roc-remote-operations-center) (6, 6 started)
 - [DAT — Data Services, Messaging, API & Data Studio](#dat-data-services-messaging-api--data-studio) (17, 14 started)
@@ -274,8 +274,8 @@ _Source: v6 §28; v7 §10_
 | `CAP-INT-079` | pytest<br/><sub>pytest --junitxml reports ingested, including setup errors and skips.</sub> | connected | 5 | 🟡 prototype | low | pytest |
 | `CAP-INT-080` | JUnit<br/><sub>JUnit XML from Maven Surefire / Gradle ingested (single testsuite root).</sub> | connected | 5 | 🟡 prototype | low | JUnit |
 | `CAP-INT-081` | Playwright<br/><sub>Playwright junit reporter output ingested and detected.</sub> | connected | 5 | 🟡 prototype | low | Playwright |
-| `CAP-INT-082` | Doxygen | connected | 5 | ⚪ planned | low | Doxygen |
-| `CAP-INT-083` | Sphinx | connected | 5 | ⚪ planned | low | Sphinx |
+| `CAP-INT-082` | Doxygen<br/><sub>Doxygen 1.9 runs with the repository's Doxyfile (or a recursive default) inside the build sandbox, HTML output with Graphviz call graphs. Tested with a real C source tree. LaTeX/PDF output is not produced.</sub> | connected | 5 | 🟡 prototype | low | Doxygen |
+| `CAP-INT-083` | Sphinx<br/><sub>Sphinx 7.2 html builds inside the build sandbox; conf.py is treated as untrusted code and a hostile conf.py was shown to have no network, no credentials, a read-only root filesystem and the nobody user; a never-ending conf.py is killed at the deadline. Extensions must be preinstalled in the image.</sub> | connected | 5 | 🟡 prototype | low | Sphinx |
 | `CAP-INT-084` | MkDocs<br/><sub>MkDocs project export (mkdocs.yml navigation by kind plus Markdown with front matter); building the site is left to MkDocs.</sub> | connected | 5 | 🟡 prototype | low | MkDocs |
 | `CAP-INT-085` | Graphviz<br/><sub>Resource graph export as Graphviz DOT (clusters per provider, simulated and inferred elements marked, labels escaped) with the graph API's filters and time machine; SVG/PNG rendered with Graphviz dot when installed on the control plane (501 otherwise; the distroless image does not include it). Tested with Graphviz 2.43.</sub> | connected | 5 | 🟡 prototype | low | Graphviz |
 | `CAP-INT-086` | code-server<br/><sub>code-server 4.96 with password authentication (the sealed workspace token), run as a developer workspace on Docker with the same isolation as OpenVSCode Server.</sub> | managed | 5 | 🟡 prototype | high | code-server |
@@ -492,7 +492,7 @@ _Source: v6 §9_
 | `CAP-CQS-014` | Contract testing<br/><sub>OpenAPI 3 and Swagger 2.0 contracts (JSON/YAML) are diffed for breaking changes per repository and name, stored with evidence, and enforced by the quality gate (require_compatible_contracts). Providers are verified with GET-only calls whose JSON responses are validated against the documented schema. Tested with AETHERION's own contract against the running server and with Gitea 1.22's real Swagger contract against a live Gitea. No request bodies are generated, oneOf/anyOf are not validated, no Pact broker.</sub> | connected | 5 | 🟡 prototype | low |  |
 | `CAP-CQS-015` | Fuzzing<br/><sub>Go native fuzzing and libFuzzer (ASan/UBSan) output is parsed into fuzzing findings at the first frame in project code, with target, reproducer path and run statistics; fingerprints survive different crashing inputs; the crashing input is redacted from stored evidence; the quality gate can require and block on fuzzing. Tested with real go test -fuzz and a real clang 18 libFuzzer binary. Fuzzers are run by CI, not by AETHERION; no corpus management, AFL++/Jazzer/Atheris parsers or OSS-Fuzz integration.</sub> | connected | 10 | 🟡 prototype | low |  |
 | `CAP-CQS-016` | Performance and load testing<br/><sub>k6 --summary-export uploads per repository, commit and test name with p95/p99/avg, error rate, crossed thresholds and p95 change against the previous run; raw summary kept as evidence; quality gate can require a passing load test and cap p95 regression. k6 is the only accepted format (no JMeter, Gatling or Locust).</sub> | connected | 10 | 🟡 prototype | low |  |
-| `CAP-CQS-017` | Documentation generation: Doxygen, Sphinx, MkDocs, Graphviz, C4 tooling | connected | 5 | ⚪ planned | low |  |
+| `CAP-CQS-017` | Documentation generation: Doxygen, Sphinx, MkDocs, Graphviz, C4 tooling<br/><sub>Documentation builds from a Git branch or tag with Sphinx, Doxygen (Graphviz call graphs), MkDocs, Graphviz and the Structurizr CLI (C4 models exported to Graphviz SVG), run by a builds-pool worker in a network-less, unprivileged Docker sandbox; the site is uploaded, checksummed, downloadable and recorded as evidence. Tested end to end with a real Gitea repository and the deploy/images/docs-tools image. Sites are not published as websites; plugins must be in the image.</sub> | connected | 5 | 🟡 prototype | low |  |
 | `CAP-CQS-018` | Metrics: coverage, complexity, duplication, coupling/cohesion, dependency freshness, architecture boundaries, technical debt<br/><sub>Line coverage from Cobertura, LCOV and Go profiles with trend and delta per repository, and a minimum-coverage gate. Complexity, duplication, coupling and debt metrics are not computed; architecture boundaries are enforced for AETHERION itself by tools/archlint.</sub> | native | 5 | 🟡 prototype | low |  |
 
 ## DEL DevOps, CI/CD, Artifacts & Release
@@ -516,7 +516,7 @@ _Source: v6 §10; v7 §4.6_
 | `CAP-DEL-013` | Database migration gates<br/><sub>Releases that declare a schema migration require a restore-verified backup of the configured policy within a maximum age; irreversible migrations must succeed in an earlier stage before the last.</sub> | native | 5 | 🟡 prototype | high |  |
 | `CAP-DEL-014` | Reproducible build guidance and pinned dependencies<br/><sub>Reproducibility checks per artifact: exact dependency versions in the SBOM, verified SLSA provenance with digest-pinned resolved dependencies, recorded build commit; guidance for each failed check.</sub> | native | 5 | 🟡 prototype | low |  |
 | `CAP-DEL-015` | Software supply-chain security gates (SBOM, signature, provenance)<br/><sub>Every artifact of a release must pass the supply-chain admission decision (signature, SBOM, provenance, vulnerabilities, licenses) before deployment.</sub> | native | 5 | 🟡 prototype | high |  |
-| `CAP-DEL-016` | Treat repository code and build scripts as untrusted | native | 3 | ⚪ planned | critical |  |
+| `CAP-DEL-016` | Treat repository code and build scripts as untrusted<br/><sub>Repository content is never executed by the control plane or the worker: Git exports are in-memory trees of regular files (no hooks, links or submodules), and the only place repository code runs, documentation builds, is a fresh Docker container with no network, no credentials, nobody user, all capabilities dropped, no-new-privileges, read-only root, memory/CPU/pids/nofile limits and a kill deadline, removed afterwards. Tested with hostile scripts against a real Docker engine. Isolation is the kernel's (no gVisor/Kata); general CI pipelines run in external CI systems.</sub> | native | 3 | 🟡 prototype | critical |  |
 
 ## OBS Operate & Observe
 

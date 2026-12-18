@@ -33,6 +33,7 @@ import (
 	"github.com/aetherion/aetherion/internal/delivery"
 	"github.com/aetherion/aetherion/internal/devportal"
 	"github.com/aetherion/aetherion/internal/discovery"
+	"github.com/aetherion/aetherion/internal/docbuild"
 	"github.com/aetherion/aetherion/internal/dr"
 	"github.com/aetherion/aetherion/internal/environment"
 	"github.com/aetherion/aetherion/internal/events"
@@ -115,6 +116,7 @@ type Server struct {
 	Transfers    *transfer.Service
 	License      *license.Service
 	Observe      *observe.Service
+	DocBuilds    *docbuild.Service
 	Benchmarks   *benchmark.Service
 	Workspaces   *workspace.Service
 	Workload     *workload.Service
@@ -589,6 +591,10 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET "+o+"/correlations", s.authn(s.listCorrelations))
 	mux.HandleFunc("POST "+o+"/correlations", s.authn(s.startCorrelation))
 	mux.HandleFunc("GET "+o+"/correlations/{id}", s.authn(s.getCorrelation))
+	mux.HandleFunc("GET "+o+"/doc-builds", s.authn(s.listDocBuilds))
+	mux.HandleFunc("POST "+o+"/doc-builds", s.authn(s.startDocBuild))
+	mux.HandleFunc("GET "+o+"/doc-builds/{id}", s.authn(s.getDocBuild))
+	mux.HandleFunc("GET "+o+"/doc-builds/{id}/site", s.authn(s.downloadDocBuild))
 	mux.HandleFunc("GET "+o+"/tree-migrations", s.authn(s.listTreeMigrations))
 	mux.HandleFunc("POST "+o+"/tree-migrations", s.authn(s.createTreeMigration))
 	mux.HandleFunc("GET "+o+"/tree-migrations/{id}", s.authn(s.getTreeMigration))
@@ -800,6 +806,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /worker/v1/jobs/{id}/fail", s.worker(s.workerFail))
 	mux.HandleFunc("POST /worker/v1/jobs/{id}/backup-artifact", s.worker(s.workerPutArtifact))
 	mux.HandleFunc("GET /worker/v1/jobs/{id}/backup-artifact", s.worker(s.workerGetArtifact))
+	mux.HandleFunc("POST /worker/v1/jobs/{id}/build-artifact", s.worker(s.workerPutDocArtifact))
 	mux.HandleFunc("POST /worker/v1/jobs/{id}/extension", s.worker(s.workerExtension))
 
 	mux.Handle("/", s.web())
@@ -940,6 +947,7 @@ func mapErr(err error) error {
 	var brkerr *brokerage.Error
 	var trferr *transfer.Error
 	var obserr *observe.Error
+	var dberr *docbuild.Error
 	var bmerr *benchmark.Error
 	var wserr *workspace.Error
 	var polerr *policy.Error
@@ -965,6 +973,8 @@ func mapErr(err error) error {
 		return httpx.Errorf(trferr.Code, errCode(trferr.Code), "%s", trferr.Msg)
 	case errors.As(err, &obserr):
 		return httpx.Errorf(obserr.Code, errCode(obserr.Code), "%s", obserr.Msg)
+	case errors.As(err, &dberr):
+		return httpx.Errorf(dberr.Code, errCode(dberr.Code), "%s", dberr.Msg)
 	case errors.As(err, &brkerr):
 		return httpx.Errorf(brkerr.Code, errCode(brkerr.Code), "%s", brkerr.Msg)
 	case errors.As(err, &aierr):
