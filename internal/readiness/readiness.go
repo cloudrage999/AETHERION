@@ -51,6 +51,11 @@ var Profiles = map[string][]string{
 	// Production readiness adds operations and recovery.
 	"production": {"ownership", "oncall", "runbook", "alerting", "slo", "pipeline", "tests", "release", "supply_chain", "deployed",
 		"backups", "dr_drill", "open_incidents"},
+	// Pre-launch readiness is production readiness before the first production deployment: every
+	// operational and recovery criterion, but the release is not required to run there yet. The
+	// delivery workflow's readiness gate accepts it before the last stage (CAP-S2P-015).
+	"prelaunch": {"ownership", "oncall", "runbook", "alerting", "slo", "pipeline", "tests", "release", "supply_chain",
+		"backups", "dr_drill", "open_incidents"},
 }
 
 // Input selects the service, the profile and the recovery records that belong to it.
@@ -95,7 +100,7 @@ func (s *Service) Evaluate(ctx context.Context, tx pgx.Tx, tenantID, cellID, act
 	}
 	req, ok := Profiles[in.Profile]
 	if !ok {
-		return nil, &Error{400, "profile must be product or production"}
+		return nil, &Error{400, "profile must be product, prelaunch or production"}
 	}
 	if !ids.Valid(in.ServiceID) {
 		return nil, &Error{400, "service_id is required"}

@@ -1325,6 +1325,13 @@ func (c *Client) DeleteScenario(ctx context.Context, org string, id string, quer
 	return c.Do(ctx, "DELETE", "/orgs/"+url.PathEscape(org)+"/resilience/scenarios/"+url.PathEscape(id)+"", query, nil)
 }
 
+// DeleteStageTarget: Unbind a stage; its deployments are reported by the CD system again
+//
+// DELETE /orgs/{org}/ops/services/{id}/stage-targets/{stage}
+func (c *Client) DeleteStageTarget(ctx context.Context, org string, id string, stage string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "DELETE", "/orgs/"+url.PathEscape(org)+"/ops/services/"+url.PathEscape(id)+"/stage-targets/"+url.PathEscape(stage)+"", query, nil)
+}
+
 // DeleteWorkspace: Delete a workspace and its home volume (snapshots are kept)
 //
 // DELETE /orgs/{org}/workspaces/{id}
@@ -1479,7 +1486,7 @@ func (c *Client) EvaluateQuality(ctx context.Context, org string, query url.Valu
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/quality/evaluate", query, nil)
 }
 
-// EvaluateReadiness: Evaluate product or production readiness of a service from live records; stored with evidence
+// EvaluateReadiness: Evaluate product, prelaunch or production readiness of a service from live records; stored with evidence
 //
 // POST /orgs/{org}/readiness-evaluations
 func (c *Client) EvaluateReadiness(ctx context.Context, org string, query url.Values, body any) (*Response, error) {
@@ -3320,6 +3327,13 @@ func (c *Client) ListStackProfiles(ctx context.Context, org string, query url.Va
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/stack-profiles", query, nil)
 }
 
+// ListStageTargets: Promotion stages bound to the environments that run them
+//
+// GET /orgs/{org}/ops/services/{id}/stage-targets
+func (c *Client) ListStageTargets(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/ops/services/"+url.PathEscape(id)+"/stage-targets", query, nil)
+}
+
 // ListTokens: List API tokens (metadata only)
 //
 // GET /orgs/{org}/tokens
@@ -3621,6 +3635,13 @@ func (c *Client) PreviewRepoInit(ctx context.Context, org string, query url.Valu
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/repository-inits/preview", query, body)
 }
 
+// ProductDelivery: Product delivery view: what runs in each stage, the gates for the newest approved release and the next step
+//
+// GET /orgs/{org}/ops/services/{id}/delivery
+func (c *Client) ProductDelivery(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/ops/services/"+url.PathEscape(id)+"/delivery", query, nil)
+}
+
 // PromoteEnvironment: Promote a ready environment to another type (same signed blueprint version)
 //
 // POST /orgs/{org}/environments/{id}/promote
@@ -3843,6 +3864,13 @@ func (c *Client) PutSecret(ctx context.Context, org string, query url.Values, bo
 // PUT /orgs/{org}/settings
 func (c *Client) PutSettings(ctx context.Context, org string, query url.Values, body any) (*Response, error) {
 	return c.Do(ctx, "PUT", "/orgs/"+url.PathEscape(org)+"/settings", query, body)
+}
+
+// PutStageTarget: Bind a promotion stage to an environment; deployments to it upgrade that environment's release input and finish when it settles
+//
+// PUT /orgs/{org}/ops/services/{id}/stage-targets/{stage}
+func (c *Client) PutStageTarget(ctx context.Context, org string, id string, stage string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "PUT", "/orgs/"+url.PathEscape(org)+"/ops/services/"+url.PathEscape(id)+"/stage-targets/"+url.PathEscape(stage)+"", query, body)
 }
 
 // PutSupplyChainPolicy: Set the supply-chain admission and license policy

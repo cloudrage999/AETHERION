@@ -209,6 +209,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-RPF-007` | Budget allocation to projects | 🟡 prototype |  | `internal/api/finops_e2e_test.go#TestFinOps`<br/>`internal/finops/budgets.go` |
 | `CAP-RPF-008` | Environment creation from allocated resources | 🟡 prototype |  | `internal/api/environments_e2e_test.go#TestBlueprintEnvironmentLifecycle` |
 | `CAP-RPF-009` | Resource lifecycle management (onboard → allocate → reclaim → retire) | 🟡 prototype |  | `internal/api/resources_e2e_test.go#TestResourceFactory` |
+| `CAP-RPF-010` | Product delivery workflows | 🟡 prototype |  | `internal/delivery/product.go`<br/>`internal/api/product_delivery_e2e_test.go#TestProductDelivery`<br/>`docs/guides/product-delivery.md` |
 | `CAP-RPF-011` | Product readiness evaluation | 🟡 prototype |  | `internal/api/readiness_e2e_test.go#TestReadiness` |
 | `CAP-RPF-012` | Contractual ownership records (IP, data, infrastructure rights explicit) | 🟡 prototype |  | `internal/api/resources_e2e_test.go#TestResourceFactory` |
 | `CAP-RPF-013` | Resource-owner usage and performance reporting | 🟡 prototype |  | `internal/api/resources_e2e_test.go#TestResourceFactory` |
@@ -217,7 +218,9 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-S2P-010` | CI/CD generation | 🟡 prototype |  | `internal/delivery/lineage.go`<br/>`internal/api/delivery_e2e_test.go#TestDelivery` |
 | `CAP-S2P-011` | Automated testing setup | 🟡 prototype |  | `internal/api/repoinit_e2e_test.go#TestRepositoryInit` |
 | `CAP-S2P-012` | Security scanning setup | 🟡 prototype |  | `internal/delivery/lineage.go`<br/>`internal/api/delivery_e2e_test.go#TestDelivery` |
+| `CAP-S2P-013` | Staging deployment | 🟡 prototype |  | `internal/delivery/product.go`<br/>`internal/api/product_delivery_e2e_test.go#TestProductDelivery` |
 | `CAP-S2P-014` | Production readiness assessment | 🟡 prototype |  | `internal/api/readiness_e2e_test.go#TestReadiness` |
+| `CAP-S2P-015` | Production deployment | 🟡 prototype |  | `internal/delivery/product.go`<br/>`internal/readiness/readiness.go`<br/>`internal/api/product_delivery_e2e_test.go#TestProductDelivery`<br/>`docs/guides/product-delivery.md` |
 | `CAP-BRK-001` | Internal resource catalog (compute, bare metal, GPU, Kubernetes, DBs, storage, backup, networking, models, inference) | 🟡 prototype |  | `internal/api/brokerage_e2e_test.go#TestBrokerage`<br/>`internal/brokerage/brokerage.go` |
 | `CAP-BRK-002` | Provider comparison: price and billing model | 🟡 prototype |  | `internal/api/brokerage_e2e_test.go#TestBrokerage`<br/>`internal/brokerage/brokerage.go`<br/>`internal/brokerage/compare_test.go#TestCompare`<br/>`internal/brokerage/compare.go` |
 | `CAP-BRK-003` | Provider comparison: capacity, region and availability | 🟡 prototype |  | `internal/api/brokerage_e2e_test.go#TestBrokerage`<br/>`internal/brokerage/brokerage.go`<br/>`internal/brokerage/compare_test.go#TestCompare`<br/>`internal/brokerage/compare.go` |
@@ -515,8 +518,8 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 - **Phase 0** (1): CAP-REL-009
 - **Phase 2** (1): CAP-INT-026
 - **Phase 3** (1): CAP-INT-015
-- **Phase 4** (12): CAP-INT-007, CAP-INT-010, CAP-INT-017, CAP-RPF-005, CAP-RPF-006, CAP-RPF-010, CAP-S2P-008, CAP-S2P-009, CAP-INF-003, CAP-ENV-008, CAP-ENV-009, CAP-ENV-011
-- **Phase 5** (14): CAP-INT-028, CAP-INT-029, CAP-INT-030, CAP-INT-076, CAP-INT-088, CAP-S2P-007, CAP-S2P-013, CAP-S2P-015, CAP-DEV-003, CAP-DEV-009, CAP-DEV-010, CAP-DEV-013, CAP-DEL-005, CAP-DPL-009
+- **Phase 4** (11): CAP-INT-007, CAP-INT-010, CAP-INT-017, CAP-RPF-005, CAP-RPF-006, CAP-S2P-008, CAP-S2P-009, CAP-INF-003, CAP-ENV-008, CAP-ENV-009, CAP-ENV-011
+- **Phase 5** (12): CAP-INT-028, CAP-INT-029, CAP-INT-030, CAP-INT-076, CAP-INT-088, CAP-S2P-007, CAP-DEV-003, CAP-DEV-009, CAP-DEV-010, CAP-DEV-013, CAP-DEL-005, CAP-DPL-009
 - **Phase 6** (6): CAP-INT-050, CAP-INT-059, CAP-INT-061, CAP-MIG-018, CAP-MIG-020, CAP-MIG-027
 - **Phase 7** (2): CAP-INT-043, CAP-S2P-016
 - **Phase 8** (1): CAP-INT-100
