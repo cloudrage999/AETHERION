@@ -61,10 +61,31 @@ stage with the next step ([product delivery](product-delivery.md)), the latest r
 ([readiness](readiness.md)) and the budget to set under Costs. The
 [operations kit](operations-kit.md) sets up on-call, alerting, SLOs and backups.
 
+## 6. Project and environments
+
+Acceptance also creates a project named after the idea (409 if the slug is taken) and records the
+providers of the accepted architecture. `POST /orgs/{org}/product-ideas/{id}/environments` then
+creates environments in that project from published blueprints:
+
+```json
+{"stage": "staging", "blueprint": "tutor-db", "blueprint_version": "1.0.0",
+ "inputs": {"version": "1.0.0"}, "bindings": {"db": "<connection id>"},
+ "release_input": "version", "value_template": "{version}"}
+```
+
+- Blueprints whose providers are outside the accepted architecture are refused (400).
+- Resources come only from the project's approved allocations; otherwise 403 mentioning the
+  allocation to request.
+- `stage` `staging` or `production` forces the environment type to match.
+- With `release_input`, the service's promotion path is set to staging then production if it is
+  not configured yet, and the environment is bound to the stage, so releases deploy into it
+  ([product delivery](product-delivery.md)). This needs `delivery:approve` as well.
+
 ## Tested
 
 - `internal/api/product_e2e_test.go#TestIdeaToArchitecture`: intake validation, follow-up
   questions, derived and manual requirements, dropping stale follow-ups, two specification
   versions with second-person approval, proposals with reasons and blueprint matches, and
-  acceptance creating the service, SLO and evidence.
+  acceptance creating the service, SLO, evidence and project, then provisioning a staging
+  environment from an allocated PostgreSQL connection bound to the staging stage.
 - `web/e2e/startup.spec.ts`: the same flow in the console, through acceptance and the launch view.
