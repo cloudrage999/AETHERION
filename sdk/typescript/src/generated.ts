@@ -462,6 +462,11 @@ export class AetherionClient {
     return this.request("GET", `/orgs/${enc(org)}/forecasts/cost`, query, undefined);
   }
 
+  /** Counterfactual analysis of a decided plan: actual cost against the pre-decision baseline, calibrated and labelled estimates for the alternatives not chosen, change outcomes before and after, confidence and assumptions (GET /orgs/{org}/cost-plans/{id}/counterfactual) */
+  costPlanCounterfactual(org: string, id: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/cost-plans/${enc(id)}/counterfactual`, query, undefined);
+  }
+
   /** Cost by project, team, product, service, environment, resource, connection, entity, source, attribution or month; actual and estimate kept apart (GET /orgs/{org}/costs/report) */
   costReport(org: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/costs/report`, query, undefined);
