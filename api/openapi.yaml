@@ -7048,6 +7048,16 @@ paths:
       x-permission: project:write
       responses:
         "201": { description: OK }
+  /orgs/{org}/product-ideas/{id}/environments:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      operationId: provisionIdeaEnvironment
+      tags: [product]
+      summary: "Provision an environment for an accepted idea in its project, limited to the accepted providers and the project's resource allocations; optionally bind it to a delivery stage"
+      x-permission: environment:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "201": { description: OK }
 components:
   securitySchemes:
     bearer:

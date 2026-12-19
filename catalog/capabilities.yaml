@@ -2563,17 +2563,22 @@ domains:
         title: "Project and product provisioning from resources"
         mode: native
         phase: 4
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/api/product_e2e_test.go#TestIdeaToArchitecture"
+        notes: "Accepting an architecture creates the product's project; POST /product-ideas/{id}/environments creates environments inside that project from published blueprints, using only the project's approved resource allocations (403 without one). Tested against real PostgreSQL. Limits: one project per idea; repositories are returned as a repoinit spec, not created automatically."
       - id: CAP-RPF-006
         title: "Architecture and blueprint selection for a product"
         mode: native
         phase: 4
-        status: planned
+        status: prototype
         security: medium
         airgap: full
-        notes: "Blueprint registry and install flow exist; product-level architecture selection not started."
+        evidence:
+          - "internal/api/product_e2e_test.go#TestIdeaToArchitecture"
+        notes: "Architecture proposals score three shapes with reasons, cost class and matching blueprints; the accepted decision records its providers, and provisioning refuses blueprints whose providers are outside it (400). Rule-based scoring, no AI required."
       - id: CAP-RPF-007
         title: "Budget allocation to projects"
         mode: native
@@ -2735,9 +2740,13 @@ domains:
         title: "Infrastructure provisioning"
         mode: native
         phase: 4
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/api/product_e2e_test.go#TestIdeaToArchitecture"
+          - "internal/api/product_delivery_e2e_test.go#TestProductDelivery"
+        notes: "Staging/production environments for a product are provisioned from blueprints through the normal change pipeline and, with release_input, bound to delivery stages on a staging\u2192production path. Tested with the PostgreSQL provider; other providers go through the same path but are not exercised here."
       - id: CAP-S2P-010
         title: "CI/CD generation"
         mode: native
