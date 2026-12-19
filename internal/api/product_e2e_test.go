@@ -253,7 +253,9 @@ resources:
 	if env["project_id"] != project || env["type"] != "staging" || env["name"] != "tutor-match-staging" || m(pv["stage_target"])["input"] != "release" {
 		t.Fatalf("provisioned: %v", pv)
 	}
-	e.drive(func() bool { return e.do("GET", o+"/environments/"+env["id"].(string), tok, nil, 200)["status"] == "ready" })
+	e.drive(func() bool {
+		return e.do("GET", o+"/environments/"+env["id"].(string), tok, nil, 200)["status"] == "ready"
+	})
 	if ts := list(e.do("GET", o+"/ops/services/"+sid+"/stage-targets", tok, nil, 200)["items"]); len(ts) != 1 || m(ts[0])["environment_id"] != env["id"] {
 		t.Fatalf("stage targets: %v", ts)
 	}
