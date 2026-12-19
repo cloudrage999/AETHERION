@@ -281,6 +281,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-DEV-008` | Toolchain profiles: C/C++, Java, .NET, Go, Python, JavaScript/TypeScript, Rust | 🟡 prototype |  | `internal/jobs/jobs.go`<br/>`deploy/images/toolchains/Dockerfile`<br/>`internal/api/toolchain_e2e_test.go`<br/>`docs/guides/toolchain-builds.md` |
 | `CAP-DEV-011` | Build hosts, SDKs and compilers | 🟡 prototype |  | `deploy/images/toolchains/Dockerfile`<br/>`providers/docker/build.go`<br/>`docs/guides/toolchain-builds.md` |
 | `CAP-DEV-012` | Ephemeral preview environments | 🟡 prototype |  | `internal/api/preview_e2e_test.go#TestPreviewEnvironments` |
+| `CAP-DEV-013` | Developer self-service workflows | 🟡 prototype |  | `internal/api/selfservice_e2e_test.go#TestSelfService`<br/>`docs/guides/self-service.md` |
 | `CAP-DEV-014` | Task-to-code traceability | 🟡 prototype |  | `internal/api/devportal_e2e_test.go#TestDeveloperPortal`<br/>`internal/devportal/openapi_test.go`<br/>`internal/devportal/trace.go` |
 | `CAP-DEV-015` | API catalog and schema explorer | 🟡 prototype |  | `internal/api/devportal_e2e_test.go#TestDeveloperPortal`<br/>`internal/devportal/openapi_test.go`<br/>`internal/devportal/openapi.go` |
 | `CAP-DEV-016` | Dependency intelligence | 🟡 prototype |  | `internal/api/devportal_e2e_test.go#TestDeveloperPortal`<br/>`internal/devportal/trace.go` |
@@ -537,7 +538,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 - **Phase 0** (1): CAP-REL-009
 - **Phase 2** (1): CAP-INT-026
 - **Phase 4** (7): CAP-INT-007, CAP-INT-010, CAP-S2P-008, CAP-INF-003, CAP-ENV-008, CAP-ENV-009, CAP-ENV-011
-- **Phase 5** (10): CAP-INT-028, CAP-INT-029, CAP-INT-030, CAP-INT-076, CAP-INT-088, CAP-DEV-009, CAP-DEV-010, CAP-DEV-013, CAP-DEL-005, CAP-DPL-009
+- **Phase 5** (9): CAP-INT-028, CAP-INT-029, CAP-INT-030, CAP-INT-076, CAP-INT-088, CAP-DEV-009, CAP-DEV-010, CAP-DEL-005, CAP-DPL-009
 - **Phase 6** (5): CAP-INT-050, CAP-INT-059, CAP-INT-061, CAP-MIG-018, CAP-MIG-027
 - **Phase 7** (1): CAP-INT-043
 - **Phase 8** (1): CAP-INT-100

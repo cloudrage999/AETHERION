@@ -7148,6 +7148,70 @@ paths:
       x-permission: work:read
       responses:
         "200": { description: OK }
+  /orgs/{org}/self-service/actions:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      operationId: listSelfServiceActions
+      tags: [developer]
+      summary: "List self-service actions: all for admins, otherwise the enabled ones the caller's role may run"
+      x-permission: devportal:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/self-service/actions/{name}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { name: name, in: path, required: true, schema: { type: string } }]
+    get:
+      operationId: getSelfServiceAction
+      tags: [developer]
+      summary: "Read a self-service action with its form fields and template"
+      x-permission: devportal:read
+      responses:
+        "200": { description: OK }
+    put:
+      operationId: putSelfServiceAction
+      tags: [developer]
+      summary: "Publish or revise a self-service action: typed fields over one templated change or environment, allowed roles, approval and a daily limit"
+      x-permission: org:admin
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/self-service/actions/{name}/runs:
+    parameters: [{ $ref: "#/components/parameters/org" }, { name: name, in: path, required: true, schema: { type: string } }]
+    post:
+      operationId: runSelfServiceAction
+      tags: [developer]
+      summary: "Run a self-service action with inputs; it creates the change or environment, or waits for approval"
+      x-permission: devportal:read
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "201": { description: OK }
+  /orgs/{org}/self-service/runs:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      operationId: listSelfServiceRuns
+      tags: [developer]
+      summary: "List self-service runs (own runs, or all for approvers and admins), optionally by status"
+      x-permission: devportal:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/self-service/runs/{id}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      operationId: getSelfServiceRun
+      tags: [developer]
+      summary: "Read a self-service run with the live status of the change or environment it created"
+      x-permission: devportal:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/self-service/runs/{id}/decision:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      operationId: decideSelfServiceRun
+      tags: [developer]
+      summary: "Approve or reject a held self-service run; requesters cannot decide their own"
+      x-permission: devportal:read
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
 components:
   securitySchemes:
     bearer:

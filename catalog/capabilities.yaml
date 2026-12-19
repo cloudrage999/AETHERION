@@ -3477,9 +3477,13 @@ domains:
         title: "Developer self-service workflows"
         mode: native
         phase: 5
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/api/selfservice_e2e_test.go#TestSelfService"
+          - "docs/guides/self-service.md"
+        notes: "Admins publish versioned self-service actions: typed forms (string, integer, boolean, enum; patterns, ranges, defaults; no secret inputs) over one templated change or blueprint environment whose connection, operation, blueprint and bindings are fixed. Role-restricted catalog, input validation, per-person daily limits, optional approval by someone other than the requester, runs that create the change or environment on the requester's behalf (origin self_service, then normal policy, execution, verification and evidence) with live result status, failures recorded on the run, full audit, API and CLI (aeth actions, run, requests). Tested end to end against PostgreSQL and a simulated blueprint platform. No console form yet; multi-step workflows go through blueprints."
       - id: CAP-DEV-014
         title: "Task-to-code traceability"
         mode: native

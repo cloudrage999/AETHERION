@@ -77,6 +77,7 @@ import (
 	"github.com/aetherion/aetherion/internal/resource"
 	"github.com/aetherion/aetherion/internal/secretmig"
 	"github.com/aetherion/aetherion/internal/secrets"
+	"github.com/aetherion/aetherion/internal/selfservice"
 	"github.com/aetherion/aetherion/internal/supplychain"
 	"github.com/aetherion/aetherion/internal/tenancy"
 	"github.com/aetherion/aetherion/internal/transfer"
@@ -118,6 +119,7 @@ type Server struct {
 	Products         *product.Service
 	Datasets         *dataset.Service
 	WorkImports      *workimport.Service
+	SelfService      *selfservice.Service
 	SupplyChain      *supplychain.Service
 	Delivery         *delivery.Service
 	Quality          *quality.Service
@@ -469,6 +471,13 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET "+o+"/ops/services/{id}/scaling-guidance", s.authn(s.scalingGuidance))
 	mux.HandleFunc("GET "+o+"/datasets", s.authn(s.listDatasets))
 	mux.HandleFunc("GET "+o+"/work/imports", s.authn(s.listWorkImports))
+	mux.HandleFunc("GET "+o+"/self-service/actions", s.authn(s.listSelfServiceActions))
+	mux.HandleFunc("GET "+o+"/self-service/actions/{name}", s.authn(s.getSelfServiceAction))
+	mux.HandleFunc("PUT "+o+"/self-service/actions/{name}", s.authn(s.putSelfServiceAction))
+	mux.HandleFunc("POST "+o+"/self-service/actions/{name}/runs", s.authn(s.runSelfServiceAction))
+	mux.HandleFunc("GET "+o+"/self-service/runs", s.authn(s.listSelfServiceRuns))
+	mux.HandleFunc("GET "+o+"/self-service/runs/{id}", s.authn(s.getSelfServiceRun))
+	mux.HandleFunc("POST "+o+"/self-service/runs/{id}/decision", s.authn(s.decideSelfServiceRun))
 	mux.HandleFunc("POST "+o+"/work/imports", s.authn(s.startWorkImport))
 	mux.HandleFunc("GET "+o+"/work/imports/{id}", s.authn(s.getWorkImport))
 	mux.HandleFunc("POST "+o+"/datasets", s.authn(s.createDataset))
@@ -1103,6 +1112,7 @@ func mapErr(err error) error {
 	var prerr *product.Error
 	var dserr *dataset.Error
 	var wierr *workimport.Error
+	var sserr *selfservice.Error
 	var bmerr *benchmark.Error
 	var wserr *workspace.Error
 	var polerr *policy.Error
@@ -1152,6 +1162,8 @@ func mapErr(err error) error {
 		return httpx.Errorf(dserr.Code, errCode(dserr.Code), "%s", dserr.Msg)
 	case errors.As(err, &wierr):
 		return httpx.Errorf(wierr.Code, errCode(wierr.Code), "%s", wierr.Msg)
+	case errors.As(err, &sserr):
+		return httpx.Errorf(sserr.Code, errCode(sserr.Code), "%s", sserr.Msg)
 	case errors.As(err, &okerr):
 		return httpx.Errorf(okerr.Code, errCode(okerr.Code), "%s", okerr.Msg)
 	case errors.As(err, &anerr):
