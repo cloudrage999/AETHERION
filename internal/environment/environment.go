@@ -141,6 +141,7 @@ type Environment struct {
 	EstimateCurrency string            `json:"estimate_currency,omitempty"`
 	Estimate         map[string]any    `json:"estimate,omitempty"`
 	Resources        []Resource        `json:"resources,omitempty"`
+	Excluded         []string          `json:"excluded"`
 }
 
 // Progress summarizes resource states.
@@ -185,6 +186,8 @@ type Request struct {
 	TTLHours         int               `json:"ttl_hours,omitempty"`
 	ProjectID        string            `json:"project_id,omitempty"`
 	Owner            string            `json:"owner,omitempty"`
+	// Exclude leaves optional blueprint resources out of this environment (CAP-ENV-007).
+	Exclude         []string `json:"exclude,omitempty"`
 	DefaultTTLHours  int               `json:"-"` // organisation default, applied when neither request nor blueprint sets one
 	promotedFrom     string
 	testOf           bool // blueprint test harness: drafts allowed, purpose blueprint_test
@@ -244,6 +247,14 @@ func (s *Service) Create(ctx context.Context, tx pgx.Tx, tenantID, cellID, userI
 	spec, err := blueprint.FromJSON(bp.Spec)
 	if err != nil {
 		return nil, err
+	}
+	if len(r.Exclude) > 50 {
+		return nil, invalid("exclude lists at most 50 resources")
+	}
+	slices.Sort(r.Exclude)
+	r.Exclude = slices.Compact(r.Exclude)
+	if spec, err = blueprint.Select(spec, r.Exclude); err != nil {
+		return nil, invalid("%v", err)
 	}
 	if c := spec.Constraints.EnvironmentTypes; len(c) > 0 && !slices.Contains(c, r.Type) {
 		return nil, invalid("blueprint %s allows environment types %s, not %s", bp.Name, strings.Join(c, ", "), r.Type)
@@ -323,8 +334,12 @@ func (s *Service) Create(ctx context.Context, tx pgx.Tx, tenantID, cellID, userI
 	if r.testOf {
 		purpose = "blueprint_test"
 	}
-	if _, err := tx.Exec(ctx, `INSERT INTO environments(id,tenant_id,cell_id,project_id,name,type,blueprint_id,inputs,bindings,status,owner,expires_at,created_by,promoted_from,purpose)
-		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,'provisioning',$10,$11,$12,$13,$14)`, id, tenantID, cellID, project, r.Name, r.Type, bp.ID, inputs, bindings, owner, expires, userID, promotedFrom, purpose); err != nil {
+	excluded := r.Exclude
+	if excluded == nil {
+		excluded = []string{}
+	}
+	if _, err := tx.Exec(ctx, `INSERT INTO environments(id,tenant_id,cell_id,project_id,name,type,blueprint_id,inputs,bindings,status,owner,expires_at,created_by,promoted_from,purpose,excluded)
+		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,'provisioning',$10,$11,$12,$13,$14,$15)`, id, tenantID, cellID, project, r.Name, r.Type, bp.ID, inputs, bindings, owner, expires, userID, promotedFrom, purpose, excluded); err != nil {
 		if db.IsUniqueViolation(err) {
 			return nil, conflict("an environment named %s already exists", r.Name)
 		}
@@ -910,13 +925,13 @@ const envCols = `e.id,e.project_id,e.name,e.type,e.blueprint_id,b.name,b.version
 	(SELECT count(*) FROM environment_resources r WHERE r.environment_id=e.id AND r.removed_at IS NULL AND NOT r.retire),
 	(SELECT count(*) FROM environment_resources r WHERE r.environment_id=e.id AND r.removed_at IS NULL AND NOT r.retire AND r.status='applied'),
 	(SELECT count(*) FROM environment_resources r WHERE r.environment_id=e.id AND r.removed_at IS NULL AND NOT r.retire AND r.status IN ('applied','failed','skipped','torn_down','teardown_failed','retained')),
-	e.estimated_monthly::float8, e.estimate_currency, e.estimate`
+	e.estimated_monthly::float8, e.estimate_currency, e.estimate, e.excluded`
 
 func scanEnv(r pgx.Row) (*Environment, error) {
 	e := &Environment{}
 	err := r.Scan(&e.ID, &e.ProjectID, &e.Name, &e.Type, &e.BlueprintID, &e.BlueprintName, &e.BlueprintVersion, &e.BlueprintDigest, &e.Inputs, &e.Bindings,
 		&e.Status, &e.Owner, &e.ExpiresAt, &e.TeardownReason, &e.PromotedFrom, &e.ReadyAt, &e.Revision, &e.Purpose, &e.Error, &e.EvidenceID, &e.CreatedBy, &e.CreatedAt, &e.UpdatedAt,
-		&e.Progress.Total, &e.Progress.Applied, &e.Progress.Done, &e.EstimatedMonthly, &e.EstimateCurrency, &e.Estimate)
+		&e.Progress.Total, &e.Progress.Applied, &e.Progress.Done, &e.EstimatedMonthly, &e.EstimateCurrency, &e.Estimate, &e.Excluded)
 	return e, err
 }
 
