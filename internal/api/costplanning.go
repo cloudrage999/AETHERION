@@ -2,6 +2,7 @@ package api
 
 import (
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
@@ -9,6 +10,7 @@ import (
 
 	"github.com/aetherion/aetherion/internal/authz"
 	"github.com/aetherion/aetherion/internal/finops"
+	"github.com/aetherion/aetherion/internal/platform/httpx"
 )
 
 // Cost-aware architecture planning and provider comparison (CAP-FIN-010, CAP-FIN-011, CAP-NEX-035).
@@ -69,5 +71,22 @@ func (s *Server) decideCostPlan(w http.ResponseWriter, r *http.Request) {
 	}
 	s.opsTx(w, r, authz.CostWrite, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
 		return s.FinOps.DecidePlan(r.Context(), tx, t.Org.ID, t.Org.CellID, t.actor(), r.PathValue("id"), in.Alternative, in.RateCardID, in.Rationale)
+	})
+}
+
+// costPlanCounterfactual compares a decided plan's actual outcome with its baseline and with
+// estimates for the alternatives not chosen (CAP-XPR-001).
+func (s *Server) costPlanCounterfactual(w http.ResponseWriter, r *http.Request) {
+	days := 0
+	if v := r.URL.Query().Get("window_days"); v != "" {
+		n, err := strconv.Atoi(v)
+		if err != nil {
+			httpx.Fail(w, r, httpx.Errorf(400, "invalid", "window_days must be a number"))
+			return
+		}
+		days = n
+	}
+	s.opsTx(w, r, authz.CostRead, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
+		return s.FinOps.Counterfactual(r.Context(), tx, r.PathValue("id"), days, time.Now().UTC())
 	})
 }

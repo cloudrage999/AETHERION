@@ -7212,6 +7212,15 @@ paths:
       requestBody: { content: { application/json: { schema: { type: object } } } }
       responses:
         "200": { description: OK }
+  /orgs/{org}/cost-plans/{id}/counterfactual:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      operationId: costPlanCounterfactual
+      tags: [costs]
+      summary: "Counterfactual analysis of a decided plan: actual cost against the pre-decision baseline, calibrated and labelled estimates for the alternatives not chosen, change outcomes before and after, confidence and assumptions"
+      x-permission: cost:read
+      responses:
+        "200": { description: OK }
 components:
   securitySchemes:
     bearer:
