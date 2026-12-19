@@ -188,9 +188,9 @@ type Request struct {
 	Owner            string            `json:"owner,omitempty"`
 	// Exclude leaves optional blueprint resources out of this environment (CAP-ENV-007).
 	Exclude         []string `json:"exclude,omitempty"`
-	DefaultTTLHours  int               `json:"-"` // organisation default, applied when neither request nor blueprint sets one
-	promotedFrom     string
-	testOf           bool // blueprint test harness: drafts allowed, purpose blueprint_test
+	DefaultTTLHours int      `json:"-"` // organisation default, applied when neither request nor blueprint sets one
+	promotedFrom    string
+	testOf          bool // blueprint test harness: drafts allowed, purpose blueprint_test
 }
 
 var nameRe = regexp.MustCompile(`^[a-z][a-z0-9-]{1,62}$`)
