@@ -576,6 +576,13 @@ func (c *Client) CostForecast(ctx context.Context, org string, query url.Values)
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/forecasts/cost", query, nil)
 }
 
+// CostPlanCounterfactual: Counterfactual analysis of a decided plan: actual cost against the pre-decision baseline, calibrated and labelled estimates for the alternatives not chosen, change outcomes before and after, confidence and assumptions
+//
+// GET /orgs/{org}/cost-plans/{id}/counterfactual
+func (c *Client) CostPlanCounterfactual(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/cost-plans/"+url.PathEscape(id)+"/counterfactual", query, nil)
+}
+
 // CostReport: Cost by project, team, product, service, environment, resource, connection, entity, source, attribution or month; actual and estimate kept apart
 //
 // GET /orgs/{org}/costs/report

@@ -332,6 +332,10 @@ class _Operations:
         """Monthly cost forecast with a 90% range (GET /orgs/{org}/forecasts/cost)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/forecasts/cost", query, None)
 
+    def cost_plan_counterfactual(self, org, id, query=None):
+        """Counterfactual analysis of a decided plan: actual cost against the pre-decision baseline, calibrated and labelled estimates for the alternatives not chosen, change outcomes before and after, confidence and assumptions (GET /orgs/{org}/cost-plans/{id}/counterfactual)"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/cost-plans/{_q(id, safe='')}/counterfactual", query, None)
+
     def cost_report(self, org, query=None):
         """Cost by project, team, product, service, environment, resource, connection, entity, source, attribution or month; actual and estimate kept apart (GET /orgs/{org}/costs/report)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/costs/report", query, None)

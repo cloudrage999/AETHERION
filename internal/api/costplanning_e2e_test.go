@@ -117,3 +117,69 @@ func TestCostPlanning(t *testing.T) {
 	card("y", "p", "EUR", map[string]float64{"vcpu.month": 1}, 200)
 	e.do("PUT", o+"/cost-rate-cards", vt, map[string]any{"name": "z", "provider": "p", "currency": "EUR", "prices": map[string]float64{"a": 1}, "source": "s"}, 403)
 }
+
+// TestCounterfactual compares a decided plan's observed outcome with the baseline before the
+// decision and with calibrated, labelled estimates for the alternative not chosen (CAP-XPR-001).
+func TestCounterfactual(t *testing.T) {
+	e := setup(t)
+	tok := e.login(adminEmail, adminPass)
+	o := "/api/v1/orgs/acme"
+	m := func(v any) map[string]any { return v.(map[string]any) }
+	card := e.do("PUT", o+"/cost-rate-cards", tok, map[string]any{"name": "metal-b", "provider": "Metal B", "currency": "EUR", "source": "quote Q-17",
+		"prices": map[string]float64{"vcpu.month": 6, "memory_gb.month": 1, "storage_gb.month": 0.05, "egress_gb": 0, "managed_pg.month": 100}}, 200)["id"].(string)
+	pid := e.do("POST", o+"/projects", tok, map[string]any{"slug": "orders", "name": "Orders"}, 201)["id"].(string)
+	alts := []any{
+		map[string]any{"name": "managed", "components": []any{map[string]any{"name": "app", "unit": "vcpu.month", "quantity": 8},
+			map[string]any{"name": "app", "unit": "memory_gb.month", "quantity": 32}, map[string]any{"name": "db", "unit": "managed_pg.month", "quantity": 1}}},
+		map[string]any{"name": "self-hosted", "components": []any{map[string]any{"name": "app", "unit": "vcpu.month", "quantity": 12},
+			map[string]any{"name": "app", "unit": "memory_gb.month", "quantity": 48}, map[string]any{"name": "db", "unit": "storage_gb.month", "quantity": 500}}},
+	}
+	id := e.do("POST", o+"/cost-plans", tok, map[string]any{"name": "Orders platform", "alternatives": alts, "project_id": pid}, 201)["id"].(string)
+	e.do("GET", o+"/cost-plans/"+id+"/counterfactual", tok, nil, 409) // not decided
+	e.do("POST", o+"/cost-plans/"+id+"/decide", tok, map[string]any{"alternative": "self-hosted", "rate_card_id": card, "rationale": "cheaper on metal"}, 200)
+	// The decision was taken 20 days ago (at midnight, so the windows are whole days).
+	if _, err := e.srv.DB.Pool.Exec(e.ctx, `UPDATE cost_plans SET decided_at=date_trunc('day', now()) - interval '20 days' WHERE id=$1`, id); err != nil {
+		t.Fatal(err)
+	}
+	cf := e.do("GET", o+"/cost-plans/"+id+"/counterfactual?window_days=20", tok, nil, 200)
+	if cf["confidence"] != "none" || cf["calibration"] != nil || len(cf["assumptions"].([]any)) != 5 {
+		t.Fatalf("no bills yet: %v", cf)
+	}
+	// Bills: 4.00 EUR a day for the 20 days before the decision, 5.50 a day since.
+	recs := []any{}
+	for i := 1; i <= 40; i++ {
+		day := time.Now().UTC().AddDate(0, 0, -i).Format("2006-01-02")
+		amt := 5.5
+		if i > 20 {
+			amt = 4
+		}
+		recs = append(recs, map[string]any{"key": "d" + day, "period_start": day + "T00:00:00Z", "period_end": day + "T23:59:59Z", "amount": amt, "project": "orders"})
+	}
+	e.do("POST", o+"/costs/import", tok, map[string]any{"source": "metal-b-bill", "kind": "actual", "currency": "EUR", "granularity": "day", "records": recs}, 201)
+	cf = e.do("GET", o+"/cost-plans/"+id+"/counterfactual?window_days=20", tok, nil, 200)
+	act, base := m(cf["actual"]), m(cf["baseline"])
+	// self-hosted projected 12*6 + 48 + 25 = 145; actual 110 EUR in 20 days = 165/month; baseline 80 = 120/month.
+	if cf["projected_monthly"] != float64(145) || act["amount"] != float64(110) || act["records"] != float64(20) || act["monthly"] != float64(165) ||
+		base["monthly"] != float64(120) || cf["actual_vs_baseline_monthly"] != float64(45) || cf["calibration"] != 1.14 || cf["confidence"] != "moderate" {
+		t.Fatalf("counterfactual: %v", cf)
+	}
+	byAlt := map[string]map[string]any{}
+	for _, a := range cf["alternatives"].([]any) {
+		byAlt[m(a)["alternative"].(string)] = m(a)
+	}
+	// managed projected 48 + 32 + 100 = 180; calibrated 180 * 1.14 = 205.2, 40.2 a month more than what was chosen.
+	if mg := byAlt["managed"]; mg["kind"] != "estimate" || mg["projected_monthly"] != float64(180) || mg["calibrated_monthly"] != 205.2 || mg["vs_actual_monthly"] != 40.2 {
+		t.Fatalf("managed: %v", mg)
+	}
+	if sh := byAlt["self-hosted"]; sh["kind"] != "observed" || sh["chosen"] != true || sh["calibrated_monthly"] != float64(165) {
+		t.Fatalf("chosen: %v", sh)
+	}
+	if c := m(cf["changes_after"]); c["total"] != float64(0) || c["failure_rate"] != nil {
+		t.Fatalf("changes: %v", c)
+	}
+	e.do("GET", o+"/cost-plans/"+id+"/counterfactual?window_days=999", tok, nil, 400)
+	// Without a project there is nothing actual to compare.
+	free := e.do("POST", o+"/cost-plans", tok, map[string]any{"name": "Free plan", "alternatives": alts}, 201)["id"].(string)
+	e.do("POST", o+"/cost-plans/"+free+"/decide", tok, map[string]any{"alternative": "managed", "rate_card_id": card, "rationale": "x"}, 200)
+	e.do("GET", o+"/cost-plans/"+free+"/counterfactual", tok, nil, 400)
+}

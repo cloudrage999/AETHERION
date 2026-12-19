@@ -345,6 +345,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST "+o+"/cost-plans", s.authn(s.createCostPlan))
 	mux.HandleFunc("GET "+o+"/cost-plans/{id}", s.authn(s.getCostPlan))
 	mux.HandleFunc("POST "+o+"/cost-plans/{id}/decide", s.authn(s.decideCostPlan))
+	mux.HandleFunc("GET "+o+"/cost-plans/{id}/counterfactual", s.authn(s.costPlanCounterfactual))
 	mux.HandleFunc("GET "+o+"/evidence-vault", s.authn(s.getEvidenceVault))
 	mux.HandleFunc("PUT "+o+"/evidence-vault", s.authn(s.putEvidenceVault))
 	mux.HandleFunc("POST "+o+"/evidence-vault/backfill", s.authn(s.backfillEvidenceVault))
