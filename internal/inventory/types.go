@@ -37,6 +37,7 @@ func init() {
 	reg("postgres.database", "PostgreSQL database", "data", "A database inside a server.", obj(map[string]string{"owner": "string", "encoding": "string"}))
 	reg("postgres.schema", "PostgreSQL schema", "data", "A namespace inside a database.", obj(map[string]string{"owner": "string"}))
 	reg("postgres.table", "PostgreSQL table", "data", "A table, possibly partitioned.", obj(map[string]string{"schema": "string", "partitioned": "boolean", "row_level_security": "boolean"}, "schema"))
+	reg("postgres.vector_collection", "PostgreSQL vector collection", "data", "A pgvector table for retrieval: id, content, metadata and a fixed-dimension embedding.", obj(map[string]string{"schema": "string", "metric": "string", "dimensions": "string"}, "schema"))
 	reg("postgres.view", "PostgreSQL view", "data", "A view.", obj(map[string]string{"schema": "string"}, "schema"))
 	reg("postgres.materialized_view", "PostgreSQL materialized view", "data", "A materialized view.", obj(map[string]string{"schema": "string"}, "schema"))
 	reg("postgres.index", "PostgreSQL index", "data", "An index.", obj(map[string]string{"schema": "string"}))

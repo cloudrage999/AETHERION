@@ -84,7 +84,7 @@ func (p *Provider) Describe() provider.Capabilities {
 					{Name: "salt", Type: "string", Default: "", Description: "Salt for hash-based rules (letters, digits, - and _)"}},
 				Limitations: []string{"source and target on the same server and database", "constraints, indexes and defaults are not copied",
 					"columns whose names look like personal data cannot use keep without the explicit keep! override"}},
-		}, replicationOps()...),
+		}, append(replicationOps(), vectorOps()...)...),
 		Backup: &provider.BackupSupport{Support: provider.Supported, Method: "logical (schema DDL + canonical COPY data)",
 			Consistency: provider.ConsistencyApplication, Scope: "one or more schemas of the connection's database",
 			Encryption: "AES-256-GCM per tenant, applied by the control plane", Limitations: slices.Clone(BackupLimitations),
@@ -95,7 +95,7 @@ func (p *Provider) Describe() provider.Capabilities {
 			"Logical replication, publications and foreign servers are not yet discovered.",
 			"Only PostgreSQL 16 is tested in CI; other versions are unverified.",
 		},
-		CatalogIDs: []string{"CAP-INT-048", "CAP-DAT-015", "CAP-DAT-002", "CAP-BDR-014"},
+		CatalogIDs: []string{"CAP-INT-048", "CAP-DAT-015", "CAP-DAT-002", "CAP-BDR-014", "CAP-AIC-009"},
 	}
 }
 
@@ -346,17 +346,17 @@ func discoverDatabase(ctx context.Context, conn *pgx.Conn, dref, sref string, ob
 	rows.Close()
 
 	rows, err = conn.Query(ctx, `SELECT n.nspname, c.relname, c.relkind::text, c.reltuples::bigint, pg_total_relation_size(c.oid),
-		(SELECT count(*) FROM pg_index i WHERE i.indrelid=c.oid), c.relrowsecurity
+		(SELECT count(*) FROM pg_index i WHERE i.indrelid=c.oid), c.relrowsecurity, coalesce(obj_description(c.oid, 'pg_class'), '')
 		FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
 		WHERE c.relkind IN ('r','p','v','m') AND `+sysFilter+` ORDER BY 1,2`)
 	if err != nil {
 		return classify("list relations", err)
 	}
 	for rows.Next() {
-		var schema, name, kind string
+		var schema, name, kind, comment string
 		var tuples, size, idx int64
 		var rls bool
-		if err := rows.Scan(&schema, &name, &kind, &tuples, &size, &idx, &rls); err != nil {
+		if err := rows.Scan(&schema, &name, &kind, &tuples, &size, &idx, &rls, &comment); err != nil {
 			rows.Close()
 			return classify("scan relations", err)
 		}
@@ -367,8 +367,18 @@ func discoverDatabase(ctx context.Context, conn *pgx.Conn, dref, sref string, ob
 			state["row_estimate"] = map[string]any{"value": max(tuples, 0), "level": "estimate", "source": "pg_class.reltuples"}
 			state["index_count"] = idx
 		}
+		attrs := map[string]any{"schema": schema, "partitioned": kind == "p", "row_level_security": rls}
+		if kind == "r" && strings.HasPrefix(comment, vectorTag) {
+			// A vector collection: metric and dimensions from its marker comment.
+			typ = "postgres.vector_collection"
+			for _, f := range strings.Fields(strings.TrimPrefix(comment, vectorTag)) {
+				if k, v, ok := strings.Cut(f, "="); ok {
+					attrs[k] = v
+				}
+			}
+		}
 		obs.Entities = append(obs.Entities, provider.EntityObservation{Type: typ, Name: schema + "." + name, ProviderRef: ref,
-			Attrs: map[string]any{"schema": schema, "partitioned": kind == "p", "row_level_security": rls}, ObservedState: state})
+			Attrs: attrs, ObservedState: state})
 		obs.Relationships = append(obs.Relationships, provider.RelationshipObservation{SrcRef: dref + "/schema/" + schema, DstRef: ref, Type: "contains", Method: provider.MethodObservedConfig, Confidence: 1})
 	}
 	rows.Close()
@@ -494,6 +504,10 @@ func (p *Provider) schemaExists(ctx context.Context, conn *pgx.Conn, schema stri
 func (p *Provider) Plan(ctx context.Context, c provider.Connection, r provider.ChangeRequest) (*provider.Plan, error) {
 	if isReplicationOp(r.Operation) {
 		return p.planReplication(ctx, c, r)
+	}
+	if isVectorOp(r.Operation) {
+		plan, _, err := p.planVector(ctx, c, r)
+		return plan, err
 	}
 	o, err := parseOp(r)
 	if err != nil {
@@ -702,6 +716,9 @@ func (p *Provider) Apply(ctx context.Context, c provider.Connection, r provider.
 	if isReplicationOp(r.Operation) {
 		return p.applyReplication(ctx, c, r)
 	}
+	if isVectorOp(r.Operation) {
+		return p.applyVector(ctx, c, r)
+	}
 	plan, err := p.Plan(ctx, c, r)
 	if err != nil {
 		return nil, err
@@ -729,6 +746,9 @@ func (p *Provider) Apply(ctx context.Context, c provider.Connection, r provider.
 func (p *Provider) Verify(ctx context.Context, c provider.Connection, r provider.ChangeRequest) (*provider.VerifyResult, error) {
 	if isReplicationOp(r.Operation) {
 		return p.verifyReplication(ctx, c, r)
+	}
+	if isVectorOp(r.Operation) {
+		return p.verifyVector(ctx, c, r)
 	}
 	o, err := parseOp(r)
 	if err != nil {
