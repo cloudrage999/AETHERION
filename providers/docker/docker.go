@@ -425,7 +425,19 @@ func (s *runSpec) body() map[string]any {
 	return b
 }
 
-func target(name string) string { return "docker:container/" + name }
+// ref is the provider ref discovery gives a container, network or volume
+// ("docker://<engine name>/<kind>/<name>"), so that change impact finds the target in the
+// resource graph. When the engine cannot be asked its name, the ref is engine-less and impact
+// stays unknown, which policy treats conservatively.
+func (c *client) ref(ctx context.Context, kind, name string) string {
+	var info struct {
+		Name string `json:"Name"`
+	}
+	if _, err := c.Do(ctx, "GET", "/info", nil, &info); err != nil || info.Name == "" {
+		return "docker:" + kind + "/" + name
+	}
+	return "docker://" + info.Name + "/" + kind + "/" + name
+}
 
 // Plan inspects the container and states the effect.
 func (p *Provider) Plan(ctx context.Context, cn provider.Connection, r provider.ChangeRequest) (*provider.Plan, error) {
@@ -444,7 +456,7 @@ func (p *Provider) Plan(ctx context.Context, cn provider.Connection, r provider.
 	if err != nil {
 		return nil, err
 	}
-	ref := target(name)
+	ref := c.ref(ctx, "container", name)
 	pl := &provider.Plan{Exact: true, TargetRef: ref, Facts: map[string]any{"exists": cur != nil}}
 	if cur != nil {
 		pl.Facts["state"], pl.Facts["image"], pl.Facts["managed"] = cur.State.Status, cur.Config.Image, cur.Config.Labels[ManagedLabel] == "true"

@@ -336,3 +336,36 @@ func (s *Server) getVerification(w http.ResponseWriter, r *http.Request) {
 		return map[string]any{"verification": v}, err
 	})
 }
+
+// ---- product delivery workflow (CAP-RPF-010, CAP-S2P-013, CAP-S2P-015) ----
+
+func (s *Server) listStageTargets(w http.ResponseWriter, r *http.Request) {
+	s.opsTx(w, r, authz.DeliveryRead, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
+		out, err := s.Delivery.StageTargets(r.Context(), tx, r.PathValue("id"))
+		return map[string]any{"items": out}, err
+	})
+}
+
+func (s *Server) putStageTarget(w http.ResponseWriter, r *http.Request) {
+	in, ok := decodeInto[delivery.StageTargetInput](w, r)
+	if !ok {
+		return
+	}
+	s.opsTx(w, r, authz.DeliveryApprove, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
+		st, err := s.Delivery.PutStageTarget(r.Context(), tx, t.Org.ID, t.Org.CellID, t.actor(), r.PathValue("id"), r.PathValue("stage"), in)
+		return map[string]any{"target": st}, err
+	})
+}
+
+func (s *Server) deleteStageTarget(w http.ResponseWriter, r *http.Request) {
+	s.opsTx(w, r, authz.DeliveryApprove, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
+		err := s.Delivery.DeleteStageTarget(r.Context(), tx, t.Org.ID, t.Org.CellID, t.actor(), r.PathValue("id"), r.PathValue("stage"))
+		return map[string]any{"deleted": err == nil}, err
+	})
+}
+
+func (s *Server) productDelivery(w http.ResponseWriter, r *http.Request) {
+	s.opsTx(w, r, authz.DeliveryRead, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
+		return s.Delivery.Delivery(r.Context(), tx, t.Org.ID, r.PathValue("id"))
+	})
+}

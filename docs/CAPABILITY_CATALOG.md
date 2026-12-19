@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 501 |
-| ⚪ planned | 93 |
+| 🟡 prototype | 504 |
+| ⚪ planned | 90 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -24,8 +24,8 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [CMD — Command Center](#cmd-command-center) (4, 4 started)
 - [UXW — Unified User Experience](#uxw-unified-user-experience) (6, 3 started)
 - [PRJ — Products & Projects](#prj-products--projects) (4, 4 started)
-- [RPF — Resource & Product Factory](#rpf-resource--product-factory) (13, 10 started)
-- [S2P — Startup-to-Production Factory](#s2p-startup-to-production-factory) (17, 6 started)
+- [RPF — Resource & Product Factory](#rpf-resource--product-factory) (13, 11 started)
+- [S2P — Startup-to-Production Factory](#s2p-startup-to-production-factory) (17, 8 started)
 - [BRK — Cloud Resource Brokerage & Marketplace](#brk-cloud-resource-brokerage--marketplace) (12, 10 started)
 - [INF — Infrastructure & Cloud Orchestration](#inf-infrastructure--cloud-orchestration) (18, 15 started)
 - [ENV — Blueprint Engine & Environment Factory](#env-blueprint-engine--environment-factory) (15, 12 started)
@@ -348,7 +348,7 @@ _Source: v7 §4.1, §3.3_
 | `CAP-RPF-007` | Budget allocation to projects<br/><sub>Project, team or environment budgets can be allocated from a parent budget in the same currency and period; allocations never exceed the parent and a parent cannot shrink below its allocations.</sub> | native | 4 | 🟡 prototype | medium |  |
 | `CAP-RPF-008` | Environment creation from allocated resources<br/><sub>Environments are created from connections bound at install time and checked against the blueprint's provider bindings; connections onboarded as resources require an active allocation for the environment's project (resource e2e).</sub> | native | 4 | 🟡 prototype | high |  |
 | `CAP-RPF-009` | Resource lifecycle management (onboard → allocate → reclaim → retire)<br/><sub>onboard -> allocate -> reclaim (new environments refused at once; completes when the project's environments are gone) -> retire (only without open allocations).</sub> | native | 4 | 🟡 prototype | high |  |
-| `CAP-RPF-010` | Product delivery workflows | native | 4 | ⚪ planned | medium |  |
+| `CAP-RPF-010` | Product delivery workflows<br/><sub>Promotion stages bound to environments; GET /ops/services/{id}/delivery shows per stage what runs, the gates for the newest approved release and the next step. Tested end to end on a real Docker engine. Only string blueprint inputs carry the release value; only the rolling strategy on bound stages.</sub> | native | 4 | 🟡 prototype | medium |  |
 | `CAP-RPF-011` | Product readiness evaluation<br/><sub>Product profile: ownership, runbook, pipeline, passing latest tests, approved release whose artifacts pass the supply-chain policy. Every check reads live records and fails when there is nothing to read; results stored with an evidence bundle and audited.</sub> | native | 4 | 🟡 prototype | medium |  |
 | `CAP-RPF-012` | Contractual ownership records (IP, data, infrastructure rights explicit)<br/><sub>Rights record with IP, data and infrastructure holders, all required at onboarding; the platform never fills them in.</sub> | native | 11 | 🟡 prototype | high |  |
 | `CAP-RPF-013` | Resource-owner usage and performance reporting<br/><sub>Per-resource 30-day changes, successes, failures, success rate, environments total and per-project breakdown.</sub> | native | 11 | 🟡 prototype | low |  |
@@ -371,9 +371,9 @@ _Source: v7 §4.2; v6 §2.3_
 | `CAP-S2P-010` | CI/CD generation<br/><sub>CI/CD configuration generated from templates for GitHub Actions and GitLab CI; only trusted branches get the reporting token.</sub> | native | 5 | 🟡 prototype | low |  |
 | `CAP-S2P-011` | Automated testing setup<br/><sub>New repositories start with a passing test per stack (httptest, pytest, Vitest or a smoke script), make test, and CI that runs the tests with JUnit output reported to AETHERION. The generated Go test was cloned back and run in the test; the Python and Node scaffolds are generated but were not executed here.</sub> | native | 5 | 🟡 prototype | low |  |
 | `CAP-S2P-012` | Security scanning setup<br/><sub>Generated pipelines can include secret scanning (Gitleaks), SBOM generation (Syft) uploaded to AETHERION, and vulnerability scanning (Grype) failing on critical findings.</sub> | native | 5 | 🟡 prototype | low |  |
-| `CAP-S2P-013` | Staging deployment | native | 5 | ⚪ planned | low |  |
+| `CAP-S2P-013` | Staging deployment<br/><sub>Deploying to a bound staging stage upgrades the staging environment (create-before-destroy, change policy) and finishes when it settles; a failed release rolls the environment back to the previous release. Tested with real containers on Docker; other runtimes follow their blueprint's provider operations.</sub> | native | 5 | 🟡 prototype | low |  |
 | `CAP-S2P-014` | Production readiness assessment<br/><sub>Production profile adds on-call, alerting with runbooks, SLOs, deployment of the approved release to the last promotion stage, verified backups within 2x interval, a passed DR drill within its interval and no open sev1/sev2 incidents; postmortem gaps are warnings. Tested with a real PostgreSQL backup and isolated-restore drill.</sub> | native | 5 | 🟡 prototype | low |  |
-| `CAP-S2P-015` | Production deployment | native | 5 | ⚪ planned | high |  |
+| `CAP-S2P-015` | Production deployment<br/><sub>Production stage must run in a production environment; optional gate needs a recent ready prelaunch/production readiness verdict (real verified backup and DR drill in the test); production resource changes wait for approval and destructive ones for a second admin and known impact. Tested on a local Docker engine, not on a real production cluster.</sub> | native | 5 | 🟡 prototype | high |  |
 | `CAP-S2P-016` | Observability and backup configuration | native | 7 | ⚪ planned | low |  |
 | `CAP-S2P-017` | Scaling and optimization guidance | native | 11 | ⚪ planned | low |  |
 
