@@ -168,3 +168,73 @@ func TestLDAPLogin(t *testing.T) {
 		t.Fatal("a password reached the audit log")
 	}
 }
+
+// TestDirectoryMigration moves access from a real OpenLDAP directory into the organization in
+// one step (CAP-MIG-028): a dry run that writes nothing, pre-provisioned members with roles
+// from their groups, re-roled members, ambiguous and unmapped entries reported, owners never
+// demoted, and members the directory does not list removed only on request.
+func TestDirectoryMigration(t *testing.T) {
+	url := startSlapd(t)
+	e := setup(t)
+	tok := e.login(adminEmail, adminPass)
+	o := "/api/v1/orgs/acme"
+	m := func(v any) map[string]any { return v.(map[string]any) }
+	e.do("POST", o+"/secrets", tok, map[string]any{"name": "ldap-bind", "value": "reader-pw"}, 201)
+	e.do("PUT", o+"/ldap", tok, map[string]any{"url": url, "bind_dn": "cn=reader,ou=system," + ldapBase, "bind_password_ref": "local:ldap-bind",
+		"user_base_dn": "ou=people," + ldapBase, "user_filter": "(&(objectClass=inetOrgPerson)(|(uid={login})(mail={login})))",
+		"group_base_dn": "ou=groups," + ldapBase, "group_roles": map[string]any{"platform-ops": "operator", "developers": "developer"}}, 200)
+	e.do("POST", o+"/members", tok, map[string]any{"email": "bob@example.test", "display_name": "Bob", "role": "viewer", "password": "long-enough-password"}, 201)
+	e.do("POST", o+"/members", tok, map[string]any{"email": "zed@example.test", "display_name": "Zed", "role": "developer", "password": "long-enough-password"}, 201)
+	zed := e.login("zed@example.test", "long-enough-password")
+	e.do("POST", o+"/ldap/migrate", zed, map[string]any{}, 403)
+
+	actions := func(r map[string]any) map[string]string {
+		out := map[string]string{}
+		for _, x := range r["entries"].([]any) {
+			k := m(x)["email"].(string)
+			if k == "" {
+				k = m(x)["dn"].(string)
+			}
+			out[k] = m(x)["action"].(string)
+		}
+		return out
+	}
+	role := func(email string) string {
+		for _, x := range e.do("GET", o+"/members", tok, nil, 200)["items"].([]any) {
+			if m(x)["email"] == email {
+				return m(x)["role"].(string)
+			}
+		}
+		return ""
+	}
+	plan := e.do("POST", o+"/ldap/migrate", tok, map[string]any{"remove_unmatched": true}, 200) // dry run by default
+	a := actions(plan)
+	if plan["dry_run"] != true || a["alice@example.test"] != "create" || a["bob@example.test"] != "update_role" || a["carol@example.test"] != "no_access" ||
+		a["dave@example.test"] != "ambiguous" || a["zed@example.test"] != "removed" || a[adminEmail] != "not_in_directory" {
+		t.Fatalf("plan: %v", a)
+	}
+	if role("bob@example.test") != "viewer" || role("alice@example.test") != "" || role("zed@example.test") != "developer" {
+		t.Fatal("the dry run wrote")
+	}
+
+	done := e.do("POST", o+"/ldap/migrate", tok, map[string]any{"dry_run": false, "remove_unmatched": true}, 200)
+	if c := m(done["counts"]); c["create"] != float64(1) || c["update_role"] != float64(1) || c["removed"] != float64(1) {
+		t.Fatalf("applied: %v", c)
+	}
+	if role("alice@example.test") != "operator" || role("bob@example.test") != "developer" || role("zed@example.test") != "" || role(adminEmail) != "owner" {
+		t.Fatalf("roles after migration: alice %s bob %s zed %s admin %s", role("alice@example.test"), role("bob@example.test"), role("zed@example.test"), role(adminEmail))
+	}
+	// Pre-provisioned people sign in through the directory with the access they were given.
+	at := e.do("POST", "/api/v1/auth/ldap/acme/login", "", map[string]any{"username": "alice", "password": "alice-pw"}, 200)["token"].(string)
+	if r := m(e.do("GET", o, at, nil, 200)["org"])["role"]; r != "operator" {
+		t.Fatalf("alice: %v", r)
+	}
+	// Running again changes nothing.
+	again := actions(e.do("POST", o+"/ldap/migrate", tok, map[string]any{"dry_run": false}, 200))
+	if again["alice@example.test"] != "unchanged" || again["bob@example.test"] != "unchanged" {
+		t.Fatalf("second run: %v", again)
+	}
+	if lastAuditSeqAction(e, tok, "identity.directory_migrated") == 0 || lastAuditSeqAction(e, tok, "identity.directory_removed") == 0 {
+		t.Fatal("migration not audited")
+	}
+}

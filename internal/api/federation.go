@@ -341,3 +341,30 @@ func (s *Server) ldapLogin(w http.ResponseWriter, r *http.Request) {
 	}
 	httpx.JSON(w, 200, map[string]any{"token": tok, "expires_in": int(s.Cfg.SessionTTL.Seconds()), "user": u})
 }
+
+// migrateDirectory plans or applies access for everyone in the organization's LDAP directory
+// (CAP-MIG-028).
+func (s *Server) migrateDirectory(w http.ResponseWriter, r *http.Request) {
+	in, ok := decodeInto[struct {
+		DryRun          *bool `json:"dry_run"`
+		RemoveUnmatched bool  `json:"remove_unmatched"`
+	}](w, r)
+	if !ok {
+		return
+	}
+	t := s.org(w, r, authz.OrgAdmin)
+	if t == nil {
+		return
+	}
+	dry := in.DryRun == nil || *in.DryRun
+	email := ""
+	if t.P.Kind == "user" {
+		email = strings.TrimPrefix(t.actor(), "user:")
+	}
+	out, err := s.Federation.MigrateDirectory(r.Context(), t.Org.ID, t.Org.CellID, t.actor(), email, dry, in.RemoveUnmatched)
+	if err != nil {
+		httpx.Fail(w, r, mapErr(err))
+		return
+	}
+	httpx.JSON(w, 200, out)
+}
