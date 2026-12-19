@@ -96,6 +96,8 @@ type Resource struct {
 	Params    map[string]any `json:"params,omitempty" yaml:"params,omitempty"`
 	DependsOn []string       `json:"depends_on,omitempty" yaml:"depends_on,omitempty"`
 	Teardown  *Step          `json:"teardown,omitempty" yaml:"teardown,omitempty"`
+	// Optional resources may be left out of an environment at install (CAP-ENV-007).
+	Optional bool `json:"optional,omitempty" yaml:"optional,omitempty"`
 }
 
 // Describer returns a provider's capability declaration (the provider registry implements it).
@@ -725,4 +727,44 @@ func CheckRendered(caps provider.Capabilities, operation string, params map[stri
 		}
 	}
 	return nil
+}
+
+// Select returns a copy of the spec without the excluded resources (CAP-ENV-007). Only optional
+// resources can be excluded, and no remaining resource may depend on an excluded one.
+func Select(s *Spec, exclude []string) (*Spec, error) {
+	if len(exclude) == 0 {
+		return s, nil
+	}
+	byID := map[string]Resource{}
+	for _, r := range s.Resources {
+		byID[r.ID] = r
+	}
+	out := map[string]bool{}
+	for _, id := range exclude {
+		r, ok := byID[id]
+		if !ok {
+			return nil, fmt.Errorf("exclude: blueprint has no resource %q", id)
+		}
+		if !r.Optional {
+			return nil, fmt.Errorf("exclude: resource %q is not optional", id)
+		}
+		out[id] = true
+	}
+	cp := *s
+	cp.Resources = nil
+	for _, r := range s.Resources {
+		if out[r.ID] {
+			continue
+		}
+		for _, d := range r.DependsOn {
+			if out[d] {
+				return nil, fmt.Errorf("exclude: resource %q depends on excluded %q; exclude it too or keep %q", r.ID, d, d)
+			}
+		}
+		cp.Resources = append(cp.Resources, r)
+	}
+	if len(cp.Resources) == 0 {
+		return nil, fmt.Errorf("exclude: at least one resource must remain")
+	}
+	return &cp, nil
 }

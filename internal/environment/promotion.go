@@ -140,7 +140,7 @@ func (s *Service) Promote(ctx context.Context, tx pgx.Tx, tenantID, cellID, user
 		project = *src.ProjectID
 	}
 	env, err := s.Create(ctx, tx, tenantID, cellID, userID, actor, Request{Name: r.Name, Type: r.Type, BlueprintID: src.BlueprintID, Inputs: inputs,
-		Bindings: bindings, TTLHours: r.TTLHours, ProjectID: project, Owner: r.Owner, promotedFrom: src.ID}, requestID)
+		Bindings: bindings, TTLHours: r.TTLHours, ProjectID: project, Owner: r.Owner, Exclude: src.Excluded, promotedFrom: src.ID}, requestID)
 	if err != nil {
 		return nil, err
 	}

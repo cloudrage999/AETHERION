@@ -155,3 +155,18 @@ carries its `verification_id`. Probe URLs cannot carry credentials.
 | `delivery:write` | Developers and operators | Register pipelines, record runs and reports, create releases |
 | `delivery:approve` | Approvers | Approve releases and set promotion paths |
 | `delivery:deploy` | Operators | Start, advance and roll back deployments |
+
+## Selective install
+
+A blueprint resource can be marked `optional: true`. When you create an environment, list the
+optional resources to leave out in `exclude`:
+
+```json
+{"name": "pay-test", "type": "test", "blueprint": "analytics", "exclude": ["mart", "audit"], ...}
+```
+
+Only optional resources can be excluded. A resource that depends on an excluded one must be
+excluded too, and the request says which. The choice is recorded on the environment
+(`excluded`), kept by upgrades and promotions, and refused by an upgrade to a version where an
+excluded resource is no longer optional. Tested in `internal/api/selective_e2e_test.go` against
+real PostgreSQL schemas.

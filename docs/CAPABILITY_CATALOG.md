@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 500 |
-| ⚪ planned | 94 |
+| 🟡 prototype | 501 |
+| ⚪ planned | 93 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -28,7 +28,7 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [S2P — Startup-to-Production Factory](#s2p-startup-to-production-factory) (17, 6 started)
 - [BRK — Cloud Resource Brokerage & Marketplace](#brk-cloud-resource-brokerage--marketplace) (12, 10 started)
 - [INF — Infrastructure & Cloud Orchestration](#inf-infrastructure--cloud-orchestration) (18, 15 started)
-- [ENV — Blueprint Engine & Environment Factory](#env-blueprint-engine--environment-factory) (15, 11 started)
+- [ENV — Blueprint Engine & Environment Factory](#env-blueprint-engine--environment-factory) (15, 12 started)
 - [DEV — Developer Experience & Workspaces](#dev-developer-experience--workspaces) (20, 16 started)
 - [CQS — Code Intelligence, Quality & DevSecOps](#cqs-code-intelligence-quality--devsecops) (18, 18 started)
 - [DEL — DevOps, CI/CD, Artifacts & Release](#del-devops-cicd-artifacts--release) (16, 15 started)
@@ -433,7 +433,7 @@ _Source: v6 §5-6_
 | `CAP-ENV-004` | Private blueprint registry<br/><sub>Per-organization registry with versions, drafts, publish and retire (never delete); RLS-protected.</sub> | native | 4 | 🟡 prototype | medium |  |
 | `CAP-ENV-005` | Blueprint lifecycle (draft → validate → test → sign → publish → install → plan → approve → apply → verify → upgrade/rollback → retire)<br/><sub>draft → validate → sign → publish → install → plan → approve → apply → verify → test → upgrade/rollback → teardown → retire. Upgrades preview a resource-level plan (add, update, replace, remove, retain, adopt), apply the new revision before removing anything, and keep a revision history for rollback.</sub> | native | 4 | 🟡 prototype | high |  |
 | `CAP-ENV-006` | Configuration mode: Ready-to-Run blueprint<br/><sub>Published blueprints install with defaults and only required inputs and bindings; two example blueprints ship and are seeded in demo mode.</sub> | native | 4 | 🟡 prototype | high |  |
-| `CAP-ENV-007` | Configuration mode: Guided / selective<br/><sub>Guided install form renders blueprint inputs and bindings in the console. Selective resource choice not started.</sub> | native | 4 | ⚪ planned | high |  |
+| `CAP-ENV-007` | Configuration mode: Guided / selective<br/><sub>Guided install form renders blueprint inputs and bindings in the console. Selective install: optional blueprint resources can be excluded per environment (dependents must be excluded too), the choice is recorded and kept across upgrades and promotions. Tested with real PostgreSQL schemas; the console form does not yet offer the exclusion checkboxes.</sub> | native | 4 | 🟡 prototype | high |  |
 | `CAP-ENV-008` | Configuration mode: Custom architecture | native | 4 | ⚪ planned | high |  |
 | `CAP-ENV-009` | Configuration mode: Hybrid (managed, observed, external, imported, customer-managed) | native | 4 | ⚪ planned | high |  |
 | `CAP-ENV-010` | Environment types: development, test/QA, staging, production, DR, preview, agent sandbox, performance<br/><sub>All eight types accepted; blueprints constrain allowed types; the type flows into change policy (production/DR keep approvals).</sub> | native | 4 | 🟡 prototype | high |  |
