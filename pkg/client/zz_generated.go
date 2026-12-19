@@ -1283,6 +1283,13 @@ func (c *Client) DecideRemediationPolicy(ctx context.Context, org string, id str
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/cost-remediation-policies/"+url.PathEscape(id)+"/decide", query, body)
 }
 
+// DecideSelfServiceRun: Approve or reject a held self-service run; requesters cannot decide their own
+//
+// POST /orgs/{org}/self-service/runs/{id}/decision
+func (c *Client) DecideSelfServiceRun(ctx context.Context, org string, id string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/self-service/runs/"+url.PathEscape(id)+"/decision", query, body)
+}
+
 // DecideTreeCutover: Approve or reject a requested cutover (not by the requester); approval saves an evidence bundle with the file manifest
 //
 // POST /orgs/{org}/tree-migrations/{id}/cutover/decision
@@ -2303,6 +2310,20 @@ func (c *Client) GetSchedule(ctx context.Context, org string, id string, query u
 // GET /orgs/{org}/secret-migrations/{id}
 func (c *Client) GetSecretMigration(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/secret-migrations/"+url.PathEscape(id)+"", query, nil)
+}
+
+// GetSelfServiceAction: Read a self-service action with its form fields and template
+//
+// GET /orgs/{org}/self-service/actions/{name}
+func (c *Client) GetSelfServiceAction(ctx context.Context, org string, name string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/self-service/actions/"+url.PathEscape(name)+"", query, nil)
+}
+
+// GetSelfServiceRun: Read a self-service run with the live status of the change or environment it created
+//
+// GET /orgs/{org}/self-service/runs/{id}
+func (c *Client) GetSelfServiceRun(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/self-service/runs/"+url.PathEscape(id)+"", query, nil)
 }
 
 // GetSettings: Organisation settings enforced server-side
@@ -3439,6 +3460,20 @@ func (c *Client) ListSecretMigrations(ctx context.Context, org string, query url
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/secret-migrations", query, nil)
 }
 
+// ListSelfServiceActions: List self-service actions: all for admins, otherwise the enabled ones the caller's role may run
+//
+// GET /orgs/{org}/self-service/actions
+func (c *Client) ListSelfServiceActions(ctx context.Context, org string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/self-service/actions", query, nil)
+}
+
+// ListSelfServiceRuns: List self-service runs (own runs, or all for approvers and admins), optionally by status
+//
+// GET /orgs/{org}/self-service/runs
+func (c *Client) ListSelfServiceRuns(ctx context.Context, org string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/self-service/runs", query, nil)
+}
+
 // ListServiceAccounts: Service accounts with their tokens
 //
 // GET /orgs/{org}/service-accounts
@@ -4020,6 +4055,13 @@ func (c *Client) PutSecret(ctx context.Context, org string, query url.Values, bo
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/secrets", query, body)
 }
 
+// PutSelfServiceAction: Publish or revise a self-service action: typed fields over one templated change or environment, allowed roles, approval and a daily limit
+//
+// PUT /orgs/{org}/self-service/actions/{name}
+func (c *Client) PutSelfServiceAction(ctx context.Context, org string, name string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "PUT", "/orgs/"+url.PathEscape(org)+"/self-service/actions/"+url.PathEscape(name)+"", query, body)
+}
+
 // PutSettings: Save settings (allowed providers, token TTL cap, default environment TTL, project requirement)
 //
 // PUT /orgs/{org}/settings
@@ -4459,6 +4501,13 @@ func (c *Client) RunScenario(ctx context.Context, org string, id string, query u
 // POST /orgs/{org}/secret-migrations/{id}/run
 func (c *Client) RunSecretMigration(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/secret-migrations/"+url.PathEscape(id)+"/run", query, nil)
+}
+
+// RunSelfServiceAction: Run a self-service action with inputs; it creates the change or environment, or waits for approval
+//
+// POST /orgs/{org}/self-service/actions/{name}/runs
+func (c *Client) RunSelfServiceAction(ctx context.Context, org string, name string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/self-service/actions/"+url.PathEscape(name)+"/runs", query, body)
 }
 
 // SamlACS: Assertion consumer service (HTTP-POST binding); redirects to the console with a one-time code to exchange at /auth/oidc/exchange
