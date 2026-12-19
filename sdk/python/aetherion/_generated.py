@@ -2160,6 +2160,10 @@ class _Operations:
         """Conformance scorecard of every provider's capability declaration (GET /providers/scorecards)"""
         return self.request("GET", f"/providers/scorecards", query, None)
 
+    def provision_idea_environment(self, org, id, query=None, body=None):
+        """Provision an environment for an accepted idea in its project, limited to the accepted providers and the project's resource allocations; optionally bind it to a delivery stage (POST /orgs/{org}/product-ideas/{id}/environments)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/product-ideas/{_q(id, safe='')}/environments", query, body)
+
     def provision_migration_target(self, org, id, query=None, body=None):
         """Create the target schema and the source's missing tables (columns, keys, checks, foreign keys, indexes) on the target in one transaction, then re-assess; existing tables are never changed; refused once data was copied (POST /orgs/{org}/migrations/{id}/provision-target)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/migrations/{_q(id, safe='')}/provision-target", query, body)

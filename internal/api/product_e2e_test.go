@@ -171,4 +171,93 @@ func TestIdeaToArchitecture(t *testing.T) {
 	if n := len(list(e.do("GET", o+"/product-ideas", viewer, nil, 200)["items"])); n != 1 {
 		t.Fatalf("list: %d", n)
 	}
+
+	// ---- infrastructure for the product (RPF-005, RPF-006, S2P-009) ----
+	project := acc["project_id"].(string)
+	if pr := e.do("GET", o+"/projects/"+project, tok, nil, 200); m(pr["project"])["slug"] != "tutor-match" {
+		t.Fatalf("project: %v", pr)
+	}
+	prepareTarget(t)
+	host, user, pass, dbname := targetDSN()
+	ref := e.do("POST", o+"/secrets", tok, map[string]any{"name": "pg", "value": pass}, 201)["ref"].(string)
+	pg := m(e.do("POST", o+"/connections", tok, map[string]any{"name": "shared-pg", "provider": "postgresql", "tier": "non_production", "secret_ref": ref,
+		"config": map[string]any{"host": host, "user": user, "database": dbname, "sslmode": "disable", "discover_all_databases": false}}, 201)["connection"])["id"].(string)
+	publishBP := func(src string) {
+		id := e.do("POST", o+"/blueprints", tok, map[string]any{"source": src}, 201)["id"].(string)
+		e.do("POST", o+"/blueprints/"+id+"/publish", tok, nil, 200)
+	}
+	publishBP(`apiVersion: aetherion.io/v1
+kind: Blueprint
+metadata:
+  name: tutor-db
+  version: 1.0.0
+  title: Tutor database
+inputs:
+  - name: database
+    type: string
+    required: true
+  - name: release
+    type: string
+    default: initial
+    pattern: "^[a-z0-9_]+$"
+constraints:
+  environment_types: [staging, production]
+bindings:
+  - name: db
+    provider: postgresql
+resources:
+  - id: app
+    binding: db
+    operation: postgres.create_schema
+    params:
+      database: ${inputs.database}
+      schema: tutor_${env.short_id}_${inputs.release}
+    teardown:
+      operation: postgres.drop_schema
+      params:
+        database: ${inputs.database}
+        schema: tutor_${env.short_id}_${inputs.release}
+        cascade: true
+`)
+	publishBP(`apiVersion: aetherion.io/v1
+kind: Blueprint
+metadata:
+  name: tutor-broker
+  version: 1.0.0
+bindings:
+  - name: bus
+    provider: kafka
+resources:
+  - id: topic
+    binding: bus
+    operation: kafka.create_topic
+    params:
+      topic: tutor-${env.short_id}
+      partitions: 1
+`)
+	prov := p + "/environments"
+	body := map[string]any{"stage": "staging", "blueprint": "tutor-db", "inputs": map[string]any{"database": dbname}, "bindings": map[string]any{"db": pg}, "release_input": "release"}
+	e.do("POST", prov, tok, merge(body, map[string]any{"blueprint": "tutor-broker", "bindings": map[string]any{"bus": pg}}), 400) // kafka is not in the architecture
+	e.do("POST", prov, tok, merge(body, map[string]any{"type": "production"}), 400)
+	// The shared PostgreSQL is a managed resource: the product's project needs an allocation.
+	rid := e.do("POST", o+"/resources", tok, map[string]any{"connection_id": pg, "name": "Shared PostgreSQL", "kind": "platform", "owner_party": "Platform team",
+		"rights": map[string]any{"ip": "Acme", "data": "Acme", "infrastructure": "Acme"}}, 201)["id"].(string)
+	denied := e.do("POST", prov, tok, body, 403)
+	if !strings.Contains(m(denied["error"])["message"].(string), "allocation") {
+		t.Fatalf("no allocation: %v", denied)
+	}
+	al := e.do("POST", o+"/resources/"+rid+"/allocations", tok, map[string]any{"project_id": project, "purpose": "tutor-match staging"}, 201)["id"].(string)
+	e.do("POST", o+"/resource-allocations/"+al+"/approve", pm, nil, 200)
+	pv := e.do("POST", prov, tok, body, 201)
+	env := m(pv["environment"])
+	if env["project_id"] != project || env["type"] != "staging" || env["name"] != "tutor-match-staging" || m(pv["stage_target"])["input"] != "release" {
+		t.Fatalf("provisioned: %v", pv)
+	}
+	e.drive(func() bool { return e.do("GET", o+"/environments/"+env["id"].(string), tok, nil, 200)["status"] == "ready" })
+	if ts := list(e.do("GET", o+"/ops/services/"+sid+"/stage-targets", tok, nil, 200)["items"]); len(ts) != 1 || m(ts[0])["environment_id"] != env["id"] {
+		t.Fatalf("stage targets: %v", ts)
+	}
+	if path := m(e.do("GET", o+"/ops/services/"+sid+"/promotion-path", tok, nil, 200)["path"]); path["configured"] != true {
+		t.Fatalf("path: %v", path)
+	}
 }

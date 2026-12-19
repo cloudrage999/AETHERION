@@ -2747,6 +2747,11 @@ export class AetherionClient {
     return this.request("GET", `/providers/scorecards`, query, undefined);
   }
 
+  /** Provision an environment for an accepted idea in its project, limited to the accepted providers and the project's resource allocations; optionally bind it to a delivery stage (POST /orgs/{org}/product-ideas/{id}/environments) */
+  provisionIdeaEnvironment(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/product-ideas/${enc(id)}/environments`, query, body);
+  }
+
   /** Create the target schema and the source's missing tables (columns, keys, checks, foreign keys, indexes) on the target in one transaction, then re-assess; existing tables are never changed; refused once data was copied (POST /orgs/{org}/migrations/{id}/provision-target) */
   provisionMigrationTarget(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/migrations/${enc(id)}/provision-target`, query, body);

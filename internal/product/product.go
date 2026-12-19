@@ -24,6 +24,8 @@ import (
 
 	"github.com/aetherion/aetherion/internal/audit"
 	"github.com/aetherion/aetherion/internal/blueprint"
+	"github.com/aetherion/aetherion/internal/delivery"
+	"github.com/aetherion/aetherion/internal/environment"
 	"github.com/aetherion/aetherion/internal/evidence"
 	"github.com/aetherion/aetherion/internal/ops"
 	"github.com/aetherion/aetherion/internal/platform/ids"
@@ -43,9 +45,11 @@ func notFound(what string) error        { return &Error{404, what + " not found"
 
 // Service stores product ideas and derives the rest.
 type Service struct {
-	Evidence   *evidence.Service
-	Ops        *ops.Service
-	Blueprints *blueprint.Service
+	Evidence     *evidence.Service
+	Ops          *ops.Service
+	Blueprints   *blueprint.Service
+	Environments *environment.Service
+	Delivery     *delivery.Service
 }
 
 // Constraints are what the founder already knows.
@@ -78,6 +82,7 @@ type Idea struct {
 	Answers     map[string]any `json:"answers"`
 	Status      string         `json:"status"` // intake | discovering | specified | accepted
 	ServiceID   *string        `json:"service_id,omitempty"`
+	ProjectID   *string        `json:"project_id,omitempty"`
 	Decision    map[string]any `json:"decision,omitempty"`
 	CreatedBy   string         `json:"created_by"`
 	CreatedAt   time.Time      `json:"created_at"`
@@ -86,12 +91,12 @@ type Idea struct {
 
 var nameRe = regexp.MustCompile(`^[a-z][a-z0-9-]{1,40}$`)
 
-const ideaCols = `id::text, name, title, problem, audience, value, constraints, answers, status, service_id::text, decision, created_by, created_at, updated_at`
+const ideaCols = `id::text, name, title, problem, audience, value, constraints, answers, status, service_id::text, project_id::text, decision, created_by, created_at, updated_at`
 
 func scanIdea(r pgx.CollectableRow) (Idea, error) {
 	var x Idea
 	var cj, aj, dj []byte
-	err := r.Scan(&x.ID, &x.Name, &x.Title, &x.Problem, &x.Audience, &x.Value, &cj, &aj, &x.Status, &x.ServiceID, &dj, &x.CreatedBy, &x.CreatedAt, &x.UpdatedAt)
+	err := r.Scan(&x.ID, &x.Name, &x.Title, &x.Problem, &x.Audience, &x.Value, &cj, &aj, &x.Status, &x.ServiceID, &x.ProjectID, &dj, &x.CreatedBy, &x.CreatedAt, &x.UpdatedAt)
 	_ = json.Unmarshal(cj, &x.Constraints)
 	_ = json.Unmarshal(aj, &x.Answers)
 	if len(dj) > 0 && string(dj) != "null" {

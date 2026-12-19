@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 511 |
-| ⚪ planned | 83 |
+| 🟡 prototype | 514 |
+| ⚪ planned | 80 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -24,8 +24,8 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [CMD — Command Center](#cmd-command-center) (4, 4 started)
 - [UXW — Unified User Experience](#uxw-unified-user-experience) (6, 4 started)
 - [PRJ — Products & Projects](#prj-products--projects) (4, 4 started)
-- [RPF — Resource & Product Factory](#rpf-resource--product-factory) (13, 11 started)
-- [S2P — Startup-to-Production Factory](#s2p-startup-to-production-factory) (17, 13 started)
+- [RPF — Resource & Product Factory](#rpf-resource--product-factory) (13, 13 started)
+- [S2P — Startup-to-Production Factory](#s2p-startup-to-production-factory) (17, 14 started)
 - [BRK — Cloud Resource Brokerage & Marketplace](#brk-cloud-resource-brokerage--marketplace) (12, 10 started)
 - [INF — Infrastructure & Cloud Orchestration](#inf-infrastructure--cloud-orchestration) (18, 15 started)
 - [ENV — Blueprint Engine & Environment Factory](#env-blueprint-engine--environment-factory) (15, 12 started)
@@ -343,8 +343,8 @@ _Source: v7 §4.1, §3.3_
 | `CAP-RPF-002` | Resource inventory and ownership records<br/><sub>Connections onboarded as resources with name, kind, owner party/contact and description; retired resources stay as records.</sub> | native | 4 | 🟡 prototype | high |  |
 | `CAP-RPF-003` | Resource availability tracking<br/><sub>Availability derived from lifecycle, connection health and capacity (available, unhealthy, fully_allocated, reclaiming, retired).</sub> | native | 4 | 🟡 prototype | medium |  |
 | `CAP-RPF-004` | Resource allocation to projects under explicit authorization<br/><sub>Allocations are requested for a project and granted only when a different person with resource:approve decides; capacity and expiry enforced; environments on a managed resource need an active allocation for their project.</sub> | native | 4 | 🟡 prototype | high |  |
-| `CAP-RPF-005` | Project and product provisioning from resources | native | 4 | ⚪ planned | high |  |
-| `CAP-RPF-006` | Architecture and blueprint selection for a product<br/><sub>Blueprint registry and install flow exist; product-level architecture selection not started.</sub> | native | 4 | ⚪ planned | medium |  |
+| `CAP-RPF-005` | Project and product provisioning from resources<br/><sub>Accepting an architecture creates the product's project; POST /product-ideas/{id}/environments creates environments inside that project from published blueprints, using only the project's approved resource allocations (403 without one). Tested against real PostgreSQL. Limits: one project per idea; repositories are returned as a repoinit spec, not created automatically.</sub> | native | 4 | 🟡 prototype | high |  |
+| `CAP-RPF-006` | Architecture and blueprint selection for a product<br/><sub>Architecture proposals score three shapes with reasons, cost class and matching blueprints; the accepted decision records its providers, and provisioning refuses blueprints whose providers are outside it (400). Rule-based scoring, no AI required.</sub> | native | 4 | 🟡 prototype | medium |  |
 | `CAP-RPF-007` | Budget allocation to projects<br/><sub>Project, team or environment budgets can be allocated from a parent budget in the same currency and period; allocations never exceed the parent and a parent cannot shrink below its allocations.</sub> | native | 4 | 🟡 prototype | medium |  |
 | `CAP-RPF-008` | Environment creation from allocated resources<br/><sub>Environments are created from connections bound at install time and checked against the blueprint's provider bindings; connections onboarded as resources require an active allocation for the environment's project (resource e2e).</sub> | native | 4 | 🟡 prototype | high |  |
 | `CAP-RPF-009` | Resource lifecycle management (onboard → allocate → reclaim → retire)<br/><sub>onboard -> allocate -> reclaim (new environments refused at once; completes when the project's environments are gone) -> retire (only without open allocations).</sub> | native | 4 | 🟡 prototype | high |  |
@@ -367,7 +367,7 @@ _Source: v7 §4.2; v6 §2.3_
 | `CAP-S2P-006` | Repository initialization<br/><sub>Empty repositories on a Git connection get a generated first commit (Go, Python, Node or generic skeleton, Makefile, Dockerfile, CI for GitHub Actions or GitLab CI, CODEOWNERS, README) pushed by a worker; repositories with history are refused and the pushed ref is verified. Tested against a real Gitea.</sub> | native | 5 | 🟡 prototype | low |  |
 | `CAP-S2P-007` | Development workspace provisioning | native | 5 | ⚪ planned | low |  |
 | `CAP-S2P-008` | Database and API setup | native | 4 | ⚪ planned | low |  |
-| `CAP-S2P-009` | Infrastructure provisioning | native | 4 | ⚪ planned | low |  |
+| `CAP-S2P-009` | Infrastructure provisioning<br/><sub>Staging/production environments for a product are provisioned from blueprints through the normal change pipeline and, with release_input, bound to delivery stages on a staging→production path. Tested with the PostgreSQL provider; other providers go through the same path but are not exercised here.</sub> | native | 4 | 🟡 prototype | low |  |
 | `CAP-S2P-010` | CI/CD generation<br/><sub>CI/CD configuration generated from templates for GitHub Actions and GitLab CI; only trusted branches get the reporting token.</sub> | native | 5 | 🟡 prototype | low |  |
 | `CAP-S2P-011` | Automated testing setup<br/><sub>New repositories start with a passing test per stack (httptest, pytest, Vitest or a smoke script), make test, and CI that runs the tests with JUnit output reported to AETHERION. The generated Go test was cloned back and run in the test; the Python and Node scaffolds are generated but were not executed here.</sub> | native | 5 | 🟡 prototype | low |  |
 | `CAP-S2P-012` | Security scanning setup<br/><sub>Generated pipelines can include secret scanning (Gitleaks), SBOM generation (Syft) uploaded to AETHERION, and vulnerability scanning (Grype) failing on critical findings.</sub> | native | 5 | 🟡 prototype | low |  |
