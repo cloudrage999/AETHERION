@@ -7122,6 +7122,32 @@ paths:
       x-permission: ops:read
       responses:
         "200": { description: OK }
+  /orgs/{org}/work/imports:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      operationId: listWorkImports
+      tags: [work]
+      summary: "List imports of issues, milestones and wiki pages from a forge, newest first"
+      x-permission: work:read
+      responses:
+        "200": { description: OK }
+    post:
+      operationId: startWorkImport
+      tags: [work]
+      summary: "Import (or dry-run) a Gitea/Forgejo repository's milestones, issues with comments and wiki pages into work items and knowledge-center documents; re-runnable without duplicates"
+      x-permission: work:manage
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "202": { description: OK }
+  /orgs/{org}/work/imports/{id}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      operationId: getWorkImport
+      tags: [work]
+      summary: "Read an import with its report (created, updated and unchanged counts, unmapped users, conflicts, warnings) and evidence"
+      x-permission: work:read
+      responses:
+        "200": { description: OK }
 components:
   securitySchemes:
     bearer:

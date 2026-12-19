@@ -4740,9 +4740,13 @@ domains:
         title: "Type: projects, tasks, documentation and knowledge bases"
         mode: native
         phase: 15
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/api/workimport_e2e_test.go#TestWorkImport"
+          - "docs/guides/work-and-knowledge.md"
+        notes: "Projects, tasks and knowledge bases migrate from Gitea/Forgejo (tested with Gitea 1.22): milestones, labelled issues with comments (original times, no notifications) and wiki pages become milestones, work items linked by external key and published knowledge-center documents. Type and priority from labels, assignees through an explicit user map, dry run, re-runs that update changed items and add only new comments and page versions, report with unmapped users, conflicts, truncations and warnings, evidence with the export digest. GitLab, GitHub, Jira and Confluence sources, pull requests, attachments and reactions are not imported."
       - id: CAP-MIG-032
         title: "Type: backup repositories"
         mode: native

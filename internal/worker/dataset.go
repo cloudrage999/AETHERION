@@ -83,3 +83,20 @@ func (w *Worker) runDatasetSnapshot(ctx context.Context, job *jobs.Job) (any, er
 	}
 	return nil, provider.Permanent("unknown dataset kind "+in.Kind, nil)
 }
+
+// runWorkImport exports a forge repository's issues, milestones and wiki (CAP-MIG-031).
+func (w *Worker) runWorkImport(ctx context.Context, job *jobs.Job) (any, error) {
+	var in jobs.WorkImportInput
+	if err := json.Unmarshal(job.Input, &in); err != nil {
+		return nil, provider.Permanent("bad input", err)
+	}
+	p, conn, err := w.connection(ctx, job, in.Connection)
+	if err != nil {
+		return nil, err
+	}
+	ws, ok := p.(provider.WorkSource)
+	if !ok {
+		return nil, provider.WithCode(provider.Permanent("provider "+in.Connection.Provider+" cannot export issues or wikis", nil), provider.CodeInvalid)
+	}
+	return ws.ExportWork(ctx, conn, in.Repository, in.Limits)
+}
