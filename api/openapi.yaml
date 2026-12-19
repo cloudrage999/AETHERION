@@ -7113,6 +7113,15 @@ paths:
       x-permission: data:read
       responses:
         "200": { description: OK }
+  /orgs/{org}/ops/services/{id}/scaling-guidance:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      operationId: scalingGuidance
+      tags: [operations]
+      summary: "Rule-based scaling and optimization guidance from SLO traffic, error budgets, incidents and the product's expected scale, each recommendation with its basis"
+      x-permission: ops:read
+      responses:
+        "200": { description: OK }
 components:
   securitySchemes:
     bearer:

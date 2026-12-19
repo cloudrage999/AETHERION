@@ -2833,9 +2833,12 @@ domains:
         title: "Scaling and optimization guidance"
         mode: native
         phase: 11
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/api/product_e2e_test.go#TestIdeaToArchitecture"
+        notes: "Rule-based scaling and optimization guidance per operations service from SLO traffic (growth, weeks to double, peak versus average), error-budget state, 30 days of incidents and the product idea's expected users against its accepted architecture; each recommendation states its basis and concrete actions (for example a load test at 2x the measured peak). Limits: latency and resource metrics and costs are not used yet; no automatic changes."
   - code: BRK
     name: "Cloud Resource Brokerage & Marketplace"
     source: "v7 §4.4"
