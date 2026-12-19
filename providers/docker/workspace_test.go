@@ -229,3 +229,66 @@ func TestLiveCodeServer(t *testing.T) {
 		t.Fatal("no default route")
 	}
 }
+
+// TestLiveDevContainer runs a workspace in a project image (ubuntu:24.04 as its "ubuntu"
+// user) with OpenVSCode Server mounted from its own image, and checks the postCreateCommand,
+// the environment, the folder's owner and token-only access.
+func TestLiveDevContainer(t *testing.T) {
+	host := providertest.Env(t, "AETHER_TEST_DOCKER_HOST", "export AETHER_TEST_DOCKER_HOST=unix:///var/run/docker.sock")
+	fwdImage := providertest.Env(t, "AETHER_TEST_WS_FORWARDER_IMAGE", "scripts/test-targets.sh workspaces")
+	devImage := os.Getenv("AETHER_TEST_DEVCONTAINER_IMAGE")
+	if devImage == "" {
+		devImage = "ubuntu:24.04"
+	}
+	conn := provider.Connection{ID: "docker", Config: map[string]any{"host": host, "allow_local_socket": true}}
+	p := New()
+	ctx := context.Background()
+	c, err := newClient(conn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	name := "wsdc-" + fmt.Sprint(time.Now().Unix()%100000)
+	token := "tok-0123456789abcdef0123456789"
+	r := provider.WorkspaceRequest{Action: provider.WSEnsure, Name: name, IDE: "openvscode", Image: "gitpod/openvscode-server:1.96.4", Token: token, CPUs: 1, MemoryMB: 1024,
+		ForwarderImage: fwdImage, HelperImage: "alpine:3.20", DevContainer: &provider.DevContainer{Image: devImage, User: "ubuntu", WorkspaceFolder: "/workspaces/app",
+			Env: map[string]string{"GREETING": "hello"}, PostCreate: `echo "$GREETING" > made && id -un >> made`}}
+	t.Cleanup(func() {
+		if os.Getenv("AETHER_TEST_KEEP") == "" {
+			d := r
+			d.Action = provider.WSDelete
+			_, _ = p.Workspace(ctx, conn, d)
+		}
+	})
+	bad := r
+	bad.IDE = "code-server"
+	if _, err := p.Workspace(ctx, conn, bad); err == nil || !strings.Contains(err.Error(), "openvscode") {
+		t.Fatalf("code-server dev container: %v", err)
+	}
+	st, err := p.Workspace(ctx, conn, r)
+	if err != nil || st.State != "running" || st.HostPort == 0 {
+		t.Fatalf("ensure: %+v %v", st, err)
+	}
+	base := fmt.Sprintf("http://127.0.0.1:%d", st.HostPort)
+	var code int
+	for i := 0; i < 60; i++ {
+		if code, _ = get(base + "/?tkn=" + token); code == 200 {
+			break
+		}
+		time.Sleep(500 * time.Millisecond)
+	}
+	if code != 200 {
+		t.Fatalf("IDE in the dev container: %d", code)
+	}
+	if code, _ := get(base + "/"); code == 200 {
+		t.Fatal("the IDE must refuse requests without the token")
+	}
+	n := names(name)
+	check := `test "$(cat /w/made)" = "$(printf 'hello\nubuntu')" && test -e /w/.aetherion/post-create.done && test "$(stat -c %u /w)" = 1000`
+	if rc := run(t, c, "alpine:3.20", "none", []string{n.home + ":/w"}, check); rc != 0 {
+		t.Fatalf("post-create output, marker or folder owner wrong (rc %d)", rc)
+	}
+	in, err := c.inspect(ctx, n.ws)
+	if err != nil || in == nil || in.Config.Labels["io.aetherion.workspace"] != name {
+		t.Fatalf("inspect: %+v %v", in, err)
+	}
+}

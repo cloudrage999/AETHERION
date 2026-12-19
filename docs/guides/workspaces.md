@@ -71,12 +71,51 @@ consistent) into a snapshot volume on the same host, with a short-lived helper c
 has no network. `from_snapshot` on create seeds the new home from it. Only the owner of the
 snapshot's workspace can restore or delete it. Snapshots are not backed up off the host.
 
+## Dev Containers
+
+A workspace can run inside the project's own dev container image. The admin lists the image
+prefixes that may be used (empty, the default, disables the feature):
+
+```json
+PUT /api/v1/orgs/acme/workspaces/settings
+{…, "devcontainer_images": ["mcr.microsoft.com/devcontainers/", "registry.internal/dev/"]}
+```
+
+A developer then passes the project's `devcontainer.json`, as an object or as its text with
+comments and trailing commas:
+
+```json
+POST /api/v1/orgs/acme/workspaces
+{"name": "app", "devcontainer": "{ // from .devcontainer/devcontainer.json\n \"image\": \"mcr.microsoft.com/devcontainers/go:1\", … }"}
+```
+
+| Key | What happens |
+|---|---|
+| `image` | Required, and must start with an allowed prefix (otherwise 403). |
+| `remoteUser` / `containerUser` | The container runs as that user; the workspace folder is handed to it. |
+| `workspaceFolder` | Where the workspace's volume is mounted and the IDE opens (default `/workspaces/project`). Variables such as `${localWorkspaceFolderBasename}` are refused. |
+| `containerEnv`, `remoteEnv` | Set in the container. |
+| `postCreateCommand` | String or array form; runs once, in the workspace folder. Output goes to `.aetherion/post-create.log`, with a `post-create.done` or `post-create.failed` marker next to it. The IDE starts either way. |
+| `build`, `dockerFile`, `dockerComposeFile`, `features`, `initializeCommand` | Refused (400): nothing is built on the workspace host. Bake features into the image. |
+| `privileged`, `capAdd`, `securityOpt`, `runArgs`, `mounts`, `workspaceMount` | Refused (400): the workspace keeps the platform's isolation. |
+| Anything else (`customizations`, `forwardPorts`, other lifecycle commands, …) | Ignored, and listed in the response's `devcontainer_ignored`. |
+
+The IDE is OpenVSCode Server, mounted read-only from its own image into the project
+container (a Docker image mount, so the host needs Docker Engine 28 or newer). The image needs
+glibc (Debian, Ubuntu and the `mcr.microsoft.com/devcontainers` images do; Alpine does not)
+and `/bin/sh`. code-server cannot be used with a dev container. The no-egress network,
+forwarder, token access, quotas, idle stop and snapshots work as for any other workspace.
+
 ## Not covered
 
-Eclipse Theia, toolchain profiles, Dev Containers (`devcontainer.json`) and Kubernetes-hosted
-workspaces are not implemented. There is no console page yet; the API is the interface.
+Eclipse Theia (its image could not be fetched for testing), building dev container images or
+features, Compose-based dev containers, port forwarding for `forwardPorts` and
+Kubernetes-hosted workspaces are not implemented. There is no console page yet; the API is the interface.
 
 Tests: `providers/docker/workspace_test.go#TestLiveCodeServer` (password login), `#TestLiveWorkspaces` (token access, no default
 route, isolation between workspaces, snapshot and restore, persistence) and
 `internal/api/workspace_e2e_test.go#TestWorkspaces` (policy, quotas, owner-only access, the
-token absent from jobs, idle stop, TTL, snapshot restore). Run `scripts/test-targets.sh workspaces`.
+token absent from jobs, idle stop, TTL, snapshot restore), `providers/docker/workspace_test.go#TestLiveDevContainer`
+(ubuntu:24.04 as its `ubuntu` user: post-create output, folder owner, token-only access) and
+`internal/api/devcontainer_e2e_test.go#TestDevContainerWorkspaces` (allowlist, refused and ignored
+keys, JSONC, the IDE served from the project image). Run `scripts/test-targets.sh workspaces`.

@@ -198,3 +198,9 @@ var errTooLarge = provider.Business("response larger than the limit")
 
 // IsTooLarge reports whether err is Raw's size-limit error.
 func IsTooLarge(err error) bool { return err == errTooLarge }
+
+// WithAPI returns a client that requests another Engine API version, for the few calls
+// that need a newer one (image mounts need v1.48, Docker 28+). Older engines answer 400.
+func (c *Client) WithAPI(version string) *Client {
+	return &Client{base: strings.TrimSuffix(c.base, APIVersion) + version, http: c.http}
+}
