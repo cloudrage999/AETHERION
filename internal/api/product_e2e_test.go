@@ -1,6 +1,7 @@
 package api_test
 
 import (
+	"fmt"
 	"io/fs"
 	"os"
 	"strings"
@@ -267,6 +268,37 @@ resources:
 		t.Fatalf("path: %v", path)
 	}
 
+	// Scaling guidance from measured traffic, incidents and the idea's expectations.
+	sg := m(e.do("GET", o+"/ops/services/"+sid+"/scaling-guidance", tok, nil, 200)["guidance"])
+	if keys := recKeys(sg); keys != "no-sli" {
+		t.Fatalf("guidance without samples: %s", keys)
+	}
+	slos := list(e.do("GET", o+"/slos?service_id="+sid, tok, nil, 200)["items"])
+	if len(slos) == 0 {
+		t.Fatal("the accepted idea should have an SLO")
+	}
+	var samples []any
+	now := time.Now().UTC().Truncate(time.Hour)
+	for h := 1; h <= 13*24; h++ {
+		total := 100 // previous week
+		if h <= 6*24 {
+			total = 300 // last week: three times the traffic
+		}
+		samples = append(samples, map[string]any{"at": now.Add(-time.Duration(h) * time.Hour), "good": total, "total": total})
+	}
+	samples = append(samples, map[string]any{"at": now.Add(-30 * time.Minute), "good": 3000, "total": 3000}) // a spike
+	e.do("POST", o+"/slos/"+m(slos[0])["id"].(string)+"/samples", tok, map[string]any{"samples": samples}, 202)
+	e.do("POST", o+"/incidents", tok, map[string]any{"title": "Search timeouts", "severity": "sev2", "impact": "degraded", "service_id": sid}, 201)
+	sg = m(e.do("GET", o+"/ops/services/"+sid+"/scaling-guidance", tok, nil, 200)["guidance"])
+	tr := m(sg["traffic"])
+	if keys := recKeys(sg); keys != "traffic-growth,spiky-traffic,incidents" || tr["growth"].(float64) < 2.5 || tr["peak_per_minute"].(float64) != 3000 ||
+		sg["expected_users"] != "10k_1m" || sg["incidents_30d"].(float64) != 1 {
+		t.Fatalf("guidance: %s %v", keys, sg)
+	}
+	if g := m(list(sg["recommendations"])[0]); g["severity"] != "act" || !strings.Contains(fmt.Sprint(g["actions"]), "6000 requests per minute") {
+		t.Fatalf("growth recommendation: %v", g)
+	}
+
 	// A development workspace in a dev container for the product (needs a Docker host).
 	wsp := o + "/product-ideas/" + id + "/workspaces"
 	host, fwd := os.Getenv("AETHER_TEST_DOCKER_HOST"), os.Getenv("AETHER_TEST_WS_FORWARDER_IMAGE")
@@ -308,4 +340,12 @@ resources:
 	if lastAuditSeqAction(e, tok, "product_workspace.provisioned") == 0 {
 		t.Fatal("audit")
 	}
+}
+
+func recKeys(g map[string]any) string {
+	var out []string
+	for _, r := range g["recommendations"].([]any) {
+		out = append(out, r.(map[string]any)["key"].(string))
+	}
+	return strings.Join(out, ",")
 }

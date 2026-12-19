@@ -464,6 +464,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST "+o+"/product-ideas/{id}/architecture-proposals/{key}/accept", s.authn(s.acceptIdeaProposal))
 	mux.HandleFunc("POST "+o+"/product-ideas/{id}/environments", s.authn(s.provisionIdeaEnvironment))
 	mux.HandleFunc("POST "+o+"/product-ideas/{id}/workspaces", s.authn(s.provisionIdeaWorkspace))
+	mux.HandleFunc("GET "+o+"/ops/services/{id}/scaling-guidance", s.authn(s.scalingGuidance))
 	mux.HandleFunc("GET "+o+"/datasets", s.authn(s.listDatasets))
 	mux.HandleFunc("POST "+o+"/datasets", s.authn(s.createDataset))
 	mux.HandleFunc("GET "+o+"/datasets/{id}", s.authn(s.getDataset))
