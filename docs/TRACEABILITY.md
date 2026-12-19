@@ -221,6 +221,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-S2P-013` | Staging deployment | 🟡 prototype |  | `internal/delivery/product.go`<br/>`internal/api/product_delivery_e2e_test.go#TestProductDelivery` |
 | `CAP-S2P-014` | Production readiness assessment | 🟡 prototype |  | `internal/api/readiness_e2e_test.go#TestReadiness` |
 | `CAP-S2P-015` | Production deployment | 🟡 prototype |  | `internal/delivery/product.go`<br/>`internal/readiness/readiness.go`<br/>`internal/api/product_delivery_e2e_test.go#TestProductDelivery`<br/>`docs/guides/product-delivery.md` |
+| `CAP-S2P-016` | Observability and backup configuration | 🟡 prototype |  | `internal/opskit/opskit.go`<br/>`internal/api/opskit_e2e_test.go#TestOperationsKit`<br/>`docs/guides/operations-kit.md` |
 | `CAP-BRK-001` | Internal resource catalog (compute, bare metal, GPU, Kubernetes, DBs, storage, backup, networking, models, inference) | 🟡 prototype |  | `internal/api/brokerage_e2e_test.go#TestBrokerage`<br/>`internal/brokerage/brokerage.go` |
 | `CAP-BRK-002` | Provider comparison: price and billing model | 🟡 prototype |  | `internal/api/brokerage_e2e_test.go#TestBrokerage`<br/>`internal/brokerage/brokerage.go`<br/>`internal/brokerage/compare_test.go#TestCompare`<br/>`internal/brokerage/compare.go` |
 | `CAP-BRK-003` | Provider comparison: capacity, region and availability | 🟡 prototype |  | `internal/api/brokerage_e2e_test.go#TestBrokerage`<br/>`internal/brokerage/brokerage.go`<br/>`internal/brokerage/compare_test.go#TestCompare`<br/>`internal/brokerage/compare.go` |
@@ -521,7 +522,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 - **Phase 4** (11): CAP-INT-007, CAP-INT-010, CAP-INT-017, CAP-RPF-005, CAP-RPF-006, CAP-S2P-008, CAP-S2P-009, CAP-INF-003, CAP-ENV-008, CAP-ENV-009, CAP-ENV-011
 - **Phase 5** (12): CAP-INT-028, CAP-INT-029, CAP-INT-030, CAP-INT-076, CAP-INT-088, CAP-S2P-007, CAP-DEV-003, CAP-DEV-009, CAP-DEV-010, CAP-DEV-013, CAP-DEL-005, CAP-DPL-009
 - **Phase 6** (6): CAP-INT-050, CAP-INT-059, CAP-INT-061, CAP-MIG-018, CAP-MIG-020, CAP-MIG-027
-- **Phase 7** (2): CAP-INT-043, CAP-S2P-016
+- **Phase 7** (1): CAP-INT-043
 - **Phase 8** (1): CAP-INT-100
 - **Phase 9** (3): CAP-NEX-012, CAP-NEX-016, CAP-XPR-001
 - **Phase 10** (1): CAP-INT-096
