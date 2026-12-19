@@ -1587,6 +1587,11 @@ export class AetherionClient {
     return this.request("GET", `/orgs/${enc(org)}/pipeline-runs/${enc(id)}`, query, undefined);
   }
 
+  /** Read an organization's cell placement with its residency requirement and placement history (GET /platform/orgs/{org}/placement) */
+  getPlacement(org: string, query?: Query): Promise<any> {
+    return this.request("GET", `/platform/orgs/${enc(org)}/placement`, query, undefined);
+  }
+
   /** Get postmortem (GET /orgs/{org}/incidents/{id}/postmortem) */
   getPostmortem(org: string, id: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/incidents/${enc(id)}/postmortem`, query, undefined);
@@ -2065,6 +2070,11 @@ export class AetherionClient {
   /** List tracked capacity items with exhaustion forecasts (GET /orgs/{org}/capacity) */
   listCapacity(org: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/capacity`, query, undefined);
+  }
+
+  /** List cells with region, residency tags, capacity, status, database and placed organizations (platform administrators) (GET /platform/cells) */
+  listCells(query?: Query): Promise<any> {
+    return this.request("GET", `/platform/cells`, query, undefined);
   }
 
   /** Discovered TLS certificates by expiry: expired, expiring within within_days (default 30), ok and revoked; attention=true lists only expired and expiring (GET /orgs/{org}/certificates) */
@@ -2667,6 +2677,11 @@ export class AetherionClient {
     return this.request("POST", `/orgs/${enc(org)}/work/items/${enc(key)}/move`, query, body);
   }
 
+  /** Move an organization between cells sharing this database: every tenant row re-labelled in one transaction, ledgers kept, history and audit (POST /platform/orgs/{org}/placement/move) */
+  moveOrg(org: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/platform/orgs/${enc(org)}/placement/move`, query, body);
+  }
+
   /** Queue a broker overview: topics or queues with message counts, consumers, consumer-group lag and dead-letter routes (Kafka, Redpanda, RabbitMQ) (POST /orgs/{org}/connections/{id}/messaging/overview) */
   msgOverview(org: string, id: string, query?: Query): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/connections/${enc(id)}/messaging/overview`, query, undefined);
@@ -2760,6 +2775,11 @@ export class AetherionClient {
   /** GitHub workflow_run or GitLab pipeline webhook, authenticated by the pipeline's webhook secret (X-Hub-Signature-256 or X-Gitlab-Token) (POST /hooks/pipelines/{id}/{provider}) */
   pipelineWebhook(id: string, provider: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/hooks/pipelines/${enc(id)}/${enc(provider)}`, query, body);
+  }
+
+  /** Plan moving an organization to another cell: rows per table, blockers (residency, capacity, status, in-flight jobs, other databases) and warnings (POST /platform/orgs/{org}/placement/plan) */
+  planMove(org: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/platform/orgs/${enc(org)}/placement/plan`, query, body);
   }
 
   /** Post alertmanager (POST /orgs/{org}/alerts/alertmanager) */
@@ -2867,6 +2887,11 @@ export class AetherionClient {
     return this.request("PUT", `/orgs/${enc(org)}/brokerage/settings`, query, body);
   }
 
+  /** Register or update a cell: region, residency tags, capacity, status (active, draining, closed) and database (PUT /platform/cells/{id}) */
+  putCell(id: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("PUT", `/platform/cells/${enc(id)}`, query, body);
+  }
+
   /** Configure an object-locked S3 bucket that receives an immutable copy of every evidence bundle; a lock mode (compliance or governance) is mandatory (PUT /orgs/{org}/evidence-vault) */
   putEvidenceVault(org: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("PUT", `/orgs/${enc(org)}/evidence-vault`, query, body);
@@ -2925,6 +2950,11 @@ export class AetherionClient {
   /** Configure OpenFGA: creates the organization's store and writes AETHERION's model; mode grant or restrict (PUT /orgs/{org}/relationship-authz) */
   putRelAuthz(org: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("PUT", `/orgs/${enc(org)}/relationship-authz`, query, body);
+  }
+
+  /** Set the residency tags an organization's cell must carry; refused when its current cell does not (PUT /platform/orgs/{org}/residency) */
+  putResidency(org: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("PUT", `/platform/orgs/${enc(org)}/residency`, query, body);
   }
 
   /** Create or replace the retention policy of a classification (PUT /orgs/{org}/retention-policies) */

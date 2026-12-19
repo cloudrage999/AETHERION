@@ -62,9 +62,18 @@ func CreateOrg(ctx context.Context, tx pgx.Tx, slug, name, cellID, ownerUserID s
 	if !ValidSlug(slug) {
 		return nil, errors.New("invalid slug: lowercase letters, digits and dashes, 2-63 chars")
 	}
+	var status string
+	var capacity, placed int
+	if err := tx.QueryRow(ctx, `SELECT status, capacity, (SELECT count(*) FROM cell_placements WHERE cell_id=$1) FROM cells WHERE id=$1`, cellID).
+		Scan(&status, &capacity, &placed); err == nil && (status != "active" || (capacity > 0 && placed >= capacity)) {
+		return nil, &Error{409, "cell " + cellID + " is not accepting new organizations"}
+	}
 	o := &Org{ID: ids.New(), Slug: slug, Name: name, CellID: cellID, Role: "owner"}
 	if err := tx.QueryRow(ctx, `INSERT INTO organizations(id,slug,name,cell_id) VALUES ($1,$2,$3,$4) RETURNING created_at`,
 		o.ID, slug, name, cellID).Scan(&o.CreatedAt); err != nil {
+		return nil, err
+	}
+	if _, err := tx.Exec(ctx, `INSERT INTO cell_placement_history(tenant_id,from_cell,to_cell,actor,reason) VALUES ($1,NULL,$2,'system','initial placement')`, o.ID, cellID); err != nil {
 		return nil, err
 	}
 	if _, err := tx.Exec(ctx, `INSERT INTO cell_placements(tenant_id,cell_id) VALUES ($1,$2)`, o.ID, cellID); err != nil {
