@@ -41,6 +41,18 @@ type WorkspaceRequest struct {
 	FromVolume string `json:"from_volume,omitempty"`
 	// Snapshot names the snapshot volume for snapshot and drop_snapshot.
 	Snapshot string `json:"snapshot,omitempty"`
+	// DevContainer, when set, runs the workspace in the project's dev container image with the
+	// IDE server mounted read-only from Image (CAP-DEV-003).
+	DevContainer *DevContainer `json:"devcontainer,omitempty"`
+}
+
+// DevContainer is the validated subset of a devcontainer.json that a host applies.
+type DevContainer struct {
+	Image           string            `json:"image"`
+	User            string            `json:"user,omitempty"`
+	WorkspaceFolder string            `json:"workspace_folder"`
+	Env             map[string]string `json:"env,omitempty"`
+	PostCreate      string            `json:"post_create,omitempty"`
 }
 
 // WorkspaceState is what the host reports.

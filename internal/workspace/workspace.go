@@ -70,9 +70,12 @@ type Settings struct {
 	MaxTTLHours     int               `json:"max_ttl_hours"`
 	IdleStopMinutes int               `json:"idle_stop_minutes"`
 	AllowEgress     bool              `json:"allow_egress"`
-	Configured      bool              `json:"configured"`
-	UpdatedBy       string            `json:"updated_by,omitempty"`
-	UpdatedAt       *time.Time        `json:"updated_at,omitempty"`
+	// DevContainerImages are the image prefixes a devcontainer.json may name; empty
+	// disables dev containers.
+	DevContainerImages []string   `json:"devcontainer_images"`
+	Configured         bool       `json:"configured"`
+	UpdatedBy          string     `json:"updated_by,omitempty"`
+	UpdatedAt          *time.Time `json:"updated_at,omitempty"`
 }
 
 func defaults() Settings {
@@ -84,9 +87,9 @@ func defaults() Settings {
 func (s *Service) GetSettings(ctx context.Context, tx pgx.Tx) (*Settings, error) {
 	st := defaults()
 	err := tx.QueryRow(ctx, `SELECT connection_id::text, images, forwarder_image, helper_image, bind_address, access_host, max_per_user, max_cpus::float8, max_memory_mb,
-		default_ttl_hours, max_ttl_hours, idle_stop_minutes, allow_egress, updated_by, updated_at FROM workspace_settings`).
+		default_ttl_hours, max_ttl_hours, idle_stop_minutes, allow_egress, devcontainer_images, updated_by, updated_at FROM workspace_settings`).
 		Scan(&st.ConnectionID, &st.Images, &st.ForwarderImage, &st.HelperImage, &st.BindAddress, &st.AccessHost, &st.MaxPerUser, &st.MaxCPUs, &st.MaxMemoryMB,
-			&st.DefaultTTLHours, &st.MaxTTLHours, &st.IdleStopMinutes, &st.AllowEgress, &st.UpdatedBy, &st.UpdatedAt)
+			&st.DefaultTTLHours, &st.MaxTTLHours, &st.IdleStopMinutes, &st.AllowEgress, &st.DevContainerImages, &st.UpdatedBy, &st.UpdatedAt)
 	if err == pgx.ErrNoRows {
 		return &st, nil
 	}
@@ -144,17 +147,25 @@ func (s *Service) PutSettings(ctx context.Context, tx pgx.Tx, tenantID, cellID, 
 	case in.IdleStopMinutes < 0 || in.IdleStopMinutes > 10080:
 		return nil, bad("idle_stop_minutes must be 0 (never) to 10080")
 	}
+	if in.DevContainerImages == nil {
+		in.DevContainerImages = []string{}
+	}
+	for _, p := range in.DevContainerImages {
+		if p == "" || len(p) > 300 || strings.ContainsAny(p, " \n*") {
+			return nil, bad("devcontainer_images are image reference prefixes such as mcr.microsoft.com/devcontainers/")
+		}
+	}
 	if _, err := tx.Exec(ctx, `INSERT INTO workspace_settings (tenant_id,cell_id,connection_id,images,forwarder_image,helper_image,bind_address,access_host,max_per_user,max_cpus,max_memory_mb,
-		default_ttl_hours,max_ttl_hours,idle_stop_minutes,allow_egress,updated_by) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)
+		default_ttl_hours,max_ttl_hours,idle_stop_minutes,allow_egress,updated_by,devcontainer_images) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17)
 		ON CONFLICT (tenant_id) DO UPDATE SET connection_id=$3,images=$4,forwarder_image=$5,helper_image=$6,bind_address=$7,access_host=$8,max_per_user=$9,max_cpus=$10,
-		max_memory_mb=$11,default_ttl_hours=$12,max_ttl_hours=$13,idle_stop_minutes=$14,allow_egress=$15,updated_by=$16,updated_at=now()`,
+		max_memory_mb=$11,default_ttl_hours=$12,max_ttl_hours=$13,idle_stop_minutes=$14,allow_egress=$15,updated_by=$16,devcontainer_images=$17,updated_at=now()`,
 		tenantID, cellID, in.ConnectionID, in.Images, in.ForwarderImage, in.HelperImage, in.BindAddress, in.AccessHost, in.MaxPerUser, in.MaxCPUs, in.MaxMemoryMB,
-		in.DefaultTTLHours, in.MaxTTLHours, in.IdleStopMinutes, in.AllowEgress, actor); err != nil {
+		in.DefaultTTLHours, in.MaxTTLHours, in.IdleStopMinutes, in.AllowEgress, actor, in.DevContainerImages); err != nil {
 		return nil, err
 	}
 	if _, err := audit.Append(ctx, tx, tenantID, cellID, audit.Entry{Actor: actor, ActorKind: "user", Action: "workspace.settings.updated", Target: "workspaces", Outcome: "success",
 		Payload: map[string]any{"connection_id": *in.ConnectionID, "max_per_user": in.MaxPerUser, "max_cpus": in.MaxCPUs, "max_memory_mb": in.MaxMemoryMB, "allow_egress": in.AllowEgress,
-			"idle_stop_minutes": in.IdleStopMinutes, "max_ttl_hours": in.MaxTTLHours}}); err != nil {
+			"idle_stop_minutes": in.IdleStopMinutes, "max_ttl_hours": in.MaxTTLHours, "devcontainer_images": in.DevContainerImages}}); err != nil {
 		return nil, err
 	}
 	return s.GetSettings(ctx, tx)
@@ -196,7 +207,11 @@ type Workspace struct {
 	CreatedAt      time.Time  `json:"created_at"`
 	UpdatedAt      time.Time  `json:"updated_at"`
 	Snapshots      []Snapshot `json:"snapshots,omitempty"`
-	lastTraffic    int64
+	// DevContainer is the applied devcontainer.json subset, when the workspace has one.
+	DevContainer *provider.DevContainer `json:"devcontainer,omitempty"`
+	// DevContainerIgnored lists devcontainer.json keys that had no effect (on creation only).
+	DevContainerIgnored []string `json:"devcontainer_ignored,omitempty"`
+	lastTraffic         int64
 }
 
 // Snapshot is a copy of a workspace's home volume.
@@ -212,12 +227,12 @@ type Snapshot struct {
 }
 
 const wsCols = `id::text, name, host_name, owner, connection_id::text, ide, image, cpus::float8, memory_mb, allow_egress, status, pending_action, stop_reason, host_port,
-	expires_at, last_activity_at, error, created_at, updated_at, last_traffic`
+	expires_at, last_activity_at, error, created_at, updated_at, last_traffic, devcontainer`
 
 func scanWS(r pgx.Row) (*Workspace, error) {
 	var w Workspace
 	err := r.Scan(&w.ID, &w.Name, &w.HostName, &w.Owner, &w.ConnectionID, &w.IDE, &w.Image, &w.CPUs, &w.MemoryMB, &w.AllowEgress, &w.Status, &w.PendingAction,
-		&w.StopReason, &w.HostPort, &w.ExpiresAt, &w.LastActivityAt, &w.Error, &w.CreatedAt, &w.UpdatedAt, &w.lastTraffic)
+		&w.StopReason, &w.HostPort, &w.ExpiresAt, &w.LastActivityAt, &w.Error, &w.CreatedAt, &w.UpdatedAt, &w.lastTraffic, &w.DevContainer)
 	return &w, err
 }
 
@@ -269,6 +284,8 @@ type Input struct {
 	TTLHours     int     `json:"ttl_hours"`
 	AllowEgress  bool    `json:"allow_egress"`
 	FromSnapshot string  `json:"from_snapshot,omitempty"`
+	// DevContainer is a devcontainer.json, as a JSON object or as its text (comments allowed).
+	DevContainer json.RawMessage `json:"devcontainer,omitempty"`
 }
 
 func shortID() string {
@@ -298,6 +315,27 @@ func (s *Service) Create(ctx context.Context, tx pgx.Tx, tenantID, cellID, owner
 	}
 	if image == "" {
 		return nil, bad("ide must be openvscode or code-server")
+	}
+	var dc *DevContainerResult
+	if len(in.DevContainer) > 0 && string(in.DevContainer) != "null" {
+		raw := []byte(in.DevContainer)
+		var text string
+		if json.Unmarshal(raw, &text) == nil {
+			raw = []byte(text)
+		}
+		if len(raw) > 64<<10 {
+			return nil, bad("devcontainer is larger than 64 KiB")
+		}
+		if len(st.DevContainerImages) == 0 {
+			return nil, &Error{403, "dev containers are not enabled: the organization lists no devcontainer_images"}
+		}
+		if in.IDE != "openvscode" {
+			return nil, bad("dev containers run with the openvscode IDE")
+		}
+		var err error
+		if dc, err = ParseDevContainer(raw, st.DevContainerImages); err != nil {
+			return nil, err
+		}
 	}
 	if in.CPUs == 0 {
 		in.CPUs = min(2, st.MaxCPUs)
@@ -359,9 +397,13 @@ func (s *Service) Create(ctx context.Context, tx pgx.Tx, tenantID, cellID, owner
 		return nil, err
 	}
 	host := "w" + shortID()
-	if _, err := tx.Exec(ctx, `INSERT INTO workspaces (id,tenant_id,cell_id,name,host_name,owner,connection_id,ide,image,cpus,memory_mb,allow_egress,token_nonce,token_ct,expires_at)
-		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,now() + make_interval(hours => $15))`,
-		id, tenantID, cellID, in.Name, host, owner, c.ID, in.IDE, image, in.CPUs, in.MemoryMB, in.AllowEgress, nonce, ct, in.TTLHours); err != nil {
+	var dcCfg *provider.DevContainer
+	if dc != nil {
+		dcCfg = &dc.Config
+	}
+	if _, err := tx.Exec(ctx, `INSERT INTO workspaces (id,tenant_id,cell_id,name,host_name,owner,connection_id,ide,image,cpus,memory_mb,allow_egress,token_nonce,token_ct,expires_at,devcontainer)
+		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,now() + make_interval(hours => $15),$16)`,
+		id, tenantID, cellID, in.Name, host, owner, c.ID, in.IDE, image, in.CPUs, in.MemoryMB, in.AllowEgress, nonce, ct, in.TTLHours, dcCfg); err != nil {
 		if db.IsUniqueViolation(err) {
 			return nil, conflict("a workspace named %s exists", in.Name)
 		}
@@ -372,13 +414,17 @@ func (s *Service) Create(ctx context.Context, tx pgx.Tx, tenantID, cellID, owner
 		return nil, err
 	}
 	if err := s.audit(ctx, tx, tenantID, cellID, owner, "workspace.created", w, map[string]any{"ide": in.IDE, "cpus": in.CPUs, "memory_mb": in.MemoryMB,
-		"ttl_hours": in.TTLHours, "allow_egress": in.AllowEgress, "from_snapshot": in.FromSnapshot}); err != nil {
+		"ttl_hours": in.TTLHours, "allow_egress": in.AllowEgress, "from_snapshot": in.FromSnapshot, "devcontainer": dc}); err != nil {
 		return nil, err
 	}
 	if err := s.enqueue(ctx, tx, tenantID, cellID, owner, w, st, provider.WSEnsure, from, "", "", corrID); err != nil {
 		return nil, err
 	}
-	return s.Get(ctx, tx, id)
+	w, err = s.Get(ctx, tx, id)
+	if err == nil && dc != nil {
+		w.DevContainerIgnored = dc.Ignored
+	}
+	return w, err
 }
 
 func (s *Service) audit(ctx context.Context, tx pgx.Tx, tenantID, cellID, actor, action string, w *Workspace, payload map[string]any) error {
@@ -400,7 +446,7 @@ func (s *Service) enqueue(ctx context.Context, tx pgx.Tx, tenantID, cellID, acto
 		return err
 	}
 	req := provider.WorkspaceRequest{Action: action, Name: w.HostName, IDE: w.IDE, Image: w.Image, CPUs: w.CPUs, MemoryMB: w.MemoryMB, AllowEgress: w.AllowEgress,
-		BindAddress: st.BindAddress, ForwarderImage: st.ForwarderImage, HelperImage: st.HelperImage, FromVolume: from}
+		BindAddress: st.BindAddress, ForwarderImage: st.ForwarderImage, HelperImage: st.HelperImage, FromVolume: from, DevContainer: w.DevContainer}
 	if snapID != "" {
 		req.Snapshot = "s" + strings.ReplaceAll(snapID, "-", "")[20:]
 	}
