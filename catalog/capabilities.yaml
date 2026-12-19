@@ -3198,10 +3198,12 @@ domains:
         title: "Configuration mode: Guided / selective"
         mode: native
         phase: 4
-        status: planned
+        status: prototype
         security: high
         airgap: full
-        notes: "Guided install form renders blueprint inputs and bindings in the console. Selective resource choice not started."
+        evidence:
+          - "internal/api/selective_e2e_test.go#TestSelectiveInstall"
+        notes: "Guided install form renders blueprint inputs and bindings in the console. Selective install: optional blueprint resources can be excluded per environment (dependents must be excluded too), the choice is recorded and kept across upgrades and promotions. Tested with real PostgreSQL schemas; the console form does not yet offer the exclusion checkboxes."
       - id: CAP-ENV-008
         title: "Configuration mode: Custom architecture"
         mode: native
