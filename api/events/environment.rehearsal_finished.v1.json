@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "rehearsal_id",
+    "environment_id",
+    "status"
+  ],
+  "properties": {
+    "rehearsal_id": {
+      "type": "string"
+    },
+    "environment_id": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "enum": ["passed", "failed"]
+    }
+  },
+  "title": "environment.rehearsal_finished",
+  "description": "Payload of the environment.rehearsal_finished event (schema version 1): a change rehearsal on a throwaway copy finished."
+}

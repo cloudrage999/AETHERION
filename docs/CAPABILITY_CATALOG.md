@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 505 |
-| ⚪ planned | 89 |
+| 🟡 prototype | 506 |
+| ⚪ planned | 88 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -44,7 +44,7 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [AIF — AI Engineering Fabric & Autopilot](#aif-ai-engineering-fabric--autopilot) (13, 9 started)
 - [EXT — Extensions & Marketplace](#ext-extensions--marketplace) (17, 15 started)
 - [ADM — Administration](#adm-administration) (6, 6 started)
-- [NEX — AETHERION NEXUS — Engineering Intelligence](#nex-aetherion-nexus--engineering-intelligence) (38, 35 started)
+- [NEX — AETHERION NEXUS — Engineering Intelligence](#nex-aetherion-nexus--engineering-intelligence) (38, 36 started)
 - [CHG — Change Pipeline](#chg-change-pipeline) (9, 9 started)
 - [DPL — Deployment Profiles](#dpl-deployment-profiles) (10, 3 started)
 - [REL — Reliability, Performance & Quality Engineering](#rel-reliability-performance--quality-engineering) (9, 8 started)
@@ -790,7 +790,7 @@ _Source: v6 §22; v7 §5_
 | `CAP-NEX-009` | Change Intelligence: recovery feasibility<br/><sub>Trivial, reversible, from backup (completed or verified backup of the connection in the last 24 hours), not recoverable or unknown, from the provider's declared rollback, destructiveness and backups.</sub> | native | 9 | 🟡 prototype | high |  |
 | `CAP-NEX-010` | Change Intelligence: transparent, versioned risk scoring rules<br/><sub>aether.risk.v1 rules with factor-level explanations.</sub> | native | 3 | 🟡 prototype | medium |  |
 | `CAP-NEX-011` | Change Rehearsal: plan and dry run before execution<br/><sub>Every change is planned in the execution plane before any apply.</sub> | native | 3 | 🟡 prototype | high |  |
-| `CAP-NEX-012` | Change Rehearsal: ephemeral environment rehearsal where blueprints support it | native | 9 | ⚪ planned | high |  |
+| `CAP-NEX-012` | Change Rehearsal: ephemeral environment rehearsal where blueprints support it<br/><sub>Upgrades are rehearsed on a throwaway copy (install current revision, upgrade, verified teardown) with evidence; source untouched. Blueprints whose copies would act on the source's own objects are refused. Tested on real PostgreSQL. Data is not copied: the rehearsal checks the change pipeline, not behaviour on production data.</sub> | native | 9 | 🟡 prototype | high |  |
 | `CAP-NEX-013` | Change Rehearsal: rehearsed vs actual outcome comparison<br/><sub>Every verified change records predicted vs actual: plan against the verifier outcome and checks, the downtime estimate against the observed apply time, and the declared recovery (not exercised). Stored on the change and in its evidence bundle. Rehearsal in ephemeral environments (CAP-NEX-012) is separate and not done.</sub> | native | 9 | 🟡 prototype | medium |  |
 | `CAP-NEX-014` | What-if simulation (host failure, DB migration, 5x traffic, Kubernetes removal, provider replacement)<br/><sub>Read-only scenarios on the live graph: entity failure (hosts, databases, services; redundancy marks degraded), connection removal or replacement (e.g. a Kubernetes cluster), traffic multiplier (linear replicas and attributed cost along the dependency chain), database migration (clients at risk). Failover behaviour is not executed or tested.</sub> | native | 9 | 🟡 prototype | medium |  |
 | `CAP-NEX-015` | Output levels on every analysis (deterministic, graph-derived, estimate, prediction, unknown)<br/><sub>Impact and risk carry output level, evidence, assumptions, freshness and unknowns.</sub> | native | 2 | 🟡 prototype | medium |  |

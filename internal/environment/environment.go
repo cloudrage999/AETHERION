@@ -194,6 +194,7 @@ type Request struct {
 	DefaultTTLHours int      `json:"-"` // organisation default, applied when neither request nor blueprint sets one
 	promotedFrom    string
 	testOf          bool // blueprint test harness: drafts allowed, purpose blueprint_test
+	rehearsal       bool // rehearsal copy (CAP-NEX-012), purpose rehearsal
 }
 
 var nameRe = regexp.MustCompile(`^[a-z][a-z0-9-]{1,62}$`)
@@ -336,6 +337,9 @@ func (s *Service) Create(ctx context.Context, tx pgx.Tx, tenantID, cellID, userI
 	purpose := "standard"
 	if r.testOf {
 		purpose = "blueprint_test"
+	}
+	if r.rehearsal {
+		purpose = "rehearsal"
 	}
 	excluded := r.Exclude
 	if excluded == nil {
@@ -921,6 +925,9 @@ func (s *Service) settle(ctx context.Context, tx pgx.Tx, tenantID, cellID, envID
 		return err
 	}
 	if err := s.onTestSettled(ctx, tx, tenantID, cellID, envID, to); err != nil {
+		return err
+	}
+	if err := s.onRehearsalSettled(ctx, tx, tenantID, cellID, envID, to); err != nil {
 		return err
 	}
 	for _, h := range s.OnSettled {
