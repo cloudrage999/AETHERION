@@ -387,6 +387,11 @@ export class AetherionClient {
     return this.request("POST", `/orgs/${enc(org)}/brokerage/compare`, query, body);
   }
 
+  /** Compare two ready versions (query from and to): digests, columns, files added, changed and removed (GET /orgs/{org}/datasets/{id}/compare) */
+  compareDatasetVersions(org: string, id: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/datasets/${enc(id)}/compare`, query, undefined);
+  }
+
   /** An entity at two times (at1, at2) with field-level differences and events between (GET /orgs/{org}/entities/{id}/compare) */
   compareEntity(org: string, id: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/entities/${enc(id)}/compare`, query, undefined);
@@ -590,6 +595,11 @@ export class AetherionClient {
   /** Create a profile over a connection (limits, write policy) (POST /orgs/{org}/data/profiles) */
   createDataProfile(org: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/data/profiles`, query, body);
+  }
+
+  /** Register a table or file-tree dataset with owner, classification, licence and retention (POST /orgs/{org}/datasets) */
+  createDataset(org: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/datasets`, query, body);
   }
 
   /** Record a decision with alternatives, constraints and links (POST /orgs/{org}/decisions) */
@@ -1382,6 +1392,11 @@ export class AetherionClient {
     return this.request("GET", `/orgs/${enc(org)}/data/snapshots/${enc(id)}`, query, undefined);
   }
 
+  /** One dataset with its versions (GET /orgs/{org}/datasets/{id}) */
+  getDataset(org: string, id: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/datasets/${enc(id)}`, query, undefined);
+  }
+
   /** Decision with links and outcomes of linked services, projects and entities before and after it (GET /orgs/{org}/decisions/{id}) */
   getDecision(org: string, id: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/decisions/${enc(id)}`, query, undefined);
@@ -2100,6 +2115,11 @@ export class AetherionClient {
   /** Query history (profile_id, status, kind, q, mine) (GET /orgs/{org}/data/queries) */
   listDataQueries(org: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/data/queries`, query, undefined);
+  }
+
+  /** Datasets the caller may see (restricted ones only for their owner and admins) (GET /orgs/{org}/datasets) */
+  listDatasets(org: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/datasets`, query, undefined);
   }
 
   /** Jobs that exhausted their attempts or failed permanently, with replay status (GET /orgs/{org}/dead-letters) */
@@ -3310,6 +3330,11 @@ export class AetherionClient {
   /** Evaluate the change policy against hypothetical input (POST /orgs/{org}/policy/simulate) */
   simulatePolicy(org: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/policy/simulate`, query, body);
+  }
+
+  /** Take a new version: a worker fingerprints the content (table rows or every file) and records evidence (POST /orgs/{org}/datasets/{id}/versions) */
+  snapshotDataset(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/datasets/${enc(id)}/versions`, query, body);
   }
 
   /** Snapshot a stopped workspace's home volume (POST /orgs/{org}/workspaces/{id}/snapshots) */

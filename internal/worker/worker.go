@@ -342,6 +342,8 @@ func (w *Worker) executeJob(ctx context.Context, job *jobs.Job) (any, error) {
 		return w.runBench(ctx, job)
 	case jobs.KindWorkspace:
 		return w.runWorkspace(ctx, job)
+	case jobs.KindDatasetSnap:
+		return w.runDatasetSnapshot(ctx, job)
 	case jobs.KindExtInvoke:
 		return w.runExtension(ctx, job)
 	case jobs.KindTransferRun:

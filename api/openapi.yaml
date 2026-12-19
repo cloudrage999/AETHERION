@@ -7068,6 +7068,51 @@ paths:
       requestBody: { content: { application/json: { schema: { type: object } } } }
       responses:
         "202": { description: OK }
+  /orgs/{org}/datasets:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      operationId: listDatasets
+      tags: [datasets]
+      summary: "Datasets the caller may see (restricted ones only for their owner and admins)"
+      x-permission: data:read
+      responses:
+        "200": { description: OK }
+    post:
+      operationId: createDataset
+      tags: [datasets]
+      summary: "Register a table or file-tree dataset with owner, classification, licence and retention"
+      x-permission: data:manage
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "201": { description: OK }
+  /orgs/{org}/datasets/{id}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      operationId: getDataset
+      tags: [datasets]
+      summary: "One dataset with its versions"
+      x-permission: data:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/datasets/{id}/versions:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      operationId: snapshotDataset
+      tags: [datasets]
+      summary: "Take a new version: a worker fingerprints the content (table rows or every file) and records evidence"
+      x-permission: data:manage
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "202": { description: OK }
+  /orgs/{org}/datasets/{id}/compare:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      operationId: compareDatasetVersions
+      tags: [datasets]
+      summary: "Compare two ready versions (query from and to): digests, columns, files added, changed and removed"
+      x-permission: data:read
+      responses:
+        "200": { description: OK }
 components:
   securitySchemes:
     bearer:
