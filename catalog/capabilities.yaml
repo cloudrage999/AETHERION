@@ -4718,9 +4718,13 @@ domains:
         title: "Type: identity and access"
         mode: native
         phase: 15
-        status: planned
+        status: prototype
         security: critical
         airgap: full
+        evidence:
+          - "internal/api/ldap_e2e_test.go#TestDirectoryMigration"
+          - "docs/guides/identity-federation.md"
+        notes: "Identity and access migrate from an LDAP directory in one step: every entry of the sign-in filter is read with the service account, groups mapped to roles as at sign-in, and members pre-provisioned (no password; they sign in through the directory) or re-roled. Dry run by default, owners never demoted, ambiguous, unmapped and email-less entries reported, members the directory does not list removed only on request (never owners or the caller), idempotent re-runs, audit per change. Tested against OpenLDAP. OIDC and SAML sources (no listing API; covered by sign-in and SCIM) and revoking removed members' sessions are not part of it."
       - id: CAP-MIG-029
         title: "Type: monitoring, dashboards and alerts"
         mode: native

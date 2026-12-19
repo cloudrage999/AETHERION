@@ -559,6 +559,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET "+o+"/ldap", s.authn(s.getLDAP))
 	mux.HandleFunc("PUT "+o+"/ldap", s.authn(s.putLDAP))
 	mux.HandleFunc("POST "+o+"/ldap/test", s.authn(s.testLDAP))
+	mux.HandleFunc("POST "+o+"/ldap/migrate", s.authn(s.migrateDirectory))
 	s.scimRoutes(mux)
 	mux.HandleFunc("GET "+o+"/metrics/sources", s.authn(s.listMetricSources))
 	mux.HandleFunc("POST "+o+"/metrics/sources", s.authn(s.createMetricSource))
