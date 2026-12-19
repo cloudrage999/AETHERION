@@ -2164,6 +2164,10 @@ class _Operations:
         """Provision an environment for an accepted idea in its project, limited to the accepted providers and the project's resource allocations; optionally bind it to a delivery stage (POST /orgs/{org}/product-ideas/{id}/environments)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/product-ideas/{_q(id, safe='')}/environments", query, body)
 
+    def provision_idea_workspace(self, org, id, query=None, body=None):
+        """Create a development workspace for the caller in a dev container matching the accepted stack (or a supplied devcontainer.json), under the organization's workspace policy (POST /orgs/{org}/product-ideas/{id}/workspaces)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/product-ideas/{_q(id, safe='')}/workspaces", query, body)
+
     def provision_migration_target(self, org, id, query=None, body=None):
         """Create the target schema and the source's missing tables (columns, keys, checks, foreign keys, indexes) on the target in one transaction, then re-assess; existing tables are never changed; refused once data was copied (POST /orgs/{org}/migrations/{id}/provision-target)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/migrations/{_q(id, safe='')}/provision-target", query, body)

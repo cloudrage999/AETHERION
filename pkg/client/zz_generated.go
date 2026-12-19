@@ -3782,6 +3782,13 @@ func (c *Client) ProvisionIdeaEnvironment(ctx context.Context, org string, id st
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/product-ideas/"+url.PathEscape(id)+"/environments", query, body)
 }
 
+// ProvisionIdeaWorkspace: Create a development workspace for the caller in a dev container matching the accepted stack (or a supplied devcontainer.json), under the organization's workspace policy
+//
+// POST /orgs/{org}/product-ideas/{id}/workspaces
+func (c *Client) ProvisionIdeaWorkspace(ctx context.Context, org string, id string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/product-ideas/"+url.PathEscape(id)+"/workspaces", query, body)
+}
+
 // ProvisionMigrationTarget: Create the target schema and the source's missing tables (columns, keys, checks, foreign keys, indexes) on the target in one transaction, then re-assess; existing tables are never changed; refused once data was copied
 //
 // POST /orgs/{org}/migrations/{id}/provision-target

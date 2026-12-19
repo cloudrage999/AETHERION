@@ -2752,6 +2752,11 @@ export class AetherionClient {
     return this.request("POST", `/orgs/${enc(org)}/product-ideas/${enc(id)}/environments`, query, body);
   }
 
+  /** Create a development workspace for the caller in a dev container matching the accepted stack (or a supplied devcontainer.json), under the organization's workspace policy (POST /orgs/{org}/product-ideas/{id}/workspaces) */
+  provisionIdeaWorkspace(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/product-ideas/${enc(id)}/workspaces`, query, body);
+  }
+
   /** Create the target schema and the source's missing tables (columns, keys, checks, foreign keys, indexes) on the target in one transaction, then re-assess; existing tables are never changed; refused once data was copied (POST /orgs/{org}/migrations/{id}/provision-target) */
   provisionMigrationTarget(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/migrations/${enc(id)}/provision-target`, query, body);
