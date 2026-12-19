@@ -196,6 +196,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-CMD-003` | Activity feed and notifications | 🟡 prototype |  | `internal/api/identity_e2e_test.go#TestIdentityAdmin`<br/>`internal/notify/notify.go` |
 | `CAP-CMD-004` | Global search across resources, changes and documentation | 🟡 prototype |  | `internal/api/memory_e2e_test.go#TestEngineeringMemory`<br/>`internal/memory/search.go` |
 | `CAP-UXW-001` | Enterprise workspace (dashboard, inventory, discovery, graph, migration, governance, cost, change intelligence) | 🟡 prototype |  | `web/e2e/workspace.spec.ts` |
+| `CAP-UXW-002` | Startup workspace (idea intake, requirements, architecture wizard, blueprints, budget, CI/CD, deployment, readiness) | 🟡 prototype |  | `web/src/pages/Startup.tsx`<br/>`web/e2e/startup.spec.ts`<br/>`docs/guides/idea-to-architecture.md` |
 | `CAP-UXW-004` | Localization and right-to-left (Persian) support | 🟡 prototype |  | `web/e2e/rtl.spec.ts`<br/>`web/src/lib/i18n.tsx` |
 | `CAP-UXW-005` | Accessibility audit (WCAG 2.2 AA) | 🟡 prototype |  | `web/e2e/a11y.spec.ts` |
 | `CAP-PRJ-001` | Projects and products with ownership | 🟡 prototype |  | `internal/api/identity_e2e_test.go#TestIdentityAdmin`<br/>`internal/tenancy/admin.go` |
@@ -213,6 +214,10 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-RPF-011` | Product readiness evaluation | 🟡 prototype |  | `internal/api/readiness_e2e_test.go#TestReadiness` |
 | `CAP-RPF-012` | Contractual ownership records (IP, data, infrastructure rights explicit) | 🟡 prototype |  | `internal/api/resources_e2e_test.go#TestResourceFactory` |
 | `CAP-RPF-013` | Resource-owner usage and performance reporting | 🟡 prototype |  | `internal/api/resources_e2e_test.go#TestResourceFactory` |
+| `CAP-S2P-001` | Idea intake | 🟡 prototype |  | `internal/product/product.go`<br/>`internal/api/product_e2e_test.go#TestIdeaToArchitecture`<br/>`docs/guides/idea-to-architecture.md` |
+| `CAP-S2P-002` | Requirements discovery | 🟡 prototype |  | `internal/product/product.go`<br/>`internal/api/product_e2e_test.go#TestIdeaToArchitecture` |
+| `CAP-S2P-003` | Product specification | 🟡 prototype |  | `internal/product/product.go`<br/>`internal/api/product_e2e_test.go#TestIdeaToArchitecture` |
+| `CAP-S2P-004` | Architecture proposals | 🟡 prototype |  | `internal/product/proposals.go`<br/>`internal/api/product_e2e_test.go#TestIdeaToArchitecture`<br/>`docs/guides/idea-to-architecture.md` |
 | `CAP-S2P-005` | Technology stack recommendations (stack profiles) | 🟡 prototype |  | `internal/api/stacks_e2e_test.go#TestStackRecommendation` |
 | `CAP-S2P-006` | Repository initialization | 🟡 prototype |  | `internal/api/repoinit_e2e_test.go#TestRepositoryInit` |
 | `CAP-S2P-010` | CI/CD generation | 🟡 prototype |  | `internal/delivery/lineage.go`<br/>`internal/api/delivery_e2e_test.go#TestDelivery` |
@@ -528,7 +533,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 - **Phase 9** (2): CAP-NEX-016, CAP-XPR-001
 - **Phase 10** (1): CAP-INT-096
 - **Phase 11** (3): CAP-UXW-003, CAP-S2P-017, CAP-BRK-008
-- **Phase 12** (22): CAP-INT-102, CAP-UXW-002, CAP-S2P-001, CAP-S2P-002, CAP-S2P-003, CAP-S2P-004, CAP-AIC-001, CAP-AIC-002, CAP-AIC-003, CAP-AIC-004, CAP-AIC-007, CAP-AIC-008, CAP-AIC-009, CAP-AIC-010, CAP-AIC-011, CAP-AIC-012, CAP-AIC-013, CAP-AIC-016, CAP-AIF-009, CAP-AIF-011, CAP-AIF-012, CAP-AIF-013
+- **Phase 12** (17): CAP-INT-102, CAP-AIC-001, CAP-AIC-002, CAP-AIC-003, CAP-AIC-004, CAP-AIC-007, CAP-AIC-008, CAP-AIC-009, CAP-AIC-010, CAP-AIC-011, CAP-AIC-012, CAP-AIC-013, CAP-AIC-016, CAP-AIF-009, CAP-AIF-011, CAP-AIF-012, CAP-AIF-013
 - **Phase 13** (2): CAP-EXT-009, CAP-EXT-014
 - **Phase 14** (9): CAP-KRN-005, CAP-TEN-016, CAP-INF-005, CAP-DPL-003, CAP-DPL-004, CAP-DPL-005, CAP-DPL-007, CAP-DPL-008, CAP-DPL-010
 - **Phase 15** (15): CAP-RES-013, CAP-INT-008, CAP-INT-009, CAP-INT-018, CAP-UXW-006, CAP-BRK-012, CAP-INF-004, CAP-MIG-023, CAP-MIG-024, CAP-MIG-028, CAP-MIG-031, CAP-MIG-033, CAP-MIG-034, CAP-NEX-038, CAP-XPR-004

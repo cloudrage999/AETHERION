@@ -1,0 +1,104 @@
+package api
+
+import (
+	"net/http"
+
+	"github.com/jackc/pgx/v5"
+
+	"github.com/aetherion/aetherion/internal/authz"
+	"github.com/aetherion/aetherion/internal/platform/httpx"
+	"github.com/aetherion/aetherion/internal/product"
+)
+
+// ---- idea to architecture (CAP-S2P-001..004) ----
+
+func (s *Server) listIdeas(w http.ResponseWriter, r *http.Request) {
+	s.opsTx(w, r, authz.ProjectRead, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
+		out, err := s.Products.Ideas(r.Context(), tx)
+		return map[string]any{"items": out}, err
+	})
+}
+
+func (s *Server) createIdea(w http.ResponseWriter, r *http.Request) {
+	in, ok := decodeInto[product.IdeaInput](w, r)
+	if !ok {
+		return
+	}
+	s.opsTx(w, r, authz.ProjectWrite, 201, func(t *tenantCtx, tx pgx.Tx) (any, error) {
+		return s.Products.CreateIdea(r.Context(), tx, t.Org.ID, t.Org.CellID, t.actor(), in)
+	})
+}
+
+func (s *Server) getIdea(w http.ResponseWriter, r *http.Request) {
+	s.opsTx(w, r, authz.ProjectRead, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
+		return s.Products.GetIdea(r.Context(), tx, r.PathValue("id"))
+	})
+}
+
+func (s *Server) ideaQuestions(w http.ResponseWriter, r *http.Request) {
+	s.opsTx(w, r, authz.ProjectRead, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
+		return s.Products.Discover(r.Context(), tx, r.PathValue("id"))
+	})
+}
+
+func (s *Server) answerIdea(w http.ResponseWriter, r *http.Request) {
+	in, ok := decodeInto[map[string]any](w, r)
+	if !ok {
+		return
+	}
+	s.opsTx(w, r, authz.ProjectWrite, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
+		return s.Products.Answer(r.Context(), tx, t.Org.ID, t.Org.CellID, t.actor(), r.PathValue("id"), in)
+	})
+}
+
+func (s *Server) ideaRequirements(w http.ResponseWriter, r *http.Request) {
+	s.opsTx(w, r, authz.ProjectRead, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
+		out, err := s.Products.Requirements(r.Context(), tx, r.PathValue("id"))
+		return map[string]any{"items": out}, err
+	})
+}
+
+func (s *Server) addIdeaRequirement(w http.ResponseWriter, r *http.Request) {
+	in, ok := decodeInto[product.RequirementInput](w, r)
+	if !ok {
+		return
+	}
+	s.opsTx(w, r, authz.ProjectWrite, 201, func(t *tenantCtx, tx pgx.Tx) (any, error) {
+		return s.Products.AddRequirement(r.Context(), tx, t.Org.ID, t.Org.CellID, t.actor(), r.PathValue("id"), in)
+	})
+}
+
+func (s *Server) createIdeaSpec(w http.ResponseWriter, r *http.Request) {
+	s.opsTx(w, r, authz.ProjectWrite, 201, func(t *tenantCtx, tx pgx.Tx) (any, error) {
+		return s.Products.CreateSpec(r.Context(), tx, t.Org.ID, t.Org.CellID, t.actor(), r.PathValue("id"))
+	})
+}
+
+func (s *Server) listIdeaSpecs(w http.ResponseWriter, r *http.Request) {
+	s.opsTx(w, r, authz.ProjectRead, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
+		out, err := s.Products.Specs(r.Context(), tx, r.PathValue("id"))
+		return map[string]any{"items": out}, err
+	})
+}
+
+func (s *Server) approveIdeaSpec(w http.ResponseWriter, r *http.Request) {
+	s.opsTx(w, r, authz.ProjectWrite, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
+		return s.Products.ApproveSpec(r.Context(), tx, t.Org.ID, t.Org.CellID, t.actor(), r.PathValue("sid"))
+	})
+}
+
+func (s *Server) ideaProposals(w http.ResponseWriter, r *http.Request) {
+	s.opsTx(w, r, authz.ProjectRead, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
+		return s.Products.Propose(r.Context(), tx, r.PathValue("id"))
+	})
+}
+
+// acceptIdeaProposal creates the operations service, so it also needs ops:configure.
+func (s *Server) acceptIdeaProposal(w http.ResponseWriter, r *http.Request) {
+	s.opsTx(w, r, authz.ProjectWrite, 201, func(t *tenantCtx, tx pgx.Tx) (any, error) {
+		if !t.can(authz.OpsConfigure) {
+			return nil, httpx.Errorf(403, "forbidden", "accepting an architecture creates the operations service and needs %s", authz.OpsConfigure)
+		}
+		return s.Products.Accept(r.Context(), tx, t.Org.ID, t.Org.CellID, t.P.UserID, t.actor(), r.PathValue("id"), r.PathValue("key"))
+	})
+}

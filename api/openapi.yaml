@@ -6943,6 +6943,111 @@ paths:
       x-permission: environment:read
       responses:
         "200": { description: OK }
+  /orgs/{org}/product-ideas:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      operationId: listIdeas
+      tags: [product]
+      summary: "Product ideas, newest first"
+      x-permission: project:read
+      responses:
+        "200": { description: OK }
+    post:
+      operationId: createIdea
+      tags: [product]
+      summary: "Record a product idea: problem, audience, value and constraints (budget, deadline, compliance)"
+      x-permission: project:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "201": { description: OK }
+  /orgs/{org}/product-ideas/{id}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      operationId: getIdea
+      tags: [product]
+      summary: "One idea with its answers, status and accepted decision"
+      x-permission: project:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/product-ideas/{id}/questions:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      operationId: ideaQuestions
+      tags: [product]
+      summary: "Open discovery questions, with follow-ups that apply to the answers so far"
+      x-permission: project:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/product-ideas/{id}/answers:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      operationId: answerIdea
+      tags: [product]
+      summary: "Answer discovery questions; requirements are re-derived from the answers"
+      x-permission: project:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/product-ideas/{id}/requirements:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      operationId: ideaRequirements
+      tags: [product]
+      summary: "Requirements: derived and manual, must before should before could"
+      x-permission: project:read
+      responses:
+        "200": { description: OK }
+    post:
+      operationId: addIdeaRequirement
+      tags: [product]
+      summary: "Add a requirement by hand"
+      x-permission: project:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "201": { description: OK }
+  /orgs/{org}/product-ideas/{id}/specs:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      operationId: listIdeaSpecs
+      tags: [product]
+      summary: "Specification versions, newest first"
+      x-permission: project:read
+      responses:
+        "200": { description: OK }
+    post:
+      operationId: createIdeaSpec
+      tags: [product]
+      summary: "Draft the next specification version from the idea, answers and requirements"
+      x-permission: project:write
+      responses:
+        "201": { description: OK }
+  /orgs/{org}/product-ideas/{id}/specs/{sid}/approve:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }, { name: sid, in: path, required: true, schema: { type: string } }]
+    post:
+      operationId: approveIdeaSpec
+      tags: [product]
+      summary: "Approve a draft specification; the author cannot approve their own"
+      x-permission: project:write
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/product-ideas/{id}/architecture-proposals:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      operationId: ideaProposals
+      tags: [product]
+      summary: "Architecture proposals for the approved specification, with scoring reasons, trade-offs and matching blueprints"
+      x-permission: project:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/product-ideas/{id}/architecture-proposals/{key}/accept:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }, { name: key, in: path, required: true, schema: { type: string } }]
+    post:
+      operationId: acceptIdeaProposal
+      tags: [product]
+      summary: "Accept a proposal: record the decision with evidence, create the operations service and SLO, return a repository-init spec"
+      x-permission: project:write
+      responses:
+        "201": { description: OK }
 components:
   securitySchemes:
     bearer:

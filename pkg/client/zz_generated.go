@@ -16,6 +16,13 @@ func (c *Client) AbortFailoverRun(ctx context.Context, org string, id string, qu
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/failover/runs/"+url.PathEscape(id)+"/abort", query, body)
 }
 
+// AcceptIdeaProposal: Accept a proposal: record the decision with evidence, create the operations service and SLO, return a repository-init spec
+//
+// POST /orgs/{org}/product-ideas/{id}/architecture-proposals/{key}/accept
+func (c *Client) AcceptIdeaProposal(ctx context.Context, org string, id string, key string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/product-ideas/"+url.PathEscape(id)+"/architecture-proposals/"+url.PathEscape(key)+"/accept", query, nil)
+}
+
 // AckAlert: Ack alert
 //
 // POST /orgs/{org}/alerts/{id}/ack
@@ -42,6 +49,13 @@ func (c *Client) AddComment(ctx context.Context, org string, key string, query u
 // POST /orgs/{org}/extensions/namespaces/{name}/keys
 func (c *Client) AddExtKey(ctx context.Context, org string, name string, query url.Values, body any) (*Response, error) {
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/extensions/namespaces/"+url.PathEscape(name)+"/keys", query, body)
+}
+
+// AddIdeaRequirement: Add a requirement by hand
+//
+// POST /orgs/{org}/product-ideas/{id}/requirements
+func (c *Client) AddIdeaRequirement(ctx context.Context, org string, id string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/product-ideas/"+url.PathEscape(id)+"/requirements", query, body)
 }
 
 // AddIncidentNote: Add incident note
@@ -163,6 +177,13 @@ func (c *Client) AiUsage(ctx context.Context, org string, query url.Values) (*Re
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/ai/usage", query, nil)
 }
 
+// AnswerIdea: Answer discovery questions; requirements are re-derived from the answers
+//
+// POST /orgs/{org}/product-ideas/{id}/answers
+func (c *Client) AnswerIdea(ctx context.Context, org string, id string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/product-ideas/"+url.PathEscape(id)+"/answers", query, body)
+}
+
 // ApplyComplianceRetention: Apply retention (prunes behind an anchor, keeps referenced evidence)
 //
 // POST /orgs/{org}/compliance/retention/apply
@@ -196,6 +217,13 @@ func (c *Client) ApproveAccess(ctx context.Context, org string, id string, query
 // POST /orgs/{org}/resource-allocations/{id}/approve
 func (c *Client) ApproveAllocation(ctx context.Context, org string, id string, query url.Values, body any) (*Response, error) {
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/resource-allocations/"+url.PathEscape(id)+"/approve", query, body)
+}
+
+// ApproveIdeaSpec: Approve a draft specification; the author cannot approve their own
+//
+// POST /orgs/{org}/product-ideas/{id}/specs/{sid}/approve
+func (c *Client) ApproveIdeaSpec(ctx context.Context, org string, id string, sid string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/product-ideas/"+url.PathEscape(id)+"/specs/"+url.PathEscape(sid)+"/approve", query, nil)
 }
 
 // ApproveMapping: Review and approve the latest mapping version (not by its author)
@@ -798,6 +826,20 @@ func (c *Client) CreateGateway(ctx context.Context, org string, query url.Values
 // POST /orgs/{org}/git-migrations
 func (c *Client) CreateGitMigration(ctx context.Context, org string, query url.Values, body any) (*Response, error) {
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/git-migrations", query, body)
+}
+
+// CreateIdea: Record a product idea: problem, audience, value and constraints (budget, deadline, compliance)
+//
+// POST /orgs/{org}/product-ideas
+func (c *Client) CreateIdea(ctx context.Context, org string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/product-ideas", query, body)
+}
+
+// CreateIdeaSpec: Draft the next specification version from the idea, answers and requirements
+//
+// POST /orgs/{org}/product-ideas/{id}/specs
+func (c *Client) CreateIdeaSpec(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/product-ideas/"+url.PathEscape(id)+"/specs", query, nil)
 }
 
 // CreateIncident: Create incident
@@ -1962,6 +2004,13 @@ func (c *Client) GetGovernance(ctx context.Context, org string, id string, query
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/entities/"+url.PathEscape(id)+"/governance", query, nil)
 }
 
+// GetIdea: One idea with its answers, status and accepted decision
+//
+// GET /orgs/{org}/product-ideas/{id}
+func (c *Client) GetIdea(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/product-ideas/"+url.PathEscape(id)+"", query, nil)
+}
+
 // GetIncident: Get incident
 //
 // GET /orgs/{org}/incidents/{id}
@@ -2310,6 +2359,27 @@ func (c *Client) Graph(ctx context.Context, org string, query url.Values) (*Resp
 // GET /orgs/{org}/graph/health
 func (c *Client) GraphHealth(ctx context.Context, org string, query url.Values) (*Response, error) {
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/graph/health", query, nil)
+}
+
+// IdeaProposals: Architecture proposals for the approved specification, with scoring reasons, trade-offs and matching blueprints
+//
+// GET /orgs/{org}/product-ideas/{id}/architecture-proposals
+func (c *Client) IdeaProposals(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/product-ideas/"+url.PathEscape(id)+"/architecture-proposals", query, nil)
+}
+
+// IdeaQuestions: Open discovery questions, with follow-ups that apply to the answers so far
+//
+// GET /orgs/{org}/product-ideas/{id}/questions
+func (c *Client) IdeaQuestions(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/product-ideas/"+url.PathEscape(id)+"/questions", query, nil)
+}
+
+// IdeaRequirements: Requirements: derived and manual, must before should before could
+//
+// GET /orgs/{org}/product-ideas/{id}/requirements
+func (c *Client) IdeaRequirements(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/product-ideas/"+url.PathEscape(id)+"/requirements", query, nil)
 }
 
 // ImportAPIVersion: Import an OpenAPI 3.0/3.1 document (JSON or YAML body); ?fail_on_breaking=true rejects breaking changes
@@ -2954,6 +3024,20 @@ func (c *Client) ListGateways(ctx context.Context, org string, query url.Values)
 // GET /orgs/{org}/git-migrations
 func (c *Client) ListGitMigrations(ctx context.Context, org string, query url.Values) (*Response, error) {
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/git-migrations", query, nil)
+}
+
+// ListIdeaSpecs: Specification versions, newest first
+//
+// GET /orgs/{org}/product-ideas/{id}/specs
+func (c *Client) ListIdeaSpecs(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/product-ideas/"+url.PathEscape(id)+"/specs", query, nil)
+}
+
+// ListIdeas: Product ideas, newest first
+//
+// GET /orgs/{org}/product-ideas
+func (c *Client) ListIdeas(ctx context.Context, org string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/product-ideas", query, nil)
 }
 
 // ListIncidents: List incidents
