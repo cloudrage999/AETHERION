@@ -12,6 +12,10 @@ class _Operations:
         """Abort a run with a reason; steps already applied stay applied and are listed in the evidence (POST /orgs/{org}/failover/runs/{id}/abort)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/failover/runs/{_q(id, safe='')}/abort", query, body)
 
+    def accept_idea_proposal(self, org, id, key, query=None):
+        """Accept a proposal: record the decision with evidence, create the operations service and SLO, return a repository-init spec (POST /orgs/{org}/product-ideas/{id}/architecture-proposals/{key}/accept)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/product-ideas/{_q(id, safe='')}/architecture-proposals/{_q(key, safe='')}/accept", query, None)
+
     def ack_alert(self, org, id, query=None):
         """Ack alert (POST /orgs/{org}/alerts/{id}/ack)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/alerts/{_q(id, safe='')}/ack", query, None)
@@ -27,6 +31,10 @@ class _Operations:
     def add_ext_key(self, org, name, query=None, body=None):
         """Add an Ed25519 publisher key (POST /orgs/{org}/extensions/namespaces/{name}/keys)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/extensions/namespaces/{_q(name, safe='')}/keys", query, body)
+
+    def add_idea_requirement(self, org, id, query=None, body=None):
+        """Add a requirement by hand (POST /orgs/{org}/product-ideas/{id}/requirements)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/product-ideas/{_q(id, safe='')}/requirements", query, body)
 
     def add_incident_note(self, org, id, query=None, body=None):
         """Add incident note (POST /orgs/{org}/incidents/{id}/notes)"""
@@ -96,6 +104,10 @@ class _Operations:
         """Requests, tokens and cost grouped by model, model_version, principal, endpoint, agent or day (GET /orgs/{org}/ai/usage)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/ai/usage", query, None)
 
+    def answer_idea(self, org, id, query=None, body=None):
+        """Answer discovery questions; requirements are re-derived from the answers (POST /orgs/{org}/product-ideas/{id}/answers)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/product-ideas/{_q(id, safe='')}/answers", query, body)
+
     def apply_compliance_retention(self, org, query=None):
         """Apply retention (prunes behind an anchor, keeps referenced evidence) (POST /orgs/{org}/compliance/retention/apply)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/compliance/retention/apply", query, None)
@@ -115,6 +127,10 @@ class _Operations:
     def approve_allocation(self, org, id, query=None, body=None):
         """Approve a requested allocation (not your own; capacity enforced) (POST /orgs/{org}/resource-allocations/{id}/approve)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/resource-allocations/{_q(id, safe='')}/approve", query, body)
+
+    def approve_idea_spec(self, org, id, sid, query=None):
+        """Approve a draft specification; the author cannot approve their own (POST /orgs/{org}/product-ideas/{id}/specs/{sid}/approve)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/product-ideas/{_q(id, safe='')}/specs/{_q(sid, safe='')}/approve", query, None)
 
     def approve_mapping(self, org, id, version, query=None):
         """Review and approve the latest mapping version (not by its author) (POST /orgs/{org}/migrations/{id}/mappings/{version}/approve)"""
@@ -459,6 +475,14 @@ class _Operations:
     def create_git_migration(self, org, query=None, body=None):
         """Create a source-control migration between two Git connections (owner/name repositories; target_prefix sets the target owner) (POST /orgs/{org}/git-migrations)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/git-migrations", query, body)
+
+    def create_idea(self, org, query=None, body=None):
+        """Record a product idea: problem, audience, value and constraints (budget, deadline, compliance) (POST /orgs/{org}/product-ideas)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/product-ideas", query, body)
+
+    def create_idea_spec(self, org, id, query=None):
+        """Draft the next specification version from the idea, answers and requirements (POST /orgs/{org}/product-ideas/{id}/specs)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/product-ideas/{_q(id, safe='')}/specs", query, None)
 
     def create_incident(self, org, query=None, body=None):
         """Create incident (POST /orgs/{org}/incidents)"""
@@ -1124,6 +1148,10 @@ class _Operations:
         """The governance record of an entity (GET /orgs/{org}/entities/{id}/governance)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/entities/{_q(id, safe='')}/governance", query, None)
 
+    def get_idea(self, org, id, query=None):
+        """One idea with its answers, status and accepted decision (GET /orgs/{org}/product-ideas/{id})"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/product-ideas/{_q(id, safe='')}", query, None)
+
     def get_incident(self, org, id, query=None):
         """Get incident (GET /orgs/{org}/incidents/{id})"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/incidents/{_q(id, safe='')}", query, None)
@@ -1323,6 +1351,18 @@ class _Operations:
     def graph_health(self, org, query=None):
         """Graph health (NEXUS) with per-connection freshness and governance coverage (GET /orgs/{org}/graph/health)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/graph/health", query, None)
+
+    def idea_proposals(self, org, id, query=None):
+        """Architecture proposals for the approved specification, with scoring reasons, trade-offs and matching blueprints (GET /orgs/{org}/product-ideas/{id}/architecture-proposals)"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/product-ideas/{_q(id, safe='')}/architecture-proposals", query, None)
+
+    def idea_questions(self, org, id, query=None):
+        """Open discovery questions, with follow-ups that apply to the answers so far (GET /orgs/{org}/product-ideas/{id}/questions)"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/product-ideas/{_q(id, safe='')}/questions", query, None)
+
+    def idea_requirements(self, org, id, query=None):
+        """Requirements: derived and manual, must before should before could (GET /orgs/{org}/product-ideas/{id}/requirements)"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/product-ideas/{_q(id, safe='')}/requirements", query, None)
 
     def import_a_p_i_version(self, org, api, query=None, body=None):
         """Import an OpenAPI 3.0/3.1 document (JSON or YAML body); ?fail_on_breaking=true rejects breaking changes (POST /orgs/{org}/apis/{api}/versions)"""
@@ -1691,6 +1731,14 @@ class _Operations:
     def list_git_migrations(self, org, query=None):
         """List source-control migrations (GET /orgs/{org}/git-migrations)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/git-migrations", query, None)
+
+    def list_idea_specs(self, org, id, query=None):
+        """Specification versions, newest first (GET /orgs/{org}/product-ideas/{id}/specs)"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/product-ideas/{_q(id, safe='')}/specs", query, None)
+
+    def list_ideas(self, org, query=None):
+        """Product ideas, newest first (GET /orgs/{org}/product-ideas)"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/product-ideas", query, None)
 
     def list_incidents(self, org, query=None):
         """List incidents (GET /orgs/{org}/incidents)"""
