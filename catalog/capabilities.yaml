@@ -4616,9 +4616,14 @@ domains:
         title: "Type: heterogeneous database-to-database (Oracle, MySQL, SQL Server, MongoDB)"
         mode: native
         phase: 6
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/api/mysqlmig_e2e_test.go#TestMySQLToPostgresMigration"
+          - "providers/mysql/migrate.go"
+          - "providers/postgres/foreign.go"
+        notes: "MySQL to PostgreSQL through the full migration lifecycle: translated-schema assessment with every lossy translation listed, target provisioning (types, keys, foreign keys, indexes, defaults, identity), reviewed mapping, chunked copy staged and checksummed on the target, per-row dead letters for values PostgreSQL cannot hold, and validation against a full re-read of the source. Tested on MySQL 8.4 to PostgreSQL 17 with value-by-value comparison (booleans, decimals, enums, datetimes, UTC timestamps, escaped text, blobs). Oracle, SQL Server and MongoDB sources are not implemented."
       - id: CAP-MIG-021
         title: "Type: database version, schema and data upgrade"
         mode: native
