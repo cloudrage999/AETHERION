@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 520 |
-| ⚪ planned | 74 |
+| 🟡 prototype | 521 |
+| ⚪ planned | 73 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -20,7 +20,7 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [SEC — Security & Governance](#sec-security--governance) (30, 30 started)
 - [RES — Unified Resource Model & Inventory](#res-unified-resource-model--inventory) (13, 12 started)
 - [PRV — Provider Framework](#prv-provider-framework) (10, 10 started)
-- [INT — Integration Catalog](#int-integration-catalog) (104, 84 started)
+- [INT — Integration Catalog](#int-integration-catalog) (104, 85 started)
 - [CMD — Command Center](#cmd-command-center) (4, 4 started)
 - [UXW — Unified User Experience](#uxw-unified-user-experience) (6, 4 started)
 - [PRJ — Products & Projects](#prj-products--projects) (4, 4 started)
@@ -207,7 +207,7 @@ _Source: v6 §28; v7 §10_
 | `CAP-INT-012` | IPMI<br/><sub>Pure-Go IPMI 2.0 LAN (RMCP+) provider: BMC and chassis discovery, chassis power actions verified by reading the power state back, boot device set and read back, worker egress policy checked before sending. Tested against OpenIPMI 2.0.33 ipmi_sim driving a simulated host, including a host that ignores power commands (verification_failed). No IPMI 1.5, SOL, sensors, FRU or physical server yet.</sub> | connected | 15 | 🟡 prototype | critical | IPMI |
 | `CAP-INT-013` | Redfish<br/><sub>Discovery of systems, chassis and managers, verified boot overrides, and power actions verified by PowerState. Tested against the DMTF Redfish Mockup Server only; the mockup does not change power state, so the power test asserts verification_failed.</sub> | connected | 15 | 🟡 prototype | critical | Redfish |
 | `CAP-INT-014` | OpenTofu<br/><sub>OpenTofu 1.9 binary driven by the worker; tested with the real binary and the builtin terraform provider. State is local to the worker.</sub> | managed | 3 | 🟡 prototype | high | OpenTofu |
-| `CAP-INT-015` | Terraform-compatible providers<br/><sub>License review required for Terraform BSL; OpenTofu preferred</sub> | managed | 3 | ⚪ planned | high | Terraform |
+| `CAP-INT-015` | Terraform-compatible providers<br/><sub>Terraform-compatible providers run through the opentofu connection from a filesystem mirror built from releases.hashicorp.com with SHA-256 checks (signature checked when HashiCorp's key is supplied); the allowlist is enforced before any provider plugin runs, plans never reach a registry, and the lock file pins the mirrored build. Tested with hashicorp/random 3.7.2 (plan, apply, verify, replace through keepers, destroy). Providers needing cloud credentials are untested.</sub> | managed | 3 | 🟡 prototype | high | Terraform |
 | `CAP-INT-016` | Ansible<br/><sub>Inline playbooks over OpenSSH with pinned host keys; plan is check mode with diffs (approximate when modules skip check mode), verify re-runs check mode; worker-side actions (delegate_to, local_action, lookups, roles, includes, src) refused. No WinRM. Tested with ansible-core 2.17 against Ubuntu 24.04.</sub> | managed | 4 | 🟡 prototype | high | Ansible |
 | `CAP-INT-017` | Packer<br/><sub>BSL license review</sub> | managed | 4 | ⚪ planned | medium | Packer |
 | `CAP-INT-018` | Crossplane | connected | 15 | ⚪ planned | high | Crossplane |
