@@ -2347,6 +2347,13 @@ func (c *Client) GetVerification(ctx context.Context, org string, id string, vid
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/deployments/"+url.PathEscape(id)+"/verifications/"+url.PathEscape(vid)+"", query, nil)
 }
 
+// GetWorkImport: Read an import with its report (created, updated and unchanged counts, unmapped users, conflicts, warnings) and evidence
+//
+// GET /orgs/{org}/work/imports/{id}
+func (c *Client) GetWorkImport(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/work/imports/"+url.PathEscape(id)+"", query, nil)
+}
+
 // GetWorkspace: Read a workspace with its snapshots
 //
 // GET /orgs/{org}/workspaces/{id}
@@ -3514,6 +3521,13 @@ func (c *Client) ListVulnExceptions(ctx context.Context, org string, query url.V
 // GET /orgs/{org}/work/decisions
 func (c *Client) ListWorkDecisions(ctx context.Context, org string, query url.Values) (*Response, error) {
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/work/decisions", query, nil)
+}
+
+// ListWorkImports: List imports of issues, milestones and wiki pages from a forge, newest first
+//
+// GET /orgs/{org}/work/imports
+func (c *Client) ListWorkImports(ctx context.Context, org string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/work/imports", query, nil)
 }
 
 // ListWorkers: List this cell's enrolled workers, the worker authentication mode and the workload CA certificate (platform administrators)
@@ -4732,6 +4746,13 @@ func (c *Client) StartSprint(ctx context.Context, org string, id string, query u
 // POST /orgs/{org}/transfers
 func (c *Client) StartTransfer(ctx context.Context, org string, query url.Values, body any) (*Response, error) {
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/transfers", query, body)
+}
+
+// StartWorkImport: Import (or dry-run) a Gitea/Forgejo repository's milestones, issues with comments and wiki pages into work items and knowledge-center documents; re-runnable without duplicates
+//
+// POST /orgs/{org}/work/imports
+func (c *Client) StartWorkImport(ctx context.Context, org string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/work/imports", query, body)
 }
 
 // StartWorkspace: Start a stopped workspace

@@ -36,6 +36,7 @@ const (
 	KindWorkspace     = "workspace.op"
 	KindDatasetSnap   = "dataset.snapshot"
 	KindExtInvoke     = "extension.invoke"
+	KindWorkImport    = "work.import"
 
 	PoolDiscovery = "discovery"
 	PoolChanges   = "changes"
@@ -723,4 +724,12 @@ type DatasetInput struct {
 	Table      string        `json:"table,omitempty"`
 	Path       string        `json:"path,omitempty"`
 	MaxFiles   int           `json:"max_files,omitempty"`
+}
+
+// WorkImportInput is the input of work.import (CAP-MIG-031).
+type WorkImportInput struct {
+	ImportID   string              `json:"import_id"`
+	Connection ConnectionRef       `json:"connection"`
+	Repository string              `json:"repository"`
+	Limits     provider.WorkLimits `json:"limits"`
 }

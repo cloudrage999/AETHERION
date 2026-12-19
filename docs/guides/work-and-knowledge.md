@@ -72,3 +72,50 @@ By default, connector URLs that resolve to private or loopback addresses are ref
 
 Tests use local HTTP receivers, so the payload shapes follow each vendor's documented API but
 have not been exercised against the vendor services themselves.
+
+## Migrating from Gitea or Forgejo
+
+`POST /api/v1/orgs/{org}/work/imports` moves a repository's project work into AETHERION
+(CAP-MIG-031). It needs a `git` connection to the forge whose token can read the repository,
+and the `work:manage` permission.
+
+```json
+{
+  "connection_id": "<git connection>",
+  "repository": "acme/shop",
+  "dry_run": true,
+  "options": {
+    "user_map": {"alice": "<AETHERION user id>"},
+    "type_labels": {"kind/incident": "issue"},
+    "doc_prefix": "shop"
+  }
+}
+```
+
+A worker reads the forge through the connection's credentials; the control plane only maps
+the export:
+
+| Forge | AETHERION |
+|---|---|
+| Milestone | Milestone with the same name (reused when one exists), due date and closed state |
+| Issue | Work item linked by `ext_system` `gitea` and `ext_key` `owner/repo#n`, with `ext_url` |
+| Label `bug`, `enhancement`/`feature`, `epic` (or your `type_labels`) | Item type bug, story, epic; otherwise task |
+| Label `priority/critical`, `high`, `medium`, `low` (also `p0`..`p3`) | Priority p0..p3 |
+| Open / closed | `todo` / `done` |
+| Assignee | The user in `user_map`; unmapped logins are listed in the report |
+| Comment | Comment with its original time, author `import:gitea/<login>`; nobody is notified and no mentions resolve |
+| Wiki page | Published knowledge-center document `<doc_prefix>-<page>`; later changes become new versions |
+
+Every run produces a report with created, updated and unchanged counts for milestones,
+items, comments and pages, the unmapped users, conflicts (for example a document slug that
+already exists and was not created by an import), truncations and warnings, plus the SHA-256
+of the export it was computed from, saved as evidence. A dry run computes the same report and
+writes nothing. Running again updates items whose issue changed and adds only new comments,
+so an import can be repeated during a transition period and once more at cutover.
+
+Limits: Gitea and Forgejo API only (not GitLab or GitHub); pull requests, attachments,
+reactions, issue dependencies and time tracking are not imported; at most 5,000 issues, 500
+comments per issue and 1,000 wiki pages per run, each body at most 256 KiB (cuts are marked
+and reported). Gitea 1.22 serves wiki pages through its API only from the wiki's `master`
+branch; when it cannot read an existing wiki the report carries a warning instead of silently
+importing no pages.

@@ -1727,6 +1727,11 @@ export class AetherionClient {
     return this.request("GET", `/orgs/${enc(org)}/deployments/${enc(id)}/verifications/${enc(vid)}`, query, undefined);
   }
 
+  /** Read an import with its report (created, updated and unchanged counts, unmapped users, conflicts, warnings) and evidence (GET /orgs/{org}/work/imports/{id}) */
+  getWorkImport(org: string, id: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/work/imports/${enc(id)}`, query, undefined);
+  }
+
   /** Read a workspace with its snapshots (GET /orgs/{org}/workspaces/{id}) */
   getWorkspace(org: string, id: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/workspaces/${enc(id)}`, query, undefined);
@@ -2560,6 +2565,11 @@ export class AetherionClient {
   /** Organization decision log (GET /orgs/{org}/work/decisions) */
   listWorkDecisions(org: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/work/decisions`, query, undefined);
+  }
+
+  /** List imports of issues, milestones and wiki pages from a forge, newest first (GET /orgs/{org}/work/imports) */
+  listWorkImports(org: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/work/imports`, query, undefined);
   }
 
   /** List this cell's enrolled workers, the worker authentication mode and the workload CA certificate (platform administrators) (GET /platform/workers) */
@@ -3430,6 +3440,11 @@ export class AetherionClient {
   /** Start a worker-side transfer between two file-store connections (SFTP, SMB, WebDAV, S3) (POST /orgs/{org}/transfers) */
   startTransfer(org: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/transfers`, query, body);
+  }
+
+  /** Import (or dry-run) a Gitea/Forgejo repository's milestones, issues with comments and wiki pages into work items and knowledge-center documents; re-runnable without duplicates (POST /orgs/{org}/work/imports) */
+  startWorkImport(org: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/work/imports`, query, body);
   }
 
   /** Start a stopped workspace (POST /orgs/{org}/workspaces/{id}/start) */
