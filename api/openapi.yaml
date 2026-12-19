@@ -7278,6 +7278,16 @@ paths:
       requestBody: { content: { application/json: { schema: { type: object } } } }
       responses:
         "200": { description: OK }
+  /orgs/{org}/ldap/migrate:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    post:
+      operationId: migrateDirectory
+      tags: [identity]
+      summary: "Plan (dry run by default) or apply access for everyone in the organization's LDAP directory: pre-provisioned members, roles from groups, ambiguous and unmapped entries reported, unmatched members removed only on request"
+      x-permission: org:admin
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
 components:
   securitySchemes:
     bearer:

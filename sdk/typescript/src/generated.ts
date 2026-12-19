@@ -2657,6 +2657,11 @@ export class AetherionClient {
     return this.request("GET", `/orgs/${enc(org)}/metrics/series/${enc(id)}/samples`, query, undefined);
   }
 
+  /** Plan (dry run by default) or apply access for everyone in the organization's LDAP directory: pre-provisioned members, roles from groups, ambiguous and unmapped entries reported, unmatched members removed only on request (POST /orgs/{org}/ldap/migrate) */
+  migrateDirectory(org: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/ldap/migrate`, query, body);
+  }
+
   /** Consistency modes with their support status and guarantees (GET /orgs/{org}/migration-modes) */
   migrationModes(org: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/migration-modes`, query, undefined);

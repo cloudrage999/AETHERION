@@ -2088,6 +2088,10 @@ class _Operations:
         """Read samples of a series (GET /orgs/{org}/metrics/series/{id}/samples)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/metrics/series/{_q(id, safe='')}/samples", query, None)
 
+    def migrate_directory(self, org, query=None, body=None):
+        """Plan (dry run by default) or apply access for everyone in the organization's LDAP directory: pre-provisioned members, roles from groups, ambiguous and unmapped entries reported, unmatched members removed only on request (POST /orgs/{org}/ldap/migrate)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/ldap/migrate", query, body)
+
     def migration_modes(self, org, query=None):
         """Consistency modes with their support status and guarantees (GET /orgs/{org}/migration-modes)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/migration-modes", query, None)

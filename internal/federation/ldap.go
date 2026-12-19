@@ -208,7 +208,12 @@ func (s *Service) lookup(ctx context.Context, tenant string, c *LDAPConfig, conn
 	if len(res.Entries) > 1 {
 		return nil, denied("the login matches more than one directory entry")
 	}
-	e := res.Entries[0]
+	return c.resolve(conn, res.Entries[0])
+}
+
+// resolve reads one user entry's email, name and groups (memberOf and a group search) and
+// maps the groups to a role.
+func (c *LDAPConfig) resolve(conn *ldap.Conn, e *ldap.Entry) (*DirectoryUser, error) {
 	du := &DirectoryUser{DN: e.DN, Email: identity.NormalizeEmail(e.GetAttributeValue(c.EmailAttr)), Name: e.GetAttributeValue(c.NameAttr)}
 	seen := map[string]bool{}
 	add := func(dn, name string) {
