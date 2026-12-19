@@ -159,6 +159,10 @@ func (s *Service) upgrade(ctx context.Context, tx pgx.Tx, tenantID, cellID, user
 	if err != nil {
 		return nil, nil, err
 	}
+	// Resources left out at install stay out across upgrades, as long as they remain optional.
+	if spec, err = blueprint.Select(spec, e.Excluded); err != nil {
+		return nil, nil, invalid("%s@%s: %v", bp.Name, bp.Version, err)
+	}
 	if c := spec.Constraints.EnvironmentTypes; len(c) > 0 && !slices.Contains(c, e.Type) {
 		return nil, nil, invalid("blueprint %s@%s allows environment types %s, not %s", bp.Name, bp.Version, strings.Join(c, ", "), e.Type)
 	}
