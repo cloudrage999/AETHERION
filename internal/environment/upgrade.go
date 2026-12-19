@@ -410,7 +410,7 @@ func (s *Service) upgrade(ctx context.Context, tx pgx.Tx, tenantID, cellID, user
 	}
 	planJSON, _ := json.Marshal(plan.Steps)
 	if _, err := tx.Exec(ctx, `INSERT INTO environment_revisions(id,tenant_id,cell_id,environment_id,revision,kind,blueprint_id,inputs,bindings,plan,reason,created_by)
-		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`, ids.New(), tenantID, cellID, id, plan.Revision, kind, bp.ID, inputs, bindings, planJSON, r.Reason, userID); err != nil {
+		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,NULLIF($12,'')::uuid)`, ids.New(), tenantID, cellID, id, plan.Revision, kind, bp.ID, inputs, bindings, planJSON, r.Reason, userID); err != nil {
 		return nil, nil, err
 	}
 	if _, err := tx.Exec(ctx, `UPDATE environments SET blueprint_id=$2, inputs=$3, bindings=$4, revision=$5, error=NULL WHERE id=$1`,

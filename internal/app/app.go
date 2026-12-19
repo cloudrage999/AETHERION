@@ -172,7 +172,8 @@ func Build(cfg *config.Config, d *db.DB, log *slog.Logger) (*api.Server, error) 
 	bm.Register()
 	wsp := &workspace.Service{DB: d, Engine: eng, Registry: reg, Secrets: sec, Log: log}
 	wsp.Register()
-	dlv := &delivery.Service{DB: d, Engine: eng, Evidence: ev, Secrets: sec, Ops: opsSvc, SupplyChain: sc, Backups: bk, FinOps: fin, Quality: qs, Log: log}
+	dlv := &delivery.Service{DB: d, Engine: eng, Evidence: ev, Secrets: sec, Ops: opsSvc, SupplyChain: sc, Backups: bk, FinOps: fin, Quality: qs, Envs: envs, Log: log}
+	envs.OnSettled = append(envs.OnSettled, dlv.OnEnvironmentSettled)
 	dlv.Register()
 	return &api.Server{Cfg: cfg, DB: d, Log: log, Identity: idn, Engine: eng, Registry: reg, Evidence: ev,
 		Secrets: sec, Discovery: disc, Changes: chg, Blueprints: bps, Environments: envs, Resources: res,

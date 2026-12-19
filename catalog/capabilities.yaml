@@ -2604,9 +2604,14 @@ domains:
         title: "Product delivery workflows"
         mode: native
         phase: 4
-        status: planned
+        status: prototype
         security: medium
         airgap: full
+        evidence:
+          - "internal/delivery/product.go"
+          - "internal/api/product_delivery_e2e_test.go#TestProductDelivery"
+          - "docs/guides/product-delivery.md"
+        notes: "Promotion stages bound to environments; GET /ops/services/{id}/delivery shows per stage what runs, the gates for the newest approved release and the next step. Tested end to end on a real Docker engine. Only string blueprint inputs carry the release value; only the rolling strategy on bound stages."
       - id: CAP-RPF-011
         title: "Product readiness evaluation"
         mode: native
@@ -2746,9 +2751,13 @@ domains:
         title: "Staging deployment"
         mode: native
         phase: 5
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/delivery/product.go"
+          - "internal/api/product_delivery_e2e_test.go#TestProductDelivery"
+        notes: "Deploying to a bound staging stage upgrades the staging environment (create-before-destroy, change policy) and finishes when it settles; a failed release rolls the environment back to the previous release. Tested with real containers on Docker; other runtimes follow their blueprint's provider operations."
       - id: CAP-S2P-014
         title: "Production readiness assessment"
         mode: native
@@ -2763,9 +2772,15 @@ domains:
         title: "Production deployment"
         mode: native
         phase: 5
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/delivery/product.go"
+          - "internal/readiness/readiness.go"
+          - "internal/api/product_delivery_e2e_test.go#TestProductDelivery"
+          - "docs/guides/product-delivery.md"
+        notes: "Production stage must run in a production environment; optional gate needs a recent ready prelaunch/production readiness verdict (real verified backup and DR drill in the test); production resource changes wait for approval and destructive ones for a second admin and known impact. Tested on a local Docker engine, not on a real production cluster."
       - id: CAP-S2P-016
         title: "Observability and backup configuration"
         mode: native

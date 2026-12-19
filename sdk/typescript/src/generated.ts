@@ -997,6 +997,11 @@ export class AetherionClient {
     return this.request("DELETE", `/orgs/${enc(org)}/resilience/scenarios/${enc(id)}`, query, undefined);
   }
 
+  /** Unbind a stage; its deployments are reported by the CD system again (DELETE /orgs/{org}/ops/services/{id}/stage-targets/{stage}) */
+  deleteStageTarget(org: string, id: string, stage: string, query?: Query): Promise<any> {
+    return this.request("DELETE", `/orgs/${enc(org)}/ops/services/${enc(id)}/stage-targets/${enc(stage)}`, query, undefined);
+  }
+
   /** Delete a workspace and its home volume (snapshots are kept) (DELETE /orgs/{org}/workspaces/{id}) */
   deleteWorkspace(org: string, id: string, query?: Query): Promise<any> {
     return this.request("DELETE", `/orgs/${enc(org)}/workspaces/${enc(id)}`, query, undefined);
@@ -1107,7 +1112,7 @@ export class AetherionClient {
     return this.request("GET", `/orgs/${enc(org)}/quality/evaluate`, query, undefined);
   }
 
-  /** Evaluate product or production readiness of a service from live records; stored with evidence (POST /orgs/{org}/readiness-evaluations) */
+  /** Evaluate product, prelaunch or production readiness of a service from live records; stored with evidence (POST /orgs/{org}/readiness-evaluations) */
   evaluateReadiness(org: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/readiness-evaluations`, query, body);
   }
@@ -2422,6 +2427,11 @@ export class AetherionClient {
     return this.request("GET", `/orgs/${enc(org)}/stack-profiles`, query, undefined);
   }
 
+  /** Promotion stages bound to the environments that run them (GET /orgs/{org}/ops/services/{id}/stage-targets) */
+  listStageTargets(org: string, id: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/ops/services/${enc(id)}/stage-targets`, query, undefined);
+  }
+
   /** List API tokens (metadata only) (GET /orgs/{org}/tokens) */
   listTokens(org: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/tokens`, query, undefined);
@@ -2637,6 +2647,11 @@ export class AetherionClient {
     return this.request("POST", `/orgs/${enc(org)}/repository-inits/preview`, query, body);
   }
 
+  /** Product delivery view: what runs in each stage, the gates for the newest approved release and the next step (GET /orgs/{org}/ops/services/{id}/delivery) */
+  productDelivery(org: string, id: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/ops/services/${enc(id)}/delivery`, query, undefined);
+  }
+
   /** Promote a ready environment to another type (same signed blueprint version) (POST /orgs/{org}/environments/{id}/promote) */
   promoteEnvironment(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/environments/${enc(id)}/promote`, query, body);
@@ -2795,6 +2810,11 @@ export class AetherionClient {
   /** Save settings (allowed providers, token TTL cap, default environment TTL, project requirement) (PUT /orgs/{org}/settings) */
   putSettings(org: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("PUT", `/orgs/${enc(org)}/settings`, query, body);
+  }
+
+  /** Bind a promotion stage to an environment; deployments to it upgrade that environment's release input and finish when it settles (PUT /orgs/{org}/ops/services/{id}/stage-targets/{stage}) */
+  putStageTarget(org: string, id: string, stage: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("PUT", `/orgs/${enc(org)}/ops/services/${enc(id)}/stage-targets/${enc(stage)}`, query, body);
   }
 
   /** Set the supply-chain admission and license policy (PUT /orgs/{org}/supply-chain/policy) */

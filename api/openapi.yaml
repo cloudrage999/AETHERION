@@ -6556,7 +6556,7 @@ paths:
     post:
       operationId: evaluateReadiness
       tags: [ops]
-      summary: "Evaluate product or production readiness of a service from live records; stored with evidence"
+      summary: "Evaluate product, prelaunch or production readiness of a service from live records; stored with evidence"
       x-permission: ops:read
       requestBody: { content: { application/json: { schema: { type: object } } } }
       responses:
@@ -6870,6 +6870,41 @@ paths:
       summary: "Rank stack profiles for stated requirements with every scoring reason, and return a repository-init spec for the winner"
       x-permission: delivery:read
       requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/ops/services/{id}/stage-targets:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      operationId: listStageTargets
+      tags: [delivery]
+      summary: "Promotion stages bound to the environments that run them"
+      x-permission: delivery:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/ops/services/{id}/stage-targets/{stage}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }, { name: stage, in: path, required: true, schema: { type: string } }]
+    put:
+      operationId: putStageTarget
+      tags: [delivery]
+      summary: "Bind a promotion stage to an environment; deployments to it upgrade that environment's release input and finish when it settles"
+      x-permission: delivery:approve
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+    delete:
+      operationId: deleteStageTarget
+      tags: [delivery]
+      summary: "Unbind a stage; its deployments are reported by the CD system again"
+      x-permission: delivery:approve
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/ops/services/{id}/delivery:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      operationId: productDelivery
+      tags: [delivery]
+      summary: "Product delivery view: what runs in each stage, the gates for the newest approved release and the next step"
+      x-permission: delivery:read
       responses:
         "200": { description: OK }
 components:

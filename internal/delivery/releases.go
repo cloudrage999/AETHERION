@@ -213,23 +213,28 @@ func (s *Service) ApproveRelease(ctx context.Context, tx pgx.Tx, tenantID, cellI
 
 // PromotionPath orders the stages a service's releases move through.
 type PromotionPath struct {
-	ServiceID         string     `json:"service_id"`
-	Stages            []string   `json:"stages"`
-	BackupPolicyID    *string    `json:"backup_policy_id,omitempty"`
-	BackupMaxAgeHours int        `json:"backup_max_age_hours"`
-	UpdatedBy         string     `json:"updated_by,omitempty"`
-	UpdatedAt         *time.Time `json:"updated_at,omitempty"`
-	Configured        bool       `json:"configured"`
+	ServiceID         string   `json:"service_id"`
+	Stages            []string `json:"stages"`
+	BackupPolicyID    *string  `json:"backup_policy_id,omitempty"`
+	BackupMaxAgeHours int      `json:"backup_max_age_hours"`
+	// RequireReadiness gates the last stage on a recent ready verdict from a prelaunch or
+	// production readiness evaluation of the service (CAP-S2P-015).
+	RequireReadiness     bool       `json:"require_readiness"`
+	ReadinessMaxAgeHours int        `json:"readiness_max_age_hours"`
+	UpdatedBy            string     `json:"updated_by,omitempty"`
+	UpdatedAt            *time.Time `json:"updated_at,omitempty"`
+	Configured           bool       `json:"configured"`
 }
 
 // GetPath returns a service's promotion path (default: development, staging, production).
 func (s *Service) GetPath(ctx context.Context, tx pgx.Tx, serviceID string) (*PromotionPath, error) {
 	p := &PromotionPath{ServiceID: serviceID}
-	err := tx.QueryRow(ctx, `SELECT stages, backup_policy_id::text, backup_max_age_hours, updated_by, updated_at FROM dl_promotion_paths WHERE service_id::text=$1`, serviceID).
-		Scan(&p.Stages, &p.BackupPolicyID, &p.BackupMaxAgeHours, &p.UpdatedBy, &p.UpdatedAt)
+	err := tx.QueryRow(ctx, `SELECT stages, backup_policy_id::text, backup_max_age_hours, require_readiness, readiness_max_age_hours, updated_by, updated_at
+		FROM dl_promotion_paths WHERE service_id::text=$1`, serviceID).
+		Scan(&p.Stages, &p.BackupPolicyID, &p.BackupMaxAgeHours, &p.RequireReadiness, &p.ReadinessMaxAgeHours, &p.UpdatedBy, &p.UpdatedAt)
 	switch {
 	case err == pgx.ErrNoRows:
-		p.Stages, p.BackupMaxAgeHours = []string{"development", "staging", "production"}, 24
+		p.Stages, p.BackupMaxAgeHours, p.ReadinessMaxAgeHours = []string{"development", "staging", "production"}, 24, 72
 		return p, nil
 	case err != nil:
 		return nil, err
@@ -259,17 +264,25 @@ func (s *Service) PutPath(ctx context.Context, tx pgx.Tx, tenantID, cellID, acto
 	if in.BackupMaxAgeHours < 1 || in.BackupMaxAgeHours > 720 {
 		return nil, bad("backup_max_age_hours must be between 1 and 720")
 	}
+	if in.ReadinessMaxAgeHours == 0 {
+		in.ReadinessMaxAgeHours = 72
+	}
+	if in.ReadinessMaxAgeHours < 1 || in.ReadinessMaxAgeHours > 720 {
+		return nil, bad("readiness_max_age_hours must be between 1 and 720")
+	}
 	if in.BackupPolicyID != nil {
 		if _, err := s.Backups.GetPolicy(ctx, tx, *in.BackupPolicyID); err != nil {
 			return nil, bad("backup policy not found")
 		}
 	}
-	if _, err := tx.Exec(ctx, `INSERT INTO dl_promotion_paths (tenant_id, cell_id, service_id, stages, backup_policy_id, backup_max_age_hours, updated_by) VALUES ($1,$2,$3,$4,$5,$6,$7)
-		ON CONFLICT (tenant_id, service_id) DO UPDATE SET stages=EXCLUDED.stages, backup_policy_id=EXCLUDED.backup_policy_id, backup_max_age_hours=EXCLUDED.backup_max_age_hours, updated_by=EXCLUDED.updated_by, updated_at=now()`,
-		tenantID, cellID, serviceID, in.Stages, in.BackupPolicyID, in.BackupMaxAgeHours, actor); err != nil {
+	if _, err := tx.Exec(ctx, `INSERT INTO dl_promotion_paths (tenant_id, cell_id, service_id, stages, backup_policy_id, backup_max_age_hours, require_readiness, readiness_max_age_hours, updated_by)
+		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
+		ON CONFLICT (tenant_id, service_id) DO UPDATE SET stages=EXCLUDED.stages, backup_policy_id=EXCLUDED.backup_policy_id, backup_max_age_hours=EXCLUDED.backup_max_age_hours,
+			require_readiness=EXCLUDED.require_readiness, readiness_max_age_hours=EXCLUDED.readiness_max_age_hours, updated_by=EXCLUDED.updated_by, updated_at=now()`,
+		tenantID, cellID, serviceID, in.Stages, in.BackupPolicyID, in.BackupMaxAgeHours, in.RequireReadiness, in.ReadinessMaxAgeHours, actor); err != nil {
 		return nil, err
 	}
-	if err := s.audit(ctx, tx, tenantID, cellID, actor, "promotion_path.updated", "service:"+serviceID, map[string]any{"stages": in.Stages}); err != nil {
+	if err := s.audit(ctx, tx, tenantID, cellID, actor, "promotion_path.updated", "service:"+serviceID, map[string]any{"stages": in.Stages, "require_readiness": in.RequireReadiness}); err != nil {
 		return nil, err
 	}
 	return s.GetPath(ctx, tx, serviceID)
@@ -315,6 +328,10 @@ type Deployment struct {
 	StartedBy  string     `json:"started_by"`
 	CreatedAt  time.Time  `json:"created_at"`
 	FinishedAt *time.Time `json:"finished_at,omitempty"`
+	// EnvironmentID is the environment that runs the stage, when the stage has a target: the
+	// deployment then upgrades that environment and finishes when it settles (CAP-S2P-013).
+	EnvironmentID *string `json:"environment_id,omitempty"`
+	EnvRevision   *int    `json:"environment_revision,omitempty"`
 }
 
 // DeployInput starts a deployment.
@@ -356,13 +373,13 @@ func strategySteps(strategy string, canary []int) ([]Step, error) {
 	return nil, bad("strategy must be rolling, blue_green or canary")
 }
 
-const deployCols = `d.id::text, d.service_id::text, d.release_id::text, r.version, d.stage, d.strategy, d.steps, d.step_index, d.status, d.gates, d.rollback_of::text, d.previous_id::text, d.reason, d.evidence_id::text, d.started_by, d.created_at, d.finished_at`
+const deployCols = `d.id::text, d.service_id::text, d.release_id::text, r.version, d.stage, d.strategy, d.steps, d.step_index, d.status, d.gates, d.rollback_of::text, d.previous_id::text, d.reason, d.evidence_id::text, d.started_by, d.created_at, d.finished_at, d.environment_id::text, d.env_revision`
 const deployFrom = ` FROM dl_deployments d JOIN dl_releases r ON r.id=d.release_id`
 
 func scanDeployment(r pgx.Row) (*Deployment, error) {
 	var d Deployment
 	var steps, gates []byte
-	if err := r.Scan(&d.ID, &d.ServiceID, &d.ReleaseID, &d.Version, &d.Stage, &d.Strategy, &steps, &d.StepIndex, &d.Status, &gates, &d.RollbackOf, &d.PreviousID, &d.Reason, &d.EvidenceID, &d.StartedBy, &d.CreatedAt, &d.FinishedAt); err != nil {
+	if err := r.Scan(&d.ID, &d.ServiceID, &d.ReleaseID, &d.Version, &d.Stage, &d.Strategy, &steps, &d.StepIndex, &d.Status, &gates, &d.RollbackOf, &d.PreviousID, &d.Reason, &d.EvidenceID, &d.StartedBy, &d.CreatedAt, &d.FinishedAt, &d.EnvironmentID, &d.EnvRevision); err != nil {
 		return nil, err
 	}
 	if err := json.Unmarshal(steps, &d.Steps); err != nil {
@@ -514,6 +531,11 @@ func (s *Service) Gates(ctx context.Context, tx pgx.Tx, tenantID string, r *Rele
 			add("db_migration", "pass", note)
 		}
 	}
+
+	// Production readiness before the last stage (CAP-S2P-015).
+	if err := s.readinessGate(ctx, tx, path, r, idx, add); err != nil {
+		return nil, err
+	}
 	return gates, nil
 }
 
@@ -550,6 +572,13 @@ func (s *Service) Deploy(ctx context.Context, tx pgx.Tx, tenantID, cellID, actor
 	gates, err := s.Gates(ctx, tx, tenantID, r, in.Stage)
 	if err != nil {
 		return nil, err
+	}
+	target, err := s.stageTarget(ctx, tx, r.ServiceID, in.Stage)
+	if err != nil {
+		return nil, err
+	}
+	if target != nil && in.Strategy != "rolling" {
+		return nil, bad("stage %s deploys by upgrading environment %s, which applies a release in one rollout; use the rolling strategy", in.Stage, target.EnvironmentName)
 	}
 	status, reason := "in_progress", ""
 	var failed []string
@@ -589,6 +618,11 @@ func (s *Service) Deploy(ctx context.Context, tx pgx.Tx, tenantID, cellID, actor
 		map[string]any{"release": r.Version, "stage": in.Stage, "strategy": in.Strategy, "failed_gates": failed}); err != nil {
 		return nil, err
 	}
+	if status == "in_progress" && target != nil {
+		if err := s.applyTarget(ctx, tx, tenantID, cellID, actor, id, target, r.Version); err != nil {
+			return nil, err
+		}
+	}
 	return s.GetDeployment(ctx, tx, id)
 }
 
@@ -610,6 +644,9 @@ func (s *Service) Advance(ctx context.Context, tx pgx.Tx, tenantID, cellID, acto
 	}
 	if d.Status != "in_progress" {
 		return nil, conflict("deployment is %s", d.Status)
+	}
+	if d.EnvironmentID != nil {
+		return nil, conflict("this deployment upgrades environment %s and finishes when the environment settles; its outcome is not reported by hand", *d.EnvironmentID)
 	}
 	if in.Outcome != "succeeded" && in.Outcome != "failed" {
 		return nil, bad("outcome must be succeeded or failed")
@@ -743,6 +780,15 @@ func (s *Service) startRollback(ctx context.Context, tx pgx.Tx, tenantID, cellID
 	}
 	if err := s.audit(ctx, tx, tenantID, cellID, actor, "deployment.rollback_started", "deployment:"+id, map[string]any{"rollback_of": from.ID, "to_release": to.Version, "reason": reason}); err != nil {
 		return nil, err
+	}
+	target, err := s.stageTarget(ctx, tx, from.ServiceID, from.Stage)
+	if err != nil {
+		return nil, err
+	}
+	if target != nil {
+		if err := s.applyTarget(ctx, tx, tenantID, cellID, actor, id, target, to.Version); err != nil {
+			return nil, err
+		}
 	}
 	return s.GetDeployment(ctx, tx, id)
 }
