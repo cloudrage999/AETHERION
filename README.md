@@ -221,7 +221,7 @@ control plane. See the [SDK guide](docs/guides/sdks.md).
 
 AETHERION is **pre-alpha**. The [vision](docs/PRODUCT_VISION.md) is very large: it runs from idea to production
 and continuous evolution. This repository implements a deep, tested vertical slice of it, and tracks everything
-else in the [capability catalog](docs/CAPABILITY_CATALOG.md). **521 of 594** capabilities are at `prototype`, and
+else in the [capability catalog](docs/CAPABILITY_CATALOG.md). **522 of 594** capabilities are at `prototype`, and
 each one cites the tests that prove it. The rest are `planned`, and none are hidden.
 
 ### Implemented and tested
@@ -236,7 +236,7 @@ each one cites the tests that prove it. The rest are `planned`, and none are hid
 | Authorization | Deny-by-default RBAC (7 roles), token scopes, built-in change policy with per-rule reasons, policy simulation; optional relationship-based grants on teams, projects and environments in your own OpenFGA (grant or restrict mode, fails closed, admins never locked out) | `authz_test.go`, e2e, `TestRelationshipAuthz` against OpenFGA |
 | Audit and evidence | Per-org SHA-256 hash chain (tampering detected); content-addressed bundles verified server-side, in the browser and offline | unit, e2e, web test |
 | Events | Transactional outbox, dispatcher, inbox dedup, live SSE to the console; optional Kafka/Redpanda or NATS JetStream bus for integration and multi-node live fan-out | e2e, `TestKafkaBus`, `TestNATSBus` |
-| Providers | Contract: Describe, ValidateConfig, Health, Discover, Plan, Apply, Verify. **PostgreSQL**, **Kubernetes**, **Linux hosts over SSH**, **OpenTofu**, **MySQL**, **MongoDB**, **Redis/Valkey**, **ClickHouse**, **Kafka/Redpanda**, **RabbitMQ**, **S3**, **SQL Server**, **Docker**, **OCI registries**, **Grafana**, **Alertmanager**, **Loki**, **Tempo**, **Prometheus**, **Git (smart HTTP)**, **Jaeger**, **Helm**, **Jenkins**, **Pulsar**, **restic**, **k6**, **Ansible**, **PowerDNS** and **pgBackRest** (real), **Simulated** (labelled). Verification outcomes include `partially_applied` (configuration landed, rollout not ready) | e2e against real PostgreSQL; CI job *live-targets* against k3s, OpenSSH, tofu, MySQL, MongoDB, Valkey, ClickHouse, Kafka, Redpanda, RabbitMQ, an S3 gateway, registry:2, Grafana, Alertmanager, Loki, Tempo, Jaeger, SQL Server and Docker |
+| Providers | Contract: Describe, ValidateConfig, Health, Discover, Plan, Apply, Verify. **PostgreSQL**, **Kubernetes**, **Linux hosts over SSH**, **OpenTofu**, **Packer**, **MySQL**, **MongoDB**, **Redis/Valkey**, **ClickHouse**, **Kafka/Redpanda**, **RabbitMQ**, **S3**, **SQL Server**, **Docker**, **OCI registries**, **Grafana**, **Alertmanager**, **Loki**, **Tempo**, **Prometheus**, **Git (smart HTTP)**, **Jaeger**, **Helm**, **Jenkins**, **Pulsar**, **restic**, **k6**, **Ansible**, **PowerDNS** and **pgBackRest** (real), **Simulated** (labelled). Verification outcomes include `partially_applied` (configuration landed, rollout not ready) | e2e against real PostgreSQL; CI job *live-targets* against k3s, OpenSSH, tofu, MySQL, MongoDB, Valkey, ClickHouse, Kafka, Redpanda, RabbitMQ, an S3 gateway, registry:2, Grafana, Alertmanager, Loki, Tempo, Jaeger, SQL Server and Docker |
 | Inventory and NEXUS | Idempotent discovery, bitemporal history, relationship method and confidence, as-of graph, blast radius with unknowns, Graphviz DOT/SVG export; Change Intelligence on every planned change (compatibility, security impact, cost and capacity, downtime ranges from run history, recovery feasibility) | e2e, `TestGraphExport`, `TestChangeIntelligence` |
 | Change pipeline | Full state machine, risk rules, built-in policy plus organization Rego policies (embedded OPA, tighten-only, tested before save), approvals, cancel, independent verification | e2e, `TestRegoChangePolicies` |
 | Deployment | Compose evaluation profile smoke-tested in CI (2 workers, discovery, a verified change, restart); a small self-hosted single-host profile with HTTPS only, file-mounted secrets, hardened non-root containers and scheduled backups with a restore drill; Helm chart with non-root, read-only pods, NetworkPolicy and secrets by reference (live install in CI, not yet promoted). Offline signed update bundles (Ed25519, every file and image blob checked before anything is written, atomic switch and rollback) and air-gapped installs from a local registry with digest-pinned images | `scripts/compose-smoke.sh`, `scripts/small-smoke.sh`, `deploy/helm/chart_test.go`, `TestVerifyRejects`, `TestApplyAndRollback`, `TestLiveImagePush` |
@@ -383,7 +383,7 @@ docs/           vision, ADRs, architecture, security, guides, generated catalog
 - [Extensions and marketplace](docs/guides/extensions.md) · [manifest](docs/extensions/manifest.md)
 - [AI gateway and agent controls](docs/guides/ai-gateway.md)
 - [Resource brokerage](docs/guides/brokerage.md)
-- [Infrastructure providers: Kubernetes, SSH, OpenTofu, Docker, Redfish and IPMI BMCs](docs/guides/infrastructure-providers.md)
+- [Infrastructure providers: Kubernetes, SSH, OpenTofu, Packer, Docker, Redfish and IPMI BMCs](docs/guides/infrastructure-providers.md)
 - [Data store and messaging providers](docs/guides/data-store-providers.md)
 - [Observability and delivery integrations](docs/guides/observability-providers.md)
 - [Server-to-server transfers](docs/guides/transfers.md)

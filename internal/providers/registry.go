@@ -33,6 +33,7 @@ import (
 	"github.com/aetherion/aetherion/providers/ociregistry"
 	"github.com/aetherion/aetherion/providers/openfga"
 	"github.com/aetherion/aetherion/providers/opentofu"
+	"github.com/aetherion/aetherion/providers/packer"
 	"github.com/aetherion/aetherion/providers/pgbackrest"
 	"github.com/aetherion/aetherion/providers/postgres"
 	"github.com/aetherion/aetherion/providers/powerdns"
@@ -97,6 +98,7 @@ func Default() *Registry {
 	r.Register(sftp.New())
 	r.Register(tempo.New())
 	r.Register(opentofu.New())
+	r.Register(packer.New())
 	r.Register(postgres.New())
 	r.Register(prometheus.New())
 	r.Register(git.New())

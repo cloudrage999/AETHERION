@@ -65,6 +65,7 @@ func init() {
 	reg("host.listener", "Listening port", "network", "A TCP port a host listens on.", obj(map[string]string{"address": "string", "port": "integer", "protocol": "string"}))
 	reg("tofu.workspace", "OpenTofu workspace", "infrastructure", "A workspace whose state AETHERION manages.", obj(map[string]string{"workspace": "string"}))
 	reg("tofu.resource", "OpenTofu resource", "infrastructure", "A resource recorded in a workspace state.", obj(map[string]string{"resource_type": "string", "provider": "string"}))
+	reg("packer.image", "Packer-built image", "infrastructure", "An image built by a Packer template through AETHERION.", obj(map[string]string{"image": "string", "image_id": "string", "template_sha256": "string"}))
 	reg("mysql.server", "MySQL server", "data", "A MySQL or MariaDB server.", obj(map[string]string{"version": "string"}))
 	reg("mysql.database", "MySQL database", "data", "A database (schema).", obj(map[string]string{"charset": "string"}))
 	reg("mysql.table", "MySQL table", "data", "A table.", obj(map[string]string{"schema": "string", "engine": "string"}))
