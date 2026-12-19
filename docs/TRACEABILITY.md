@@ -269,6 +269,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-ENV-015` | Orphan detection | 🟡 prototype |  | `internal/api/promotion_e2e_test.go#TestEnvironmentPromotionIsolationOrphans` |
 | `CAP-DEV-001` | Project and repository explorer | 🟡 prototype |  | `internal/api/devportal_e2e_test.go#TestDeveloperPortal`<br/>`internal/devportal/trace.go` |
 | `CAP-DEV-002` | Remote development workspaces | 🟡 prototype |  | `internal/api/workspace_e2e_test.go#TestWorkspaces`<br/>`providers/docker/workspace_test.go#TestLiveWorkspaces` |
+| `CAP-DEV-003` | Dev Containers support | 🟡 prototype |  | `providers/docker/workspace_test.go#TestLiveDevContainer`<br/>`internal/api/devcontainer_e2e_test.go#TestDevContainerWorkspaces` |
 | `CAP-DEV-004` | Persistent developer home directories | 🟡 prototype |  | `providers/docker/workspace_test.go#TestLiveWorkspaces` |
 | `CAP-DEV-005` | Workspace snapshots | 🟡 prototype |  | `providers/docker/workspace_test.go#TestLiveWorkspaces`<br/>`internal/api/workspace_e2e_test.go#TestWorkspaces` |
 | `CAP-DEV-006` | Workspace quotas, TTL and idle shutdown | 🟡 prototype |  | `internal/api/workspace_e2e_test.go#TestWorkspaces` |
@@ -529,7 +530,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 - **Phase 2** (1): CAP-INT-026
 - **Phase 3** (1): CAP-INT-015
 - **Phase 4** (8): CAP-INT-007, CAP-INT-010, CAP-INT-017, CAP-S2P-008, CAP-INF-003, CAP-ENV-008, CAP-ENV-009, CAP-ENV-011
-- **Phase 5** (12): CAP-INT-028, CAP-INT-029, CAP-INT-030, CAP-INT-076, CAP-INT-088, CAP-S2P-007, CAP-DEV-003, CAP-DEV-009, CAP-DEV-010, CAP-DEV-013, CAP-DEL-005, CAP-DPL-009
+- **Phase 5** (11): CAP-INT-028, CAP-INT-029, CAP-INT-030, CAP-INT-076, CAP-INT-088, CAP-S2P-007, CAP-DEV-009, CAP-DEV-010, CAP-DEV-013, CAP-DEL-005, CAP-DPL-009
 - **Phase 6** (6): CAP-INT-050, CAP-INT-059, CAP-INT-061, CAP-MIG-018, CAP-MIG-020, CAP-MIG-027
 - **Phase 7** (1): CAP-INT-043
 - **Phase 8** (1): CAP-INT-100

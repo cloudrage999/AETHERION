@@ -200,7 +200,14 @@ func (c *client) wsEnsure(ctx context.Context, n wsNames, req provider.Workspace
 	if net.ParseIP(bind) == nil {
 		return nil, provider.Business("bind_address must be an IP address")
 	}
-	for _, img := range []string{req.Image, req.ForwarderImage} {
+	imgs := []string{req.Image, req.ForwarderImage}
+	if req.DevContainer != nil {
+		if req.IDE != "openvscode" {
+			return nil, provider.Business("dev containers run with the openvscode IDE")
+		}
+		imgs = append(imgs, req.DevContainer.Image)
+	}
+	for _, img := range imgs {
 		if err := c.image(ctx, img); err != nil {
 			return nil, err
 		}
@@ -244,16 +251,28 @@ func (c *client) wsEnsure(ctx context.Context, n wsNames, req provider.Workspace
 		return nil, err
 	}
 	if in == nil {
-		var env []string
-		if spec.env != nil {
-			env = spec.env(req.Token)
+		var body map[string]any
+		if req.DevContainer != nil {
+			if body, err = c.devContainerBody(ctx, n, req, labels); err != nil {
+				return nil, err
+			}
+		} else {
+			var env []string
+			if spec.env != nil {
+				env = spec.env(req.Token)
+			}
+			body = map[string]any{"Image": req.Image, "Cmd": spec.args(req.Token), "Env": env, "Hostname": req.Name, "Labels": labels,
+				"Entrypoint": spec.entrypoint,
+				"HostConfig": wsHostConfig(req, n.net, []string{n.home + ":" + spec.home}, nil)}
 		}
-		body := map[string]any{"Image": req.Image, "Cmd": spec.args(req.Token), "Env": env, "Hostname": req.Name, "Labels": labels,
-			"Entrypoint": spec.entrypoint,
-			"HostConfig": map[string]any{"Memory": int64(req.MemoryMB) << 20, "NanoCpus": int64(req.CPUs * 1e9), "Binds": []string{n.home + ":" + spec.home},
-				"NetworkMode": n.net, "CapDrop": []string{"ALL"}, "SecurityOpt": []string{"no-new-privileges"}, "PidsLimit": 2048, "Privileged": false,
-				"RestartPolicy": map[string]any{"Name": "no"}, "LogConfig": map[string]any{"Type": "json-file", "Config": map[string]string{"max-size": "10m", "max-file": "2"}}}}
-		if _, err := c.Do(ctx, "POST", "/containers/create?name="+n.ws, body, nil); err != nil {
+		api := c.Client
+		if req.DevContainer != nil {
+			api = c.WithAPI("v1.48")
+		}
+		if _, err := api.Do(ctx, "POST", "/containers/create?name="+n.ws, body, nil); err != nil {
+			if req.DevContainer != nil && provider.Normalize(err).Code == provider.CodeInvalid {
+				return nil, provider.Business("dev containers need image mounts (Docker Engine 28 or newer): %v", err)
+			}
 			return nil, err
 		}
 	} else if in.Config.Labels["io.aetherion.workspace"] != req.Name {
@@ -347,4 +366,86 @@ func (c *client) wsStatus(ctx context.Context, n wsNames) (*provider.WorkspaceSt
 		st.Detail = fmt.Sprintf("workspace running=%v, forwarder running=%v", ws.State.Running, fwd.State.Running)
 	}
 	return st, nil
+}
+
+func wsHostConfig(req provider.WorkspaceRequest, network string, binds []string, mounts []any) map[string]any {
+	hc := map[string]any{"Memory": int64(req.MemoryMB) << 20, "NanoCpus": int64(req.CPUs * 1e9), "Binds": binds,
+		"NetworkMode": network, "CapDrop": []string{"ALL"}, "SecurityOpt": []string{"no-new-privileges"}, "PidsLimit": 2048, "Privileged": false,
+		"RestartPolicy": map[string]any{"Name": "no"}, "LogConfig": map[string]any{"Type": "json-file", "Config": map[string]string{"max-size": "10m", "max-file": "2"}}}
+	if mounts != nil {
+		hc["Mounts"] = mounts
+	}
+	return hc
+}
+
+// ideServerRoot is where OpenVSCode Server lives in its image, and where it is mounted in a
+// dev container.
+const (
+	ideServerSubpath = "home/.openvscode-server"
+	ideServerMount   = "/opt/aetherion-ide"
+)
+
+// devContainerScript runs the postCreateCommand once (marker and log in the workspace
+// folder, so they survive restarts and snapshots), then starts the mounted IDE server.
+const devContainerScript = `d="$AETH_FOLDER/.aetherion"
+if [ -n "$AETH_POST_CREATE" ] && [ ! -e "$d/post-create.done" ] && [ ! -e "$d/post-create.failed" ]; then
+  mkdir -p "$d"
+  if (cd "$AETH_FOLDER" && sh -c "$AETH_POST_CREATE") >"$d/post-create.log" 2>&1; then touch "$d/post-create.done"; else touch "$d/post-create.failed"; fi
+fi
+exec ` + ideServerMount + `/bin/openvscode-server --host 0.0.0.0 --port 3000 --connection-token "$1" --disable-telemetry --default-folder "$AETH_FOLDER"`
+
+// devContainerBody runs the project's image as its declared user, with the home volume at
+// the workspace folder and the IDE server mounted read-only from the IDE image. The folder
+// is handed to the user by a one-shot helper from the same image (no network, CHOWN only)
+// and mounted with nocopy, so Docker does not reset its owner to the mount point's,
+// because the user's uid is only known inside that image.
+func (c *client) devContainerBody(ctx context.Context, n wsNames, req provider.WorkspaceRequest, labels map[string]string) (map[string]any, error) {
+	dc := req.DevContainer
+	if err := c.chownVolume(ctx, dc.Image, n.home, dc.User); err != nil {
+		return nil, err
+	}
+	env := []string{"AETH_FOLDER=" + dc.WorkspaceFolder, "AETH_POST_CREATE=" + dc.PostCreate}
+	for k, v := range dc.Env {
+		env = append(env, k+"="+v)
+	}
+	mounts := []any{map[string]any{"Type": "image", "Source": req.Image, "Target": ideServerMount, "ReadOnly": true,
+		"ImageOptions": map[string]any{"Subpath": ideServerSubpath}}}
+	body := map[string]any{"Image": dc.Image, "User": dc.User, "Entrypoint": []string{"/bin/sh", "-c", devContainerScript, "--"}, "Cmd": []string{req.Token},
+		"Env": env, "Hostname": req.Name, "Labels": labels, "WorkingDir": dc.WorkspaceFolder,
+		"HostConfig": wsHostConfig(req, n.net, []string{n.home + ":" + dc.WorkspaceFolder + ":nocopy"}, mounts)}
+	return body, nil
+}
+
+// chownVolume gives a volume's root to a user of an image. The user name travels as an
+// argument, never inside the script.
+func (c *client) chownVolume(ctx context.Context, image, volume, user string) error {
+	if user == "" || user == "root" {
+		return nil
+	}
+	var created struct {
+		ID string `json:"Id"`
+	}
+	body := map[string]any{"Image": image, "User": "0", "Entrypoint": []string{"/bin/sh", "-c", `chown "$(id -u "$1"):$(id -g "$1")" /ws`, "--"}, "Cmd": []string{user},
+		"Labels": map[string]string{ManagedLabel: "true"},
+		"HostConfig": map[string]any{"Binds": []string{volume + ":/ws"}, "NetworkMode": "none", "CapDrop": []string{"ALL"}, "CapAdd": []string{"CHOWN"},
+			"SecurityOpt": []string{"no-new-privileges"}}}
+	if _, err := c.Do(ctx, "POST", "/containers/create", body, &created); err != nil {
+		return err
+	}
+	defer func() {
+		_, _ = c.Do(context.WithoutCancel(ctx), "DELETE", "/containers/"+created.ID+"?force=true", nil, nil)
+	}()
+	if _, err := c.Do(ctx, "POST", "/containers/"+created.ID+"/start", nil, nil); err != nil {
+		return err
+	}
+	var wait struct {
+		StatusCode int `json:"StatusCode"`
+	}
+	if _, err := c.Do(ctx, "POST", "/containers/"+created.ID+"/wait", nil, &wait); err != nil {
+		return err
+	}
+	if wait.StatusCode != 0 {
+		return provider.Business("user %s does not exist in image %s", user, image)
+	}
+	return nil
 }
