@@ -1,4 +1,4 @@
-# Infrastructure providers: Kubernetes, SSH hosts, OpenTofu, Docker, Redfish and IPMI BMCs
+# Infrastructure providers: Kubernetes, SSH hosts, OpenTofu, Packer, Docker, Redfish and IPMI BMCs
 
 First-party providers that change real infrastructure. They all run only in the worker,
 take credentials from a secret reference resolved for one job, plan before they act and
@@ -86,6 +86,35 @@ The lock file records the mirrored build.
 Limitations: state is local to the worker that owns the workspace. Of the third-party
 providers only `hashicorp/random` is exercised in tests; providers that need cloud
 credentials get them only from the connection secret and are untested.
+
+## Packer (`packer`, CAP-INT-017)
+
+Builds images from inline Packer templates. Install Packer and the Docker plugin from
+HashiCorp's release server, checked against the release checksums:
+
+```sh
+scripts/packer-plugin-mirror.sh /opt/aetherion/bin /var/lib/aetherion/packer-plugins
+```
+
+Connection: `plugin_dir` (required; plugins are never downloaded at build time),
+`allowed_plugins` (for example `github.com/hashicorp/docker`), optional `docker_host`. Secret:
+optional JSON object of environment variables for builders, redacted from all output.
+
+`packer.build` takes `name`, `files` (`*.pkr.hcl`), `variables` and `image` (the
+`repository:tag` the template's `docker-tag` post-processor produces). The plan writes the
+template, runs `packer init` and `packer validate`, and is a no-op when the same template and
+variables already built the image and the tag still points at it. Apply runs `packer build`
+and records the image ID the build reported. Verification asks the Docker Engine whether the
+tag points at that ID.
+
+Templates are limited to what runs inside the build: the `docker` source, `shell`
+provisioners (they run in the build container) and the `docker-tag` post-processor. Data
+sources, `shell-local`, `file` provisioners and functions that read the worker's files
+(`file()`, `templatefile()`, `fileset()` and similar) are refused, as is any plugin outside
+`allowed_plugins`. Packer runs with a minimal environment and update checks off.
+
+Limitations: only the Docker builder is allowed and tested. Cloud and VM builders, pushing to
+registries, and HCP Packer are not supported.
 
 ## Docker Engine (`docker`)
 
