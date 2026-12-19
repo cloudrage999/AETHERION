@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 514 |
-| ⚪ planned | 80 |
+| 🟡 prototype | 515 |
+| ⚪ planned | 79 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -29,7 +29,7 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [BRK — Cloud Resource Brokerage & Marketplace](#brk-cloud-resource-brokerage--marketplace) (12, 10 started)
 - [INF — Infrastructure & Cloud Orchestration](#inf-infrastructure--cloud-orchestration) (18, 15 started)
 - [ENV — Blueprint Engine & Environment Factory](#env-blueprint-engine--environment-factory) (15, 12 started)
-- [DEV — Developer Experience & Workspaces](#dev-developer-experience--workspaces) (20, 16 started)
+- [DEV — Developer Experience & Workspaces](#dev-developer-experience--workspaces) (20, 17 started)
 - [CQS — Code Intelligence, Quality & DevSecOps](#cqs-code-intelligence-quality--devsecops) (18, 18 started)
 - [DEL — DevOps, CI/CD, Artifacts & Release](#del-devops-cicd-artifacts--release) (16, 15 started)
 - [OBS — Operate & Observe](#obs-operate--observe) (15, 15 started)
@@ -451,7 +451,7 @@ _Source: v6 §8; v7 §4.5_
 |---|---|---|---|---|---|---|
 | `CAP-DEV-001` | Project and repository explorer<br/><sub>Repositories derived from pipelines, scans, coverage and commits, each with its pipelines, services, last run, commit activity, open high findings at the latest scanned commit and coverage.</sub> | connected | 5 | 🟡 prototype | low |  |
 | `CAP-DEV-002` | Remote development workspaces<br/><sub>OpenVSCode Server and code-server workspaces on a Docker host connection, with owner-only token access through a forwarder. API only; Docker hosts only.</sub> | native | 5 | 🟡 prototype | high |  |
-| `CAP-DEV-003` | Dev Containers support | connected | 5 | ⚪ planned | low |  |
+| `CAP-DEV-003` | Dev Containers support<br/><sub>Workspaces accept a devcontainer.json (JSONC): image from an organization allowlist, remoteUser, workspaceFolder, containerEnv/remoteEnv and postCreateCommand are applied; OpenVSCode Server is mounted read-only into the project image (Docker 28+ image mounts). build, features and Compose are refused (nothing is built on the host), privilege-widening keys are refused, other keys are reported as ignored. Tested with ubuntu:24.04 on real Docker. Limits: glibc images only, openvscode only, forwardPorts not published.</sub> | connected | 5 | 🟡 prototype | low |  |
 | `CAP-DEV-004` | Persistent developer home directories<br/><sub>Each workspace's home is a named volume that survives stop and start; deleted with the workspace (snapshots stay).</sub> | native | 5 | 🟡 prototype | medium |  |
 | `CAP-DEV-005` | Workspace snapshots<br/><sub>Snapshots copy a stopped workspace's home volume on the same host with a network-less helper; restore seeds a new workspace; owner-only. Not copied off the host.</sub> | native | 5 | 🟡 prototype | medium |  |
 | `CAP-DEV-006` | Workspace quotas, TTL and idle shutdown<br/><sub>Per-organization limits on workspaces per user, CPUs, memory and TTL checked before anything runs; expired workspaces are stopped and need an extension; idle stop from forwarder traffic counters, checked every minute (an open tab counts as activity).</sub> | native | 5 | 🟡 prototype | medium |  |

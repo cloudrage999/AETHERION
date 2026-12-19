@@ -3361,9 +3361,13 @@ domains:
         title: "Dev Containers support"
         mode: connected
         phase: 5
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "providers/docker/workspace_test.go#TestLiveDevContainer"
+          - "internal/api/devcontainer_e2e_test.go#TestDevContainerWorkspaces"
+        notes: "Workspaces accept a devcontainer.json (JSONC): image from an organization allowlist, remoteUser, workspaceFolder, containerEnv/remoteEnv and postCreateCommand are applied; OpenVSCode Server is mounted read-only into the project image (Docker 28+ image mounts). build, features and Compose are refused (nothing is built on the host), privilege-widening keys are refused, other keys are reported as ignored. Tested with ubuntu:24.04 on real Docker. Limits: glibc images only, openvscode only, forwardPorts not published."
       - id: CAP-DEV-004
         title: "Persistent developer home directories"
         mode: native
