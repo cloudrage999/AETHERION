@@ -272,6 +272,10 @@ class _Operations:
         """Compare offerings against requirements: eligibility, TCO, exit cost, explained scores (not a purchase) (POST /orgs/{org}/brokerage/compare)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/brokerage/compare", query, body)
 
+    def compare_dataset_versions(self, org, id, query=None):
+        """Compare two ready versions (query from and to): digests, columns, files added, changed and removed (GET /orgs/{org}/datasets/{id}/compare)"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/datasets/{_q(id, safe='')}/compare", query, None)
+
     def compare_entity(self, org, id, query=None):
         """An entity at two times (at1, at2) with field-level differences and events between (GET /orgs/{org}/entities/{id}/compare)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/entities/{_q(id, safe='')}/compare", query, None)
@@ -435,6 +439,10 @@ class _Operations:
     def create_data_profile(self, org, query=None, body=None):
         """Create a profile over a connection (limits, write policy) (POST /orgs/{org}/data/profiles)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/data/profiles", query, body)
+
+    def create_dataset(self, org, query=None, body=None):
+        """Register a table or file-tree dataset with owner, classification, licence and retention (POST /orgs/{org}/datasets)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/datasets", query, body)
 
     def create_decision(self, org, query=None, body=None):
         """Record a decision with alternatives, constraints and links (POST /orgs/{org}/decisions)"""
@@ -1068,6 +1076,10 @@ class _Operations:
         """Get a schema or health snapshot (GET /orgs/{org}/data/snapshots/{id})"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/data/snapshots/{_q(id, safe='')}", query, None)
 
+    def get_dataset(self, org, id, query=None):
+        """One dataset with its versions (GET /orgs/{org}/datasets/{id})"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/datasets/{_q(id, safe='')}", query, None)
+
     def get_decision(self, org, id, query=None):
         """Decision with links and outcomes of linked services, projects and entities before and after it (GET /orgs/{org}/decisions/{id})"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/decisions/{_q(id, safe='')}", query, None)
@@ -1643,6 +1655,10 @@ class _Operations:
     def list_data_queries(self, org, query=None):
         """Query history (profile_id, status, kind, q, mine) (GET /orgs/{org}/data/queries)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/data/queries", query, None)
+
+    def list_datasets(self, org, query=None):
+        """Datasets the caller may see (restricted ones only for their owner and admins) (GET /orgs/{org}/datasets)"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/datasets", query, None)
 
     def list_dead_letters(self, org, query=None):
         """Jobs that exhausted their attempts or failed permanently, with replay status (GET /orgs/{org}/dead-letters)"""
@@ -2611,6 +2627,10 @@ class _Operations:
     def simulate_policy(self, org, query=None, body=None):
         """Evaluate the change policy against hypothetical input (POST /orgs/{org}/policy/simulate)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/policy/simulate", query, body)
+
+    def snapshot_dataset(self, org, id, query=None, body=None):
+        """Take a new version: a worker fingerprints the content (table rows or every file) and records evidence (POST /orgs/{org}/datasets/{id}/versions)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/datasets/{_q(id, safe='')}/versions", query, body)
 
     def snapshot_workspace(self, org, id, query=None, body=None):
         """Snapshot a stopped workspace's home volume (POST /orgs/{org}/workspaces/{id}/snapshots)"""

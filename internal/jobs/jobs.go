@@ -34,6 +34,7 @@ const (
 	KindMsgPeek       = "messaging.peek"
 	KindBenchRun      = "bench.run"
 	KindWorkspace     = "workspace.op"
+	KindDatasetSnap   = "dataset.snapshot"
 	KindExtInvoke     = "extension.invoke"
 
 	PoolDiscovery = "discovery"
@@ -709,4 +710,17 @@ type RepoInitInput struct {
 type RepoInitResult struct {
 	Commit string `json:"commit"`
 	Files  int    `json:"files"`
+}
+
+// DatasetInput is the input of dataset.snapshot (CAP-AIC-010).
+type DatasetInput struct {
+	DatasetID  string        `json:"dataset_id"`
+	VersionID  string        `json:"version_id"`
+	Connection ConnectionRef `json:"connection"`
+	Kind       string        `json:"kind"` // table | files
+	Database   string        `json:"database,omitempty"`
+	Schema     string        `json:"schema,omitempty"`
+	Table      string        `json:"table,omitempty"`
+	Path       string        `json:"path,omitempty"`
+	MaxFiles   int           `json:"max_files,omitempty"`
 }

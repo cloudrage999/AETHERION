@@ -1,0 +1,85 @@
+package worker
+
+import (
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"fmt"
+	"io"
+	"sort"
+	"strings"
+
+	"github.com/aetherion/aetherion/internal/jobs"
+	"github.com/aetherion/aetherion/pkg/provider"
+)
+
+// runDatasetSnapshot fingerprints a dataset (CAP-AIC-010): a table through the provider, a
+// file tree by reading and hashing every file through the connection's file session.
+func (w *Worker) runDatasetSnapshot(ctx context.Context, job *jobs.Job) (any, error) {
+	var in jobs.DatasetInput
+	if err := json.Unmarshal(job.Input, &in); err != nil {
+		return nil, provider.Permanent("bad input", err)
+	}
+	p, conn, err := w.connection(ctx, job, in.Connection)
+	if err != nil {
+		return nil, err
+	}
+	switch in.Kind {
+	case "table":
+		tf, ok := p.(provider.TableFingerprinter)
+		if !ok {
+			return nil, provider.WithCode(provider.Permanent("provider "+in.Connection.Provider+" cannot fingerprint tables", nil), provider.CodeInvalid)
+		}
+		return tf.FingerprintTable(ctx, conn, in.Database, in.Schema, in.Table)
+	case "files":
+		fs, ok := p.(provider.FileStore)
+		if !ok {
+			return nil, provider.WithCode(provider.Permanent("provider "+in.Connection.Provider+" has no file access", nil), provider.CodeInvalid)
+		}
+		sess, err := fs.OpenFiles(ctx, conn)
+		if err != nil {
+			return nil, err
+		}
+		defer sess.Close()
+		lister, ok := sess.(provider.FileLister)
+		if !ok {
+			return nil, provider.WithCode(provider.Permanent("provider "+in.Connection.Provider+" cannot list files", nil), provider.CodeInvalid)
+		}
+		max := in.MaxFiles
+		if max <= 0 {
+			max = 10000
+		}
+		entries, err := lister.List(ctx, in.Path, max+1)
+		if err != nil {
+			return nil, err
+		}
+		if len(entries) > max {
+			return nil, provider.Business("more than %d files under %s; narrow the path", max, in.Path)
+		}
+		sort.Slice(entries, func(i, j int) bool { return entries[i].Path < entries[j].Path })
+		fp := &provider.DatasetFingerprint{Method: "sha256 over the sorted list of (path, size, sha256 of the file's content); every file is read in full"}
+		total := sha256.New()
+		for _, e := range entries {
+			full := strings.TrimSuffix(in.Path, "/") + "/" + e.Path
+			r, err := sess.Open(ctx, full, 0)
+			if err != nil {
+				return nil, err
+			}
+			h := sha256.New()
+			n, err := io.Copy(h, r)
+			r.Close()
+			if err != nil {
+				return nil, provider.Transient("read "+e.Path, err)
+			}
+			d := provider.FileDigest{Path: e.Path, Size: n, SHA256: hex.EncodeToString(h.Sum(nil))}
+			fp.Files = append(fp.Files, d)
+			fp.Bytes += n
+			fmt.Fprintf(total, "%s\t%d\t%s\n", d.Path, d.Size, d.SHA256)
+		}
+		fp.Rows = int64(len(fp.Files))
+		fp.SHA256 = hex.EncodeToString(total.Sum(nil))
+		return fp, nil
+	}
+	return nil, provider.Permanent("unknown dataset kind "+in.Kind, nil)
+}

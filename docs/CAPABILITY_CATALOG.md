@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 518 |
-| ⚪ planned | 76 |
+| 🟡 prototype | 519 |
+| ⚪ planned | 75 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -40,7 +40,7 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [BDR — Backup & Disaster Recovery](#bdr-backup--disaster-recovery) (16, 16 started)
 - [FIN — FinOps & Capacity Intelligence](#fin-finops--capacity-intelligence) (14, 14 started)
 - [PMC — Project Management, Collaboration & ITSM](#pmc-project-management-collaboration--itsm) (11, 11 started)
-- [AIC — AI & Compute Factory](#aic-ai--compute-factory) (16, 5 started)
+- [AIC — AI & Compute Factory](#aic-ai--compute-factory) (16, 6 started)
 - [AIF — AI Engineering Fabric & Autopilot](#aif-ai-engineering-fabric--autopilot) (13, 9 started)
 - [EXT — Extensions & Marketplace](#ext-extensions--marketplace) (17, 15 started)
 - [ADM — Administration](#adm-administration) (6, 6 started)
@@ -708,7 +708,7 @@ _Source: v7 §4.8_
 | `CAP-AIC-007` | Model evaluation | native | 12 | ⚪ planned | medium |  |
 | `CAP-AIC-008` | Model monitoring and AI observability | native | 12 | ⚪ planned | medium |  |
 | `CAP-AIC-009` | RAG infrastructure and vector databases<br/><sub>pgvector collections on PostgreSQL connections through the change pipeline: extension enablement, collection table with jsonb metadata, HNSW or IVFFlat index per metric (cosine, L2, inner product), independent verification (types, index access method and operator class, a nearest-neighbour probe), discovery as postgres.vector_collection, and a guarded destructive drop. Tested on pgvector/pgvector:pg17, including the planner using the HNSW index. Limits: AETHERION does not compute embeddings or serve retrieval queries; other vector databases (Qdrant, Weaviate, Milvus) are not integrated.</sub> | connected | 12 | 🟡 prototype | high |  |
-| `CAP-AIC-010` | Dataset management | native | 12 | ⚪ planned | high |  |
+| `CAP-AIC-010` | Dataset management<br/><sub>Datasets over PostgreSQL tables or file trees on any file-capable connection (tested with S3/SeaweedFS), with owner, classification (PII requires confidential or restricted; restricted visible to owner and admins only), licence and retention. Versions are fingerprinted by workers (table rows in one snapshot, or every file hashed), carry evidence, detect unchanged content and can be compared (columns, files added/changed/removed). Limits: no MySQL/MongoDB datasets, retention is informational, no dataset-to-model lineage.</sub> | native | 12 | 🟡 prototype | high |  |
 | `CAP-AIC-011` | Training and fine-tuning workflows | native | 12 | ⚪ planned | high |  |
 | `CAP-AIC-012` | MLOps pipelines | connected | 12 | ⚪ planned | low |  |
 | `CAP-AIC-013` | AI workload scheduling | native | 12 | ⚪ planned | medium |  |
