@@ -119,6 +119,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-INT-014` | OpenTofu | 🟡 prototype |  | `providers/opentofu/opentofu_test.go#TestApplyWithRealTofu`<br/>`internal/api/infra_e2e_test.go#TestLiveInfrastructure`<br/>`providers/opentofu/opentofu.go` |
 | `CAP-INT-015` | Terraform-compatible providers | 🟡 prototype |  | `providers/opentofu/opentofu_test.go#TestThirdPartyProviderFromMirror`<br/>`scripts/tofu-provider-mirror.sh` |
 | `CAP-INT-016` | Ansible | 🟡 prototype |  | `providers/ansible/ansible_test.go#TestLiveAnsible`<br/>`providers/ansible/ansible_test.go#TestConfig` |
+| `CAP-INT-017` | Packer | 🟡 prototype |  | `providers/packer/packer_test.go#TestLivePackerDockerBuild`<br/>`providers/packer/packer_test.go#TestTemplateChecks`<br/>`scripts/packer-plugin-mirror.sh` |
 | `CAP-INT-019` | Docker / container runtimes | 🟡 prototype |  | `providers/docker/docker_test.go#TestLiveDocker`<br/>`providers/docker/docker_test.go#TestConfig`<br/>`providers/docker/docker.go` |
 | `CAP-INT-020` | Kubernetes | 🟡 prototype |  | `providers/kubernetes/kubernetes_test.go#TestLiveCluster`<br/>`internal/api/infra_e2e_test.go#TestLiveInfrastructure`<br/>`providers/kubernetes/kubernetes.go` |
 | `CAP-INT-021` | Helm | 🟡 prototype |  | `providers/helm/helm_test.go#TestLiveHelm`<br/>`providers/helm/helm.go` |
@@ -534,7 +535,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 
 - **Phase 0** (1): CAP-REL-009
 - **Phase 2** (1): CAP-INT-026
-- **Phase 4** (8): CAP-INT-007, CAP-INT-010, CAP-INT-017, CAP-S2P-008, CAP-INF-003, CAP-ENV-008, CAP-ENV-009, CAP-ENV-011
+- **Phase 4** (7): CAP-INT-007, CAP-INT-010, CAP-S2P-008, CAP-INF-003, CAP-ENV-008, CAP-ENV-009, CAP-ENV-011
 - **Phase 5** (10): CAP-INT-028, CAP-INT-029, CAP-INT-030, CAP-INT-076, CAP-INT-088, CAP-DEV-009, CAP-DEV-010, CAP-DEV-013, CAP-DEL-005, CAP-DPL-009
 - **Phase 6** (5): CAP-INT-050, CAP-INT-059, CAP-INT-061, CAP-MIG-018, CAP-MIG-027
 - **Phase 7** (1): CAP-INT-043

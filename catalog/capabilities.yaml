@@ -1341,11 +1341,15 @@ domains:
         title: "Packer"
         mode: managed
         phase: 4
-        status: planned
+        status: prototype
         security: medium
         airgap: full
         providers: ["Packer"]
-        notes: "BSL license review"
+        evidence:
+          - "providers/packer/packer_test.go#TestLivePackerDockerBuild"
+          - "providers/packer/packer_test.go#TestTemplateChecks"
+          - "scripts/packer-plugin-mirror.sh"
+        notes: "Managed Packer builds through the change pipeline: Packer and plugins installed from releases.hashicorp.com with SHA-256 checks, plugin allowlist, template restrictions (docker source, shell provisioners inside the build container, docker-tag; no data sources, shell-local or worker file functions), no-op detection by template hash, verification of the built image ID through the Docker Engine, discovery of build records. Tested with Packer 1.16.3 and packer-plugin-docker 1.1.5. Cloud and VM builders and registry pushes are not supported."
       - id: CAP-INT-018
         title: "Crossplane"
         mode: connected
