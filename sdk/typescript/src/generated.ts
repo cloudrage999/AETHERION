@@ -967,6 +967,11 @@ export class AetherionClient {
     return this.request("POST", `/orgs/${enc(org)}/cost-remediation-policies/${enc(id)}/decide`, query, body);
   }
 
+  /** Approve or reject a held self-service run; requesters cannot decide their own (POST /orgs/{org}/self-service/runs/{id}/decision) */
+  decideSelfServiceRun(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/self-service/runs/${enc(id)}/decision`, query, body);
+  }
+
   /** Approve or reject a requested cutover (not by the requester); approval saves an evidence bundle with the file manifest (POST /orgs/{org}/tree-migrations/{id}/cutover/decision) */
   decideTreeCutover(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/tree-migrations/${enc(id)}/cutover/decision`, query, body);
@@ -1695,6 +1700,16 @@ export class AetherionClient {
   /** A secret migration with per-connection results (references only) (GET /orgs/{org}/secret-migrations/{id}) */
   getSecretMigration(org: string, id: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/secret-migrations/${enc(id)}`, query, undefined);
+  }
+
+  /** Read a self-service action with its form fields and template (GET /orgs/{org}/self-service/actions/{name}) */
+  getSelfServiceAction(org: string, name: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/self-service/actions/${enc(name)}`, query, undefined);
+  }
+
+  /** Read a self-service run with the live status of the change or environment it created (GET /orgs/{org}/self-service/runs/{id}) */
+  getSelfServiceRun(org: string, id: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/self-service/runs/${enc(id)}`, query, undefined);
   }
 
   /** Organisation settings enforced server-side (GET /orgs/{org}/settings) */
@@ -2507,6 +2522,16 @@ export class AetherionClient {
     return this.request("GET", `/orgs/${enc(org)}/secret-migrations`, query, undefined);
   }
 
+  /** List self-service actions: all for admins, otherwise the enabled ones the caller's role may run (GET /orgs/{org}/self-service/actions) */
+  listSelfServiceActions(org: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/self-service/actions`, query, undefined);
+  }
+
+  /** List self-service runs (own runs, or all for approvers and admins), optionally by status (GET /orgs/{org}/self-service/runs) */
+  listSelfServiceRuns(org: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/self-service/runs`, query, undefined);
+  }
+
   /** Service accounts with their tokens (GET /orgs/{org}/service-accounts) */
   listServiceAccounts(org: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/service-accounts`, query, undefined);
@@ -2922,6 +2947,11 @@ export class AetherionClient {
     return this.request("POST", `/orgs/${enc(org)}/secrets`, query, body);
   }
 
+  /** Publish or revise a self-service action: typed fields over one templated change or environment, allowed roles, approval and a daily limit (PUT /orgs/{org}/self-service/actions/{name}) */
+  putSelfServiceAction(org: string, name: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("PUT", `/orgs/${enc(org)}/self-service/actions/${enc(name)}`, query, body);
+  }
+
   /** Save settings (allowed providers, token TTL cap, default environment TTL, project requirement) (PUT /orgs/{org}/settings) */
   putSettings(org: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("PUT", `/orgs/${enc(org)}/settings`, query, body);
@@ -3235,6 +3265,11 @@ export class AetherionClient {
   /** Stage new credentials in the target and re-issue them at the issuer (organization admin) (POST /orgs/{org}/secret-migrations/{id}/run) */
   runSecretMigration(org: string, id: string, query?: Query): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/secret-migrations/${enc(id)}/run`, query, undefined);
+  }
+
+  /** Run a self-service action with inputs; it creates the change or environment, or waits for approval (POST /orgs/{org}/self-service/actions/{name}/runs) */
+  runSelfServiceAction(org: string, name: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/self-service/actions/${enc(name)}/runs`, query, body);
   }
 
   /** Assertion consumer service (HTTP-POST binding); redirects to the console with a one-time code to exchange at /auth/oidc/exchange (POST /auth/saml/{org}/acs) */
