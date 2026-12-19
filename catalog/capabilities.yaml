@@ -2420,9 +2420,14 @@ domains:
         title: "Startup workspace (idea intake, requirements, architecture wizard, blueprints, budget, CI/CD, deployment, readiness)"
         mode: native
         phase: 12
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "web/src/pages/Startup.tsx"
+          - "web/e2e/startup.spec.ts"
+          - "docs/guides/idea-to-architecture.md"
+        notes: "Console workspace from idea intake through discovery, requirements, specification, proposals and acceptance to a launch view (pipelines, delivery stages, readiness, budget). Browser-tested with Playwright against a real control plane."
       - id: CAP-UXW-003
         title: "Investor & resource-provider workspace (catalog, capacity, allocations, commitments, utilization, ownership records)"
         mode: native
@@ -2650,30 +2655,48 @@ domains:
         title: "Idea intake"
         mode: native
         phase: 12
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/product/product.go"
+          - "internal/api/product_e2e_test.go#TestIdeaToArchitecture"
+          - "docs/guides/idea-to-architecture.md"
+        notes: "Ideas with problem, audience, value and constraints (budget, deadline, compliance); validated and audited."
       - id: CAP-S2P-002
         title: "Requirements discovery"
         mode: native
         phase: 12
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/product/product.go"
+          - "internal/api/product_e2e_test.go#TestIdeaToArchitecture"
+        notes: "Rule-based questionnaire with conditional follow-ups; requirements derived from answers (functional, non-functional, constraints) plus manual ones. Fixed question set; no AI interviewing."
       - id: CAP-S2P-003
         title: "Product specification"
         mode: native
         phase: 12
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/product/product.go"
+          - "internal/api/product_e2e_test.go#TestIdeaToArchitecture"
+        notes: "Versioned specifications (structured + Markdown, SHA-256 digest) drafted from the requirements; approved by someone other than the author."
       - id: CAP-S2P-004
         title: "Architecture proposals"
         mode: native
         phase: 12
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/product/proposals.go"
+          - "internal/api/product_e2e_test.go#TestIdeaToArchitecture"
+          - "docs/guides/idea-to-architecture.md"
+        notes: "Two or three rule-based alternatives with components, stack ranking, scoring reasons, trade-offs, relative cost class and matching published blueprints; acceptance records evidence and creates the service and SLO. Cost classes are relative, not priced."
       - id: CAP-S2P-005
         title: "Technology stack recommendations (stack profiles)"
         mode: native

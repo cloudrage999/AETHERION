@@ -64,6 +64,7 @@ import (
 	"github.com/aetherion/aetherion/internal/pm"
 	"github.com/aetherion/aetherion/internal/policy"
 	"github.com/aetherion/aetherion/internal/preview"
+	"github.com/aetherion/aetherion/internal/product"
 	"github.com/aetherion/aetherion/internal/providers"
 	"github.com/aetherion/aetherion/internal/quality"
 	"github.com/aetherion/aetherion/internal/quota"
@@ -112,6 +113,7 @@ type Server struct {
 	Compliance       *compliance.Service
 	DR               *dr.Service
 	OpsKit           *opskit.Service
+	Products         *product.Service
 	SupplyChain      *supplychain.Service
 	Delivery         *delivery.Service
 	Quality          *quality.Service
@@ -446,6 +448,18 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("DELETE "+o+"/ops/services/{id}/stage-targets/{stage}", s.authn(s.deleteStageTarget))
 	mux.HandleFunc("GET "+o+"/ops/services/{id}/delivery", s.authn(s.productDelivery))
 	mux.HandleFunc("POST "+o+"/ops/services/{id}/operations-kit", s.authn(s.applyOpsKit))
+	mux.HandleFunc("GET "+o+"/product-ideas", s.authn(s.listIdeas))
+	mux.HandleFunc("POST "+o+"/product-ideas", s.authn(s.createIdea))
+	mux.HandleFunc("GET "+o+"/product-ideas/{id}", s.authn(s.getIdea))
+	mux.HandleFunc("GET "+o+"/product-ideas/{id}/questions", s.authn(s.ideaQuestions))
+	mux.HandleFunc("POST "+o+"/product-ideas/{id}/answers", s.authn(s.answerIdea))
+	mux.HandleFunc("GET "+o+"/product-ideas/{id}/requirements", s.authn(s.ideaRequirements))
+	mux.HandleFunc("POST "+o+"/product-ideas/{id}/requirements", s.authn(s.addIdeaRequirement))
+	mux.HandleFunc("GET "+o+"/product-ideas/{id}/specs", s.authn(s.listIdeaSpecs))
+	mux.HandleFunc("POST "+o+"/product-ideas/{id}/specs", s.authn(s.createIdeaSpec))
+	mux.HandleFunc("POST "+o+"/product-ideas/{id}/specs/{sid}/approve", s.authn(s.approveIdeaSpec))
+	mux.HandleFunc("GET "+o+"/product-ideas/{id}/architecture-proposals", s.authn(s.ideaProposals))
+	mux.HandleFunc("POST "+o+"/product-ideas/{id}/architecture-proposals/{key}/accept", s.authn(s.acceptIdeaProposal))
 	mux.HandleFunc("GET "+o+"/ops/services/{id}/context", s.authn(s.serviceContext))
 	mux.HandleFunc("GET "+o+"/deployments", s.authn(s.listDeployments))
 	mux.HandleFunc("POST "+o+"/deployments", s.authn(s.createDeployment))
@@ -1071,6 +1085,7 @@ func mapErr(err error) error {
 	var lerr *lineage.Error
 	var rierr *repoinit.Error
 	var okerr *opskit.Error
+	var prerr *product.Error
 	var bmerr *benchmark.Error
 	var wserr *workspace.Error
 	var polerr *policy.Error
@@ -1114,6 +1129,8 @@ func mapErr(err error) error {
 		return httpx.Errorf(lerr.Code, errCode(lerr.Code), "%s", lerr.Msg)
 	case errors.As(err, &rierr):
 		return httpx.Errorf(rierr.Code, errCode(rierr.Code), "%s", rierr.Msg)
+	case errors.As(err, &prerr):
+		return httpx.Errorf(prerr.Code, errCode(prerr.Code), "%s", prerr.Msg)
 	case errors.As(err, &okerr):
 		return httpx.Errorf(okerr.Code, errCode(okerr.Code), "%s", okerr.Msg)
 	case errors.As(err, &anerr):

@@ -62,6 +62,11 @@ export class AetherionClient {
     return this.request("POST", `/orgs/${enc(org)}/failover/runs/${enc(id)}/abort`, query, body);
   }
 
+  /** Accept a proposal: record the decision with evidence, create the operations service and SLO, return a repository-init spec (POST /orgs/{org}/product-ideas/{id}/architecture-proposals/{key}/accept) */
+  acceptIdeaProposal(org: string, id: string, key: string, query?: Query): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/product-ideas/${enc(id)}/architecture-proposals/${enc(key)}/accept`, query, undefined);
+  }
+
   /** Ack alert (POST /orgs/{org}/alerts/{id}/ack) */
   ackAlert(org: string, id: string, query?: Query): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/alerts/${enc(id)}/ack`, query, undefined);
@@ -80,6 +85,11 @@ export class AetherionClient {
   /** Add an Ed25519 publisher key (POST /orgs/{org}/extensions/namespaces/{name}/keys) */
   addExtKey(org: string, name: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/extensions/namespaces/${enc(name)}/keys`, query, body);
+  }
+
+  /** Add a requirement by hand (POST /orgs/{org}/product-ideas/{id}/requirements) */
+  addIdeaRequirement(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/product-ideas/${enc(id)}/requirements`, query, body);
   }
 
   /** Add incident note (POST /orgs/{org}/incidents/{id}/notes) */
@@ -167,6 +177,11 @@ export class AetherionClient {
     return this.request("GET", `/orgs/${enc(org)}/ai/usage`, query, undefined);
   }
 
+  /** Answer discovery questions; requirements are re-derived from the answers (POST /orgs/{org}/product-ideas/{id}/answers) */
+  answerIdea(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/product-ideas/${enc(id)}/answers`, query, body);
+  }
+
   /** Apply retention (prunes behind an anchor, keeps referenced evidence) (POST /orgs/{org}/compliance/retention/apply) */
   applyComplianceRetention(org: string, query?: Query): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/compliance/retention/apply`, query, undefined);
@@ -190,6 +205,11 @@ export class AetherionClient {
   /** Approve a requested allocation (not your own; capacity enforced) (POST /orgs/{org}/resource-allocations/{id}/approve) */
   approveAllocation(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/resource-allocations/${enc(id)}/approve`, query, body);
+  }
+
+  /** Approve a draft specification; the author cannot approve their own (POST /orgs/{org}/product-ideas/{id}/specs/{sid}/approve) */
+  approveIdeaSpec(org: string, id: string, sid: string, query?: Query): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/product-ideas/${enc(id)}/specs/${enc(sid)}/approve`, query, undefined);
   }
 
   /** Review and approve the latest mapping version (not by its author) (POST /orgs/{org}/migrations/{id}/mappings/{version}/approve) */
@@ -620,6 +640,16 @@ export class AetherionClient {
   /** Create a source-control migration between two Git connections (owner/name repositories; target_prefix sets the target owner) (POST /orgs/{org}/git-migrations) */
   createGitMigration(org: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/git-migrations`, query, body);
+  }
+
+  /** Record a product idea: problem, audience, value and constraints (budget, deadline, compliance) (POST /orgs/{org}/product-ideas) */
+  createIdea(org: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/product-ideas`, query, body);
+  }
+
+  /** Draft the next specification version from the idea, answers and requirements (POST /orgs/{org}/product-ideas/{id}/specs) */
+  createIdeaSpec(org: string, id: string, query?: Query): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/product-ideas/${enc(id)}/specs`, query, undefined);
   }
 
   /** Create incident (POST /orgs/{org}/incidents) */
@@ -1452,6 +1482,11 @@ export class AetherionClient {
     return this.request("GET", `/orgs/${enc(org)}/entities/${enc(id)}/governance`, query, undefined);
   }
 
+  /** One idea with its answers, status and accepted decision (GET /orgs/{org}/product-ideas/{id}) */
+  getIdea(org: string, id: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/product-ideas/${enc(id)}`, query, undefined);
+  }
+
   /** Get incident (GET /orgs/{org}/incidents/{id}) */
   getIncident(org: string, id: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/incidents/${enc(id)}`, query, undefined);
@@ -1700,6 +1735,21 @@ export class AetherionClient {
   /** Graph health (NEXUS) with per-connection freshness and governance coverage (GET /orgs/{org}/graph/health) */
   graphHealth(org: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/graph/health`, query, undefined);
+  }
+
+  /** Architecture proposals for the approved specification, with scoring reasons, trade-offs and matching blueprints (GET /orgs/{org}/product-ideas/{id}/architecture-proposals) */
+  ideaProposals(org: string, id: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/product-ideas/${enc(id)}/architecture-proposals`, query, undefined);
+  }
+
+  /** Open discovery questions, with follow-ups that apply to the answers so far (GET /orgs/{org}/product-ideas/{id}/questions) */
+  ideaQuestions(org: string, id: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/product-ideas/${enc(id)}/questions`, query, undefined);
+  }
+
+  /** Requirements: derived and manual, must before should before could (GET /orgs/{org}/product-ideas/{id}/requirements) */
+  ideaRequirements(org: string, id: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/product-ideas/${enc(id)}/requirements`, query, undefined);
   }
 
   /** Import an OpenAPI 3.0/3.1 document (JSON or YAML body); ?fail_on_breaking=true rejects breaking changes (POST /orgs/{org}/apis/{api}/versions) */
@@ -2160,6 +2210,16 @@ export class AetherionClient {
   /** List source-control migrations (GET /orgs/{org}/git-migrations) */
   listGitMigrations(org: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/git-migrations`, query, undefined);
+  }
+
+  /** Specification versions, newest first (GET /orgs/{org}/product-ideas/{id}/specs) */
+  listIdeaSpecs(org: string, id: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/product-ideas/${enc(id)}/specs`, query, undefined);
+  }
+
+  /** Product ideas, newest first (GET /orgs/{org}/product-ideas) */
+  listIdeas(org: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/product-ideas`, query, undefined);
   }
 
   /** List incidents (GET /orgs/{org}/incidents) */

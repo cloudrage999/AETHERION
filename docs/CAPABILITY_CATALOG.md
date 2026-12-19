@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 506 |
-| ⚪ planned | 88 |
+| 🟡 prototype | 511 |
+| ⚪ planned | 83 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -22,10 +22,10 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [PRV — Provider Framework](#prv-provider-framework) (10, 10 started)
 - [INT — Integration Catalog](#int-integration-catalog) (104, 84 started)
 - [CMD — Command Center](#cmd-command-center) (4, 4 started)
-- [UXW — Unified User Experience](#uxw-unified-user-experience) (6, 3 started)
+- [UXW — Unified User Experience](#uxw-unified-user-experience) (6, 4 started)
 - [PRJ — Products & Projects](#prj-products--projects) (4, 4 started)
 - [RPF — Resource & Product Factory](#rpf-resource--product-factory) (13, 11 started)
-- [S2P — Startup-to-Production Factory](#s2p-startup-to-production-factory) (17, 9 started)
+- [S2P — Startup-to-Production Factory](#s2p-startup-to-production-factory) (17, 13 started)
 - [BRK — Cloud Resource Brokerage & Marketplace](#brk-cloud-resource-brokerage--marketplace) (12, 10 started)
 - [INF — Infrastructure & Cloud Orchestration](#inf-infrastructure--cloud-orchestration) (18, 15 started)
 - [ENV — Blueprint Engine & Environment Factory](#env-blueprint-engine--environment-factory) (15, 12 started)
@@ -316,7 +316,7 @@ _Source: v7 §7_
 | ID | Capability | Mode | Phase | Status | Security | Providers |
 |---|---|---|---|---|---|---|
 | `CAP-UXW-001` | Enterprise workspace (dashboard, inventory, discovery, graph, migration, governance, cost, change intelligence)<br/><sub>The enterprise workspace (command center, inventory, graph, connections, changes, migrations, governance, costs, evidence, audit, compliance, environments, blueprints, resources, catalog, providers, settings) loads in a real browser without page errors, console errors or error boxes. The browser test found and fixed a Providers page crash on providers without operations.</sub> | native | 3 | 🟡 prototype | low |  |
-| `CAP-UXW-002` | Startup workspace (idea intake, requirements, architecture wizard, blueprints, budget, CI/CD, deployment, readiness) | native | 12 | ⚪ planned | low |  |
+| `CAP-UXW-002` | Startup workspace (idea intake, requirements, architecture wizard, blueprints, budget, CI/CD, deployment, readiness)<br/><sub>Console workspace from idea intake through discovery, requirements, specification, proposals and acceptance to a launch view (pipelines, delivery stages, readiness, budget). Browser-tested with Playwright against a real control plane.</sub> | native | 12 | 🟡 prototype | low |  |
 | `CAP-UXW-003` | Investor & resource-provider workspace (catalog, capacity, allocations, commitments, utilization, ownership records) | native | 11 | ⚪ planned | low |  |
 | `CAP-UXW-004` | Localization and right-to-left (Persian) support<br/><sub>Locale switch (English, Persian) on the login page and console header, remembered per browser; Persian sets lang=fa and dir=rtl, uses Vazirmatn and Persian digits, and the layout mirrors through logical start/end utilities (graphs keep left-to-right geometry). Browser-tested, including WCAG checks in Persian. Translated so far: navigation, header, login and Command Center; other views fall back to English.</sub> | native | 15 | 🟡 prototype | low |  |
 | `CAP-UXW-005` | Accessibility audit (WCAG 2.2 AA)<br/><sub>Automated WCAG 2.2 A/AA audit with axe-core on 15 console views and the login page: no violations (fixed contrast of secondary text, unlabeled selects and icon buttons, a focusable scroll region and list semantics). Automated checks only: no manual screen-reader or keyboard-only audit yet.</sub> | native | 15 | 🟡 prototype | low |  |
@@ -359,10 +359,10 @@ _Source: v7 §4.2; v6 §2.3_
 
 | ID | Capability | Mode | Phase | Status | Security | Providers |
 |---|---|---|---|---|---|---|
-| `CAP-S2P-001` | Idea intake | native | 12 | ⚪ planned | low |  |
-| `CAP-S2P-002` | Requirements discovery | native | 12 | ⚪ planned | low |  |
-| `CAP-S2P-003` | Product specification | native | 12 | ⚪ planned | low |  |
-| `CAP-S2P-004` | Architecture proposals | native | 12 | ⚪ planned | low |  |
+| `CAP-S2P-001` | Idea intake<br/><sub>Ideas with problem, audience, value and constraints (budget, deadline, compliance); validated and audited.</sub> | native | 12 | 🟡 prototype | low |  |
+| `CAP-S2P-002` | Requirements discovery<br/><sub>Rule-based questionnaire with conditional follow-ups; requirements derived from answers (functional, non-functional, constraints) plus manual ones. Fixed question set; no AI interviewing.</sub> | native | 12 | 🟡 prototype | low |  |
+| `CAP-S2P-003` | Product specification<br/><sub>Versioned specifications (structured + Markdown, SHA-256 digest) drafted from the requirements; approved by someone other than the author.</sub> | native | 12 | 🟡 prototype | low |  |
+| `CAP-S2P-004` | Architecture proposals<br/><sub>Two or three rule-based alternatives with components, stack ranking, scoring reasons, trade-offs, relative cost class and matching published blueprints; acceptance records evidence and creates the service and SLO. Cost classes are relative, not priced.</sub> | native | 12 | 🟡 prototype | low |  |
 | `CAP-S2P-005` | Technology stack recommendations (stack profiles)<br/><sub>Stack profiles (Go, Python, Node, generic) with strengths and trade-offs; recommendations are a transparent rule score over workload, team languages, latency, throughput, real-time and footprint, with every point explained, and hand a repository-init spec to repository initialization. Rule-based, not AI.</sub> | native | 4 | 🟡 prototype | low |  |
 | `CAP-S2P-006` | Repository initialization<br/><sub>Empty repositories on a Git connection get a generated first commit (Go, Python, Node or generic skeleton, Makefile, Dockerfile, CI for GitHub Actions or GitLab CI, CODEOWNERS, README) pushed by a worker; repositories with history are refused and the pushed ref is verified. Tested against a real Gitea.</sub> | native | 5 | 🟡 prototype | low |  |
 | `CAP-S2P-007` | Development workspace provisioning | native | 5 | ⚪ planned | low |  |
