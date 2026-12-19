@@ -760,6 +760,10 @@ class _Operations:
         """Delete a saved scenario and its runs (DELETE /orgs/{org}/resilience/scenarios/{id})"""
         return self.request("DELETE", f"/orgs/{_q(org, safe='')}/resilience/scenarios/{_q(id, safe='')}", query, None)
 
+    def delete_stage_target(self, org, id, stage, query=None):
+        """Unbind a stage; its deployments are reported by the CD system again (DELETE /orgs/{org}/ops/services/{id}/stage-targets/{stage})"""
+        return self.request("DELETE", f"/orgs/{_q(org, safe='')}/ops/services/{_q(id, safe='')}/stage-targets/{_q(stage, safe='')}", query, None)
+
     def delete_workspace(self, org, id, query=None):
         """Delete a workspace and its home volume (snapshots are kept) (DELETE /orgs/{org}/workspaces/{id})"""
         return self.request("DELETE", f"/orgs/{_q(org, safe='')}/workspaces/{_q(id, safe='')}", query, None)
@@ -849,7 +853,7 @@ class _Operations:
         return self.request("GET", f"/orgs/{_q(org, safe='')}/quality/evaluate", query, None)
 
     def evaluate_readiness(self, org, query=None, body=None):
-        """Evaluate product or production readiness of a service from live records; stored with evidence (POST /orgs/{org}/readiness-evaluations)"""
+        """Evaluate product, prelaunch or production readiness of a service from live records; stored with evidence (POST /orgs/{org}/readiness-evaluations)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/readiness-evaluations", query, body)
 
     def event_stream(self, org, query=None):
@@ -1900,6 +1904,10 @@ class _Operations:
         """Supported technology stack profiles with what each is good for and its trade-offs (GET /orgs/{org}/stack-profiles)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/stack-profiles", query, None)
 
+    def list_stage_targets(self, org, id, query=None):
+        """Promotion stages bound to the environments that run them (GET /orgs/{org}/ops/services/{id}/stage-targets)"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/ops/services/{_q(id, safe='')}/stage-targets", query, None)
+
     def list_tokens(self, org, query=None):
         """List API tokens (metadata only) (GET /orgs/{org}/tokens)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/tokens", query, None)
@@ -2072,6 +2080,10 @@ class _Operations:
         """Preview the first commit of a new repository (service skeleton, tests, Makefile, Dockerfile, CI) without pushing (POST /orgs/{org}/repository-inits/preview)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/repository-inits/preview", query, body)
 
+    def product_delivery(self, org, id, query=None):
+        """Product delivery view: what runs in each stage, the gates for the newest approved release and the next step (GET /orgs/{org}/ops/services/{id}/delivery)"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/ops/services/{_q(id, safe='')}/delivery", query, None)
+
     def promote_environment(self, org, id, query=None, body=None):
         """Promote a ready environment to another type (same signed blueprint version) (POST /orgs/{org}/environments/{id}/promote)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/environments/{_q(id, safe='')}/promote", query, body)
@@ -2199,6 +2211,10 @@ class _Operations:
     def put_settings(self, org, query=None, body=None):
         """Save settings (allowed providers, token TTL cap, default environment TTL, project requirement) (PUT /orgs/{org}/settings)"""
         return self.request("PUT", f"/orgs/{_q(org, safe='')}/settings", query, body)
+
+    def put_stage_target(self, org, id, stage, query=None, body=None):
+        """Bind a promotion stage to an environment; deployments to it upgrade that environment's release input and finish when it settles (PUT /orgs/{org}/ops/services/{id}/stage-targets/{stage})"""
+        return self.request("PUT", f"/orgs/{_q(org, safe='')}/ops/services/{_q(id, safe='')}/stage-targets/{_q(stage, safe='')}", query, body)
 
     def put_supply_chain_policy(self, org, query=None, body=None):
         """Set the supply-chain admission and license policy (PUT /orgs/{org}/supply-chain/policy)"""

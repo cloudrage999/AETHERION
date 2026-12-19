@@ -200,7 +200,7 @@ func (p *Provider) planResource(ctx context.Context, c *client, r provider.Chang
 		if err != nil {
 			return nil, err
 		}
-		pl.TargetRef = "docker:network/" + s.name
+		pl.TargetRef = c.ref(ctx, "network", s.name)
 		cur, err := c.network(ctx, s.name)
 		if err != nil {
 			return nil, err
@@ -234,7 +234,7 @@ func (p *Provider) planResource(ctx context.Context, c *client, r provider.Chang
 		if err != nil {
 			return nil, err
 		}
-		pl.TargetRef = "docker:network/" + s.name
+		pl.TargetRef = c.ref(ctx, "network", s.name)
 		cur, err := c.network(ctx, s.name)
 		if err != nil {
 			return nil, err
@@ -255,7 +255,7 @@ func (p *Provider) planResource(ctx context.Context, c *client, r provider.Chang
 		if !nameRe.MatchString(name) || !nameRe.MatchString(nw) {
 			return nil, provider.Business("container and network must be simple names")
 		}
-		pl.TargetRef = target(name)
+		pl.TargetRef = c.ref(ctx, "container", name)
 		ct, err := c.inspect(ctx, name)
 		if err != nil {
 			return nil, err
@@ -305,7 +305,7 @@ func (p *Provider) planResource(ctx context.Context, c *client, r provider.Chang
 		if !nameRe.MatchString(name) {
 			return nil, provider.Business("volume must be a simple name")
 		}
-		pl.TargetRef = "docker:volume/" + name
+		pl.TargetRef = c.ref(ctx, "volume", name)
 		v, err := c.volumeInfo(ctx, name)
 		if err != nil {
 			return nil, err

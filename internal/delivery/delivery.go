@@ -21,6 +21,7 @@ import (
 
 	"github.com/aetherion/aetherion/internal/audit"
 	"github.com/aetherion/aetherion/internal/backup"
+	"github.com/aetherion/aetherion/internal/environment"
 	"github.com/aetherion/aetherion/internal/evidence"
 	"github.com/aetherion/aetherion/internal/finops"
 	"github.com/aetherion/aetherion/internal/ops"
@@ -57,6 +58,7 @@ type Service struct {
 	FinOps      *finops.Service
 	Quality     *quality.Service
 	Engine      *workflow.Engine
+	Envs        *environment.Service
 	Log         *slog.Logger
 	Now         func() time.Time
 }

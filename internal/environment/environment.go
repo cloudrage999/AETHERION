@@ -64,6 +64,9 @@ type Service struct {
 	Resources  AllocationChecker // optional: enforces resource allocations
 	Budget     BudgetGuard       // optional: prices installs and enforces budgets
 	Log        *slog.Logger
+	// OnSettled hooks run in the settling transaction when an environment reaches a resting
+	// status (for example, the delivery workflow finishing a deployment, CAP-S2P-013).
+	OnSettled []func(ctx context.Context, tx pgx.Tx, tenantID, cellID, envID, to string) error
 }
 
 // CostItem is one resource an install would create, for pricing.
@@ -917,7 +920,15 @@ func (s *Service) settle(ctx context.Context, tx pgx.Tx, tenantID, cellID, envID
 		Target: "environment:" + envID, Outcome: outcome, Payload: map[string]any{"evidence_id": ev.ID, "evidence_sha256": ev.BlobSHA256}}); err != nil {
 		return err
 	}
-	return s.onTestSettled(ctx, tx, tenantID, cellID, envID, to)
+	if err := s.onTestSettled(ctx, tx, tenantID, cellID, envID, to); err != nil {
+		return err
+	}
+	for _, h := range s.OnSettled {
+		if err := h(ctx, tx, tenantID, cellID, envID, to); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 const envCols = `e.id,e.project_id,e.name,e.type,e.blueprint_id,b.name,b.version,b.digest,e.inputs,e.bindings,e.status,e.owner,e.expires_at,
