@@ -463,6 +463,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-NEX-009` | Change Intelligence: recovery feasibility | 🟡 prototype |  | `internal/nexus/intel_test.go#TestRecoveryFeasibility`<br/>`internal/api/intelligence_e2e_test.go#TestChangeIntelligence` |
 | `CAP-NEX-010` | Change Intelligence: transparent, versioned risk scoring rules | 🟡 prototype |  | `internal/api/e2e_test.go#TestVerticalSlice` |
 | `CAP-NEX-011` | Change Rehearsal: plan and dry run before execution | 🟡 prototype |  | `internal/api/e2e_test.go#TestVerticalSlice` |
+| `CAP-NEX-012` | Change Rehearsal: ephemeral environment rehearsal where blueprints support it | 🟡 prototype |  | `internal/environment/rehearsal.go`<br/>`internal/api/rehearsal_e2e_test.go#TestChangeRehearsal`<br/>`docs/guides/change-rehearsal.md` |
 | `CAP-NEX-013` | Change Rehearsal: rehearsed vs actual outcome comparison | 🟡 prototype |  | `internal/api/intelligence_e2e_test.go#TestChangeIntelligence` |
 | `CAP-NEX-014` | What-if simulation (host failure, DB migration, 5x traffic, Kubernetes removal, provider replacement) | 🟡 prototype |  | `internal/api/whatif_e2e_test.go#TestWhatIf` |
 | `CAP-NEX-015` | Output levels on every analysis (deterministic, graph-derived, estimate, prediction, unknown) | 🟡 prototype |  | `internal/api/e2e_test.go#TestVerticalSlice` |
@@ -524,7 +525,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 - **Phase 6** (6): CAP-INT-050, CAP-INT-059, CAP-INT-061, CAP-MIG-018, CAP-MIG-020, CAP-MIG-027
 - **Phase 7** (1): CAP-INT-043
 - **Phase 8** (1): CAP-INT-100
-- **Phase 9** (3): CAP-NEX-012, CAP-NEX-016, CAP-XPR-001
+- **Phase 9** (2): CAP-NEX-016, CAP-XPR-001
 - **Phase 10** (1): CAP-INT-096
 - **Phase 11** (3): CAP-UXW-003, CAP-S2P-017, CAP-BRK-008
 - **Phase 12** (22): CAP-INT-102, CAP-UXW-002, CAP-S2P-001, CAP-S2P-002, CAP-S2P-003, CAP-S2P-004, CAP-AIC-001, CAP-AIC-002, CAP-AIC-003, CAP-AIC-004, CAP-AIC-007, CAP-AIC-008, CAP-AIC-009, CAP-AIC-010, CAP-AIC-011, CAP-AIC-012, CAP-AIC-013, CAP-AIC-016, CAP-AIF-009, CAP-AIF-011, CAP-AIF-012, CAP-AIF-013

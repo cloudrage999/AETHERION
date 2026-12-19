@@ -2123,6 +2123,13 @@ func (c *Client) GetRegistryMigration(ctx context.Context, org string, id string
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/registry-migrations/"+url.PathEscape(id)+"", query, nil)
 }
 
+// GetRehearsal: One rehearsal with its plan, stage outcomes and evidence
+//
+// GET /orgs/{org}/rehearsals/{id}
+func (c *Client) GetRehearsal(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/rehearsals/"+url.PathEscape(id)+"", query, nil)
+}
+
 // GetRelAuthz: Relationship-based authorization settings (OpenFGA store, model and mode); the API key is only a reference
 //
 // GET /orgs/{org}/relationship-authz
@@ -3178,6 +3185,13 @@ func (c *Client) ListRecommendations(ctx context.Context, org string, query url.
 // GET /orgs/{org}/registry-migrations
 func (c *Client) ListRegistryMigrations(ctx context.Context, org string, query url.Values) (*Response, error) {
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/registry-migrations", query, nil)
+}
+
+// ListRehearsals: Rehearsals of an environment, newest first
+//
+// GET /orgs/{org}/environments/{id}/rehearsals
+func (c *Client) ListRehearsals(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/environments/"+url.PathEscape(id)+"/rehearsals", query, nil)
 }
 
 // ListRelGrants: Relationship grants written by AETHERION, optionally for one object
@@ -4550,6 +4564,13 @@ func (c *Client) StartMigrationRun(ctx context.Context, org string, id string, w
 // POST /orgs/{org}/incidents/{id}/postmortem
 func (c *Client) StartPostmortem(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/incidents/"+url.PathEscape(id)+"/postmortem", query, nil)
+}
+
+// StartRehearsal: Rehearse an upgrade on a throwaway copy of the environment: install the current revision, upgrade it to the target, tear it down; the source is never touched
+//
+// POST /orgs/{org}/environments/{id}/rehearsals
+func (c *Client) StartRehearsal(ctx context.Context, org string, id string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/environments/"+url.PathEscape(id)+"/rehearsals", query, body)
 }
 
 // StartRemoteSession: Start a session: an SSH certificate for your public key, or a Guacamole session URL
