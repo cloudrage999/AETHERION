@@ -1216,6 +1216,10 @@ class _Operations:
         """Get a registry migration with its last sync and verification results per tag (GET /orgs/{org}/registry-migrations/{id})"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/registry-migrations/{_q(id, safe='')}", query, None)
 
+    def get_rehearsal(self, org, id, query=None):
+        """One rehearsal with its plan, stage outcomes and evidence (GET /orgs/{org}/rehearsals/{id})"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/rehearsals/{_q(id, safe='')}", query, None)
+
     def get_rel_authz(self, org, query=None):
         """Relationship-based authorization settings (OpenFGA store, model and mode); the API key is only a reference (GET /orgs/{org}/relationship-authz)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/relationship-authz", query, None)
@@ -1819,6 +1823,10 @@ class _Operations:
     def list_registry_migrations(self, org, query=None):
         """List artifact repository migrations (GET /orgs/{org}/registry-migrations)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/registry-migrations", query, None)
+
+    def list_rehearsals(self, org, id, query=None):
+        """Rehearsals of an environment, newest first (GET /orgs/{org}/environments/{id}/rehearsals)"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/environments/{_q(id, safe='')}/rehearsals", query, None)
 
     def list_rel_grants(self, org, query=None):
         """Relationship grants written by AETHERION, optionally for one object (GET /orgs/{org}/relationship-grants)"""
@@ -2603,6 +2611,10 @@ class _Operations:
     def start_postmortem(self, org, id, query=None):
         """Start postmortem (POST /orgs/{org}/incidents/{id}/postmortem)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/incidents/{_q(id, safe='')}/postmortem", query, None)
+
+    def start_rehearsal(self, org, id, query=None, body=None):
+        """Rehearse an upgrade on a throwaway copy of the environment: install the current revision, upgrade it to the target, tear it down; the source is never touched (POST /orgs/{org}/environments/{id}/rehearsals)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/environments/{_q(id, safe='')}/rehearsals", query, body)
 
     def start_remote_session(self, org, query=None, body=None):
         """Start a session: an SSH certificate for your public key, or a Guacamole session URL (POST /orgs/{org}/remote/sessions)"""
