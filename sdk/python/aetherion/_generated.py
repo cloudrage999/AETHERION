@@ -100,6 +100,10 @@ class _Operations:
         """Apply retention (prunes behind an anchor, keeps referenced evidence) (POST /orgs/{org}/compliance/retention/apply)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/compliance/retention/apply", query, None)
 
+    def apply_ops_kit(self, org, id, query=None, body=None):
+        """Set up on-call, runbook, alerting, SLOs, a restore-verified backup policy with DR plan and a Grafana dashboard for a service; keeps what exists; dry_run previews (POST /orgs/{org}/ops/services/{id}/operations-kit)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/ops/services/{_q(id, safe='')}/operations-kit", query, body)
+
     def apply_retention(self, org, query=None):
         """Prune closed observation history older than each policy (audited) (POST /orgs/{org}/retention-policies/apply)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/retention-policies/apply", query, None)

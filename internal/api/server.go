@@ -54,6 +54,7 @@ import (
 	"github.com/aetherion/aetherion/internal/nexus"
 	"github.com/aetherion/aetherion/internal/observe"
 	"github.com/aetherion/aetherion/internal/ops"
+	"github.com/aetherion/aetherion/internal/opskit"
 	"github.com/aetherion/aetherion/internal/oracle"
 	"github.com/aetherion/aetherion/internal/platform/config"
 	"github.com/aetherion/aetherion/internal/platform/db"
@@ -110,6 +111,7 @@ type Server struct {
 	Ops              *ops.Service
 	Compliance       *compliance.Service
 	DR               *dr.Service
+	OpsKit           *opskit.Service
 	SupplyChain      *supplychain.Service
 	Delivery         *delivery.Service
 	Quality          *quality.Service
@@ -440,6 +442,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("PUT "+o+"/ops/services/{id}/stage-targets/{stage}", s.authn(s.putStageTarget))
 	mux.HandleFunc("DELETE "+o+"/ops/services/{id}/stage-targets/{stage}", s.authn(s.deleteStageTarget))
 	mux.HandleFunc("GET "+o+"/ops/services/{id}/delivery", s.authn(s.productDelivery))
+	mux.HandleFunc("POST "+o+"/ops/services/{id}/operations-kit", s.authn(s.applyOpsKit))
 	mux.HandleFunc("GET "+o+"/ops/services/{id}/context", s.authn(s.serviceContext))
 	mux.HandleFunc("GET "+o+"/deployments", s.authn(s.listDeployments))
 	mux.HandleFunc("POST "+o+"/deployments", s.authn(s.createDeployment))
@@ -1064,6 +1067,7 @@ func mapErr(err error) error {
 	var rerr2 *relauthz.Error
 	var lerr *lineage.Error
 	var rierr *repoinit.Error
+	var okerr *opskit.Error
 	var bmerr *benchmark.Error
 	var wserr *workspace.Error
 	var polerr *policy.Error
@@ -1107,6 +1111,8 @@ func mapErr(err error) error {
 		return httpx.Errorf(lerr.Code, errCode(lerr.Code), "%s", lerr.Msg)
 	case errors.As(err, &rierr):
 		return httpx.Errorf(rierr.Code, errCode(rierr.Code), "%s", rierr.Msg)
+	case errors.As(err, &okerr):
+		return httpx.Errorf(okerr.Code, errCode(okerr.Code), "%s", okerr.Msg)
 	case errors.As(err, &anerr):
 		return httpx.Errorf(anerr.Code, errCode(anerr.Code), "%s", anerr.Msg)
 	case errors.As(err, &foerr):

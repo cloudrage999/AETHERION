@@ -2785,9 +2785,14 @@ domains:
         title: "Observability and backup configuration"
         mode: native
         phase: 7
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/opskit/opskit.go"
+          - "internal/api/opskit_e2e_test.go#TestOperationsKit"
+          - "docs/guides/operations-kit.md"
+        notes: "One call sets up on-call, runbook, alert rule, SLOs, a restore-verified backup policy with DR plan and a Grafana dashboard (through the change engine). Tested against real PostgreSQL and Grafana. The dashboard shows the service and SLO objectives only; no metric queries are generated. Backups for PostgreSQL connections only (what backup policies support)."
       - id: CAP-S2P-017
         title: "Scaling and optimization guidance"
         mode: native

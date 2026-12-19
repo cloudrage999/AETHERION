@@ -170,6 +170,13 @@ func (c *Client) ApplyComplianceRetention(ctx context.Context, org string, query
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/compliance/retention/apply", query, nil)
 }
 
+// ApplyOpsKit: Set up on-call, runbook, alerting, SLOs, a restore-verified backup policy with DR plan and a Grafana dashboard for a service; keeps what exists; dry_run previews
+//
+// POST /orgs/{org}/ops/services/{id}/operations-kit
+func (c *Client) ApplyOpsKit(ctx context.Context, org string, id string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/ops/services/"+url.PathEscape(id)+"/operations-kit", query, body)
+}
+
 // ApplyRetention: Prune closed observation history older than each policy (audited)
 //
 // POST /orgs/{org}/retention-policies/apply
