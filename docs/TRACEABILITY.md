@@ -231,6 +231,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-S2P-014` | Production readiness assessment | 🟡 prototype |  | `internal/api/readiness_e2e_test.go#TestReadiness` |
 | `CAP-S2P-015` | Production deployment | 🟡 prototype |  | `internal/delivery/product.go`<br/>`internal/readiness/readiness.go`<br/>`internal/api/product_delivery_e2e_test.go#TestProductDelivery`<br/>`docs/guides/product-delivery.md` |
 | `CAP-S2P-016` | Observability and backup configuration | 🟡 prototype |  | `internal/opskit/opskit.go`<br/>`internal/api/opskit_e2e_test.go#TestOperationsKit`<br/>`docs/guides/operations-kit.md` |
+| `CAP-S2P-017` | Scaling and optimization guidance | 🟡 prototype |  | `internal/api/product_e2e_test.go#TestIdeaToArchitecture` |
 | `CAP-BRK-001` | Internal resource catalog (compute, bare metal, GPU, Kubernetes, DBs, storage, backup, networking, models, inference) | 🟡 prototype |  | `internal/api/brokerage_e2e_test.go#TestBrokerage`<br/>`internal/brokerage/brokerage.go` |
 | `CAP-BRK-002` | Provider comparison: price and billing model | 🟡 prototype |  | `internal/api/brokerage_e2e_test.go#TestBrokerage`<br/>`internal/brokerage/brokerage.go`<br/>`internal/brokerage/compare_test.go#TestCompare`<br/>`internal/brokerage/compare.go` |
 | `CAP-BRK-003` | Provider comparison: capacity, region and availability | 🟡 prototype |  | `internal/api/brokerage_e2e_test.go#TestBrokerage`<br/>`internal/brokerage/brokerage.go`<br/>`internal/brokerage/compare_test.go#TestCompare`<br/>`internal/brokerage/compare.go` |
@@ -540,7 +541,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 - **Phase 8** (1): CAP-INT-100
 - **Phase 9** (2): CAP-NEX-016, CAP-XPR-001
 - **Phase 10** (1): CAP-INT-096
-- **Phase 11** (3): CAP-UXW-003, CAP-S2P-017, CAP-BRK-008
+- **Phase 11** (2): CAP-UXW-003, CAP-BRK-008
 - **Phase 12** (15): CAP-INT-102, CAP-AIC-001, CAP-AIC-002, CAP-AIC-003, CAP-AIC-004, CAP-AIC-007, CAP-AIC-008, CAP-AIC-011, CAP-AIC-012, CAP-AIC-013, CAP-AIC-016, CAP-AIF-009, CAP-AIF-011, CAP-AIF-012, CAP-AIF-013
 - **Phase 13** (2): CAP-EXT-009, CAP-EXT-014
 - **Phase 14** (9): CAP-KRN-005, CAP-TEN-016, CAP-INF-005, CAP-DPL-003, CAP-DPL-004, CAP-DPL-005, CAP-DPL-007, CAP-DPL-008, CAP-DPL-010

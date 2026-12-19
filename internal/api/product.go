@@ -128,3 +128,10 @@ func (s *Server) provisionIdeaWorkspace(w http.ResponseWriter, r *http.Request) 
 		return map[string]any{"workspace": ws}, err
 	})
 }
+
+func (s *Server) scalingGuidance(w http.ResponseWriter, r *http.Request) {
+	s.opsTx(w, r, authz.OpsRead, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
+		g, err := s.Products.ScalingGuidance(r.Context(), tx, r.PathValue("id"))
+		return map[string]any{"guidance": g}, err
+	})
+}

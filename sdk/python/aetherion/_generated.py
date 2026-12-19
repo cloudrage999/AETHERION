@@ -2564,6 +2564,10 @@ class _Operations:
         """Save runbook (POST /orgs/{org}/runbooks)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/runbooks", query, body)
 
+    def scaling_guidance(self, org, id, query=None):
+        """Rule-based scaling and optimization guidance from SLO traffic, error budgets, incidents and the product's expected scale, each recommendation with its basis (GET /orgs/{org}/ops/services/{id}/scaling-guidance)"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/ops/services/{_q(id, safe='')}/scaling-guidance", query, None)
+
     def schedule_shifts(self, org, id, query=None):
         """Schedule shifts (GET /orgs/{org}/oncall/schedules/{id}/shifts)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/oncall/schedules/{_q(id, safe='')}/shifts", query, None)
