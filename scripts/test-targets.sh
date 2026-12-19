@@ -147,6 +147,14 @@ up_prometheus() {
   echo "export AETHER_TEST_PROMETHEUS=http://127.0.0.1:9090"
 }
 
+up_pgvector() {
+  # PostgreSQL 17 with the pgvector extension, for vector collections (CAP-AIC-009).
+  docker rm -f aeth-pgvector >/dev/null 2>&1 || true
+  docker run -d --name aeth-pgvector -p 127.0.0.1:5461:5432 -e POSTGRES_PASSWORD=aeth-test-pw pgvector/pgvector:pg17 >/dev/null
+  for _ in $(seq 1 30); do docker exec aeth-pgvector pg_isready -U postgres -h 127.0.0.1 >/dev/null 2>&1 && break; sleep 1; done
+  echo "export AETHER_TEST_PGVECTOR=127.0.0.1:5461 AETHER_TEST_PGVECTOR_PASSWORD=aeth-test-pw"
+}
+
 up_pg17() {
   # A PostgreSQL 17 server on 127.0.0.1:5433 as the target of version-upgrade migrations
   # (the CI database is PostgreSQL 16).
@@ -240,7 +248,7 @@ up_analytics() {
 
 up_pgrepl() {
   # PostgreSQL 17 streaming replication for failover tests: a primary on 127.0.0.1:5440 and a
-  # hot standby on 127.0.0.1:5441 seeded with pg_basebackup -R. Password: aeth-test-pw.
+  # hot standby on 127.0.0.1:5461 seeded with pg_basebackup -R. Password: aeth-test-pw.
   docker rm -f aeth-pg-primary aeth-pg-standby >/dev/null 2>&1 || true
   docker run -d --name aeth-pg-primary "${NET_ARGS[@]}" -e POSTGRES_PASSWORD=aeth-test-pw postgres:17-alpine \
     -c port=5440 -c listen_addresses=127.0.0.1 -c wal_level=replica -c max_wal_senders=10 -c wal_keep_size=256MB >/dev/null
@@ -248,7 +256,7 @@ up_pgrepl() {
   docker exec aeth-pg-primary sh -c 'echo "host replication all 127.0.0.1/32 scram-sha-256" >> "$PGDATA/pg_hba.conf"' >/dev/null
   docker exec -u postgres aeth-pg-primary psql -q -h 127.0.0.1 -p 5440 -c 'SELECT pg_reload_conf()' >/dev/null
   pgrepl_standby aeth-pg-standby 5441 5440
-  echo "export AETHER_TEST_PGREPL_PRIMARY=127.0.0.1:5440 AETHER_TEST_PGREPL_STANDBY=127.0.0.1:5441 AETHER_TEST_PGREPL_PASSWORD=aeth-test-pw"
+  echo "export AETHER_TEST_PGREPL_PRIMARY=127.0.0.1:5440 AETHER_TEST_PGREPL_STANDBY=127.0.0.1:5461 AETHER_TEST_PGREPL_PASSWORD=aeth-test-pw"
 }
 
 pgrepl_standby() {
@@ -439,7 +447,7 @@ up_kms() {
 }
 
 case "${1:-up}" in
-  up) up_k3s; up_sshd; up_data; up_observability; up_delivery; up_ansible; up_dns; up_pgbackrest; up_workspaces; up_infra; up_kms; up_firewall; up_lb; up_prometheus; up_pg17; up_registry2; up_git; up_grafana2 ;;
+  up) up_k3s; up_sshd; up_data; up_observability; up_delivery; up_ansible; up_dns; up_pgbackrest; up_workspaces; up_infra; up_kms; up_firewall; up_lb; up_prometheus; up_pg17; up_pgvector; up_registry2; up_git; up_grafana2 ;;
   infra) up_infra ;;
   kms) up_kms ;;
   pki) setup_pki ;;
@@ -447,6 +455,7 @@ case "${1:-up}" in
   lb) up_lb ;;
   prometheus) up_prometheus ;;
   pg17) up_pg17 ;;
+  pgvector) up_pgvector ;;
   registry2) up_registry2 ;;
   git) up_git ;;
   grafana2) up_grafana2 ;;

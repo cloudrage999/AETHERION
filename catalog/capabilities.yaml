@@ -5368,9 +5368,12 @@ domains:
         title: "RAG infrastructure and vector databases"
         mode: connected
         phase: 12
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "providers/postgres/vector_test.go#TestLiveVectorCollections"
+        notes: "pgvector collections on PostgreSQL connections through the change pipeline: extension enablement, collection table with jsonb metadata, HNSW or IVFFlat index per metric (cosine, L2, inner product), independent verification (types, index access method and operator class, a nearest-neighbour probe), discovery as postgres.vector_collection, and a guarded destructive drop. Tested on pgvector/pgvector:pg17, including the planner using the HNSW index. Limits: AETHERION does not compute embeddings or serve retrieval queries; other vector databases (Qdrant, Weaviate, Milvus) are not integrated."
       - id: CAP-AIC-010
         title: "Dataset management"
         mode: native
