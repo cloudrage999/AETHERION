@@ -54,6 +54,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-TEN-013` | PostgreSQL row-level security by tenant | 🟡 prototype |  | `internal/api/e2e_test.go#TestTenantIsolation` |
 | `CAP-TEN-014` | Tenant-scoped data access layer | 🟡 prototype |  | `internal/api/e2e_test.go#TestTenantIsolation` |
 | `CAP-TEN-015` | Tenant isolation across events, cache, object storage and workers | 🟡 prototype |  | `internal/api/identity_e2e_test.go#TestAdminTenantIsolation`<br/>`internal/api/e2e_test.go#TestTenantIsolation` |
+| `CAP-TEN-016` | Tenant placement registry and future tenant migration between cells | 🟡 prototype |  | `internal/api/cells_e2e_test.go#TestCellPlacement`<br/>`docs/guides/cells-and-placement.md` |
 | `CAP-TEN-017` | Delegated authorization and short-lived credentials | 🟡 prototype |  | `internal/api/identity_e2e_test.go#TestIdentityAdmin`<br/>`internal/authz/authz_test.go#TestScopesCover` |
 | `CAP-SEC-001` | Deny-by-default role-based access control | 🟡 prototype |  | `internal/authz/authz_test.go#TestDenyByDefault`<br/>`internal/api/e2e_test.go#TestVerticalSlice` |
 | `CAP-SEC-002` | Attribute-based policy evaluation (environment, risk, data class, time) | 🟡 prototype |  | `internal/authz/authz_test.go#TestPolicyMatrix` |
@@ -548,5 +549,5 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 - **Phase 11** (2): CAP-UXW-003, CAP-BRK-008
 - **Phase 12** (15): CAP-INT-102, CAP-AIC-001, CAP-AIC-002, CAP-AIC-003, CAP-AIC-004, CAP-AIC-007, CAP-AIC-008, CAP-AIC-011, CAP-AIC-012, CAP-AIC-013, CAP-AIC-016, CAP-AIF-009, CAP-AIF-011, CAP-AIF-012, CAP-AIF-013
 - **Phase 13** (2): CAP-EXT-009, CAP-EXT-014
-- **Phase 14** (9): CAP-KRN-005, CAP-TEN-016, CAP-INF-005, CAP-DPL-003, CAP-DPL-004, CAP-DPL-005, CAP-DPL-007, CAP-DPL-008, CAP-DPL-010
+- **Phase 14** (8): CAP-KRN-005, CAP-INF-005, CAP-DPL-003, CAP-DPL-004, CAP-DPL-005, CAP-DPL-007, CAP-DPL-008, CAP-DPL-010
 - **Phase 15** (14): CAP-RES-013, CAP-INT-008, CAP-INT-009, CAP-INT-018, CAP-UXW-006, CAP-BRK-012, CAP-INF-004, CAP-MIG-023, CAP-MIG-024, CAP-MIG-028, CAP-MIG-033, CAP-MIG-034, CAP-NEX-038, CAP-XPR-004

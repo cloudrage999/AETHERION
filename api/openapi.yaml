@@ -7221,6 +7221,63 @@ paths:
       x-permission: cost:read
       responses:
         "200": { description: OK }
+  /platform/cells:
+    get:
+      operationId: listCells
+      tags: [platform]
+      summary: "List cells with region, residency tags, capacity, status, database and placed organizations (platform administrators)"
+      x-permission: platform admin
+      responses:
+        "200": { description: OK }
+  /platform/cells/{id}:
+    parameters: [{ $ref: "#/components/parameters/id" }]
+    put:
+      operationId: putCell
+      tags: [platform]
+      summary: "Register or update a cell: region, residency tags, capacity, status (active, draining, closed) and database"
+      x-permission: platform admin
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /platform/orgs/{org}/placement:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      operationId: getPlacement
+      tags: [platform]
+      summary: "Read an organization's cell placement with its residency requirement and placement history"
+      x-permission: platform admin
+      responses:
+        "200": { description: OK }
+  /platform/orgs/{org}/residency:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    put:
+      operationId: putResidency
+      tags: [platform]
+      summary: "Set the residency tags an organization's cell must carry; refused when its current cell does not"
+      x-permission: platform admin
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /platform/orgs/{org}/placement/plan:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    post:
+      operationId: planMove
+      tags: [platform]
+      summary: "Plan moving an organization to another cell: rows per table, blockers (residency, capacity, status, in-flight jobs, other databases) and warnings"
+      x-permission: platform admin
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /platform/orgs/{org}/placement/move:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    post:
+      operationId: moveOrg
+      tags: [platform]
+      summary: "Move an organization between cells sharing this database: every tenant row re-labelled in one transaction, ledgers kept, history and audit"
+      x-permission: platform admin
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
 components:
   securitySchemes:
     bearer:

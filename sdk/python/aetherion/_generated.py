@@ -1232,6 +1232,10 @@ class _Operations:
         """A run with stages, artifacts and test reports (GET /orgs/{org}/pipeline-runs/{id})"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/pipeline-runs/{_q(id, safe='')}", query, None)
 
+    def get_placement(self, org, query=None):
+        """Read an organization's cell placement with its residency requirement and placement history (GET /platform/orgs/{org}/placement)"""
+        return self.request("GET", f"/platform/orgs/{_q(org, safe='')}/placement", query, None)
+
     def get_postmortem(self, org, id, query=None):
         """Get postmortem (GET /orgs/{org}/incidents/{id}/postmortem)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/incidents/{_q(id, safe='')}/postmortem", query, None)
@@ -1615,6 +1619,10 @@ class _Operations:
     def list_capacity(self, org, query=None):
         """List tracked capacity items with exhaustion forecasts (GET /orgs/{org}/capacity)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/capacity", query, None)
+
+    def list_cells(self, query=None):
+        """List cells with region, residency tags, capacity, status, database and placed organizations (platform administrators) (GET /platform/cells)"""
+        return self.request("GET", f"/platform/cells", query, None)
 
     def list_certificates(self, org, query=None):
         """Discovered TLS certificates by expiry: expired, expiring within within_days (default 30), ok and revoked; attention=true lists only expired and expiring (GET /orgs/{org}/certificates)"""
@@ -2096,6 +2104,10 @@ class _Operations:
         """Move an item on the board (status, after, before) (POST /orgs/{org}/work/items/{key}/move)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/work/items/{_q(key, safe='')}/move", query, body)
 
+    def move_org(self, org, query=None, body=None):
+        """Move an organization between cells sharing this database: every tenant row re-labelled in one transaction, ledgers kept, history and audit (POST /platform/orgs/{org}/placement/move)"""
+        return self.request("POST", f"/platform/orgs/{_q(org, safe='')}/placement/move", query, body)
+
     def msg_overview(self, org, id, query=None):
         """Queue a broker overview: topics or queues with message counts, consumers, consumer-group lag and dead-letter routes (Kafka, Redpanda, RabbitMQ) (POST /orgs/{org}/connections/{id}/messaging/overview)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/connections/{_q(id, safe='')}/messaging/overview", query, None)
@@ -2171,6 +2183,10 @@ class _Operations:
     def pipeline_webhook(self, id, provider, query=None, body=None):
         """GitHub workflow_run or GitLab pipeline webhook, authenticated by the pipeline's webhook secret (X-Hub-Signature-256 or X-Gitlab-Token) (POST /hooks/pipelines/{id}/{provider})"""
         return self.request("POST", f"/hooks/pipelines/{_q(id, safe='')}/{_q(provider, safe='')}", query, body)
+
+    def plan_move(self, org, query=None, body=None):
+        """Plan moving an organization to another cell: rows per table, blockers (residency, capacity, status, in-flight jobs, other databases) and warnings (POST /platform/orgs/{org}/placement/plan)"""
+        return self.request("POST", f"/platform/orgs/{_q(org, safe='')}/placement/plan", query, body)
 
     def post_alertmanager(self, org, query=None, body=None):
         """Post alertmanager (POST /orgs/{org}/alerts/alertmanager)"""
@@ -2256,6 +2272,10 @@ class _Operations:
         """Set the second-approval threshold and price staleness (PUT /orgs/{org}/brokerage/settings)"""
         return self.request("PUT", f"/orgs/{_q(org, safe='')}/brokerage/settings", query, body)
 
+    def put_cell(self, id, query=None, body=None):
+        """Register or update a cell: region, residency tags, capacity, status (active, draining, closed) and database (PUT /platform/cells/{id})"""
+        return self.request("PUT", f"/platform/cells/{_q(id, safe='')}", query, body)
+
     def put_evidence_vault(self, org, query=None, body=None):
         """Configure an object-locked S3 bucket that receives an immutable copy of every evidence bundle; a lock mode (compliance or governance) is mandatory (PUT /orgs/{org}/evidence-vault)"""
         return self.request("PUT", f"/orgs/{_q(org, safe='')}/evidence-vault", query, body)
@@ -2303,6 +2323,10 @@ class _Operations:
     def put_rel_authz(self, org, query=None, body=None):
         """Configure OpenFGA: creates the organization's store and writes AETHERION's model; mode grant or restrict (PUT /orgs/{org}/relationship-authz)"""
         return self.request("PUT", f"/orgs/{_q(org, safe='')}/relationship-authz", query, body)
+
+    def put_residency(self, org, query=None, body=None):
+        """Set the residency tags an organization's cell must carry; refused when its current cell does not (PUT /platform/orgs/{org}/residency)"""
+        return self.request("PUT", f"/platform/orgs/{_q(org, safe='')}/residency", query, body)
 
     def put_retention(self, org, query=None, body=None):
         """Create or replace the retention policy of a classification (PUT /orgs/{org}/retention-policies)"""
