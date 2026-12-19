@@ -117,3 +117,14 @@ func (s *Server) provisionIdeaEnvironment(w http.ResponseWriter, r *http.Request
 		return s.Products.Provision(r.Context(), tx, t.Org.ID, t.Org.CellID, t.P.UserID, t.actor(), r.PathValue("id"), in, logx.RequestID(r.Context()))
 	})
 }
+
+func (s *Server) provisionIdeaWorkspace(w http.ResponseWriter, r *http.Request) {
+	in, ok := decodeInto[product.WorkspaceInput](w, r)
+	if !ok {
+		return
+	}
+	s.opsTx(w, r, authz.DevPortalWrite, 202, func(t *tenantCtx, tx pgx.Tx) (any, error) {
+		ws, err := s.Products.ProvisionWorkspace(r.Context(), tx, t.Org.ID, t.Org.CellID, t.actor(), r.PathValue("id"), in, logx.RequestID(r.Context()))
+		return map[string]any{"workspace": ws}, err
+	})
+}

@@ -2,8 +2,12 @@ package api_test
 
 import (
 	"io/fs"
+	"os"
 	"strings"
 	"testing"
+	"time"
+
+	"github.com/jackc/pgx/v5"
 
 	"github.com/aetherion/aetherion/blueprints/examples"
 )
@@ -261,5 +265,47 @@ resources:
 	}
 	if path := m(e.do("GET", o+"/ops/services/"+sid+"/promotion-path", tok, nil, 200)["path"]); path["configured"] != true {
 		t.Fatalf("path: %v", path)
+	}
+
+	// A development workspace in a dev container for the product (needs a Docker host).
+	wsp := o + "/product-ideas/" + id + "/workspaces"
+	host, fwd := os.Getenv("AETHER_TEST_DOCKER_HOST"), os.Getenv("AETHER_TEST_WS_FORWARDER_IMAGE")
+	if host == "" || fwd == "" {
+		t.Log("skipping the product workspace: AETHER_TEST_DOCKER_HOST and AETHER_TEST_WS_FORWARDER_IMAGE not set")
+		return
+	}
+	dconn := e.do("POST", o+"/connections", tok, map[string]any{"name": "ws-host", "provider": "docker", "config": map[string]any{"host": host, "allow_local_socket": true}}, 201)["connection"].(map[string]any)["id"].(string)
+	e.do("PUT", o+"/workspaces/settings", tok, map[string]any{"connection_id": dconn, "forwarder_image": fwd, "max_per_user": 2, "max_cpus": 2, "max_memory_mb": 2048,
+		"default_ttl_hours": 8, "max_ttl_hours": 24, "idle_stop_minutes": 30, "devcontainer_images": []string{"ubuntu:"}}, 200)
+	t.Cleanup(func() {
+		for _, w := range list(e.do("GET", o+"/workspaces?all=true", tok, nil, 200)["items"]) {
+			e.do("DELETE", o+"/workspaces/"+m(w)["id"].(string), tok, nil, 0)
+		}
+		e.drive(func() bool {
+			var n int
+			_ = e.srv.DB.System(e.ctx, func(tx pgx.Tx) error {
+				return tx.QueryRow(e.ctx, `SELECT count(*) FROM jobs WHERE kind='workspace.op' AND status IN ('queued','leased')`).Scan(&n)
+			})
+			return n == 0
+		})
+	})
+	// The image proposed for the accepted stack is not on this organization's allowlist.
+	if d := e.do("POST", wsp, tok, map[string]any{}, 403); !strings.Contains(m(d["error"])["message"].(string), "mcr.microsoft.com/devcontainers/") {
+		t.Fatalf("default image: %v", d)
+	}
+	ws := m(e.do("POST", wsp, tok, map[string]any{"cpus": 1, "memory_mb": 1024, "devcontainer": map[string]any{"image": "ubuntu:24.04", "remoteUser": "ubuntu",
+		"workspaceFolder": "/workspaces/tutor-match", "postCreateCommand": "git --version || true"}}, 202)["workspace"])
+	if ws["name"] != "tutor-match-dev" || m(ws["devcontainer"])["workspace_folder"] != "/workspaces/tutor-match" {
+		t.Fatalf("workspace: %v", ws)
+	}
+	e.driveFor(2*time.Minute, func() bool {
+		ws = m(e.do("GET", o+"/workspaces/"+ws["id"].(string), tok, nil, 200)["workspace"])
+		return ws["pending_action"] == nil
+	})
+	if ws["status"] != "running" {
+		t.Fatalf("workspace: %v", ws)
+	}
+	if lastAuditSeqAction(e, tok, "product_workspace.provisioned") == 0 {
+		t.Fatal("audit")
 	}
 }

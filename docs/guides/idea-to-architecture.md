@@ -81,11 +81,29 @@ creates environments in that project from published blueprints:
   not configured yet, and the environment is bound to the stage, so releases deploy into it
   ([product delivery](product-delivery.md)). This needs `delivery:approve` as well.
 
+## 7. Development workspaces
+
+`POST /orgs/{org}/product-ideas/{id}/workspaces` gives the caller a browser IDE running in a
+[dev container](workspaces.md#dev-containers) for the product. Without a `devcontainer` in the
+body the platform proposes one for the accepted stack:
+
+| Stack | Image |
+|---|---|
+| go | `mcr.microsoft.com/devcontainers/go:1` |
+| python | `mcr.microsoft.com/devcontainers/python:3` |
+| node | `mcr.microsoft.com/devcontainers/typescript-node:22` |
+| other | `mcr.microsoft.com/devcontainers/base:bookworm` |
+
+with `remoteUser` `vscode`, the folder `/workspaces/<idea name>` and `AETHERION_PRODUCT` set.
+The organization's workspace policy still decides: if the proposed image is not in
+`devcontainer_images` the request is refused (403) and the team passes its own
+`devcontainer.json`. The workspace is named `<idea name>-dev` unless `name` is given.
+
 ## Tested
 
 - `internal/api/product_e2e_test.go#TestIdeaToArchitecture`: intake validation, follow-up
   questions, derived and manual requirements, dropping stale follow-ups, two specification
   versions with second-person approval, proposals with reasons and blueprint matches, and
   acceptance creating the service, SLO, evidence and project, then provisioning a staging
-  environment from an allocated PostgreSQL connection bound to the staging stage.
+  environment from an allocated PostgreSQL connection bound to the staging stage, and a development workspace in a dev container (live Docker).
 - `web/e2e/startup.spec.ts`: the same flow in the console, through acceptance and the launch view.
