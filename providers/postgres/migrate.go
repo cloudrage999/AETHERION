@@ -48,7 +48,7 @@ func (p *Provider) Snapshot(ctx context.Context, c provider.Connection, schema s
 	if _, err := tx.Exec(ctx, sessionSettings); err != nil {
 		return nil, classify("session settings", err)
 	}
-	s := &provider.SchemaSnapshot{Schema: schema, Tables: []provider.TableShape{}, Extensions: []string{}, Unsupported: []string{}}
+	s := &provider.SchemaSnapshot{Engine: "postgresql", Schema: schema, Tables: []provider.TableShape{}, Extensions: []string{}, Unsupported: []string{}}
 	if err := tx.QueryRow(ctx, `SELECT current_setting('server_version'), EXISTS(SELECT 1 FROM pg_namespace WHERE nspname=$1)`, schema).Scan(&s.ServerVersion, &s.Exists); err != nil {
 		return nil, classify("schema", err)
 	}
@@ -349,12 +349,17 @@ func (p *Provider) CopyChunk(ctx context.Context, src, dst provider.Connection, 
 	if (req.Key == "") != (req.TargetKey == "") {
 		return nil, provider.Permanent("key and target key must both be set or both be empty", nil)
 	}
-	res := &provider.ChunkResult{DryRun: req.DryRun, Rejects: []provider.RejectedRow{}}
 	start := time.Now()
 	data, err := p.readSource(ctx, src, req)
 	if err != nil {
 		return nil, err
 	}
+	return p.writeChunk(ctx, dst, req, data, start)
+}
+
+// writeChunk writes mapped COPY text into the target range and reconciles it.
+func (p *Provider) writeChunk(ctx context.Context, dst provider.Connection, req provider.ChunkRequest, data []byte, start time.Time) (*provider.ChunkResult, error) {
+	res := &provider.ChunkResult{DryRun: req.DryRun, Rejects: []provider.RejectedRow{}}
 	res.SourceMS = time.Since(start).Milliseconds()
 	res.SourceSHA = sum(data)
 	lines := bytes.SplitAfter(data, []byte{'\n'})
@@ -513,102 +518,113 @@ func (p *Provider) Validate(ctx context.Context, src, dst provider.Connection, t
 	}
 	out := []provider.TableValidation{}
 	for _, t := range tables {
-		v := provider.TableValidation{Table: t.SourceTable, Aggregates: []provider.AggregateCheck{}, SampleMismatches: []string{}, Notes: []string{}}
-		srel, drel := qi(t.SourceSchema, t.SourceTable), qi(t.TargetSchema, t.TargetTable)
-		if err := sconn.QueryRow(ctx, `SELECT count(*) FROM `+srel).Scan(&v.SourceRows); err != nil {
-			return nil, classify("source count", err)
-		}
-		if err := dconn.QueryRow(ctx, `SELECT count(*) FROM `+drel).Scan(&v.TargetRows); err != nil {
-			return nil, classify("target count", err)
-		}
-		v.ExpectedRows = v.SourceRows - int64(len(t.Rejected))
-		exclude := "true"
-		if t.Key != "" && len(t.Rejected) > 0 {
-			exclude = fmt.Sprintf("NOT (r.%s::text = ANY(%s))", qi(t.Key), textArray(t.Rejected))
-		} else if len(t.Rejected) > 0 {
-			v.Notes = append(v.Notes, "aggregates include rejected rows because the table has no key")
-		}
-		var stypes map[string]string
-		if stypes, err = columnTypes(ctx, sconn, t.SourceSchema, t.SourceTable); err != nil {
+		v, err := validateTable(ctx, sconn, dconn, t, qi(t.SourceSchema, t.SourceTable), t.SourceSchema, t.SourceTable)
+		if err != nil {
 			return nil, err
 		}
-		for _, c := range t.Columns {
-			name, _, _ := provider.ParseTransform(c.Transform)
-			if name != "identity" || !isNumeric(stypes[c.Source]) {
-				continue
-			}
-			var s1, s2, s3, d1, d2, d3 *string
-			if err := sconn.QueryRow(ctx, fmt.Sprintf(`SELECT sum(r.%[1]s)::text, min(r.%[1]s)::text, max(r.%[1]s)::text FROM %[2]s AS r WHERE %[3]s`, qi(c.Source), srel, exclude)).Scan(&s1, &s2, &s3); err != nil {
-				return nil, classify("source aggregates", err)
-			}
-			if err := dconn.QueryRow(ctx, fmt.Sprintf(`SELECT sum(%[1]s)::text, min(%[1]s)::text, max(%[1]s)::text FROM %[2]s`, qi(c.Target), drel)).Scan(&d1, &d2, &d3); err != nil {
-				return nil, classify("target aggregates", err)
-			}
-			for i, fn := range []string{"sum", "min", "max"} {
-				a, b := []*string{s1, s2, s3}[i], []*string{d1, d2, d3}[i]
-				v.Aggregates = append(v.Aggregates, provider.AggregateCheck{Column: c.Target, Fn: fn, Source: deref(a), Target: deref(b), Match: numEq(deref(a), deref(b))})
-			}
+		out = append(out, *v)
+	}
+	return out, nil
+}
+
+// validateTable compares one table; srel is the source relation on sconn (a staging table
+// on the target for rows from another engine).
+func validateTable(ctx context.Context, sconn, dconn *pgx.Conn, t provider.ValidateTable, srel, sschema, stable string) (*provider.TableValidation, error) {
+	var err error
+	v := provider.TableValidation{Table: t.SourceTable, Aggregates: []provider.AggregateCheck{}, SampleMismatches: []string{}, Notes: []string{}}
+	drel := qi(t.TargetSchema, t.TargetTable)
+	if err := sconn.QueryRow(ctx, `SELECT count(*) FROM `+srel).Scan(&v.SourceRows); err != nil {
+		return nil, classify("source count", err)
+	}
+	if err := dconn.QueryRow(ctx, `SELECT count(*) FROM `+drel).Scan(&v.TargetRows); err != nil {
+		return nil, classify("target count", err)
+	}
+	v.ExpectedRows = v.SourceRows - int64(len(t.Rejected))
+	exclude := "true"
+	if t.Key != "" && len(t.Rejected) > 0 {
+		exclude = fmt.Sprintf("NOT (r.%s::text = ANY(%s))", qi(t.Key), textArray(t.Rejected))
+	} else if len(t.Rejected) > 0 {
+		v.Notes = append(v.Notes, "aggregates include rejected rows because the table has no key")
+	}
+	var stypes map[string]string
+	if stypes, err = columnTypes(ctx, sconn, sschema, stable); err != nil {
+		return nil, err
+	}
+	for _, c := range t.Columns {
+		name, _, _ := provider.ParseTransform(c.Transform)
+		if name != "identity" || !isNumeric(stypes[c.Source]) {
+			continue
 		}
-		if t.Key != "" && t.Sample > 0 {
-			sel, _, err := selectList(t.Columns)
-			if err != nil {
-				return nil, err
-			}
-			rows, err := sconn.Query(ctx, fmt.Sprintf(`SELECT r.%[1]s::text, ROW(%[2]s)::text FROM %[3]s AS r WHERE %[4]s ORDER BY random() LIMIT %[5]d`, qi(t.Key), sel, srel, exclude, t.Sample))
-			if err != nil {
+		var s1, s2, s3, d1, d2, d3 *string
+		if err := sconn.QueryRow(ctx, fmt.Sprintf(`SELECT sum(r.%[1]s)::text, min(r.%[1]s)::text, max(r.%[1]s)::text FROM %[2]s AS r WHERE %[3]s`, qi(c.Source), srel, exclude)).Scan(&s1, &s2, &s3); err != nil {
+			return nil, classify("source aggregates", err)
+		}
+		if err := dconn.QueryRow(ctx, fmt.Sprintf(`SELECT sum(%[1]s)::text, min(%[1]s)::text, max(%[1]s)::text FROM %[2]s`, qi(c.Target), drel)).Scan(&d1, &d2, &d3); err != nil {
+			return nil, classify("target aggregates", err)
+		}
+		for i, fn := range []string{"sum", "min", "max"} {
+			a, b := []*string{s1, s2, s3}[i], []*string{d1, d2, d3}[i]
+			v.Aggregates = append(v.Aggregates, provider.AggregateCheck{Column: c.Target, Fn: fn, Source: deref(a), Target: deref(b), Match: numEq(deref(a), deref(b))})
+		}
+	}
+	if t.Key != "" && t.Sample > 0 {
+		sel, _, err := selectList(t.Columns)
+		if err != nil {
+			return nil, err
+		}
+		rows, err := sconn.Query(ctx, fmt.Sprintf(`SELECT r.%[1]s::text, ROW(%[2]s)::text FROM %[3]s AS r WHERE %[4]s ORDER BY random() LIMIT %[5]d`, qi(t.Key), sel, srel, exclude, t.Sample))
+		if err != nil {
+			return nil, classify("sample source", err)
+		}
+		want := map[string]string{}
+		var keys []string
+		for rows.Next() {
+			var k, r string
+			if err := rows.Scan(&k, &r); err != nil {
+				rows.Close()
 				return nil, classify("sample source", err)
 			}
-			want := map[string]string{}
-			var keys []string
+			want[k] = r
+			keys = append(keys, k)
+		}
+		rows.Close()
+		if err := rows.Err(); err != nil {
+			return nil, classify("sample source", err)
+		}
+		tcols := make([]string, len(t.Columns))
+		for i, c := range t.Columns {
+			tcols[i] = "x." + qi(c.Target)
+		}
+		got := map[string]string{}
+		if len(keys) > 0 {
+			rows, err = dconn.Query(ctx, fmt.Sprintf(`SELECT x.%s::text, ROW(%s)::text FROM %s AS x WHERE x.%s::text = ANY(%s)`, qi(t.TargetKey), strings.Join(tcols, ", "), drel, qi(t.TargetKey), textArray(keys)))
+			if err != nil {
+				return nil, classify("sample target", err)
+			}
 			for rows.Next() {
 				var k, r string
 				if err := rows.Scan(&k, &r); err != nil {
 					rows.Close()
-					return nil, classify("sample source", err)
-				}
-				want[k] = r
-				keys = append(keys, k)
-			}
-			rows.Close()
-			if err := rows.Err(); err != nil {
-				return nil, classify("sample source", err)
-			}
-			tcols := make([]string, len(t.Columns))
-			for i, c := range t.Columns {
-				tcols[i] = "x." + qi(c.Target)
-			}
-			got := map[string]string{}
-			if len(keys) > 0 {
-				rows, err = dconn.Query(ctx, fmt.Sprintf(`SELECT x.%s::text, ROW(%s)::text FROM %s AS x WHERE x.%s::text = ANY(%s)`, qi(t.TargetKey), strings.Join(tcols, ", "), drel, qi(t.TargetKey), textArray(keys)))
-				if err != nil {
 					return nil, classify("sample target", err)
 				}
-				for rows.Next() {
-					var k, r string
-					if err := rows.Scan(&k, &r); err != nil {
-						rows.Close()
-						return nil, classify("sample target", err)
-					}
-					got[k] = r
-				}
-				rows.Close()
+				got[k] = r
 			}
-			v.Sampled = len(keys)
-			for _, k := range keys {
-				if got[k] != want[k] {
-					v.SampleMismatches = append(v.SampleMismatches, k)
-				}
+			rows.Close()
+		}
+		v.Sampled = len(keys)
+		for _, k := range keys {
+			if got[k] != want[k] {
+				v.SampleMismatches = append(v.SampleMismatches, k)
 			}
-		} else if t.Sample > 0 {
-			v.Notes = append(v.Notes, "sampled comparison needs a key column; skipped")
 		}
-		v.OK = v.TargetRows == v.ExpectedRows && len(v.SampleMismatches) == 0
-		for _, a := range v.Aggregates {
-			v.OK = v.OK && a.Match
-		}
-		out = append(out, v)
+	} else if t.Sample > 0 {
+		v.Notes = append(v.Notes, "sampled comparison needs a key column; skipped")
 	}
-	return out, nil
+	v.OK = v.TargetRows == v.ExpectedRows && len(v.SampleMismatches) == 0
+	for _, a := range v.Aggregates {
+		v.OK = v.OK && a.Match
+	}
+	return &v, nil
 }
 
 func deref(s *string) string {

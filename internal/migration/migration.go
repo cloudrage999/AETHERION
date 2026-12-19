@@ -139,7 +139,9 @@ func (s *Service) migratorConnection(ctx context.Context, tx pgx.Tx, id, role st
 	if !ok {
 		return nil, bad("provider %s is not installed", c.Provider)
 	}
-	if _, ok := p.(provider.Migrator); !ok {
+	_, mig := p.(provider.Migrator)
+	_, rs := p.(provider.RowSource)
+	if !mig && !(role == "source" && rs) {
 		return nil, bad("provider %s does not support data migration", c.Provider)
 	}
 	return c, nil
@@ -164,7 +166,14 @@ func (s *Service) Create(ctx context.Context, tx pgx.Tx, tenantID, cellID, actor
 		return nil, err
 	}
 	if src.Provider != dst.Provider {
-		return nil, bad("heterogeneous migrations (%s to %s) are not supported in this release", src.Provider, dst.Provider)
+		// Between engines (CAP-MIG-020) the source reads rows and the target stages them.
+		sp, _ := s.Registry.Get(src.Provider)
+		tp, _ := s.Registry.Get(dst.Provider)
+		_, rs := sp.(provider.RowSource)
+		_, sink := tp.(provider.RowSink)
+		if !rs || !sink {
+			return nil, bad("migrations from %s to %s are not supported: the source must read rows for another engine and the target must receive them", src.Provider, dst.Provider)
+		}
 	}
 	if src.ID == dst.ID && in.SourceSchema == in.TargetSchema {
 		return nil, bad("source and target are the same schema")

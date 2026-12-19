@@ -83,8 +83,9 @@ func (p *Provider) Describe() provider.Capabilities {
 				Params: []provider.ParamSpec{db, {Name: "force", Type: "bool", Default: false, Description: "Drop even when tables exist"}}},
 		},
 		Limitations: []string{"Discovery reads information_schema; row counts are estimates.", "Replication topology is not discovered.",
-			"Tested against MySQL 8.4; MariaDB is expected to work but is untested."},
-		CatalogIDs: []string{"CAP-INT-049"},
+			"Tested against MySQL 8.4; MariaDB is expected to work but is untested.",
+			"As a migration source into PostgreSQL: column types are translated, check constraints, expression and prefix indexes, triggers, routines and views are not; MySQL cannot be a migration target."},
+		CatalogIDs: []string{"CAP-INT-049", "CAP-MIG-020"},
 	}
 }
 
