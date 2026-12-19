@@ -131,3 +131,86 @@ resource "null_resource" "x" {}
 		t.Fatal("secret leaked into state")
 	}
 }
+
+const randomTF = `terraform {
+  required_providers {
+    random = { source = "hashicorp/random", version = "3.7.2" }
+  }
+}
+variable "length" { type = number }
+resource "random_pet" "name" { length = var.length }
+resource "random_integer" "port" {
+  min = 20000
+  max = 29999
+  keepers = { pet = random_pet.name.id }
+}
+output "pet" { value = random_pet.name.id }
+`
+
+// TestThirdPartyProviderFromMirror runs a real third-party provider (hashicorp/random) from
+// a filesystem mirror built by scripts/tofu-provider-mirror.sh, with nothing downloaded at
+// plan time, and checks the allowlist against the mirror (CAP-INT-015).
+func TestThirdPartyProviderFromMirror(t *testing.T) {
+	p := New()
+	if _, err := exec.LookPath(p.Binary); err != nil {
+		t.Skip("tofu is not installed (set AETHER_TOFU_BIN)")
+	}
+	mirror := os.Getenv("AETHER_TEST_TOFU_MIRROR")
+	if mirror == "" {
+		t.Skip("AETHER_TEST_TOFU_MIRROR not set (scripts/tofu-provider-mirror.sh DIR random 3.7.2)")
+	}
+	p.Root = t.TempDir()
+	ctx := context.Background()
+	req := func(n int) provider.ChangeRequest {
+		return provider.ChangeRequest{Operation: "opentofu.apply", Params: map[string]any{"files": map[string]any{"main.tf": randomTF}, "variables": map[string]any{"length": n}}}
+	}
+	// Not on the allowlist: refused even though the mirror has it.
+	denied := provider.Connection{ID: "c2", Config: map[string]any{"workspace": "pets", "plugin_dir": mirror}}
+	if _, err := p.Plan(ctx, denied, req(2)); err == nil || !strings.Contains(err.Error(), "allowed_providers") {
+		t.Fatalf("a provider outside the allowlist must be refused: %v", err)
+	}
+	conn := provider.Connection{ID: "c3", Config: map[string]any{"workspace": "pets", "plugin_dir": mirror,
+		"allowed_providers": []any{"registry.opentofu.org/hashicorp/random"}}}
+	pl, err := p.Plan(ctx, conn, req(2))
+	if err != nil {
+		t.Fatalf("plan: %v", err)
+	}
+	if s := pl.Facts["summary"].(map[string]int); s["create"] != 2 {
+		t.Fatalf("plan: %+v", pl.Changes)
+	}
+	if _, err := p.Apply(ctx, conn, req(2)); err != nil {
+		t.Fatalf("apply: %v", err)
+	}
+	if vr, err := p.Verify(ctx, conn, req(2)); err != nil || vr.Outcome != provider.Verified {
+		t.Fatalf("verify: %+v %v", vr, err)
+	}
+	obs, err := p.Discover(ctx, conn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var types []string
+	for _, e := range obs.Entities {
+		types = append(types, e.Type+":"+e.Name)
+	}
+	if !strings.Contains(strings.Join(types, " "), "random_pet") {
+		t.Fatalf("discovered: %v", types)
+	}
+	// Changing the input replaces the pet and, through its keeper, the port.
+	pl, err = p.Plan(ctx, conn, req(3))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if s := pl.Facts["summary"].(map[string]int); s["replace"] != 2 {
+		t.Fatalf("replace plan: %+v", pl.Changes)
+	}
+	d := req(2)
+	d.Operation = "opentofu.destroy"
+	if _, err := p.Apply(ctx, conn, d); err != nil {
+		t.Fatalf("destroy: %v", err)
+	}
+	// The lock file pins the mirrored build.
+	lock, _ := os.ReadFile(p.Root + "/c3/pets/.terraform.lock.hcl")
+	if !strings.Contains(string(lock), `"registry.opentofu.org/hashicorp/random"`) || !strings.Contains(string(lock), `"3.7.2"`) {
+		t.Fatalf("lock file: %s", lock)
+	}
+}

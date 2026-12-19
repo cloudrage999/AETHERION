@@ -120,9 +120,9 @@ func (p *Provider) Describe() provider.Capabilities {
 			"Discovery reports the resources in the workspace state; it does not read the real infrastructure.",
 			"Requires the tofu binary on the worker (AETHER_TOFU_BIN).",
 			"Workspaces are serialized on one worker; running the same workspace on two workers is not coordinated.",
-			"Only the builtin terraform provider is exercised in tests; third-party providers pass through the allowlist but are not yet tested.",
+			"Tested with the builtin terraform provider and hashicorp/random from a filesystem mirror (scripts/tofu-provider-mirror.sh); providers needing cloud credentials are untested.",
 		},
-		CatalogIDs: []string{"CAP-INF-008", "CAP-INF-018", "CAP-INT-014"},
+		CatalogIDs: []string{"CAP-INF-008", "CAP-INF-018", "CAP-INT-014", "CAP-INT-015"},
 	}
 }
 

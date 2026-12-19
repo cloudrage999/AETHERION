@@ -61,8 +61,31 @@ Sandboxing: tofu runs with a minimal environment (no worker credentials or proxi
 are redacted from output. Changes whose `origin` is `untrusted_pull_request` can be planned but
 are never applied (CAP-INF-018).
 
-Limitations: state is local to the worker that owns the workspace; only the builtin
-`terraform` provider is exercised in tests.
+### Third-party providers from a mirror (CAP-INT-015)
+
+Terraform-compatible providers run from a filesystem mirror on the worker, so plans never
+reach a registry. Build the mirror from HashiCorp's release server:
+
+```sh
+scripts/tofu-provider-mirror.sh /var/lib/aetherion/tofu-mirror random 3.7.2
+```
+
+The script checks the zip against the release's `SHA256SUMS`. With
+`AETHER_HASHICORP_KEY=<HashiCorp public key file>` and gpg installed it also verifies the
+signature of `SHA256SUMS`; otherwise it prints that the signature was not checked. Point the
+connection at the mirror and allow the provider:
+
+```json
+{"workspace": "pets", "plugin_dir": "/var/lib/aetherion/tofu-mirror",
+ "allowed_providers": ["registry.opentofu.org/hashicorp/random"]}
+```
+
+A provider that is in the mirror but not in `allowed_providers` is refused before it runs.
+The lock file records the mirrored build.
+
+Limitations: state is local to the worker that owns the workspace. Of the third-party
+providers only `hashicorp/random` is exercised in tests; providers that need cloud
+credentials get them only from the connection secret and are untested.
 
 ## Docker Engine (`docker`)
 
