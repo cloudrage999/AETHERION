@@ -4482,6 +4482,13 @@ func (c *Client) SaveRunbook(ctx context.Context, org string, query url.Values, 
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/runbooks", query, body)
 }
 
+// ScalingGuidance: Rule-based scaling and optimization guidance from SLO traffic, error budgets, incidents and the product's expected scale, each recommendation with its basis
+//
+// GET /orgs/{org}/ops/services/{id}/scaling-guidance
+func (c *Client) ScalingGuidance(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/ops/services/"+url.PathEscape(id)+"/scaling-guidance", query, nil)
+}
+
 // ScheduleShifts: Schedule shifts
 //
 // GET /orgs/{org}/oncall/schedules/{id}/shifts

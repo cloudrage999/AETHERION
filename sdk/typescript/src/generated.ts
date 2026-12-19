@@ -3252,6 +3252,11 @@ export class AetherionClient {
     return this.request("POST", `/orgs/${enc(org)}/runbooks`, query, body);
   }
 
+  /** Rule-based scaling and optimization guidance from SLO traffic, error budgets, incidents and the product's expected scale, each recommendation with its basis (GET /orgs/{org}/ops/services/{id}/scaling-guidance) */
+  scalingGuidance(org: string, id: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/ops/services/${enc(id)}/scaling-guidance`, query, undefined);
+  }
+
   /** Schedule shifts (GET /orgs/{org}/oncall/schedules/{id}/shifts) */
   scheduleShifts(org: string, id: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/oncall/schedules/${enc(id)}/shifts`, query, undefined);
