@@ -29,6 +29,7 @@ import (
 	"github.com/aetherion/aetherion/internal/evidence"
 	"github.com/aetherion/aetherion/internal/ops"
 	"github.com/aetherion/aetherion/internal/platform/ids"
+	"github.com/aetherion/aetherion/internal/workspace"
 )
 
 // Error is a request error with an HTTP status.
@@ -50,6 +51,7 @@ type Service struct {
 	Blueprints   *blueprint.Service
 	Environments *environment.Service
 	Delivery     *delivery.Service
+	Workspaces   *workspace.Service
 }
 
 // Constraints are what the founder already knows.
