@@ -54,8 +54,8 @@ type Counterfactual struct {
 	Currency      string         `json:"currency"`
 	DecidedAt     time.Time      `json:"decided_at"`
 	Projected     float64        `json:"projected_monthly"`
-	Actual        CostWindow         `json:"actual"`
-	Baseline      CostWindow         `json:"baseline"`
+	Actual        CostWindow     `json:"actual"`
+	Baseline      CostWindow     `json:"baseline"`
 	BaselineDelta *float64       `json:"actual_vs_baseline_monthly"`
 	Calibration   *float64       `json:"calibration"`
 	Alternatives  []AltEstimate  `json:"alternatives"`
