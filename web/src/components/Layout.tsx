@@ -1,5 +1,5 @@
 import {
-  Activity, ArrowRightLeft, Scale, Siren, BookOpenCheck, Boxes, ChevronDown, Container, DatabaseBackup, LifeBuoy, PackageSearch, Rocket, ScanSearch, TerminalSquare, LineChart, BookMarked, Code2, FileCheck2, GitPullRequestArrow, LayoutDashboard, LogOut,
+  Activity, ArrowRightLeft, Scale, Siren, BookOpenCheck, Boxes, ChevronDown, Container, DatabaseBackup, LifeBuoy, PackageSearch, Rocket, ScanSearch, TerminalSquare, LineChart, Lightbulb, BookMarked, Code2, FileCheck2, GitPullRequestArrow, LayoutDashboard, LogOut,
   Network, Package, Plug, Puzzle, ScrollText, Search, Server, Settings, ShieldCheck, Wallet, Workflow,
 } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -21,6 +21,7 @@ const nav = [
   { section: "Operate", items: [
     { to: "", label: "Command Center", icon: LayoutDashboard, end: true , perm: "org:read" },
     { to: "changes", label: "Changes", icon: GitPullRequestArrow, badge: "approvals" as const , perm: "change:read" },
+    { to: "startup", label: "Startup workspace", icon: Lightbulb , perm: "project:read" },
     { to: "environments", label: "Environments", icon: Container , perm: "environment:read" },
     { to: "delivery", label: "Delivery", icon: Rocket , perm: "delivery:read" },
     { to: "quality", label: "Code quality", icon: ScanSearch , perm: "quality:read" },
