@@ -736,6 +736,10 @@ class _Operations:
         """Approve or reject (a different admin or owner) or disable a policy (POST /orgs/{org}/cost-remediation-policies/{id}/decide)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/cost-remediation-policies/{_q(id, safe='')}/decide", query, body)
 
+    def decide_self_service_run(self, org, id, query=None, body=None):
+        """Approve or reject a held self-service run; requesters cannot decide their own (POST /orgs/{org}/self-service/runs/{id}/decision)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/self-service/runs/{_q(id, safe='')}/decision", query, body)
+
     def decide_tree_cutover(self, org, id, query=None, body=None):
         """Approve or reject a requested cutover (not by the requester); approval saves an evidence bundle with the file manifest (POST /orgs/{org}/tree-migrations/{id}/cutover/decision)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/tree-migrations/{_q(id, safe='')}/cutover/decision", query, body)
@@ -1319,6 +1323,14 @@ class _Operations:
     def get_secret_migration(self, org, id, query=None):
         """A secret migration with per-connection results (references only) (GET /orgs/{org}/secret-migrations/{id})"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/secret-migrations/{_q(id, safe='')}", query, None)
+
+    def get_self_service_action(self, org, name, query=None):
+        """Read a self-service action with its form fields and template (GET /orgs/{org}/self-service/actions/{name})"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/self-service/actions/{_q(name, safe='')}", query, None)
+
+    def get_self_service_run(self, org, id, query=None):
+        """Read a self-service run with the live status of the change or environment it created (GET /orgs/{org}/self-service/runs/{id})"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/self-service/runs/{_q(id, safe='')}", query, None)
 
     def get_settings(self, org, query=None):
         """Organisation settings enforced server-side (GET /orgs/{org}/settings)"""
@@ -1968,6 +1980,14 @@ class _Operations:
         """Secret migrations by re-issuance (GET /orgs/{org}/secret-migrations)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/secret-migrations", query, None)
 
+    def list_self_service_actions(self, org, query=None):
+        """List self-service actions: all for admins, otherwise the enabled ones the caller's role may run (GET /orgs/{org}/self-service/actions)"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/self-service/actions", query, None)
+
+    def list_self_service_runs(self, org, query=None):
+        """List self-service runs (own runs, or all for approvers and admins), optionally by status (GET /orgs/{org}/self-service/runs)"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/self-service/runs", query, None)
+
     def list_service_accounts(self, org, query=None):
         """Service accounts with their tokens (GET /orgs/{org}/service-accounts)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/service-accounts", query, None)
@@ -2300,6 +2320,10 @@ class _Operations:
         """Store a secret in the local encrypted store and get a reference (POST /orgs/{org}/secrets)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/secrets", query, body)
 
+    def put_self_service_action(self, org, name, query=None, body=None):
+        """Publish or revise a self-service action: typed fields over one templated change or environment, allowed roles, approval and a daily limit (PUT /orgs/{org}/self-service/actions/{name})"""
+        return self.request("PUT", f"/orgs/{_q(org, safe='')}/self-service/actions/{_q(name, safe='')}", query, body)
+
     def put_settings(self, org, query=None, body=None):
         """Save settings (allowed providers, token TTL cap, default environment TTL, project requirement) (PUT /orgs/{org}/settings)"""
         return self.request("PUT", f"/orgs/{_q(org, safe='')}/settings", query, body)
@@ -2551,6 +2575,10 @@ class _Operations:
     def run_secret_migration(self, org, id, query=None):
         """Stage new credentials in the target and re-issue them at the issuer (organization admin) (POST /orgs/{org}/secret-migrations/{id}/run)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/secret-migrations/{_q(id, safe='')}/run", query, None)
+
+    def run_self_service_action(self, org, name, query=None, body=None):
+        """Run a self-service action with inputs; it creates the change or environment, or waits for approval (POST /orgs/{org}/self-service/actions/{name}/runs)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/self-service/actions/{_q(name, safe='')}/runs", query, body)
 
     def saml_a_c_s(self, org, query=None):
         """Assertion consumer service (HTTP-POST binding); redirects to the console with a one-time code to exchange at /auth/oidc/exchange (POST /auth/saml/{org}/acs)"""

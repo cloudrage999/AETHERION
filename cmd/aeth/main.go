@@ -248,6 +248,7 @@ Usage:
   aeth ai [chat|endpoints|models|aliases|usage|agents|tool-calls|approve|kill-switch|scan]   AI gateway and agents
   aeth broker [offerings|compare|ask|requests|approve|order|fulfil|cancel]          compare offerings; honest acquisition
   aeth kb [list|show|export]                     knowledge center
+  aeth actions · aeth run ACTION k=v... · aeth requests [show|approve|reject]   developer self-service
   aeth data [profiles|schema|health|query|history|approve|export|import|classify|check]   data explorer
   aeth quality [upload|coverage|findings|suppress|suppressions|revoke|gate|check|contract|contracts]   scans, findings, gates, API contracts
   aeth contract [diff|verify]                       local API contract diff and provider verification
@@ -523,6 +524,12 @@ func main() {
 		cmdLineage(rest)
 	case "api":
 		cmdAPI(rest)
+	case "actions":
+		cmdActions(rest)
+	case "run":
+		cmdRun(rest)
+	case "requests":
+		cmdRuns(rest)
 	case "data":
 		cmdData(rest)
 	case "work":
