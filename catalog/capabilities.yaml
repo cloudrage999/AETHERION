@@ -1317,11 +1317,14 @@ domains:
         title: "Terraform-compatible providers"
         mode: managed
         phase: 3
-        status: planned
+        status: prototype
         security: high
         airgap: full
         providers: ["Terraform"]
-        notes: "License review required for Terraform BSL; OpenTofu preferred"
+        evidence:
+          - "providers/opentofu/opentofu_test.go#TestThirdPartyProviderFromMirror"
+          - "scripts/tofu-provider-mirror.sh"
+        notes: "Terraform-compatible providers run through the opentofu connection from a filesystem mirror built from releases.hashicorp.com with SHA-256 checks (signature checked when HashiCorp's key is supplied); the allowlist is enforced before any provider plugin runs, plans never reach a registry, and the lock file pins the mirrored build. Tested with hashicorp/random 3.7.2 (plan, apply, verify, replace through keepers, destroy). Providers needing cloud credentials are untested."
       - id: CAP-INT-016
         title: "Ansible"
         mode: managed
