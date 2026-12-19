@@ -535,9 +535,13 @@ domains:
         title: "Tenant placement registry and future tenant migration between cells"
         mode: native
         phase: 14
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/api/cells_e2e_test.go#TestCellPlacement"
+          - "docs/guides/cells-and-placement.md"
+        notes: "Placement registry: cells with region, residency tags, capacity, status (active, draining, closed) and database; organization residency requirements; placement history from creation; creation refused in a draining, closed or full cell. Move plans list rows per tenant table and blockers (capacity, status, residency, in-flight jobs, cells in other databases). Moves between cells sharing the database re-label every tenant row in one transaction, keep the hash-chained audit and change-event ledgers untouched, and are audited. Moving a tenant to a cell with its own database (copy and routing switch) and pinning workers to cells are not implemented."
       - id: CAP-TEN-017
         title: "Delegated authorization and short-lived credentials"
         mode: native

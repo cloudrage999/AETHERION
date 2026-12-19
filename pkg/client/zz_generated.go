@@ -2151,6 +2151,13 @@ func (c *Client) GetPipelineRun(ctx context.Context, org string, id string, quer
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/pipeline-runs/"+url.PathEscape(id)+"", query, nil)
 }
 
+// GetPlacement: Read an organization's cell placement with its residency requirement and placement history
+//
+// GET /platform/orgs/{org}/placement
+func (c *Client) GetPlacement(ctx context.Context, org string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/platform/orgs/"+url.PathEscape(org)+"/placement", query, nil)
+}
+
 // GetPostmortem: Get postmortem
 //
 // GET /orgs/{org}/incidents/{id}/postmortem
@@ -2821,6 +2828,13 @@ func (c *Client) ListBuilds(ctx context.Context, org string, query url.Values) (
 // GET /orgs/{org}/capacity
 func (c *Client) ListCapacity(ctx context.Context, org string, query url.Values) (*Response, error) {
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/capacity", query, nil)
+}
+
+// ListCells: List cells with region, residency tags, capacity, status, database and placed organizations (platform administrators)
+//
+// GET /platform/cells
+func (c *Client) ListCells(ctx context.Context, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/platform/cells", query, nil)
 }
 
 // ListCertificates: Discovered TLS certificates by expiry: expired, expiring within within_days (default 30), ok and revoked; attention=true lists only expired and expiring
@@ -3663,6 +3677,13 @@ func (c *Client) MoveItem(ctx context.Context, org string, key string, query url
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/work/items/"+url.PathEscape(key)+"/move", query, body)
 }
 
+// MoveOrg: Move an organization between cells sharing this database: every tenant row re-labelled in one transaction, ledgers kept, history and audit
+//
+// POST /platform/orgs/{org}/placement/move
+func (c *Client) MoveOrg(ctx context.Context, org string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/platform/orgs/"+url.PathEscape(org)+"/placement/move", query, body)
+}
+
 // MsgOverview: Queue a broker overview: topics or queues with message counts, consumers, consumer-group lag and dead-letter routes (Kafka, Redpanda, RabbitMQ)
 //
 // POST /orgs/{org}/connections/{id}/messaging/overview
@@ -3794,6 +3815,13 @@ func (c *Client) PipelineTemplate(ctx context.Context, org string, query url.Val
 // POST /hooks/pipelines/{id}/{provider}
 func (c *Client) PipelineWebhook(ctx context.Context, id string, provider string, query url.Values, body any) (*Response, error) {
 	return c.Do(ctx, "POST", "/hooks/pipelines/"+url.PathEscape(id)+"/"+url.PathEscape(provider)+"", query, body)
+}
+
+// PlanMove: Plan moving an organization to another cell: rows per table, blockers (residency, capacity, status, in-flight jobs, other databases) and warnings
+//
+// POST /platform/orgs/{org}/placement/plan
+func (c *Client) PlanMove(ctx context.Context, org string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/platform/orgs/"+url.PathEscape(org)+"/placement/plan", query, body)
 }
 
 // PostAlertmanager: Post alertmanager
@@ -3943,6 +3971,13 @@ func (c *Client) PutBrkSettings(ctx context.Context, org string, query url.Value
 	return c.Do(ctx, "PUT", "/orgs/"+url.PathEscape(org)+"/brokerage/settings", query, body)
 }
 
+// PutCell: Register or update a cell: region, residency tags, capacity, status (active, draining, closed) and database
+//
+// PUT /platform/cells/{id}
+func (c *Client) PutCell(ctx context.Context, id string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "PUT", "/platform/cells/"+url.PathEscape(id)+"", query, body)
+}
+
 // PutEvidenceVault: Configure an object-locked S3 bucket that receives an immutable copy of every evidence bundle; a lock mode (compliance or governance) is mandatory
 //
 // PUT /orgs/{org}/evidence-vault
@@ -4025,6 +4060,13 @@ func (c *Client) PutRateCard(ctx context.Context, org string, query url.Values, 
 // PUT /orgs/{org}/relationship-authz
 func (c *Client) PutRelAuthz(ctx context.Context, org string, query url.Values, body any) (*Response, error) {
 	return c.Do(ctx, "PUT", "/orgs/"+url.PathEscape(org)+"/relationship-authz", query, body)
+}
+
+// PutResidency: Set the residency tags an organization's cell must carry; refused when its current cell does not
+//
+// PUT /platform/orgs/{org}/residency
+func (c *Client) PutResidency(ctx context.Context, org string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "PUT", "/platform/orgs/"+url.PathEscape(org)+"/residency", query, body)
 }
 
 // PutRetention: Create or replace the retention policy of a classification

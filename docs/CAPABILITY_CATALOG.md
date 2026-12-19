@@ -8,15 +8,15 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 525 |
-| ⚪ planned | 69 |
+| 🟡 prototype | 526 |
+| ⚪ planned | 68 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
 ## Domains
 
 - [KRN — Platform Kernel](#krn-platform-kernel) (32, 31 started)
-- [TEN — Identity, Tenancy & Access](#ten-identity-tenancy--access) (17, 16 started)
+- [TEN — Identity, Tenancy & Access](#ten-identity-tenancy--access) (17, 17 started)
 - [SEC — Security & Governance](#sec-security--governance) (30, 30 started)
 - [RES — Unified Resource Model & Inventory](#res-unified-resource-model--inventory) (13, 12 started)
 - [PRV — Provider Framework](#prv-provider-framework) (10, 10 started)
@@ -110,7 +110,7 @@ _Source: v6 §19; v7 §4.9_
 | `CAP-TEN-013` | PostgreSQL row-level security by tenant<br/><sub>Forced RLS on every tenant table; superuser connections drop to aether_app.</sub> | native | 1 | 🟡 prototype | critical |  |
 | `CAP-TEN-014` | Tenant-scoped data access layer<br/><sub>All tenant access goes through db.InTenant.</sub> | native | 1 | 🟡 prototype | critical |  |
 | `CAP-TEN-015` | Tenant isolation across events, cache, object storage and workers<br/><sub>Every per-tenant surface (settings, service accounts, notifications, activity, reviews, projects, dead letters, ledger, event stream, evidence) is 404 across orgs; RLS forced on all tenant tables; worker never touches the DB.</sub> | native | 2 | 🟡 prototype | critical |  |
-| `CAP-TEN-016` | Tenant placement registry and future tenant migration between cells | native | 14 | ⚪ planned | high |  |
+| `CAP-TEN-016` | Tenant placement registry and future tenant migration between cells<br/><sub>Placement registry: cells with region, residency tags, capacity, status (active, draining, closed) and database; organization residency requirements; placement history from creation; creation refused in a draining, closed or full cell. Move plans list rows per tenant table and blockers (capacity, status, residency, in-flight jobs, cells in other databases). Moves between cells sharing the database re-label every tenant row in one transaction, keep the hash-chained audit and change-event ledgers untouched, and are audited. Moving a tenant to a cell with its own database (copy and routing switch) and pinning workers to cells are not implemented.</sub> | native | 14 | 🟡 prototype | high |  |
 | `CAP-TEN-017` | Delegated authorization and short-lived credentials<br/><sub>Token exchange mints tokens of at most 1h, never broader than the caller (role for sessions, scopes for tokens); delegated tokens chain to their parent and die with it.</sub> | native | 7 | 🟡 prototype | high |  |
 
 ## SEC Security & Governance
