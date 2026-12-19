@@ -1567,6 +1567,11 @@ export class AetherionClient {
     return this.request("GET", `/orgs/${enc(org)}/registry-migrations/${enc(id)}`, query, undefined);
   }
 
+  /** One rehearsal with its plan, stage outcomes and evidence (GET /orgs/{org}/rehearsals/{id}) */
+  getRehearsal(org: string, id: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/rehearsals/${enc(id)}`, query, undefined);
+  }
+
   /** Relationship-based authorization settings (OpenFGA store, model and mode); the API key is only a reference (GET /orgs/{org}/relationship-authz) */
   getRelAuthz(org: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/relationship-authz`, query, undefined);
@@ -2320,6 +2325,11 @@ export class AetherionClient {
   /** List artifact repository migrations (GET /orgs/{org}/registry-migrations) */
   listRegistryMigrations(org: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/registry-migrations`, query, undefined);
+  }
+
+  /** Rehearsals of an environment, newest first (GET /orgs/{org}/environments/{id}/rehearsals) */
+  listRehearsals(org: string, id: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/environments/${enc(id)}/rehearsals`, query, undefined);
   }
 
   /** Relationship grants written by AETHERION, optionally for one object (GET /orgs/{org}/relationship-grants) */
@@ -3300,6 +3310,11 @@ export class AetherionClient {
   /** Start postmortem (POST /orgs/{org}/incidents/{id}/postmortem) */
   startPostmortem(org: string, id: string, query?: Query): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/incidents/${enc(id)}/postmortem`, query, undefined);
+  }
+
+  /** Rehearse an upgrade on a throwaway copy of the environment: install the current revision, upgrade it to the target, tear it down; the source is never touched (POST /orgs/{org}/environments/{id}/rehearsals) */
+  startRehearsal(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/environments/${enc(id)}/rehearsals`, query, body);
   }
 
   /** Start a session: an SSH certificate for your public key, or a Guacamole session URL (POST /orgs/{org}/remote/sessions) */

@@ -6917,6 +6917,32 @@ paths:
       requestBody: { content: { application/json: { schema: { type: object } } } }
       responses:
         "201": { description: OK }
+  /orgs/{org}/environments/{id}/rehearsals:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      operationId: startRehearsal
+      tags: [environments]
+      summary: "Rehearse an upgrade on a throwaway copy of the environment: install the current revision, upgrade it to the target, tear it down; the source is never touched"
+      x-permission: environment:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "202": { description: OK }
+    get:
+      operationId: listRehearsals
+      tags: [environments]
+      summary: "Rehearsals of an environment, newest first"
+      x-permission: environment:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/rehearsals/{id}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      operationId: getRehearsal
+      tags: [environments]
+      summary: "One rehearsal with its plan, stage outcomes and evidence"
+      x-permission: environment:read
+      responses:
+        "200": { description: OK }
 components:
   securitySchemes:
     bearer:

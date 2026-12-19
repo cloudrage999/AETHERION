@@ -5908,9 +5908,14 @@ domains:
         title: "Change Rehearsal: ephemeral environment rehearsal where blueprints support it"
         mode: native
         phase: 9
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/environment/rehearsal.go"
+          - "internal/api/rehearsal_e2e_test.go#TestChangeRehearsal"
+          - "docs/guides/change-rehearsal.md"
+        notes: "Upgrades are rehearsed on a throwaway copy (install current revision, upgrade, verified teardown) with evidence; source untouched. Blueprints whose copies would act on the source's own objects are refused. Tested on real PostgreSQL. Data is not copied: the rehearsal checks the change pipeline, not behaviour on production data."
       - id: CAP-NEX-013
         title: "Change Rehearsal: rehearsed vs actual outcome comparison"
         mode: native
