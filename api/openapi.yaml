@@ -7058,6 +7058,16 @@ paths:
       requestBody: { content: { application/json: { schema: { type: object } } } }
       responses:
         "201": { description: OK }
+  /orgs/{org}/product-ideas/{id}/workspaces:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      operationId: provisionIdeaWorkspace
+      tags: [product]
+      summary: "Create a development workspace for the caller in a dev container matching the accepted stack (or a supplied devcontainer.json), under the organization's workspace policy"
+      x-permission: devportal:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "202": { description: OK }
 components:
   securitySchemes:
     bearer:

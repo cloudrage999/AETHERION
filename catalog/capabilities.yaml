@@ -2726,9 +2726,13 @@ domains:
         title: "Development workspace provisioning"
         mode: native
         phase: 5
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/api/product_e2e_test.go#TestIdeaToArchitecture"
+          - "internal/api/devcontainer_e2e_test.go#TestDevContainerWorkspaces"
+        notes: "An accepted idea gets per-developer workspaces: a browser IDE (OpenVSCode Server) in a dev container proposed from the accepted stack (mcr.microsoft.com/devcontainers images) or supplied by the team, under the organization's workspace quotas, egress and image allowlist. Tested on live Docker with ubuntu:24.04; the proposed mcr images were not pulled in testing."
       - id: CAP-S2P-008
         title: "Database and API setup"
         mode: native
