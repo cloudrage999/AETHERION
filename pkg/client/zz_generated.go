@@ -3775,6 +3775,13 @@ func (c *Client) ProviderScorecards(ctx context.Context, query url.Values) (*Res
 	return c.Do(ctx, "GET", "/providers/scorecards", query, nil)
 }
 
+// ProvisionIdeaEnvironment: Provision an environment for an accepted idea in its project, limited to the accepted providers and the project's resource allocations; optionally bind it to a delivery stage
+//
+// POST /orgs/{org}/product-ideas/{id}/environments
+func (c *Client) ProvisionIdeaEnvironment(ctx context.Context, org string, id string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/product-ideas/"+url.PathEscape(id)+"/environments", query, body)
+}
+
 // ProvisionMigrationTarget: Create the target schema and the source's missing tables (columns, keys, checks, foreign keys, indexes) on the target in one transaction, then re-assess; existing tables are never changed; refused once data was copied
 //
 // POST /orgs/{org}/migrations/{id}/provision-target

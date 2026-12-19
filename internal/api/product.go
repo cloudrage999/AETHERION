@@ -7,6 +7,7 @@ import (
 
 	"github.com/aetherion/aetherion/internal/authz"
 	"github.com/aetherion/aetherion/internal/platform/httpx"
+	"github.com/aetherion/aetherion/internal/platform/logx"
 	"github.com/aetherion/aetherion/internal/product"
 )
 
@@ -100,5 +101,19 @@ func (s *Server) acceptIdeaProposal(w http.ResponseWriter, r *http.Request) {
 			return nil, httpx.Errorf(403, "forbidden", "accepting an architecture creates the operations service and needs %s", authz.OpsConfigure)
 		}
 		return s.Products.Accept(r.Context(), tx, t.Org.ID, t.Org.CellID, t.P.UserID, t.actor(), r.PathValue("id"), r.PathValue("key"))
+	})
+}
+
+// provisionIdeaEnvironment installs an environment for an accepted product (CAP-S2P-009).
+func (s *Server) provisionIdeaEnvironment(w http.ResponseWriter, r *http.Request) {
+	in, ok := decodeInto[product.ProvisionInput](w, r)
+	if !ok {
+		return
+	}
+	s.opsTx(w, r, authz.EnvironmentWrite, 201, func(t *tenantCtx, tx pgx.Tx) (any, error) {
+		if in.ReleaseInput != "" && !t.can(authz.DeliveryApprove) {
+			return nil, httpx.Errorf(403, "forbidden", "binding a delivery stage needs %s", authz.DeliveryApprove)
+		}
+		return s.Products.Provision(r.Context(), tx, t.Org.ID, t.Org.CellID, t.P.UserID, t.actor(), r.PathValue("id"), in, logx.RequestID(r.Context()))
 	})
 }

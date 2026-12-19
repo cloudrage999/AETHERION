@@ -207,6 +207,8 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-RPF-002` | Resource inventory and ownership records | 🟡 prototype |  | `internal/api/resources_e2e_test.go#TestResourceFactory` |
 | `CAP-RPF-003` | Resource availability tracking | 🟡 prototype |  | `internal/api/resources_e2e_test.go#TestResourceFactory` |
 | `CAP-RPF-004` | Resource allocation to projects under explicit authorization | 🟡 prototype |  | `internal/api/resources_e2e_test.go#TestResourceFactory` |
+| `CAP-RPF-005` | Project and product provisioning from resources | 🟡 prototype |  | `internal/api/product_e2e_test.go#TestIdeaToArchitecture` |
+| `CAP-RPF-006` | Architecture and blueprint selection for a product | 🟡 prototype |  | `internal/api/product_e2e_test.go#TestIdeaToArchitecture` |
 | `CAP-RPF-007` | Budget allocation to projects | 🟡 prototype |  | `internal/api/finops_e2e_test.go#TestFinOps`<br/>`internal/finops/budgets.go` |
 | `CAP-RPF-008` | Environment creation from allocated resources | 🟡 prototype |  | `internal/api/environments_e2e_test.go#TestBlueprintEnvironmentLifecycle` |
 | `CAP-RPF-009` | Resource lifecycle management (onboard → allocate → reclaim → retire) | 🟡 prototype |  | `internal/api/resources_e2e_test.go#TestResourceFactory` |
@@ -220,6 +222,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-S2P-004` | Architecture proposals | 🟡 prototype |  | `internal/product/proposals.go`<br/>`internal/api/product_e2e_test.go#TestIdeaToArchitecture`<br/>`docs/guides/idea-to-architecture.md` |
 | `CAP-S2P-005` | Technology stack recommendations (stack profiles) | 🟡 prototype |  | `internal/api/stacks_e2e_test.go#TestStackRecommendation` |
 | `CAP-S2P-006` | Repository initialization | 🟡 prototype |  | `internal/api/repoinit_e2e_test.go#TestRepositoryInit` |
+| `CAP-S2P-009` | Infrastructure provisioning | 🟡 prototype |  | `internal/api/product_e2e_test.go#TestIdeaToArchitecture`<br/>`internal/api/product_delivery_e2e_test.go#TestProductDelivery` |
 | `CAP-S2P-010` | CI/CD generation | 🟡 prototype |  | `internal/delivery/lineage.go`<br/>`internal/api/delivery_e2e_test.go#TestDelivery` |
 | `CAP-S2P-011` | Automated testing setup | 🟡 prototype |  | `internal/api/repoinit_e2e_test.go#TestRepositoryInit` |
 | `CAP-S2P-012` | Security scanning setup | 🟡 prototype |  | `internal/delivery/lineage.go`<br/>`internal/api/delivery_e2e_test.go#TestDelivery` |
@@ -525,7 +528,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 - **Phase 0** (1): CAP-REL-009
 - **Phase 2** (1): CAP-INT-026
 - **Phase 3** (1): CAP-INT-015
-- **Phase 4** (11): CAP-INT-007, CAP-INT-010, CAP-INT-017, CAP-RPF-005, CAP-RPF-006, CAP-S2P-008, CAP-S2P-009, CAP-INF-003, CAP-ENV-008, CAP-ENV-009, CAP-ENV-011
+- **Phase 4** (8): CAP-INT-007, CAP-INT-010, CAP-INT-017, CAP-S2P-008, CAP-INF-003, CAP-ENV-008, CAP-ENV-009, CAP-ENV-011
 - **Phase 5** (12): CAP-INT-028, CAP-INT-029, CAP-INT-030, CAP-INT-076, CAP-INT-088, CAP-S2P-007, CAP-DEV-003, CAP-DEV-009, CAP-DEV-010, CAP-DEV-013, CAP-DEL-005, CAP-DPL-009
 - **Phase 6** (6): CAP-INT-050, CAP-INT-059, CAP-INT-061, CAP-MIG-018, CAP-MIG-020, CAP-MIG-027
 - **Phase 7** (1): CAP-INT-043

@@ -18,7 +18,19 @@ import (
 	"github.com/aetherion/aetherion/internal/evidence"
 	"github.com/aetherion/aetherion/internal/ops"
 	"github.com/aetherion/aetherion/internal/repoinit"
+	"github.com/aetherion/aetherion/internal/tenancy"
 )
+
+func providersOf(p Proposal) []string {
+	var out []string
+	for _, c := range p.Components {
+		if c.Provider != "" && !slices.Contains(out, c.Provider) {
+			out = append(out, c.Provider)
+		}
+	}
+	slices.Sort(out)
+	return out
+}
 
 // Component is one building block of a proposal.
 type Component struct {
@@ -237,6 +249,7 @@ type Acceptance struct {
 	Idea           *Idea         `json:"idea"`
 	Proposal       Proposal      `json:"proposal"`
 	ServiceID      string        `json:"service_id"`
+	ProjectID      string        `json:"project_id"`
 	SLOID          *string       `json:"slo_id,omitempty"`
 	RepositoryInit repoinit.Spec `json:"repository_init"`
 	EvidenceID     string        `json:"evidence_id"`
@@ -280,7 +293,20 @@ func (s *Service) Accept(ctx context.Context, tx pgx.Tx, tenantID, cellID, userI
 	if err != nil {
 		return nil, fmt.Errorf("service: %w", err)
 	}
-	out := &Acceptance{Proposal: *chosen, ServiceID: svc.ID}
+	// The product's project: its environments are provisioned there, from resources allocated
+	// to it (CAP-RPF-005).
+	var taken int
+	if err := tx.QueryRow(ctx, `SELECT count(*) FROM projects WHERE slug=$1`, x.Name).Scan(&taken); err != nil {
+		return nil, err
+	}
+	if taken > 0 {
+		return nil, conflict("a project with slug %s exists; the product needs its own", x.Name)
+	}
+	proj, err := tenancy.CreateProject(ctx, tx, tenantID, cellID, x.Name, x.Title, x.Problem, actor)
+	if err != nil {
+		return nil, fmt.Errorf("project: %w", err)
+	}
+	out := &Acceptance{Proposal: *chosen, ServiceID: svc.ID, ProjectID: proj.ID}
 	if chosen.SLO != nil {
 		slo, err := s.Ops.CreateSLO(ctx, tx, tenantID, cellID, actor, ops.SLOInput{ServiceID: svc.ID, Name: "availability", SLI: "share of requests answered without a server error", Objective: *chosen.SLO})
 		if err != nil {
@@ -301,7 +327,7 @@ func (s *Service) Accept(ctx context.Context, tx pgx.Tx, tenantID, cellID, userI
 		out.RepositoryInit.Description = out.RepositoryInit.Description[:300]
 	}
 	decision := map[string]any{"proposal": chosen.Key, "title": chosen.Title, "spec_version": ps.SpecVersion, "spec_digest": ps.SpecDigest,
-		"accepted_by": actor, "accepted_at": time.Now().UTC(), "service_id": svc.ID}
+		"accepted_by": actor, "accepted_at": time.Now().UTC(), "service_id": svc.ID, "project_id": proj.ID, "providers": providersOf(*chosen)}
 	b := &evidence.Bundle{Subject: "product_idea:" + ideaID, Kind: "architecture_decision", CreatedAt: time.Now().UTC(), Summary: decision}
 	for _, part := range []struct {
 		n string
@@ -320,7 +346,7 @@ func (s *Service) Accept(ctx context.Context, tx pgx.Tx, tenantID, cellID, userI
 	out.EvidenceID = rec2.ID
 	decision["evidence_id"] = rec2.ID
 	dj, _ := json.Marshal(decision)
-	if _, err := tx.Exec(ctx, `UPDATE product_ideas SET status='accepted', service_id=$2, decision=$3, updated_at=now() WHERE id=$1`, ideaID, svc.ID, dj); err != nil {
+	if _, err := tx.Exec(ctx, `UPDATE product_ideas SET status='accepted', service_id=$2, decision=$3, project_id=$4, updated_at=now() WHERE id=$1`, ideaID, svc.ID, dj, proj.ID); err != nil {
 		return nil, err
 	}
 	if err := s.audit(ctx, tx, tenantID, cellID, actor, "product_architecture.accepted", "product_idea:"+ideaID,
