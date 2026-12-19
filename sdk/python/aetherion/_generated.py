@@ -1344,6 +1344,10 @@ class _Operations:
         """Read one external verification (GET /orgs/{org}/deployments/{id}/verifications/{vid})"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/deployments/{_q(id, safe='')}/verifications/{_q(vid, safe='')}", query, None)
 
+    def get_work_import(self, org, id, query=None):
+        """Read an import with its report (created, updated and unchanged counts, unmapped users, conflicts, warnings) and evidence (GET /orgs/{org}/work/imports/{id})"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/work/imports/{_q(id, safe='')}", query, None)
+
     def get_workspace(self, org, id, query=None):
         """Read a workspace with its snapshots (GET /orgs/{org}/workspaces/{id})"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/workspaces/{_q(id, safe='')}", query, None)
@@ -2011,6 +2015,10 @@ class _Operations:
     def list_work_decisions(self, org, query=None):
         """Organization decision log (GET /orgs/{org}/work/decisions)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/work/decisions", query, None)
+
+    def list_work_imports(self, org, query=None):
+        """List imports of issues, milestones and wiki pages from a forge, newest first (GET /orgs/{org}/work/imports)"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/work/imports", query, None)
 
     def list_workers(self, query=None):
         """List this cell's enrolled workers, the worker authentication mode and the workload CA certificate (platform administrators) (GET /platform/workers)"""
@@ -2707,6 +2715,10 @@ class _Operations:
     def start_transfer(self, org, query=None, body=None):
         """Start a worker-side transfer between two file-store connections (SFTP, SMB, WebDAV, S3) (POST /orgs/{org}/transfers)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/transfers", query, body)
+
+    def start_work_import(self, org, query=None, body=None):
+        """Import (or dry-run) a Gitea/Forgejo repository's milestones, issues with comments and wiki pages into work items and knowledge-center documents; re-runnable without duplicates (POST /orgs/{org}/work/imports)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/work/imports", query, body)
 
     def start_workspace(self, org, id, query=None):
         """Start a stopped workspace (POST /orgs/{org}/workspaces/{id}/start)"""

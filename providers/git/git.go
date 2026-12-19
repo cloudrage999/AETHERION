@@ -237,10 +237,11 @@ func (p *Provider) Describe() provider.Capabilities {
 			{Name: "repositories", Type: "list", Description: "owner/name paths to discover and migrate"},
 			{Name: "allow_http", Type: "bool", Default: false}},
 		SecretHint: "An access token (or password) stored as a secret reference.",
-		Limitations: []string{"Branches and tags only: pull requests, issues, wikis and CI settings are not migrated.",
+		Limitations: []string{"Ref mirroring copies branches and tags only; pull requests and CI settings are not migrated.",
+			"Issues, milestones and wiki pages are exported through the Gitea/Forgejo API only (not GitLab or GitHub); attachments and reactions are left out.",
 			"Git LFS objects are not copied.", "Repositories are listed explicitly; there is no server-wide catalog.",
 			"At most 5,000 refs per repository."},
-		CatalogIDs: []string{"CAP-MIG-025"},
+		CatalogIDs: []string{"CAP-MIG-025", "CAP-MIG-031"},
 	}
 }
 

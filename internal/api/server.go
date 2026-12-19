@@ -81,6 +81,7 @@ import (
 	"github.com/aetherion/aetherion/internal/tenancy"
 	"github.com/aetherion/aetherion/internal/transfer"
 	"github.com/aetherion/aetherion/internal/workflow"
+	"github.com/aetherion/aetherion/internal/workimport"
 	"github.com/aetherion/aetherion/internal/workload"
 	"github.com/aetherion/aetherion/internal/workspace"
 	"github.com/aetherion/aetherion/pkg/tracing"
@@ -116,6 +117,7 @@ type Server struct {
 	OpsKit           *opskit.Service
 	Products         *product.Service
 	Datasets         *dataset.Service
+	WorkImports      *workimport.Service
 	SupplyChain      *supplychain.Service
 	Delivery         *delivery.Service
 	Quality          *quality.Service
@@ -466,6 +468,9 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST "+o+"/product-ideas/{id}/workspaces", s.authn(s.provisionIdeaWorkspace))
 	mux.HandleFunc("GET "+o+"/ops/services/{id}/scaling-guidance", s.authn(s.scalingGuidance))
 	mux.HandleFunc("GET "+o+"/datasets", s.authn(s.listDatasets))
+	mux.HandleFunc("GET "+o+"/work/imports", s.authn(s.listWorkImports))
+	mux.HandleFunc("POST "+o+"/work/imports", s.authn(s.startWorkImport))
+	mux.HandleFunc("GET "+o+"/work/imports/{id}", s.authn(s.getWorkImport))
 	mux.HandleFunc("POST "+o+"/datasets", s.authn(s.createDataset))
 	mux.HandleFunc("GET "+o+"/datasets/{id}", s.authn(s.getDataset))
 	mux.HandleFunc("POST "+o+"/datasets/{id}/versions", s.authn(s.snapshotDataset))
@@ -1097,6 +1102,7 @@ func mapErr(err error) error {
 	var okerr *opskit.Error
 	var prerr *product.Error
 	var dserr *dataset.Error
+	var wierr *workimport.Error
 	var bmerr *benchmark.Error
 	var wserr *workspace.Error
 	var polerr *policy.Error
@@ -1144,6 +1150,8 @@ func mapErr(err error) error {
 		return httpx.Errorf(prerr.Code, errCode(prerr.Code), "%s", prerr.Msg)
 	case errors.As(err, &dserr):
 		return httpx.Errorf(dserr.Code, errCode(dserr.Code), "%s", dserr.Msg)
+	case errors.As(err, &wierr):
+		return httpx.Errorf(wierr.Code, errCode(wierr.Code), "%s", wierr.Msg)
 	case errors.As(err, &okerr):
 		return httpx.Errorf(okerr.Code, errCode(okerr.Code), "%s", okerr.Msg)
 	case errors.As(err, &anerr):
