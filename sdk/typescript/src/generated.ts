@@ -172,6 +172,11 @@ export class AetherionClient {
     return this.request("POST", `/orgs/${enc(org)}/compliance/retention/apply`, query, undefined);
   }
 
+  /** Set up on-call, runbook, alerting, SLOs, a restore-verified backup policy with DR plan and a Grafana dashboard for a service; keeps what exists; dry_run previews (POST /orgs/{org}/ops/services/{id}/operations-kit) */
+  applyOpsKit(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/ops/services/${enc(id)}/operations-kit`, query, body);
+  }
+
   /** Prune closed observation history older than each policy (audited) (POST /orgs/{org}/retention-policies/apply) */
   applyRetention(org: string, query?: Query): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/retention-policies/apply`, query, undefined);
