@@ -32,6 +32,7 @@ import (
 	"github.com/aetherion/aetherion/internal/chaos"
 	"github.com/aetherion/aetherion/internal/compliance"
 	"github.com/aetherion/aetherion/internal/dataexp"
+	"github.com/aetherion/aetherion/internal/dataset"
 	"github.com/aetherion/aetherion/internal/delivery"
 	"github.com/aetherion/aetherion/internal/devportal"
 	"github.com/aetherion/aetherion/internal/discovery"
@@ -114,6 +115,7 @@ type Server struct {
 	DR               *dr.Service
 	OpsKit           *opskit.Service
 	Products         *product.Service
+	Datasets         *dataset.Service
 	SupplyChain      *supplychain.Service
 	Delivery         *delivery.Service
 	Quality          *quality.Service
@@ -462,6 +464,11 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST "+o+"/product-ideas/{id}/architecture-proposals/{key}/accept", s.authn(s.acceptIdeaProposal))
 	mux.HandleFunc("POST "+o+"/product-ideas/{id}/environments", s.authn(s.provisionIdeaEnvironment))
 	mux.HandleFunc("POST "+o+"/product-ideas/{id}/workspaces", s.authn(s.provisionIdeaWorkspace))
+	mux.HandleFunc("GET "+o+"/datasets", s.authn(s.listDatasets))
+	mux.HandleFunc("POST "+o+"/datasets", s.authn(s.createDataset))
+	mux.HandleFunc("GET "+o+"/datasets/{id}", s.authn(s.getDataset))
+	mux.HandleFunc("POST "+o+"/datasets/{id}/versions", s.authn(s.snapshotDataset))
+	mux.HandleFunc("GET "+o+"/datasets/{id}/compare", s.authn(s.compareDatasetVersions))
 	mux.HandleFunc("GET "+o+"/ops/services/{id}/context", s.authn(s.serviceContext))
 	mux.HandleFunc("GET "+o+"/deployments", s.authn(s.listDeployments))
 	mux.HandleFunc("POST "+o+"/deployments", s.authn(s.createDeployment))
@@ -1088,6 +1095,7 @@ func mapErr(err error) error {
 	var rierr *repoinit.Error
 	var okerr *opskit.Error
 	var prerr *product.Error
+	var dserr *dataset.Error
 	var bmerr *benchmark.Error
 	var wserr *workspace.Error
 	var polerr *policy.Error
@@ -1133,6 +1141,8 @@ func mapErr(err error) error {
 		return httpx.Errorf(rierr.Code, errCode(rierr.Code), "%s", rierr.Msg)
 	case errors.As(err, &prerr):
 		return httpx.Errorf(prerr.Code, errCode(prerr.Code), "%s", prerr.Msg)
+	case errors.As(err, &dserr):
+		return httpx.Errorf(dserr.Code, errCode(dserr.Code), "%s", dserr.Msg)
 	case errors.As(err, &okerr):
 		return httpx.Errorf(okerr.Code, errCode(okerr.Code), "%s", okerr.Msg)
 	case errors.As(err, &anerr):

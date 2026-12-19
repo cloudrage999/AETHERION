@@ -471,6 +471,13 @@ func (c *Client) CompareBrk(ctx context.Context, org string, query url.Values, b
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/brokerage/compare", query, body)
 }
 
+// CompareDatasetVersions: Compare two ready versions (query from and to): digests, columns, files added, changed and removed
+//
+// GET /orgs/{org}/datasets/{id}/compare
+func (c *Client) CompareDatasetVersions(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/datasets/"+url.PathEscape(id)+"/compare", query, nil)
+}
+
 // CompareEntity: An entity at two times (at1, at2) with field-level differences and events between
 //
 // GET /orgs/{org}/entities/{id}/compare
@@ -756,6 +763,13 @@ func (c *Client) CreateDRPlan(ctx context.Context, org string, query url.Values,
 // POST /orgs/{org}/data/profiles
 func (c *Client) CreateDataProfile(ctx context.Context, org string, query url.Values, body any) (*Response, error) {
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/data/profiles", query, body)
+}
+
+// CreateDataset: Register a table or file-tree dataset with owner, classification, licence and retention
+//
+// POST /orgs/{org}/datasets
+func (c *Client) CreateDataset(ctx context.Context, org string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/datasets", query, body)
 }
 
 // CreateDecision: Record a decision with alternatives, constraints and links
@@ -1864,6 +1878,13 @@ func (c *Client) GetDataSnapshot(ctx context.Context, org string, id string, que
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/data/snapshots/"+url.PathEscape(id)+"", query, nil)
 }
 
+// GetDataset: One dataset with its versions
+//
+// GET /orgs/{org}/datasets/{id}
+func (c *Client) GetDataset(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/datasets/"+url.PathEscape(id)+"", query, nil)
+}
+
 // GetDecision: Decision with links and outcomes of linked services, projects and entities before and after it
 //
 // GET /orgs/{org}/decisions/{id}
@@ -2870,6 +2891,13 @@ func (c *Client) ListDataProfiles(ctx context.Context, org string, query url.Val
 // GET /orgs/{org}/data/queries
 func (c *Client) ListDataQueries(ctx context.Context, org string, query url.Values) (*Response, error) {
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/data/queries", query, nil)
+}
+
+// ListDatasets: Datasets the caller may see (restricted ones only for their owner and admins)
+//
+// GET /orgs/{org}/datasets
+func (c *Client) ListDatasets(ctx context.Context, org string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/datasets", query, nil)
 }
 
 // ListDeadLetters: Jobs that exhausted their attempts or failed permanently, with replay status
@@ -4564,6 +4592,13 @@ func (c *Client) SignArtifact(ctx context.Context, org string, id string, query 
 // POST /orgs/{org}/policy/simulate
 func (c *Client) SimulatePolicy(ctx context.Context, org string, query url.Values, body any) (*Response, error) {
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/policy/simulate", query, body)
+}
+
+// SnapshotDataset: Take a new version: a worker fingerprints the content (table rows or every file) and records evidence
+//
+// POST /orgs/{org}/datasets/{id}/versions
+func (c *Client) SnapshotDataset(ctx context.Context, org string, id string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/datasets/"+url.PathEscape(id)+"/versions", query, body)
 }
 
 // SnapshotWorkspace: Snapshot a stopped workspace's home volume
