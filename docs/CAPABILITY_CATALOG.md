@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 516 |
-| ⚪ planned | 78 |
+| 🟡 prototype | 517 |
+| ⚪ planned | 77 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -35,7 +35,7 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [OBS — Operate & Observe](#obs-operate--observe) (15, 15 started)
 - [ROC — Remote Operations Center](#roc-remote-operations-center) (6, 6 started)
 - [DAT — Data Services, Messaging, API & Data Studio](#dat-data-services-messaging-api--data-studio) (17, 17 started)
-- [MIG — Migration & Consolidation Center](#mig-migration--consolidation-center) (34, 25 started)
+- [MIG — Migration & Consolidation Center](#mig-migration--consolidation-center) (34, 26 started)
 - [TRF — Universal Transfer & Knowledge Center](#trf-universal-transfer--knowledge-center) (6, 6 started)
 - [BDR — Backup & Disaster Recovery](#bdr-backup--disaster-recovery) (16, 16 started)
 - [FIN — FinOps & Capacity Intelligence](#fin-finops--capacity-intelligence) (14, 14 started)
@@ -602,7 +602,7 @@ _Source: v6 §16; v7 §4.7_
 | `CAP-MIG-017` | Migration evidence bundle and reporting<br/><sub>Evidence bundles per validated run (validation, chunk ledger with checksums, mapping version and approver) and at cutover (full report); GET /report summarises waves, runs, totals, approvals and evidence ids.</sub> | native | 6 | 🟡 prototype | high |  |
 | `CAP-MIG-018` | Coexistence and parallel operation where technically safe | native | 6 | ⚪ planned | high |  |
 | `CAP-MIG-019` | Type: PostgreSQL to PostgreSQL<br/><sub>PostgreSQL to PostgreSQL schema-to-schema table data migration across databases or servers, via API, CLI (aeth migrations) and the Data Migrations page; documented in docs/guides/data-migrations.md.</sub> | native | 6 | 🟡 prototype | high |  |
-| `CAP-MIG-020` | Type: heterogeneous database-to-database (Oracle, MySQL, SQL Server, MongoDB) | native | 6 | ⚪ planned | high |  |
+| `CAP-MIG-020` | Type: heterogeneous database-to-database (Oracle, MySQL, SQL Server, MongoDB)<br/><sub>MySQL to PostgreSQL through the full migration lifecycle: translated-schema assessment with every lossy translation listed, target provisioning (types, keys, foreign keys, indexes, defaults, identity), reviewed mapping, chunked copy staged and checksummed on the target, per-row dead letters for values PostgreSQL cannot hold, and validation against a full re-read of the source. Tested on MySQL 8.4 to PostgreSQL 17 with value-by-value comparison (booleans, decimals, enums, datetimes, UTC timestamps, escaped text, blobs). Oracle, SQL Server and MongoDB sources are not implemented.</sub> | native | 6 | 🟡 prototype | high |  |
 | `CAP-MIG-021` | Type: database version, schema and data upgrade<br/><sub>Logical PostgreSQL major-version upgrades: the assessment compares server versions, refuses downgrades, flags removed types and extensions, unavailable extensions, encoding and collation changes; the target schema (columns, keys, checks, foreign keys, indexes) is provisioned from the source in one transaction without touching existing tables; data is copied and validated by the chunked engine. Tested from PostgreSQL 16 to a real PostgreSQL 17 server.</sub> | native | 6 | 🟡 prototype | high |  |
 | `CAP-MIG-022` | Type: file and object storage<br/><sub>Directory trees between SFTP, SMB, WebDAV and S3 connections: repeatable sync passes (inventory, then worker batches of verified copies of new, resized, failed and mismatched files), SHA-256 verification of every file on both sides, cutover only after a clean verification and a second person's approval with a manifest evidence bundle; nothing is deleted on either side. Tested SFTP to S3. Not carried over: permissions, owners, timestamps; NFS and MinIO untested; at most 100,000 files per migration.</sub> | native | 6 | 🟡 prototype | medium |  |
 | `CAP-MIG-023` | Type: VM and workload | native | 15 | ⚪ planned | high |  |

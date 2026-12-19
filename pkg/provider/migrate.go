@@ -74,6 +74,11 @@ type SchemaSnapshot struct {
 	// Transport is the encryption of the connection the snapshot was taken over, as the server
 	// reports it (nil when the provider cannot tell).
 	Transport *Transport `json:"transport,omitempty"`
+	// Engine names the database engine ("postgresql", "mysql"). A RowSource reports its
+	// column types already translated to the sink's (PostgreSQL) types.
+	Engine string `json:"engine,omitempty"`
+	// Translations lists source columns whose type changed meaning in translation.
+	Translations []string `json:"translations,omitempty"`
 }
 
 // Table returns a table by name.
@@ -179,6 +184,41 @@ type TableValidation struct {
 	SampleMismatches []string         `json:"sample_mismatches"`
 	OK               bool             `json:"ok"`
 	Notes            []string         `json:"notes"`
+}
+
+// RowRead asks a RowSource for one range of a table, in key order.
+type RowRead struct {
+	Schema  string   `json:"schema"`
+	Table   string   `json:"table"`
+	Columns []string `json:"columns"`
+	Key     string   `json:"key,omitempty"`
+	Lo      *int64   `json:"lo,omitempty"`
+	Hi      *int64   `json:"hi,omitempty"`
+	Limit   int      `json:"limit,omitempty"`
+}
+
+// RowBatch is rows from another engine as PostgreSQL COPY text (tab-separated, \N for
+// NULL), with the translated type of each column.
+type RowBatch struct {
+	Columns []string `json:"columns"`
+	Types   []string `json:"types"`
+	Copy    []byte   `json:"-"`
+	Rows    int64    `json:"rows"`
+}
+
+// RowSource is implemented by providers whose tables can be migrated into another engine
+// (CAP-MIG-020). The control plane never reads the rows; a worker hands them to a RowSink.
+type RowSource interface {
+	Snapshot(ctx context.Context, c Connection, schema string) (*SchemaSnapshot, error)
+	Ranges(ctx context.Context, c Connection, schema string, tables []RangeRequest) ([]TableRange, error)
+	ReadRows(ctx context.Context, c Connection, req RowRead) (*RowBatch, error)
+}
+
+// RowSink loads rows read from another engine: they are staged in a temporary table on the
+// target, mapped with the same transforms as a same-engine migration, and checksummed.
+type RowSink interface {
+	CopyChunkFrom(ctx context.Context, dst Connection, req ChunkRequest, rows *RowBatch) (*ChunkResult, error)
+	ValidateFrom(ctx context.Context, dst Connection, t ValidateTable, rows *RowBatch) (*TableValidation, error)
 }
 
 // Migrator is implemented by providers that migrate table data.

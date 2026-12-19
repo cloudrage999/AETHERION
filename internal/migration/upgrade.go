@@ -60,6 +60,13 @@ func assessUpgrade(src, dst provider.SchemaSnapshot) *Upgrade {
 	u := &Upgrade{SourceVersion: src.ServerVersion, TargetVersion: dst.ServerVersion, SourceMajor: major(src.VersionNum), TargetMajor: major(dst.VersionNum),
 		Blockers: []string{}, Warnings: []string{}, Notes: []string{}}
 	switch {
+	case src.Engine != "" && dst.Engine != "" && src.Engine != dst.Engine:
+		u.Direction = "heterogeneous"
+		u.Notes = append(u.Notes, fmt.Sprintf("%s (%s) to %s (%s): column types are translated (see the source snapshot's translations), rows are staged on the target, mapped, checksummed and validated against a full re-read of the source", src.Engine, src.ServerVersion, dst.Engine, dst.ServerVersion))
+		for _, t := range src.Translations {
+			u.Warnings = append(u.Warnings, "translation: "+t)
+		}
+		return u
 	case src.VersionNum == 0 || dst.VersionNum == 0:
 		u.Direction = "unknown"
 		u.Warnings = append(u.Warnings, "server versions could not be compared")

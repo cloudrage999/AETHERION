@@ -374,6 +374,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-MIG-016` | Approved decommissioning as a separate approval | 🟡 prototype |  | `internal/migration/cutover.go`<br/>`internal/api/migration_e2e_test.go` |
 | `CAP-MIG-017` | Migration evidence bundle and reporting | 🟡 prototype |  | `internal/migration/runs.go`<br/>`internal/migration/cutover.go`<br/>`internal/api/migration_e2e_test.go` |
 | `CAP-MIG-019` | Type: PostgreSQL to PostgreSQL | 🟡 prototype |  | `providers/postgres/migrate.go`<br/>`providers/postgres/migrate_test.go`<br/>`internal/api/migration_e2e_test.go` |
+| `CAP-MIG-020` | Type: heterogeneous database-to-database (Oracle, MySQL, SQL Server, MongoDB) | 🟡 prototype |  | `internal/api/mysqlmig_e2e_test.go#TestMySQLToPostgresMigration`<br/>`providers/mysql/migrate.go`<br/>`providers/postgres/foreign.go` |
 | `CAP-MIG-021` | Type: database version, schema and data upgrade | 🟡 prototype |  | `internal/api/dbupgrade_e2e_test.go#TestDatabaseUpgrade`<br/>`internal/migration/upgrade.go`<br/>`providers/postgres/provision.go`<br/>`docs/guides/data-migrations.md` |
 | `CAP-MIG-022` | Type: file and object storage | 🟡 prototype |  | `internal/api/treemig_e2e_test.go#TestTreeMigration`<br/>`internal/worker/transfer_test.go#TestTransferResumeVerifyAndLimits`<br/>`docs/guides/transfers.md` |
 | `CAP-MIG-025` | Type: source control | 🟡 prototype |  | `internal/api/gitmig_e2e_test.go#TestGitMigration`<br/>`providers/git/git_test.go#TestLiveGit`<br/>`internal/worker/registry.go`<br/>`docs/guides/transfers.md` |
@@ -532,7 +533,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 - **Phase 3** (1): CAP-INT-015
 - **Phase 4** (8): CAP-INT-007, CAP-INT-010, CAP-INT-017, CAP-S2P-008, CAP-INF-003, CAP-ENV-008, CAP-ENV-009, CAP-ENV-011
 - **Phase 5** (10): CAP-INT-028, CAP-INT-029, CAP-INT-030, CAP-INT-076, CAP-INT-088, CAP-DEV-009, CAP-DEV-010, CAP-DEV-013, CAP-DEL-005, CAP-DPL-009
-- **Phase 6** (6): CAP-INT-050, CAP-INT-059, CAP-INT-061, CAP-MIG-018, CAP-MIG-020, CAP-MIG-027
+- **Phase 6** (5): CAP-INT-050, CAP-INT-059, CAP-INT-061, CAP-MIG-018, CAP-MIG-027
 - **Phase 7** (1): CAP-INT-043
 - **Phase 8** (1): CAP-INT-100
 - **Phase 9** (2): CAP-NEX-016, CAP-XPR-001
