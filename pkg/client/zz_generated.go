@@ -3649,6 +3649,13 @@ func (c *Client) MetricSamples(ctx context.Context, org string, id string, query
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/metrics/series/"+url.PathEscape(id)+"/samples", query, nil)
 }
 
+// MigrateDirectory: Plan (dry run by default) or apply access for everyone in the organization's LDAP directory: pre-provisioned members, roles from groups, ambiguous and unmapped entries reported, unmatched members removed only on request
+//
+// POST /orgs/{org}/ldap/migrate
+func (c *Client) MigrateDirectory(ctx context.Context, org string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/ldap/migrate", query, body)
+}
+
 // MigrationModes: Consistency modes with their support status and guarantees
 //
 // GET /orgs/{org}/migration-modes

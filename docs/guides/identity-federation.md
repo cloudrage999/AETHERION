@@ -124,3 +124,33 @@ curl -X POST $AETH_URL/api/v1/auth/ldap/acme/login -d '{"username": "alice", "pa
 
 Tested against OpenLDAP slapd (`internal/api/ldap_e2e_test.go#TestLDAPLogin`). Users who never
 sign in are not synchronised from the directory; use SCIM for provisioning.
+
+## Migrating access from a directory
+
+`POST /api/v1/orgs/{org}/ldap/migrate` (organization admins) moves a whole directory's access
+into the organization at once instead of person by person at first sign-in (CAP-MIG-028). It
+reads every entry the sign-in filter matches (with `{login}` as a wildcard, at most 5,000),
+resolves groups and roles exactly as sign-in does, and compares them with current members.
+
+```json
+{"dry_run": true, "remove_unmatched": false}
+```
+
+`dry_run` defaults to `true`. Each entry gets an action:
+
+| Action | Meaning |
+|---|---|
+| `create` | Not a member yet: an account without a password is provisioned and the mapped role granted; the person signs in through the directory |
+| `update_role` | A member whose role differs from what their groups map to |
+| `unchanged` | Already right |
+| `owner_kept` | An owner; never demoted by the directory |
+| `no_access` | No mapped group and no default role |
+| `ambiguous` | Several directory entries share the email; nothing is done |
+| `no_email` | The entry has no email attribute |
+| `not_in_directory` | A member the directory does not list, kept |
+| `removed` | Such a member removed because `remove_unmatched` was set (never an owner or the caller) |
+
+Applying writes one audit entry per change and a summary (`identity.directory_migrated`). Run it
+again at any time; it only changes what differs. Limits: LDAP directories only (OIDC and SAML
+providers have no listing API, so their users still arrive at sign-in or through SCIM);
+sessions of removed members are not revoked by the migration.
