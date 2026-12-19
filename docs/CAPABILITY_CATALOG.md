@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 504 |
-| ⚪ planned | 90 |
+| 🟡 prototype | 505 |
+| ⚪ planned | 89 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -25,7 +25,7 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [UXW — Unified User Experience](#uxw-unified-user-experience) (6, 3 started)
 - [PRJ — Products & Projects](#prj-products--projects) (4, 4 started)
 - [RPF — Resource & Product Factory](#rpf-resource--product-factory) (13, 11 started)
-- [S2P — Startup-to-Production Factory](#s2p-startup-to-production-factory) (17, 8 started)
+- [S2P — Startup-to-Production Factory](#s2p-startup-to-production-factory) (17, 9 started)
 - [BRK — Cloud Resource Brokerage & Marketplace](#brk-cloud-resource-brokerage--marketplace) (12, 10 started)
 - [INF — Infrastructure & Cloud Orchestration](#inf-infrastructure--cloud-orchestration) (18, 15 started)
 - [ENV — Blueprint Engine & Environment Factory](#env-blueprint-engine--environment-factory) (15, 12 started)
@@ -374,7 +374,7 @@ _Source: v7 §4.2; v6 §2.3_
 | `CAP-S2P-013` | Staging deployment<br/><sub>Deploying to a bound staging stage upgrades the staging environment (create-before-destroy, change policy) and finishes when it settles; a failed release rolls the environment back to the previous release. Tested with real containers on Docker; other runtimes follow their blueprint's provider operations.</sub> | native | 5 | 🟡 prototype | low |  |
 | `CAP-S2P-014` | Production readiness assessment<br/><sub>Production profile adds on-call, alerting with runbooks, SLOs, deployment of the approved release to the last promotion stage, verified backups within 2x interval, a passed DR drill within its interval and no open sev1/sev2 incidents; postmortem gaps are warnings. Tested with a real PostgreSQL backup and isolated-restore drill.</sub> | native | 5 | 🟡 prototype | low |  |
 | `CAP-S2P-015` | Production deployment<br/><sub>Production stage must run in a production environment; optional gate needs a recent ready prelaunch/production readiness verdict (real verified backup and DR drill in the test); production resource changes wait for approval and destructive ones for a second admin and known impact. Tested on a local Docker engine, not on a real production cluster.</sub> | native | 5 | 🟡 prototype | high |  |
-| `CAP-S2P-016` | Observability and backup configuration | native | 7 | ⚪ planned | low |  |
+| `CAP-S2P-016` | Observability and backup configuration<br/><sub>One call sets up on-call, runbook, alert rule, SLOs, a restore-verified backup policy with DR plan and a Grafana dashboard (through the change engine). Tested against real PostgreSQL and Grafana. The dashboard shows the service and SLO objectives only; no metric queries are generated. Backups for PostgreSQL connections only (what backup policies support).</sub> | native | 7 | 🟡 prototype | low |  |
 | `CAP-S2P-017` | Scaling and optimization guidance | native | 11 | ⚪ planned | low |  |
 
 ## BRK Cloud Resource Brokerage & Marketplace
