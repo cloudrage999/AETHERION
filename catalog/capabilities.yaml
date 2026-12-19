@@ -6566,10 +6566,13 @@ domains:
         title: "Counterfactual engineering (actual vs alternative plans and baselines)"
         mode: native
         phase: 9
-        status: planned
+        status: prototype
         security: low
         airgap: full
-        notes: "EXPERT RECOMMENDATION"
+        evidence:
+          - "internal/api/costplanning_e2e_test.go#TestCounterfactual"
+          - "docs/guides/cost-planning.md"
+        notes: "Counterfactual analysis of decided architecture plans: observed project cost since the decision against an equal pre-decision baseline, calibration of the chosen projection, every alternative re-priced on the decision's rate card with calibrated estimates and the monthly difference to actual (labelled estimate; the chosen one observed), change counts and failure rates before and after, confidence from data volume and listed assumptions. Cost and change outcomes only; reliability and performance counterfactuals are not modelled."
       - id: CAP-XPR-002
         title: "Architecture decision intelligence (ADR rationale linked to topology, incidents, costs)"
         mode: native

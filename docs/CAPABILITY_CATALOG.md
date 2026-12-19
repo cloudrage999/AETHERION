@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 524 |
-| ⚪ planned | 70 |
+| 🟡 prototype | 525 |
+| ⚪ planned | 69 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -48,7 +48,7 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [CHG — Change Pipeline](#chg-change-pipeline) (9, 9 started)
 - [DPL — Deployment Profiles](#dpl-deployment-profiles) (10, 3 started)
 - [REL — Reliability, Performance & Quality Engineering](#rel-reliability-performance--quality-engineering) (9, 8 started)
-- [XPR — Expert Recommendations](#xpr-expert-recommendations) (8, 6 started)
+- [XPR — Expert Recommendations](#xpr-expert-recommendations) (8, 7 started)
 
 ## KRN Platform Kernel
 
@@ -873,7 +873,7 @@ _Source: v6 §33_
 
 | ID | Capability | Mode | Phase | Status | Security | Providers |
 |---|---|---|---|---|---|---|
-| `CAP-XPR-001` | Counterfactual engineering (actual vs alternative plans and baselines)<br/><sub>EXPERT RECOMMENDATION</sub> | native | 9 | ⚪ planned | low |  |
+| `CAP-XPR-001` | Counterfactual engineering (actual vs alternative plans and baselines)<br/><sub>Counterfactual analysis of decided architecture plans: observed project cost since the decision against an equal pre-decision baseline, calibration of the chosen projection, every alternative re-priced on the decision's rate card with calibrated estimates and the monthly difference to actual (labelled estimate; the chosen one observed), change counts and failure rates before and after, confidence from data volume and listed assumptions. Cost and change outcomes only; reliability and performance counterfactuals are not modelled.</sub> | native | 9 | 🟡 prototype | low |  |
 | `CAP-XPR-002` | Architecture decision intelligence (ADR rationale linked to topology, incidents, costs)<br/><sub>ADRs link to services, projects and entities; the decision view shows incidents, deployment failures and actual costs of linked subjects in the 90 days before and after, labelled as correlation.</sub> | native | 9 | 🟡 prototype | low |  |
 | `CAP-XPR-003` | Change risk benchmarking from internal outcomes without false statistical confidence<br/><sub>Benchmarks a service against the rest of the organization from internal outcomes only; says 'no meaningful difference' when Wilson intervals overlap and 'unknown' below 10 deployments.</sub> | native | 9 | 🟡 prototype | low |  |
 | `CAP-XPR-004` | Architecture evolution paths with coexistence and rollback<br/><sub>EXPERT RECOMMENDATION</sub> | native | 15 | ⚪ planned | low |  |

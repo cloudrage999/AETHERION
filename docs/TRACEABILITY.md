@@ -526,6 +526,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-REL-006` | Workflow crash-resume fault tests | 🟡 prototype |  | `internal/workflow/workflow_test.go#TestCrashResumeNoDuplicateSideEffects` |
 | `CAP-REL-007` | Provider conformance tests against real systems | 🟡 prototype |  | `internal/api/e2e_test.go#TestVerticalSlice` |
 | `CAP-REL-008` | Honest release test disclosure (real vs simulated vs syntactic) | 🟡 prototype |  | `tools/testdisclosure/main.go`<br/>`docs/TEST_DISCLOSURE.md` |
+| `CAP-XPR-001` | Counterfactual engineering (actual vs alternative plans and baselines) | 🟡 prototype |  | `internal/api/costplanning_e2e_test.go#TestCounterfactual`<br/>`docs/guides/cost-planning.md` |
 | `CAP-XPR-002` | Architecture decision intelligence (ADR rationale linked to topology, incidents, costs) | 🟡 prototype |  | `internal/api/memory_e2e_test.go#TestEngineeringMemory`<br/>`internal/memory/memory.go` |
 | `CAP-XPR-003` | Change risk benchmarking from internal outcomes without false statistical confidence | 🟡 prototype |  | `internal/api/oracle_e2e_test.go#TestCapacityOracle`<br/>`internal/oracle/capacity.go` |
 | `CAP-XPR-005` | Capability maturity scoring and connector conformance scorecards | 🟡 prototype |  | `internal/api/devportal_e2e_test.go#TestDeveloperPortal`<br/>`internal/catalog/catalog_test.go#TestMaturity`<br/>`internal/providers/scorecard_test.go#TestScoreDefaultProviders` |
@@ -542,7 +543,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 - **Phase 6** (5): CAP-INT-050, CAP-INT-059, CAP-INT-061, CAP-MIG-018, CAP-MIG-027
 - **Phase 7** (1): CAP-INT-043
 - **Phase 8** (1): CAP-INT-100
-- **Phase 9** (2): CAP-NEX-016, CAP-XPR-001
+- **Phase 9** (1): CAP-NEX-016
 - **Phase 10** (1): CAP-INT-096
 - **Phase 11** (2): CAP-UXW-003, CAP-BRK-008
 - **Phase 12** (15): CAP-INT-102, CAP-AIC-001, CAP-AIC-002, CAP-AIC-003, CAP-AIC-004, CAP-AIC-007, CAP-AIC-008, CAP-AIC-011, CAP-AIC-012, CAP-AIC-013, CAP-AIC-016, CAP-AIF-009, CAP-AIF-011, CAP-AIF-012, CAP-AIF-013
