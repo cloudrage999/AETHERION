@@ -214,3 +214,39 @@ Both BMC providers follow the same rules: power actions are high-risk changes wi
 policy and approvals; success means the BMC reports the expected power state afterwards, not that
 it accepted the command; credentials are secret references for an operator account; and the
 worker's egress policy applies. Use Redfish where the BMC offers it and IPMI otherwise.
+
+## MeshCentral (`meshcentral`, CAP-INT-043)
+
+For fleets managed by a self-hosted MeshCentral server: machines running the Mesh agent, Intel
+AMT devices and agentless devices reached by address. AETHERION signs in to MeshCentral's control
+WebSocket (`/control.ashx`) as a dedicated account and keeps to inventory and organization.
+
+- **Configuration:** `url` (https only), `user`, the password as the secret, `ca_cert` with
+  MeshCentral's `root-cert-public.crt` when it uses its own certificates, and `tls_server_name`
+  when the certificate name differs from the URL host. Skipping certificate checks is refused.
+  Accounts with two-factor sign-in cannot use the control channel; create one for AETHERION with
+  rights on the groups it should see.
+- **Discovery:** the server, device groups (kind: agent, intel_amt, local or ip_kvm; description;
+  whether the account administers the group; device count) and devices (host, OS, and for agent
+  and AMT devices whether the agent, AMT or a relay is connected and the power state). `groups`
+  limits discovery to named groups and warns about names it cannot see.
+- **`meshcentral.create_device_group`:** an agent group or a local (agentless) group, with a
+  description. A noop when the group exists with that kind; a conflict when it exists with another.
+- **`meshcentral.delete_device_group`:** only a group with no devices, and only when the account
+  administers it. Devices and agents are never removed with a group.
+- **`meshcentral.add_local_device` / `remove_local_device`:** register or remove an agentless
+  device (name, host, OS windows, linux or macos) in a local group. Agent-managed devices are
+  refused, because removing one would uninstall its agent's registration.
+
+Names are matched exactly; when two groups (or two devices in one group) share a name the change is
+refused rather than guessing.
+
+Tested by `providers/meshcentral/meshcentral_test.go#TestLiveMeshCentral` against MeshCentral
+1.3.3 from npm (`scripts/test-targets.sh meshcentral`) with its own root CA: wrong password and
+untrusted certificate refused, both group kinds created, a local device added, discovered and
+removed, and the refusals above.
+
+Limitations: remote desktop, terminal, file transfer, power and wake-on-LAN actions, commands and
+agent installation are deliberately not offered; they stay in MeshCentral with its own rights and
+audit trail. No real Mesh agent or AMT device was connected in the test, so their connection and
+power fields are read as MeshCentral documents them but not observed live.
