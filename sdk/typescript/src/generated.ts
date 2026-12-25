@@ -872,6 +872,11 @@ export class AetherionClient {
     return this.request("POST", `/orgs/${enc(org)}/repository-inits`, query, body);
   }
 
+  /** Create a virtual machine migration between two libvirt connections for the named machines (POST /orgs/{org}/vm-migrations) */
+  createRepoMigration(org: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/vm-migrations`, query, body);
+  }
+
   /** Create s l o (POST /orgs/{org}/slos) */
   createSLO(org: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/slos`, query, body);
@@ -965,6 +970,11 @@ export class AetherionClient {
   /** Request cutover after a clean verification (POST /orgs/{org}/registry-migrations/{id}/cutover) */
   cutoverRegistryMigration(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/registry-migrations/${enc(id)}/cutover`, query, body);
+  }
+
+  /** Request cutover after a clean verification (POST /orgs/{org}/vm-migrations/{id}/cutover) */
+  cutoverRepoMigration(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/vm-migrations/${enc(id)}/cutover`, query, body);
   }
 
   /** Request cutover once the last verification matched every file; needs a reason (POST /orgs/{org}/tree-migrations/{id}/cutover) */
@@ -1085,6 +1095,11 @@ export class AetherionClient {
   /** Approve or reject (a different admin or owner) or disable a policy (POST /orgs/{org}/cost-remediation-policies/{id}/decide) */
   decideRemediationPolicy(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/cost-remediation-policies/${enc(id)}/decide`, query, body);
+  }
+
+  /** Approve or reject cutover (a second person; approval writes an evidence bundle) (POST /orgs/{org}/vm-migrations/{id}/cutover/decision) */
+  decideRepoMigration(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/vm-migrations/${enc(id)}/cutover/decision`, query, body);
   }
 
   /** Approve or reject a held self-service run; requesters cannot decide their own (POST /orgs/{org}/self-service/runs/{id}/decision) */
@@ -1865,6 +1880,11 @@ export class AetherionClient {
   /** One repository initialization: status, pushed commit and files (GET /orgs/{org}/repository-inits/{id}) */
   getRepoInit(org: string, id: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/repository-inits/${enc(id)}`, query, undefined);
+  }
+
+  /** Get a virtual machine migration with its last copy and verification per volume and definition (GET /orgs/{org}/vm-migrations/{id}) */
+  getRepoMigration(org: string, id: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/vm-migrations/${enc(id)}`, query, undefined);
   }
 
   /** Resource with allocations and owner usage report (GET /orgs/{org}/resources/{id}) */
@@ -2767,6 +2787,11 @@ export class AetherionClient {
     return this.request("GET", `/orgs/${enc(org)}/repository-inits`, query, undefined);
   }
 
+  /** List virtual machine migrations (libvirt to libvirt) (GET /orgs/{org}/vm-migrations) */
+  listRepoMigrations(org: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/vm-migrations`, query, undefined);
+  }
+
   /** Repositories seen in pipelines, scans, coverage and commits with their health (GET /orgs/{org}/repos) */
   listRepos(org: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/repos`, query, undefined);
@@ -3055,6 +3080,16 @@ export class AetherionClient {
   /** Turn plain sentences into a structured intent by fixed patterns, reporting understood and unrecognised clauses (runs nothing) (POST /orgs/{org}/intents/parse) */
   parseIntent(org: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/intents/parse`, query, body);
+  }
+
+  /** Start a copy pass in a worker: changed disk volumes (backing images first) are streamed to the target and the machine is defined there, not started (POST /orgs/{org}/vm-migrations/{id}/sync) */
+  passRepoMigration(org: string, id: string, query?: Query): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/vm-migrations/${enc(id)}/sync`, query, undefined);
+  }
+
+  /** Start a verification pass: every volume hashes the same on both hosts, the definitions match and the source is shut off (POST /orgs/{org}/vm-migrations/{id}/verify) */
+  passRepoMigrationPost(org: string, id: string, query?: Query): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/vm-migrations/${enc(id)}/verify`, query, undefined);
   }
 
   /** Pause a run; chunks already handed to workers finish (POST /orgs/{org}/migrations/{id}/runs/{rid}/pause) */

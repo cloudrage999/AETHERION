@@ -39,17 +39,46 @@ volumes, domains *use* volumes (from their disk sources) and are *connected to* 
 Domains AETHERION did not create are discovered but never changed: every change checks the
 `https://aetherion.dev/libvirt/1` metadata element that `create_vm` writes.
 
+## Migrating machines between hosts
+
+`/orgs/{org}/vm-migrations` (CAP-MIG-023) moves named machines from one libvirt connection to
+another, cold, with the same lifecycle as the other repository migrations:
+
+1. **Sync** (a worker pass): for each machine, every disk volume and its backing images
+   (base first) are streamed from the source through the worker into the pool of the same
+   name on the target, then hashed there to check the copy. The machine is defined on the
+   target from its source definition (same name, UUID, MAC addresses and disk paths), with a
+   marker naming the source. It is **not started**. Later passes copy only volumes whose hash
+   changed.
+2. **Verify**: every volume must hash the same on both hosts, the definitions must match, and
+   the source must be shut off. A running source holds cutover back.
+3. **Cutover**: requested after a clean verification and approved by a second person, which
+   writes an evidence bundle. Start the machine on the new host with `libvirt.set_power`.
+
+Guards: the source is never modified; a target machine of the same name that this migration
+did not create is never replaced; a backing image that differs on the target is an error, not
+overwritten; the target machine must be shut off for another pass; both pools must keep
+volumes at the same path (qcow2 overlays name their backing file by path); the networks the
+machine uses must exist on the target. Copies of a running source are reported as
+crash-consistent at best.
+
+Limits: cold migration only (no live migration), volumes up to 256 GiB each through the
+worker's temporary space, disks must be file or pool volumes, and a whole volume is copied
+when it changed (no block-level delta). Tested between two libvirt 10 hosts in containers.
+
 ## Test target
 
 `scripts/test-targets.sh libvirt` builds an Ubuntu 24.04 image with libvirt 10 and QEMU 8.2,
 runs it privileged in its own network namespace with TCP published on 127.0.0.1:16509, and
-creates a directory pool and the NAT network `default`. Without `/dev/kvm`, QEMU emulates the
+creates a directory pool and the NAT network `default`. It also starts a second host on
+127.0.0.1:16510 for the migration tests. Without `/dev/kvm`, QEMU emulates the
 guest CPU (TCG); the live test checks that the guest's CPU time grows, so the machine really
 runs.
 
 ## Limits
 
 * No guest operating system installation or configuration; supply a prepared base image.
-* Snapshots, live migration, hot-plug and autostart changes are not supported.
+* Snapshots, live migration, hot-plug and autostart changes are not supported (cold
+  migration is, above).
 * Graceful shutdown was not exercised in tests (the test guest has no operating system).
 * Proxmox VE, vSphere and OpenStack are separate, still planned providers.

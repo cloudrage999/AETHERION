@@ -660,6 +660,10 @@ class _Operations:
         """Initialize an empty repository on a Git connection with a generated first commit (worker push, refuses existing history) (POST /orgs/{org}/repository-inits)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/repository-inits", query, body)
 
+    def create_repo_migration(self, org, query=None, body=None):
+        """Create a virtual machine migration between two libvirt connections for the named machines (POST /orgs/{org}/vm-migrations)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/vm-migrations", query, body)
+
     def create_s_l_o(self, org, query=None, body=None):
         """Create s l o (POST /orgs/{org}/slos)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/slos", query, body)
@@ -735,6 +739,10 @@ class _Operations:
     def cutover_registry_migration(self, org, id, query=None, body=None):
         """Request cutover after a clean verification (POST /orgs/{org}/registry-migrations/{id}/cutover)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/registry-migrations/{_q(id, safe='')}/cutover", query, body)
+
+    def cutover_repo_migration(self, org, id, query=None, body=None):
+        """Request cutover after a clean verification (POST /orgs/{org}/vm-migrations/{id}/cutover)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/vm-migrations/{_q(id, safe='')}/cutover", query, body)
 
     def cutover_tree_migration(self, org, id, query=None, body=None):
         """Request cutover once the last verification matched every file; needs a reason (POST /orgs/{org}/tree-migrations/{id}/cutover)"""
@@ -831,6 +839,10 @@ class _Operations:
     def decide_remediation_policy(self, org, id, query=None, body=None):
         """Approve or reject (a different admin or owner) or disable a policy (POST /orgs/{org}/cost-remediation-policies/{id}/decide)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/cost-remediation-policies/{_q(id, safe='')}/decide", query, body)
+
+    def decide_repo_migration(self, org, id, query=None, body=None):
+        """Approve or reject cutover (a second person; approval writes an evidence bundle) (POST /orgs/{org}/vm-migrations/{id}/cutover/decision)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/vm-migrations/{_q(id, safe='')}/cutover/decision", query, body)
 
     def decide_self_service_run(self, org, id, query=None, body=None):
         """Approve or reject a held self-service run; requesters cannot decide their own (POST /orgs/{org}/self-service/runs/{id}/decision)"""
@@ -1455,6 +1467,10 @@ class _Operations:
     def get_repo_init(self, org, id, query=None):
         """One repository initialization: status, pushed commit and files (GET /orgs/{org}/repository-inits/{id})"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/repository-inits/{_q(id, safe='')}", query, None)
+
+    def get_repo_migration(self, org, id, query=None):
+        """Get a virtual machine migration with its last copy and verification per volume and definition (GET /orgs/{org}/vm-migrations/{id})"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/vm-migrations/{_q(id, safe='')}", query, None)
 
     def get_resource(self, org, id, query=None):
         """Resource with allocations and owner usage report (GET /orgs/{org}/resources/{id})"""
@@ -2176,6 +2192,10 @@ class _Operations:
         """Repository initializations (GET /orgs/{org}/repository-inits)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/repository-inits", query, None)
 
+    def list_repo_migrations(self, org, query=None):
+        """List virtual machine migrations (libvirt to libvirt) (GET /orgs/{org}/vm-migrations)"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/vm-migrations", query, None)
+
     def list_repos(self, org, query=None):
         """Repositories seen in pipelines, scans, coverage and commits with their health (GET /orgs/{org}/repos)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/repos", query, None)
@@ -2407,6 +2427,14 @@ class _Operations:
     def parse_intent(self, org, query=None, body=None):
         """Turn plain sentences into a structured intent by fixed patterns, reporting understood and unrecognised clauses (runs nothing) (POST /orgs/{org}/intents/parse)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/intents/parse", query, body)
+
+    def pass_repo_migration(self, org, id, query=None):
+        """Start a copy pass in a worker: changed disk volumes (backing images first) are streamed to the target and the machine is defined there, not started (POST /orgs/{org}/vm-migrations/{id}/sync)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/vm-migrations/{_q(id, safe='')}/sync", query, None)
+
+    def pass_repo_migration_post(self, org, id, query=None):
+        """Start a verification pass: every volume hashes the same on both hosts, the definitions match and the source is shut off (POST /orgs/{org}/vm-migrations/{id}/verify)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/vm-migrations/{_q(id, safe='')}/verify", query, None)
 
     def pause_migration_run(self, org, id, rid, query=None):
         """Pause a run; chunks already handed to workers finish (POST /orgs/{org}/migrations/{id}/runs/{rid}/pause)"""
