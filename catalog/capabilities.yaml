@@ -3161,9 +3161,14 @@ domains:
         title: "Public cloud account integration"
         mode: connected
         phase: 15
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "providers/aws/aws_test.go#TestLiveLocalStack"
+          - "providers/azure/azure_test.go#TestSimulatedAzure"
+          - "providers/gcp/gcp_test.go#TestSimulatedGCP"
+        notes: "AWS (EC2/STS with SigV4 and AssumeRole), Azure (Entra + Resource Manager) and Google Cloud (OAuth JWT bearer + Compute Engine v1): discovery, power changes and disk snapshots, plus EC2 launches. AWS tested against the LocalStack 4.4 emulator; Azure and Google Cloud tested only against SIMULATED services. Never run against a real cloud account."
       - id: CAP-INF-005
         title: "Private and hybrid cloud orchestration"
         mode: connected
