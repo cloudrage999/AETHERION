@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 580 |
-| ⚪ planned | 15 |
+| 🟡 prototype | 581 |
+| ⚪ planned | 14 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -20,7 +20,7 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [SEC — Security & Governance](#sec-security--governance) (31, 31 started)
 - [RES — Unified Resource Model & Inventory](#res-unified-resource-model--inventory) (13, 13 started)
 - [PRV — Provider Framework](#prv-provider-framework) (10, 10 started)
-- [INT — Integration Catalog](#int-integration-catalog) (104, 101 started)
+- [INT — Integration Catalog](#int-integration-catalog) (104, 102 started)
 - [CMD — Command Center](#cmd-command-center) (4, 4 started)
 - [UXW — Unified User Experience](#uxw-unified-user-experience) (6, 6 started)
 - [PRJ — Products & Projects](#prj-products--projects) (4, 4 started)
@@ -200,7 +200,7 @@ _Source: v6 §28; v7 §10_
 | `CAP-INT-004` | LDAP directories<br/><sub>LDAP v3 directories via go-ldap: configurable user and group filters with escaped substitution, groupOfNames, groupOfUniqueNames, posixGroup and memberOf, custom CA, admin lookup tool. Tested against OpenLDAP slapd; Active Directory specifics (nested groups via LDAP_MATCHING_RULE_IN_CHAIN, sAMAccountName filters) are configurable but untested.</sub> | connected | 8 | 🟡 prototype | high | LDAP |
 | `CAP-INT-005` | SCIM provisioning<br/><sub>SCIM 2.0 service provider endpoints (ServiceProviderConfig, ResourceTypes, Users, Groups) for IdP-driven provisioning.</sub> | connected | 8 | 🟡 prototype | high | SCIM |
 | `CAP-INT-006` | OpenFGA authorization<br/><sub>Stores, authorization models (diffed by types and relations, verified by reading the latest model back) and relationship tuples (read back one by one), with decisions checked through the Check API. Tested against OpenFGA 1.23 (in-memory).</sub> | connected | 14 | 🟡 prototype | high | OpenFGA |
-| `CAP-INT-007` | Proxmox VE | connected | 4 | ⚪ planned | high | Proxmox |
+| `CAP-INT-007` | Proxmox VE<br/><sub>Proxmox VE REST provider with API tokens: discovery of cluster version, nodes, VMs, containers, templates and storage; power control (graceful shutdown with timeout or hard stop), named snapshots (optional RAM state), snapshot deletion and clones from templates, each followed as a Proxmox task to its exit status; templates, locked guests and nodes outside the allowlist are refused; guests are never deleted. Tested only against a SIMULATED Proxmox VE 8 API built from the documentation: no real Proxmox host has been used (it cannot run in a container or on CI runners).</sub> | connected | 4 | 🟡 prototype | high | Proxmox |
 | `CAP-INT-008` | VMware vSphere | connected | 15 | ⚪ planned | high | VMware |
 | `CAP-INT-009` | OpenStack | connected | 15 | ⚪ planned | high | OpenStack |
 | `CAP-INT-010` | libvirt / KVM<br/><sub>Pure-Go libvirt RPC provider tested live against libvirt 10 with QEMU 8.2 (TCG, no /dev/kvm): discovery of host, domains, pools, volumes and networks with relationships; create VM (qcow2 overlay on a base volume, NIC on a NAT network, guest CPU observed running), power off/on, delete with its own volume only; domains not created by AETHERION refused. TCP transport only; TLS/SSH, snapshots, migration and graceful shutdown untested or unsupported.</sub> | connected | 4 | 🟡 prototype | high | libvirt |

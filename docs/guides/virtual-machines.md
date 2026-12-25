@@ -82,3 +82,32 @@ runs.
   migration is, above).
 * Graceful shutdown was not exercised in tests (the test guest has no operating system).
 * Proxmox VE, vSphere and OpenStack are separate, still planned providers.
+
+## Proxmox VE (`proxmox`, CAP-INT-007)
+
+The `proxmox` provider uses the Proxmox VE REST API (`/api2/json`) with an API token.
+
+```json
+{"provider": "proxmox", "config": {"url": "https://pve.example:8006", "token_id": "aetherion@pve!automation",
+ "ca_cert": "-----BEGIN CERTIFICATE-----…", "nodes": ["pve1", "pve2"]}, "secret_ref": "secret://pve-token"}
+```
+
+Give the token only what its operations need: `VM.PowerMgmt`, `VM.Snapshot`, `VM.Clone`,
+`Datastore.AllocateSpace` and `VM.Audit`. `nodes` (optional) limits changes to guests on those
+nodes. Discovery covers the cluster version, nodes, VMs, containers, templates and storage, with
+node-to-guest relationships.
+
+| Operation | What it does | Guards |
+|---|---|---|
+| `proxmox.set_power` | Starts a guest, or stops it (guest shutdown with a timeout by default, or a hard stop) | Templates, locked guests (a backup or migration running) and other nodes are refused |
+| `proxmox.create_snapshot` | Takes a named snapshot, optionally with RAM state (VMs only) | Name `current` is reserved |
+| `proxmox.delete_snapshot` | Deletes a named snapshot | Destructive; cannot be rolled back |
+| `proxmox.clone_template` | Creates a stopped VM from a template (full clone by default), on another node if asked | Only templates; an existing VM with the name is a no-op |
+
+Every change is a Proxmox task (UPID). AETHERION follows the task to its end and reports
+Proxmox's own exit status when it fails. Guests are never deleted.
+
+**Tested only against a simulated API.** `TestSimulatedProxmox` reproduces the documented paths,
+form bodies, token header and tasks. No real Proxmox host has been used: Proxmox VE is a full
+operating system with no container image, so neither the development workspace nor GitHub's
+runners can host one.

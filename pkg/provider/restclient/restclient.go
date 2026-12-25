@@ -6,6 +6,8 @@ package restclient
 import (
 	"bytes"
 	"context"
+	"crypto/tls"
+	"crypto/x509"
 	"encoding/json"
 	"fmt"
 	"github.com/aetherion/aetherion/pkg/provider/netguard"
@@ -121,4 +123,25 @@ func snippet(b []byte) string {
 		s = s[:300] + "..."
 	}
 	return s
+}
+
+// TLS trusts caPEM (when set) instead of the system roots and checks serverName (when set)
+// instead of the URL's host, for servers with private or self-signed certificates such as
+// hypervisor managers. Verification is never turned off.
+func (c *Client) TLS(caPEM, serverName string) error {
+	if caPEM == "" && serverName == "" {
+		return nil
+	}
+	cfg := &tls.Config{MinVersion: tls.VersionTLS12, ServerName: serverName}
+	if caPEM != "" {
+		pool := x509.NewCertPool()
+		if !pool.AppendCertsFromPEM([]byte(caPEM)) {
+			return provider.Permanent("ca_cert is not a PEM certificate", nil)
+		}
+		cfg.RootCAs = pool
+	}
+	if t, ok := c.HTTP.Transport.(*http.Transport); ok {
+		t.TLSClientConfig = cfg
+	}
+	return nil
 }
