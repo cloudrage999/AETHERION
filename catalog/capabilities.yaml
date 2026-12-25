@@ -5866,9 +5866,17 @@ domains:
         title: "Discovery sources: GitHub, GitLab, Forgejo, OCI, Helm, OpenTofu providers, MCP registries, local packages"
         mode: native
         phase: 13
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "providers/pkgsource/pkgsource_test.go#TestLiveOCISource"
+          - "providers/pkgsource/pkgsource_test.go#TestLiveGiteaSource"
+          - "providers/pkgsource/pkgsource_test.go#TestHelmSource"
+          - "providers/pkgsource/pkgsource_test.go#TestDirectorySource"
+          - "internal/api/pkgsource_e2e_test.go#TestPackageDiscoverySources"
+          - "docs/guides/extensions.md"
+        notes: "Discovery sources as pkgsource connections run by workers: OCI registries (extension artifacts with a wasm layer and signed config, Helm charts as OCI, container images), Helm chart repositories (index.yaml), Gitea releases (bundles attached as *.aext.json) and worker-local package directories (allowlisted by AETHER_WORKER_PACKAGE_DIRS, symlinks resolved). Extension code is never run during discovery. The registry assesses each bundle: signature against the namespace's registered keys over a recomputed digest, namespace ownership, already-published content (same or different digest) and look-alike names; publishing still uses the signed publish path. Tested against registry:2, Gitea 1.22, a Helm 3 index written by Helm's repo package over HTTP, and a temp directory. GitHub, GitLab, Forgejo, OpenTofu provider registries and MCP registries are not implemented; OCI token-service auth is not supported."
       - id: CAP-EXT-015
         title: "Anti-typosquatting and namespace protection"
         mode: native

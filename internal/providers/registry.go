@@ -39,6 +39,7 @@ import (
 	"github.com/aetherion/aetherion/providers/oracle"
 	"github.com/aetherion/aetherion/providers/packer"
 	"github.com/aetherion/aetherion/providers/pgbackrest"
+	"github.com/aetherion/aetherion/providers/pkgsource"
 	"github.com/aetherion/aetherion/providers/postgres"
 	"github.com/aetherion/aetherion/providers/powerdns"
 	"github.com/aetherion/aetherion/providers/prometheus"
@@ -91,6 +92,7 @@ func Default() *Registry {
 	r.Register(oracle.New())
 	r.Register(libvirt.New())
 	r.Register(nfs.New())
+	r.Register(pkgsource.New())
 	r.Register(woodpecker.New())
 	r.Register(ociregistry.New())
 	r.Register(rabbitmq.New())

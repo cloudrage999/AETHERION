@@ -134,3 +134,43 @@ ui:
 Tested by `TestExtensionUI` in `internal/api/extui_e2e_test.go`: rejected declarations, page
 listing, form validation, a sandboxed run with the result, an entity panel on a discovered
 deployment, and a disabled install contributing nothing.
+
+## Discovery sources
+
+A discovery source (CAP-EXT-014) is a connection of the `pkgsource` provider. A worker lists
+what the source offers; nothing is installed or published from it. Supported kinds:
+
+| `kind` | Source | What is discovered |
+|---|---|---|
+| `oci` | An OCI registry (`url` is the registry base; `repositories` when it cannot list them) | Extension artifacts, Helm charts stored as OCI artifacts, container images |
+| `helm` | A Helm chart repository (`url` serves `index.yaml`) | Charts with their 20 newest versions, app versions and digests |
+| `gitea` | Gitea releases of `repositories` (`owner/name`); the secret is a read token | Releases, and extension bundles attached to them as `*.aext.json` |
+| `directory` | A directory on the worker, allowed by the worker's `AETHER_WORKER_PACKAGE_DIRS` (symlinks are resolved first) | Extension bundles (`*.aext.json`) |
+
+An **extension bundle file** is the publish request as one JSON document: `manifest`,
+`module` (base64 WebAssembly), optional `sbom`, `signature` and `key_id`. As an **OCI
+artifact** it has `artifactType: application/vnd.aetherion.extension.v1`, one layer of
+media type `application/wasm` (the module), and a config blob of media type
+`application/vnd.aetherion.extension.config.v1+json` holding `manifest`, `sbom`,
+`signature` and `key_id`.
+
+Discovery never runs or loads extension code. It reads the manifest, hashes the module and
+computes the digest publishers sign. `GET /orgs/{org}/extensions/discovered?kind=extension`
+then shows, for each bundle, the registry's assessment:
+
+- `signature`: `valid` against a registered, unrevoked key of the package's namespace;
+  otherwise `invalid`, `unknown_key`, `revoked_key` or `key_not_in_namespace`.
+- `namespace`: `mine`, `other_owner` or `unclaimed`.
+- `published`: `no`, `same_digest`, or `different_digest` (the registry already holds this
+  version with other content: do not use that copy).
+- `look_alike_of`: registry packages whose names it imitates.
+- `publishable`: true only for a new version in your namespace with a valid signature and no
+  look-alike. Publish it with `POST /extensions/publish` as usual; all publish checks apply.
+
+Signatures are verified by the control plane over a digest recomputed from the manifest and
+the part hashes; the signature itself is not returned.
+
+Not implemented: GitHub, GitLab and Forgejo releases, OpenTofu provider registries and MCP
+registries. OCI sources use basic auth only (no token-service challenge). Tested against
+Distribution `registry:2`, a Helm 3 index written by Helm's own `repo` package and served over
+HTTP, Gitea 1.22 and a worker directory.

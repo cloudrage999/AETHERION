@@ -8014,6 +8014,15 @@ paths:
       x-permission: quality:read
       responses:
         "200": { description: OK }
+  /orgs/{org}/extensions/discovered:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      operationId: discoveredExtensions
+      tags: [extensions]
+      summary: "List packages found by discovery sources, with the registry's assessment of each extension bundle"
+      x-permission: ext:read
+      responses:
+        "200": { description: OK }
 components:
   securitySchemes:
     bearer:
