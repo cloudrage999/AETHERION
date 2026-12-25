@@ -402,6 +402,18 @@ up_git() {
   echo "export$env"
 }
 
+up_forgejo() {
+  # Forgejo 11 (CAP-INT-026) on 127.0.0.1:3014 with an admin user and token. Used in CI; the
+  # development workspace cannot reach codeberg.org.
+  docker rm -f aeth-forgejo >/dev/null 2>&1 || true
+  docker run -d --name aeth-forgejo -p 127.0.0.1:3014:3000 -e FORGEJO__security__INSTALL_LOCK=true -e FORGEJO__database__DB_TYPE=sqlite3 \
+    -e FORGEJO__server__ROOT_URL=http://127.0.0.1:3014/ codeberg.org/forgejo/forgejo:11 >/dev/null
+  for _ in $(seq 1 90); do curl -sf http://127.0.0.1:3014/api/v1/version >/dev/null && break; sleep 1; done
+  docker exec -u git aeth-forgejo forgejo admin user create --username aeth --password aeth-test-pw-1 --email aeth@example.test --admin --must-change-password=false >/dev/null
+  local tok; tok=$(docker exec -u git aeth-forgejo forgejo admin user generate-access-token --username aeth --token-name aeth --scopes all --raw | tail -1)
+  echo "export AETHER_TEST_FORGEJO=http://127.0.0.1:3014 AETHER_TEST_FORGEJO_TOKEN=$tok"
+}
+
 up_grafana2() {
   # A second Grafana 11.3 on 127.0.0.1:3013 as the target of monitoring migrations.
   docker rm -f aeth-grafana2 >/dev/null 2>&1 || true
@@ -695,6 +707,7 @@ case "${1:-up}" in
   mlflow) up_mlflow ;;
   meshcentral) up_meshcentral ;;
   minio) up_minio ;;
+  forgejo) up_forgejo ;;
   velero-crds) up_velero_crds ;;
   crossplane-crds) up_crossplane_crds ;;
   tekton-crds) up_tekton_crds ;;
@@ -720,7 +733,7 @@ case "${1:-up}" in
   data) up_data ;;
   k3s) up_k3s ;;
   sshd) up_sshd ;;
-  down) docker rm -f aeth-k3s aeth-sshd aeth-mysql aeth-valkey aeth-mongo aeth-redpanda aeth-kafka aeth-rabbitmq aeth-clickhouse aeth-s3 aeth-mssql aeth-webdav aeth-smb aeth-nats aeth-registry aeth-jaeger aeth-grafana aeth-loki aeth-alertmanager aeth-tempo aeth-jenkins aeth-pulsar aeth-ansible-host aeth-pdns aeth-pdns-src aeth-pg-host aeth-redfish aeth-openfga aeth-zabbix-web aeth-zabbix aeth-zbx-db aeth-fw aeth-lb aeth-lb-s1 aeth-lb-s2 aeth-lb-s3 aeth-prometheus aeth-pg17 aeth-pgl-src aeth-pgl-dst aeth-registry2 aeth-gitea-a aeth-gitea-b aeth-grafana2 aeth-pg-primary aeth-pg-standby aeth-oracle aeth-temporal aeth-woodpecker aeth-woodpecker-agent aeth-libvirt aeth-libvirt-b aeth-nfs aeth-minio >/dev/null 2>&1 || true
+  down) docker rm -f aeth-k3s aeth-sshd aeth-mysql aeth-valkey aeth-mongo aeth-redpanda aeth-kafka aeth-rabbitmq aeth-clickhouse aeth-s3 aeth-mssql aeth-webdav aeth-smb aeth-nats aeth-registry aeth-jaeger aeth-grafana aeth-loki aeth-alertmanager aeth-tempo aeth-jenkins aeth-pulsar aeth-ansible-host aeth-pdns aeth-pdns-src aeth-pg-host aeth-redfish aeth-openfga aeth-zabbix-web aeth-zabbix aeth-zbx-db aeth-fw aeth-lb aeth-lb-s1 aeth-lb-s2 aeth-lb-s3 aeth-prometheus aeth-pg17 aeth-pgl-src aeth-pgl-dst aeth-registry2 aeth-gitea-a aeth-gitea-b aeth-grafana2 aeth-pg-primary aeth-pg-standby aeth-oracle aeth-temporal aeth-woodpecker aeth-woodpecker-agent aeth-libvirt aeth-libvirt-b aeth-nfs aeth-minio aeth-forgejo >/dev/null 2>&1 || true
     (cd /tmp/aeth-harbor/compose 2>/dev/null && docker compose -p aeth-harbor down -v >/dev/null 2>&1) || true ;;
-  *) echo "usage: $0 up|k3s|sshd|data|observability|delivery|ansible|dns|pgbackrest|workspaces|infra|chart-images|libvirt|perf|nfs|harbor|mlflow|meshcentral|minio|velero-crds|crossplane-crds|tekton-crds|chaos-crds|down" >&2; exit 2 ;;
+  *) echo "usage: $0 up|k3s|sshd|data|observability|delivery|ansible|dns|pgbackrest|workspaces|infra|chart-images|libvirt|perf|nfs|harbor|mlflow|meshcentral|minio|forgejo|velero-crds|crossplane-crds|tekton-crds|chaos-crds|down" >&2; exit 2 ;;
 esac
