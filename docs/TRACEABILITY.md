@@ -148,6 +148,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-INT-047` | OpenBao | 🟡 prototype |  | `internal/secrets/openbao.go`<br/>`internal/secrets/openbao_test.go#TestOpenBaoKV2` |
 | `CAP-INT-048` | PostgreSQL | 🟡 prototype |  | `providers/postgres/postgres.go`<br/>`internal/api/e2e_test.go#TestVerticalSlice`<br/>`internal/api/masking_e2e_test.go#TestMaskedSandbox` |
 | `CAP-INT-049` | MySQL / MariaDB | 🟡 prototype |  | `providers/mysql/mysql_test.go#TestLiveMySQL`<br/>`providers/mysql/mysql.go` |
+| `CAP-INT-050` | Oracle Database | 🟡 prototype |  | `providers/oracle/oracle_test.go#TestLiveOracle`<br/>`providers/oracle/oracle_test.go#TestParse` |
 | `CAP-INT-051` | Microsoft SQL Server | 🟡 prototype |  | `providers/mssql/mssql_test.go#TestLiveSQLServer`<br/>`providers/mssql/mssql.go` |
 | `CAP-INT-052` | MongoDB | 🟡 prototype |  | `providers/mongodb/mongodb_test.go#TestLiveMongo`<br/>`providers/mongodb/mongodb.go` |
 | `CAP-INT-053` | Redis / Valkey | 🟡 prototype |  | `providers/redis/redis_test.go#TestLiveValkey`<br/>`providers/redis/redis.go` |
@@ -557,7 +558,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 - **Phase 2** (1): CAP-INT-026
 - **Phase 4** (3): CAP-INT-007, CAP-INT-010, CAP-INF-003
 - **Phase 5** (7): CAP-INT-028, CAP-INT-029, CAP-INT-030, CAP-INT-076, CAP-INT-088, CAP-DEV-009, CAP-DPL-009
-- **Phase 6** (4): CAP-INT-050, CAP-INT-059, CAP-INT-061, CAP-MIG-027
+- **Phase 6** (3): CAP-INT-059, CAP-INT-061, CAP-MIG-027
 - **Phase 7** (1): CAP-INT-043
 - **Phase 8** (1): CAP-INT-100
 - **Phase 10** (1): CAP-INT-096
