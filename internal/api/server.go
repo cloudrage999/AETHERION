@@ -42,6 +42,7 @@ import (
 	"github.com/aetherion/aetherion/internal/events"
 	"github.com/aetherion/aetherion/internal/evidence"
 	"github.com/aetherion/aetherion/internal/evidencevault"
+	"github.com/aetherion/aetherion/internal/evolution"
 	"github.com/aetherion/aetherion/internal/extensions"
 	"github.com/aetherion/aetherion/internal/failover"
 	"github.com/aetherion/aetherion/internal/federation"
@@ -120,6 +121,7 @@ type Server struct {
 	Datasets         *dataset.Service
 	WorkImports      *workimport.Service
 	SelfService      *selfservice.Service
+	Evolution        *evolution.Service
 	SupplyChain      *supplychain.Service
 	Delivery         *delivery.Service
 	Quality          *quality.Service
@@ -596,6 +598,15 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST "+o+"/evolution/detect", s.authn(s.runDetectors))
 	mux.HandleFunc("GET "+o+"/evolution/findings", s.authn(s.listFindings))
 	mux.HandleFunc("PATCH "+o+"/evolution/findings/{id}", s.authn(s.updateFinding))
+	mux.HandleFunc("GET "+o+"/evolution/paths", s.authn(s.listEvolutionPaths))
+	mux.HandleFunc("POST "+o+"/evolution/paths", s.authn(s.createEvolutionPath))
+	mux.HandleFunc("GET "+o+"/evolution/paths/{id}", s.authn(s.getEvolutionPath))
+	mux.HandleFunc("POST "+o+"/evolution/paths/{id}/start", s.authn(s.startEvolutionPath))
+	mux.HandleFunc("POST "+o+"/evolution/paths/{id}/attest", s.authn(s.attestEvolutionCriterion))
+	mux.HandleFunc("POST "+o+"/evolution/paths/{id}/advance", s.authn(s.advanceEvolutionPath))
+	mux.HandleFunc("POST "+o+"/evolution/paths/{id}/rollback", s.authn(s.rollbackEvolutionStage))
+	mux.HandleFunc("POST "+o+"/evolution/paths/{id}/decision", s.authn(s.decideDecommission))
+	mux.HandleFunc("POST "+o+"/evolution/paths/{id}/abandon", s.authn(s.abandonEvolutionPath))
 	mux.HandleFunc("GET "+o+"/unknowns", s.authn(s.listUnknowns))
 	mux.HandleFunc("POST "+o+"/unknowns", s.authn(s.addUnknown))
 	mux.HandleFunc("POST "+o+"/unknowns/{id}/status", s.authn(s.setUnknownStatus))
@@ -1121,6 +1132,7 @@ func mapErr(err error) error {
 	var dserr *dataset.Error
 	var wierr *workimport.Error
 	var sserr *selfservice.Error
+	var evoerr *evolution.Error
 	var bmerr *benchmark.Error
 	var wserr *workspace.Error
 	var polerr *policy.Error
@@ -1172,6 +1184,8 @@ func mapErr(err error) error {
 		return httpx.Errorf(wierr.Code, errCode(wierr.Code), "%s", wierr.Msg)
 	case errors.As(err, &sserr):
 		return httpx.Errorf(sserr.Code, errCode(sserr.Code), "%s", sserr.Msg)
+	case errors.As(err, &evoerr):
+		return httpx.Errorf(evoerr.Code, errCode(evoerr.Code), "%s", evoerr.Msg)
 	case errors.As(err, &okerr):
 		return httpx.Errorf(okerr.Code, errCode(okerr.Code), "%s", okerr.Msg)
 	case errors.As(err, &anerr):

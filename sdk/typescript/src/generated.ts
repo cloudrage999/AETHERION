@@ -57,6 +57,11 @@ export class AetherionClient {
     return data as T;
   }
 
+  /** Abandon an evolution path (POST /orgs/{org}/evolution/paths/{id}/abandon) */
+  abandonEvolutionPath(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/evolution/paths/${enc(id)}/abandon`, query, body);
+  }
+
   /** Abort a run with a reason; steps already applied stay applied and are listed in the evidence (POST /orgs/{org}/failover/runs/{id}/abort) */
   abortFailoverRun(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/failover/runs/${enc(id)}/abort`, query, body);
@@ -150,6 +155,11 @@ export class AetherionClient {
   /** Report the outcome of the current deployment step (POST /orgs/{org}/deployments/{id}/advance) */
   advanceDeployment(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/deployments/${enc(id)}/advance`, query, body);
+  }
+
+  /** Validate the current stage against records and move on when every criterion is met (POST /orgs/{org}/evolution/paths/{id}/advance) */
+  advanceEvolutionPath(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/evolution/paths/${enc(id)}/advance`, query, body);
   }
 
   /** Chat through the gateway: routing with fallback, circuit breaking, policy, redaction, injection fencing, quotas and cost; refusals return the trace in error.details.request (POST /orgs/{org}/ai/chat) */
@@ -265,6 +275,11 @@ export class AetherionClient {
   /** Sign an in-toto attestation (DSSE), e.g. SLSA provenance (POST /orgs/{org}/artifacts/{id}/attestations) */
   attestArtifact(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/artifacts/${enc(id)}/attestations`, query, body);
+  }
+
+  /** Attest a manual criterion of the current stage (not the path's owner) (POST /orgs/{org}/evolution/paths/{id}/attest) */
+  attestEvolutionCriterion(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/evolution/paths/${enc(id)}/attest`, query, body);
   }
 
   /** Refresh recommendations and run active policies now; dry_run=true only reports (POST /orgs/{org}/cost-recommendations/auto-remediate) */
@@ -637,6 +652,11 @@ export class AetherionClient {
     return this.request("POST", `/orgs/${enc(org)}/escalation-policies`, query, body);
   }
 
+  /** Create a staged evolution path (prepare, pilot, coexist, cutover, decommission) with criteria and rollback plans (POST /orgs/{org}/evolution/paths) */
+  createEvolutionPath(org: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/evolution/paths`, query, body);
+  }
+
   /** Create a failover plan: ordered failover and failback steps (provider operations run as change requests, or manual steps), with RTO and RPO targets; step parameters may use facts verified by earlier steps ($step.fact) (POST /orgs/{org}/failover/plans) */
   createFailoverPlan(org: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/failover/plans`, query, body);
@@ -920,6 +940,11 @@ export class AetherionClient {
   /** Reject a pending write (POST /orgs/{org}/data/queries/{id}/reject) */
   decideDataQueryReject(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/data/queries/${enc(id)}/reject`, query, body);
+  }
+
+  /** Decide decommissioning: retire the old state or keep both (an approver other than the owner) (POST /orgs/{org}/evolution/paths/{id}/decision) */
+  decideDecommission(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/evolution/paths/${enc(id)}/decision`, query, body);
   }
 
   /** Approve and start an experiment (an approver, admin or owner other than the requester) (POST /orgs/{org}/fault-experiments/{id}/approve) */
@@ -1455,6 +1480,11 @@ export class AetherionClient {
   /** Vault copy of one evidence bundle: object key, version id, lock, checksum and last verification (GET /orgs/{org}/evidence/{id}/vault) */
   getEvidenceVaultCopy(org: string, id: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/evidence/${enc(id)}/vault`, query, undefined);
+  }
+
+  /** Read an evolution path with stage results and history (GET /orgs/{org}/evolution/paths/{id}) */
+  getEvolutionPath(org: string, id: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/evolution/paths/${enc(id)}`, query, undefined);
   }
 
   /** One install (GET /orgs/{org}/extensions/installs/{id}) */
@@ -2225,6 +2255,11 @@ export class AetherionClient {
   /** List evidence bundles (GET /orgs/{org}/evidence) */
   listEvidence(org: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/evidence`, query, undefined);
+  }
+
+  /** List staged evolution paths (GET /orgs/{org}/evolution/paths) */
+  listEvolutionPaths(org: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/evolution/paths`, query, undefined);
   }
 
   /** Installed extensions (GET /orgs/{org}/extensions/installs) */
@@ -3267,6 +3302,11 @@ export class AetherionClient {
     return this.request("POST", `/orgs/${enc(org)}/environments/${enc(id)}/rollback`, query, body);
   }
 
+  /** Roll a pilot, coexistence or cutover stage back to the stage before it (POST /orgs/{org}/evolution/paths/{id}/rollback) */
+  rollbackEvolutionStage(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/evolution/paths/${enc(id)}/rollback`, query, body);
+  }
+
   /** Abort the canary or return to the previous version (POST /orgs/{org}/extensions/installs/{id}/rollback) */
   rollbackExtension(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/extensions/installs/${enc(id)}/rollback`, query, body);
@@ -3475,6 +3515,11 @@ export class AetherionClient {
   /** Build documentation from a repository branch or tag with Sphinx, Doxygen, MkDocs, Graphviz or Structurizr (C4) in an isolated sandbox on a build host (no network, no credentials, unprivileged, limited) (POST /orgs/{org}/doc-builds) */
   startDocBuild(org: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/doc-builds`, query, body);
+  }
+
+  /** Start an evolution path (POST /orgs/{org}/evolution/paths/{id}/start) */
+  startEvolutionPath(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/evolution/paths/${enc(id)}/start`, query, body);
   }
 
   /** Start a failover or failback run, or a rehearsal; one run per plan at a time, started by a signed-in person (POST /orgs/{org}/failover/plans/{id}/runs) */
