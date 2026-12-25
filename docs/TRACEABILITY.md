@@ -200,6 +200,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-INT-098` | restic / Kopia | 🟡 prototype |  | `providers/restic/restic_test.go#TestLiveResticLocal`<br/>`providers/restic/restic_test.go#TestLiveResticS3`<br/>`providers/restic/restic.go` |
 | `CAP-INT-099` | pgBackRest | 🟡 prototype |  | `providers/pgbackrest/pgbackrest_test.go#TestLivePgBackRest`<br/>`providers/pgbackrest/pgbackrest_test.go#TestConfig` |
 | `CAP-INT-101` | OpenCost and cloud cost exports | 🟡 prototype |  | `internal/api/costexports_e2e_test.go#TestCostExports` |
+| `CAP-INT-102` | KServe / MLflow | 🟡 prototype |  | `providers/mlflow/mlflow_test.go#TestLiveMLflow`<br/>`docs/conformance/mlflow.TestLiveMLflow.json`<br/>`docs/guides/mlflow.md` |
 | `CAP-INT-103` | Jira / ServiceNow and ticketing systems | 🟡 prototype |  | `internal/api/pm_e2e_test.go#TestProjectManagement` |
 | `CAP-INT-104` | Chat platforms (Slack, Microsoft Teams, Mattermost) | 🟡 prototype |  | `internal/api/pm_e2e_test.go#TestProjectManagement` |
 | `CAP-CMD-001` | Unified command center dashboard with platform, inventory and change health | 🟡 prototype |  | `web/e2e/workspace.spec.ts`<br/>`web/src/pages/Dashboard.tsx`<br/>`scripts/ui-e2e-server.sh` |
@@ -580,6 +581,6 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 - **Phase 7** (1): CAP-INT-043
 - **Phase 8** (1): CAP-INT-100
 - **Phase 10** (1): CAP-INT-096
-- **Phase 12** (10): CAP-INT-102, CAP-AIC-001, CAP-AIC-002, CAP-AIC-003, CAP-AIC-004, CAP-AIC-011, CAP-AIC-012, CAP-AIC-013, CAP-AIC-016, CAP-AIF-013
+- **Phase 12** (9): CAP-AIC-001, CAP-AIC-002, CAP-AIC-003, CAP-AIC-004, CAP-AIC-011, CAP-AIC-012, CAP-AIC-013, CAP-AIC-016, CAP-AIF-013
 - **Phase 14** (6): CAP-INF-005, CAP-DPL-003, CAP-DPL-004, CAP-DPL-005, CAP-DPL-007, CAP-DPL-008
 - **Phase 15** (6): CAP-INT-008, CAP-INT-009, CAP-INT-018, CAP-BRK-012, CAP-INF-004, CAP-MIG-024
