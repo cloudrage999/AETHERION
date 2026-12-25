@@ -125,6 +125,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-INT-015` | Terraform-compatible providers | 🟡 prototype |  | `providers/opentofu/opentofu_test.go#TestThirdPartyProviderFromMirror`<br/>`scripts/tofu-provider-mirror.sh` |
 | `CAP-INT-016` | Ansible | 🟡 prototype |  | `providers/ansible/ansible_test.go#TestLiveAnsible`<br/>`providers/ansible/ansible_test.go#TestConfig` |
 | `CAP-INT-017` | Packer | 🟡 prototype |  | `providers/packer/packer_test.go#TestLivePackerDockerBuild`<br/>`providers/packer/packer_test.go#TestTemplateChecks`<br/>`scripts/packer-plugin-mirror.sh` |
+| `CAP-INT-018` | Crossplane | 🟡 prototype |  | `providers/crossplane/crossplane_test.go#TestLiveCrossplane`<br/>`docs/guides/kubernetes-operators.md` |
 | `CAP-INT-019` | Docker / container runtimes | 🟡 prototype |  | `providers/docker/docker_test.go#TestLiveDocker`<br/>`providers/docker/docker_test.go#TestConfig`<br/>`providers/docker/docker.go` |
 | `CAP-INT-020` | Kubernetes | 🟡 prototype |  | `providers/kubernetes/kubernetes_test.go#TestLiveCluster`<br/>`internal/api/infra_e2e_test.go#TestLiveInfrastructure`<br/>`providers/kubernetes/kubernetes.go` |
 | `CAP-INT-021` | Helm | 🟡 prototype |  | `providers/helm/helm_test.go#TestLiveHelm`<br/>`providers/helm/helm.go` |
@@ -592,4 +593,4 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 - **Phase 10** (1): CAP-INT-096
 - **Phase 12** (4): CAP-AIC-001, CAP-AIC-002, CAP-AIC-003, CAP-AIC-004
 - **Phase 14** (6): CAP-INF-005, CAP-DPL-003, CAP-DPL-004, CAP-DPL-005, CAP-DPL-007, CAP-DPL-008
-- **Phase 15** (5): CAP-INT-008, CAP-INT-009, CAP-INT-018, CAP-INF-004, CAP-MIG-024
+- **Phase 15** (4): CAP-INT-008, CAP-INT-009, CAP-INF-004, CAP-MIG-024

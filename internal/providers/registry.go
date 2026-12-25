@@ -13,6 +13,7 @@ import (
 	"github.com/aetherion/aetherion/providers/alertmanager"
 	"github.com/aetherion/aetherion/providers/ansible"
 	"github.com/aetherion/aetherion/providers/clickhouse"
+	"github.com/aetherion/aetherion/providers/crossplane"
 	"github.com/aetherion/aetherion/providers/dnsxfr"
 	"github.com/aetherion/aetherion/providers/docker"
 	"github.com/aetherion/aetherion/providers/git"
@@ -100,6 +101,7 @@ func Default() *Registry {
 	r.Register(harbor.New())
 	r.Register(meshcentral.New())
 	r.Register(velero.New())
+	r.Register(crossplane.New())
 	r.Register(mlflow.New())
 	r.Register(woodpecker.New())
 	r.Register(ociregistry.New())
