@@ -468,6 +468,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-AIC-010` | Dataset management | 🟡 prototype |  | `internal/api/dataset_e2e_test.go#TestDatasets` |
 | `CAP-AIC-014` | Model cost management | 🟡 prototype |  | `internal/ai/gateway.go`<br/>`internal/api/ai_e2e_test.go#TestAIGateway` |
 | `CAP-AIC-015` | Model access policies | 🟡 prototype |  | `internal/ai/gateway.go`<br/>`internal/api/ai_e2e_test.go#TestAIGateway` |
+| `CAP-AIC-016` | Deployment kinds: external hosted APIs, customer-hosted, AETHERION-managed, dedicated GPU, hybrid inference | 🟡 prototype |  | `internal/api/aideploy_e2e_test.go#TestAIDeploymentKinds`<br/>`docs/guides/ai-gateway.md` |
 | `CAP-AIF-001` | Mode: traditional (no model) — all core workflows usable with AI disabled | 🟡 prototype |  | `internal/api/e2e_test.go#TestVerticalSlice` |
 | `CAP-AIF-002` | Mode: assisted (recommendations with human review) | 🟡 prototype |  | `internal/ai/agents.go`<br/>`internal/api/ai_e2e_test.go#TestAIGateway` |
 | `CAP-AIF-003` | Mode: scoped autonomous / human-supervised execution | 🟡 prototype |  | `internal/ai/agents.go`<br/>`internal/api/ai_e2e_test.go#TestAIGateway` |
@@ -581,6 +582,6 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 - **Phase 7** (1): CAP-INT-043
 - **Phase 8** (1): CAP-INT-100
 - **Phase 10** (1): CAP-INT-096
-- **Phase 12** (9): CAP-AIC-001, CAP-AIC-002, CAP-AIC-003, CAP-AIC-004, CAP-AIC-011, CAP-AIC-012, CAP-AIC-013, CAP-AIC-016, CAP-AIF-013
+- **Phase 12** (8): CAP-AIC-001, CAP-AIC-002, CAP-AIC-003, CAP-AIC-004, CAP-AIC-011, CAP-AIC-012, CAP-AIC-013, CAP-AIF-013
 - **Phase 14** (6): CAP-INF-005, CAP-DPL-003, CAP-DPL-004, CAP-DPL-005, CAP-DPL-007, CAP-DPL-008
 - **Phase 15** (6): CAP-INT-008, CAP-INT-009, CAP-INT-018, CAP-BRK-012, CAP-INF-004, CAP-MIG-024

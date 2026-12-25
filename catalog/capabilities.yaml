@@ -5570,9 +5570,13 @@ domains:
         title: "Deployment kinds: external hosted APIs, customer-hosted, AETHERION-managed, dedicated GPU, hybrid inference"
         mode: native
         phase: 12
-        status: planned
+        status: prototype
         security: medium
         airgap: full
+        evidence:
+          - "internal/api/aideploy_e2e_test.go#TestAIDeploymentKinds"
+          - "docs/guides/ai-gateway.md"
+        notes: "Endpoint deployment kinds external_api, customer_hosted, aetherion_managed (must reference a registered, non-retired inventory resource) and dedicated_gpu (declared GPU model and count); self-hosted kinds default to restricted data. Hybrid inference is an alias routing mode: self-hosted targets first, external APIs only as overflow for data up to external_max_classification. Attempts and usage are reported per kind. Limits: AETHERION does not deploy or scale model servers itself, and GPU capacity is declared, not measured; tests use local wire-format servers with no GPU."
   - code: AIF
     name: "AI Engineering Fabric & Autopilot"
     source: "v6 §20; v7 §5.8"
