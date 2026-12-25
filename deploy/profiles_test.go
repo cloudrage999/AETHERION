@@ -157,7 +157,7 @@ func TestProfileReference(t *testing.T) {
 			Resources struct{ Limits map[string]string } `yaml:"resources"`
 		} `yaml:"aetherd"`
 		Worker struct {
-			Replicas  int                                 `yaml:"replicas"`
+			Replicas  int                                `yaml:"replicas"`
 			Resources struct{ Limits map[string]string } `yaml:"resources"`
 		} `yaml:"worker"`
 		Service struct{ Port int } `yaml:"service"`
