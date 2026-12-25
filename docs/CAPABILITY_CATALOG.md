@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 546 |
-| ⚪ planned | 48 |
+| 🟡 prototype | 547 |
+| ⚪ planned | 47 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -35,7 +35,7 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [OBS — Operate & Observe](#obs-operate--observe) (15, 15 started)
 - [ROC — Remote Operations Center](#roc-remote-operations-center) (6, 6 started)
 - [DAT — Data Services, Messaging, API & Data Studio](#dat-data-services-messaging-api--data-studio) (17, 17 started)
-- [MIG — Migration & Consolidation Center](#mig-migration--consolidation-center) (34, 31 started)
+- [MIG — Migration & Consolidation Center](#mig-migration--consolidation-center) (34, 32 started)
 - [TRF — Universal Transfer & Knowledge Center](#trf-universal-transfer--knowledge-center) (6, 6 started)
 - [BDR — Backup & Disaster Recovery](#bdr-backup--disaster-recovery) (16, 16 started)
 - [FIN — FinOps & Capacity Intelligence](#fin-finops--capacity-intelligence) (14, 14 started)
@@ -609,7 +609,7 @@ _Source: v6 §16; v7 §4.7_
 | `CAP-MIG-024` | Type: Kubernetes workloads | native | 15 | ⚪ planned | high |  |
 | `CAP-MIG-025` | Type: source control<br/><sub>Git repositories (branches and tags) move between any two smart-HTTP Git servers in repeatable worker passes: objects are fetched into a temporary bare store and only changed refs are pushed (nothing in the repository is executed), verification compares every ref hash, and cutover needs a second person's approval with evidence. Pull requests, issues, wikis and LFS objects are not migrated. Tested between two real Gitea 1.22 servers.</sub> | native | 6 | 🟡 prototype | medium |  |
 | `CAP-MIG-026` | Type: artifact repositories<br/><sub>OCI registry to registry migrations: repeatable sync passes in a worker copy every tag by content (streamed, digest-checked blobs; byte-identical manifests and image indexes; unchanged tags skipped), verification compares every tag's digest and checks every referenced blob on the target, and cutover needs a clean verification and a second person's approval with an evidence bundle. Tested between two real registry:2 servers.</sub> | native | 6 | 🟡 prototype | medium |  |
-| `CAP-MIG-027` | Type: CI/CD pipelines | native | 6 | ⚪ planned | medium |  |
+| `CAP-MIG-027` | Type: CI/CD pipelines<br/><sub>Jenkins freestyle jobs to Woodpecker CI: worker export of config.xml (shell steps, string/boolean/choice parameters; everything else listed as not migrated), translation to a Woodpecker workflow, then commit (git.commit_file, fast-forward only), activation, a validating run and optional Jenkins disable, each as a change request. Tested live against Jenkins, Gitea 1.22 and Woodpecker 3.21. Jenkinsfile pipelines, GitLab CI and GitHub Actions are not translated.</sub> | native | 6 | 🟡 prototype | medium |  |
 | `CAP-MIG-028` | Type: identity and access<br/><sub>Identity and access migrate from an LDAP directory in one step: every entry of the sign-in filter is read with the service account, groups mapped to roles as at sign-in, and members pre-provisioned (no password; they sign in through the directory) or re-roled. Dry run by default, owners never demoted, ambiguous, unmapped and email-less entries reported, members the directory does not list removed only on request (never owners or the caller), idempotent re-runs, audit per change. Tested against OpenLDAP. OIDC and SAML sources (no listing API; covered by sign-in and SCIM) and revoking removed members' sessions are not part of it.</sub> | native | 15 | 🟡 prototype | critical |  |
 | `CAP-MIG-029` | Type: monitoring, dashboards and alerts<br/><sub>Grafana to Grafana: folders, dashboards and Grafana-managed alert rules copied by uid in repeatable worker passes (only changed content hashes are written; rules stay editable), verification compares every hash and requires every referenced data source on the target; data sources and contact points are never copied because they carry credentials. Cutover needs a second person with evidence. Tested between two real Grafana 11.3 servers; notification policies and library panels are not migrated.</sub> | native | 15 | 🟡 prototype | low |  |
 | `CAP-MIG-030` | Type: secrets by secure re-issuance (never plaintext export)<br/><sub>Connection credentials move to Vault (KV v2, check-and-set 0) or local secrets by re-issuance: a new random credential is staged only in the target, a worker sets it at the issuer with the current credential (PostgreSQL ALTER ROLE), proves a fresh login and confirms the old one is refused, then the connection switches reference. Old values are never exported; providers without re-issuance are reported for manual re-issue. Tested against PostgreSQL and a Vault dev server, including a scan proving no password reaches jobs, audit or API responses.</sub> | native | 15 | 🟡 prototype | critical |  |

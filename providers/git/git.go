@@ -241,6 +241,13 @@ func (p *Provider) Describe() provider.Capabilities {
 			"Issues, milestones and wiki pages are exported through the Gitea/Forgejo API only (not GitLab or GitHub); attachments and reactions are left out.",
 			"Git LFS objects are not copied.", "Repositories are listed explicitly; there is no server-wide catalog.",
 			"At most 5,000 refs per repository."},
+		Operations: []provider.OperationSpec{
+			{Name: "git.commit_file", Title: "Commit a file", Support: provider.Supported, BaseRisk: "medium", Idempotent: true, PlanExact: true,
+				Description: "Writes one file on a branch as a new commit on top of the branch head and pushes fast-forward only; a noop when the content is already there.",
+				Rollback:    "commit the previous content (a revert); history is never rewritten",
+				Params: []provider.ParamSpec{{Name: "repository", Type: "string", Required: true}, {Name: "branch", Type: "string", Required: true},
+					{Name: "path", Type: "string", Required: true}, {Name: "content", Type: "string", Required: true}, {Name: "message", Type: "string"}}},
+		},
 		CatalogIDs: []string{"CAP-MIG-025", "CAP-MIG-031"},
 	}
 }
@@ -313,20 +320,75 @@ func (p *Provider) Discover(ctx context.Context, cn provider.Connection) (*provi
 }
 
 func readOnly() error {
-	return provider.WithCode(provider.Business("the Git provider has no change operations; use a source-control migration"), provider.CodeInvalid)
+	return provider.WithCode(provider.Business("the Git provider changes files only through git.commit_file; use a source-control migration for refs"), provider.CodeInvalid)
 }
 
-// Plan refuses.
-func (p *Provider) Plan(context.Context, provider.Connection, provider.ChangeRequest) (*provider.Plan, error) {
-	return nil, readOnly()
+// Plan reads the file on the branch and states the commit (git.commit_file).
+func (p *Provider) Plan(ctx context.Context, cn provider.Connection, r provider.ChangeRequest) (*provider.Plan, error) {
+	if r.Operation != "git.commit_file" {
+		return nil, readOnly()
+	}
+	f, err := parseFileChange(r)
+	if err != nil {
+		return nil, err
+	}
+	cur, head, err := ReadFile(ctx, cn, f.repo, f.branch, f.path)
+	if err != nil {
+		return nil, err
+	}
+	s, _ := open(cn)
+	ref := "git://" + s.base.Host + "/" + f.repo + "/" + f.path
+	pl := &provider.Plan{Exact: true, TargetRef: ref, Facts: map[string]any{"branch": f.branch, "head": head, "exists": cur != nil, "bytes": len(f.content)}}
+	if cur != nil && *cur == f.content {
+		pl.Noop = true
+		pl.Changes = []provider.PlannedChange{{Action: "noop", Type: "git.file", ProviderRef: ref, Detail: "content already on " + f.branch}}
+		return pl, nil
+	}
+	action := "create"
+	if cur != nil {
+		action = "update"
+	}
+	pl.Changes = []provider.PlannedChange{{Action: action, Type: "git.file", ProviderRef: ref, Detail: fmt.Sprintf("commit %d bytes to %s on top of %.12s", len(f.content), f.branch, head)}}
+	pl.Statements = []string{fmt.Sprintf("commit %q: %s %s", f.message, action, f.path), "push refs/heads/" + f.branch + " (fast-forward only)"}
+	return pl, nil
 }
 
-// Apply refuses.
-func (p *Provider) Apply(context.Context, provider.Connection, provider.ChangeRequest) (*provider.ApplyResult, error) {
-	return nil, readOnly()
+// Apply commits the file on top of the branch and pushes fast-forward only.
+func (p *Provider) Apply(ctx context.Context, cn provider.Connection, r provider.ChangeRequest) (*provider.ApplyResult, error) {
+	if r.Operation != "git.commit_file" {
+		return nil, readOnly()
+	}
+	f, err := parseFileChange(r)
+	if err != nil {
+		return nil, err
+	}
+	h, changed, err := CommitFile(ctx, cn, f.repo, f.branch, f.path, f.content, f.message, "")
+	if err != nil {
+		return nil, err
+	}
+	if !changed {
+		return &provider.ApplyResult{Applied: false, Output: []string{"content already on " + f.branch}}, nil
+	}
+	return &provider.ApplyResult{Applied: true, Output: []string{fmt.Sprintf("%s committed to %s as %s", f.path, f.branch, h)}}, nil
 }
 
-// Verify refuses.
-func (p *Provider) Verify(context.Context, provider.Connection, provider.ChangeRequest) (*provider.VerifyResult, error) {
-	return nil, readOnly()
+// Verify reads the file back from the branch.
+func (p *Provider) Verify(ctx context.Context, cn provider.Connection, r provider.ChangeRequest) (*provider.VerifyResult, error) {
+	if r.Operation != "git.commit_file" {
+		return nil, readOnly()
+	}
+	f, err := parseFileChange(r)
+	if err != nil {
+		return nil, err
+	}
+	cur, head, err := ReadFile(ctx, cn, f.repo, f.branch, f.path)
+	if err != nil {
+		return nil, err
+	}
+	ok := cur != nil && *cur == f.content
+	out := provider.Verified
+	if !ok {
+		out = provider.VerifyFailed
+	}
+	return &provider.VerifyResult{Outcome: out, Checks: []provider.Check{{Name: "the branch holds the file content", Passed: ok, Detail: fmt.Sprintf("%s at %.12s", f.branch, head)}}}, nil
 }

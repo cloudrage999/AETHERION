@@ -13,33 +13,34 @@ import (
 
 // Job kinds and pools.
 const (
-	KindDiscovery     = "discovery.run"
-	KindChangePlan    = "change.plan"
-	KindChangeApply   = "change.apply"
-	KindChangeVerify  = "change.verify"
-	KindBackupRun     = "backup.run"
-	KindRestoreRun    = "backup.restore"
-	KindBackupCopy    = "backup.copy"
-	KindBackupRecover = "backup.recover"
-	KindMigAssess     = "migration.assess"
-	KindMigRanges     = "migration.ranges"
-	KindMigChunk      = "migration.chunk"
-	KindMigValidate   = "migration.validate"
-	KindMigClear      = "migration.clear"
-	KindMigProvision  = "migration.provision"
-	KindDataSchema    = "data.schema"
-	KindDataQuery     = "data.query"
-	KindDataHealth    = "data.health"
-	KindMsgOverview   = "messaging.overview"
-	KindMsgPeek       = "messaging.peek"
-	KindBenchRun      = "bench.run"
-	KindWorkspace     = "workspace.op"
-	KindDatasetSnap   = "dataset.snapshot"
-	KindExtInvoke     = "extension.invoke"
-	KindWorkImport    = "work.import"
-	KindZoneExport    = "dns.zone_export"
-	KindCoexist       = "migration.coexist"
-	KindDataModel     = "product.data_model"
+	KindDiscovery      = "discovery.run"
+	KindChangePlan     = "change.plan"
+	KindChangeApply    = "change.apply"
+	KindChangeVerify   = "change.verify"
+	KindBackupRun      = "backup.run"
+	KindRestoreRun     = "backup.restore"
+	KindBackupCopy     = "backup.copy"
+	KindBackupRecover  = "backup.recover"
+	KindMigAssess      = "migration.assess"
+	KindMigRanges      = "migration.ranges"
+	KindMigChunk       = "migration.chunk"
+	KindMigValidate    = "migration.validate"
+	KindMigClear       = "migration.clear"
+	KindMigProvision   = "migration.provision"
+	KindDataSchema     = "data.schema"
+	KindDataQuery      = "data.query"
+	KindDataHealth     = "data.health"
+	KindMsgOverview    = "messaging.overview"
+	KindMsgPeek        = "messaging.peek"
+	KindBenchRun       = "bench.run"
+	KindWorkspace      = "workspace.op"
+	KindDatasetSnap    = "dataset.snapshot"
+	KindExtInvoke      = "extension.invoke"
+	KindWorkImport     = "work.import"
+	KindZoneExport     = "dns.zone_export"
+	KindPipelineExport = "ci.pipeline_export"
+	KindCoexist        = "migration.coexist"
+	KindDataModel      = "product.data_model"
 
 	PoolDiscovery = "discovery"
 	PoolChanges   = "changes"
@@ -774,4 +775,11 @@ type DataModelInput struct {
 type DataModelResult struct {
 	Provision *provider.ProvisionResult `json:"provision"`
 	Observed  *provider.SchemaSnapshot  `json:"observed"`
+}
+
+// PipelineExportInput is the input of ci.pipeline_export (CAP-MIG-027).
+type PipelineExportInput struct {
+	MigrationID string        `json:"migration_id"`
+	Connection  ConnectionRef `json:"connection"`
+	Job         string        `json:"job"`
 }

@@ -31,6 +31,7 @@ import (
 	"github.com/aetherion/aetherion/internal/catalog"
 	"github.com/aetherion/aetherion/internal/change"
 	"github.com/aetherion/aetherion/internal/chaos"
+	"github.com/aetherion/aetherion/internal/cimig"
 	"github.com/aetherion/aetherion/internal/coexist"
 	"github.com/aetherion/aetherion/internal/compliance"
 	"github.com/aetherion/aetherion/internal/dataexp"
@@ -131,6 +132,7 @@ type Server struct {
 	Intents          *intent.Service
 	ArtifactRepos    *artifactrepo.Service
 	DNSMigrations    *dnsmig.Service
+	CIMigrations     *cimig.Service
 	Coexistence      *coexist.Service
 	SupplyChain      *supplychain.Service
 	Delivery         *delivery.Service
@@ -627,6 +629,9 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("DELETE "+o+"/environments/{id}/guardrails/network", s.authn(s.removeEnvironmentNetwork))
 	mux.HandleFunc("POST "+o+"/environments/{id}/guardrails/identity", s.authn(s.createEnvironmentIdentity))
 	mux.HandleFunc("DELETE "+o+"/environments/{id}/guardrails/identity", s.authn(s.revokeEnvironmentIdentity))
+	mux.HandleFunc("GET "+o+"/ci-migrations", s.authn(s.listCIMigrations))
+	mux.HandleFunc("POST "+o+"/ci-migrations", s.authn(s.startCIMigration))
+	mux.HandleFunc("GET "+o+"/ci-migrations/{id}", s.authn(s.getCIMigration))
 	mux.HandleFunc("GET "+o+"/dns-migrations", s.authn(s.listDNSMigrations))
 	mux.HandleFunc("POST "+o+"/dns-migrations", s.authn(s.startDNSMigration))
 	mux.HandleFunc("GET "+o+"/dns-migrations/{id}", s.authn(s.getDNSMigration))
@@ -1195,6 +1200,7 @@ func mapErr(err error) error {
 	var evoerr *evolution.Error
 	var egerr *envguard.Error
 	var dmerr *dnsmig.Error
+	var cimerr *cimig.Error
 	var coxerr *coexist.Error
 	var interr *intent.Error
 	var arerr *artifactrepo.Error
@@ -1253,6 +1259,8 @@ func mapErr(err error) error {
 		return httpx.Errorf(evoerr.Code, errCode(evoerr.Code), "%s", evoerr.Msg)
 	case errors.As(err, &egerr):
 		return httpx.Errorf(egerr.Code, errCode(egerr.Code), "%s", egerr.Msg)
+	case errors.As(err, &cimerr):
+		return httpx.Errorf(cimerr.Code, errCode(cimerr.Code), "%s", cimerr.Msg)
 	case errors.As(err, &dmerr):
 		return httpx.Errorf(dmerr.Code, errCode(dmerr.Code), "%s", dmerr.Msg)
 	case errors.As(err, &coxerr):

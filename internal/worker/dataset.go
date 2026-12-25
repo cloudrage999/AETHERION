@@ -180,3 +180,20 @@ func (w *Worker) runDataModel(ctx context.Context, job *jobs.Job) (any, error) {
 	}
 	return jobs.DataModelResult{Provision: res, Observed: obs}, nil
 }
+
+// runPipelineExport reads a CI job definition for a pipeline migration (CAP-MIG-027).
+func (w *Worker) runPipelineExport(ctx context.Context, job *jobs.Job) (any, error) {
+	var in jobs.PipelineExportInput
+	if err := json.Unmarshal(job.Input, &in); err != nil {
+		return nil, provider.Permanent("bad input", err)
+	}
+	p, conn, err := w.connection(ctx, job, in.Connection)
+	if err != nil {
+		return nil, err
+	}
+	ps, ok := p.(provider.PipelineSource)
+	if !ok {
+		return nil, provider.WithCode(provider.Permanent("provider "+in.Connection.Provider+" cannot export CI pipelines", nil), provider.CodeInvalid)
+	}
+	return ps.ExportPipeline(ctx, conn, in.Job)
+}

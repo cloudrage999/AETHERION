@@ -1955,6 +1955,13 @@ func (c *Client) GetBuild(ctx context.Context, org string, id string, query url.
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/builds/"+url.PathEscape(id)+"", query, nil)
 }
 
+// GetCIMigration: Get a pipeline migration with its translation and step changes
+//
+// GET /orgs/{org}/ci-migrations/{id}
+func (c *Client) GetCIMigration(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/ci-migrations/"+url.PathEscape(id)+"", query, nil)
+}
+
 // GetCapacity: Get a capacity item with forecast range and exhaustion window
 //
 // GET /orgs/{org}/capacity/{id}
@@ -3038,6 +3045,13 @@ func (c *Client) ListBudgets(ctx context.Context, org string, query url.Values) 
 // GET /orgs/{org}/builds
 func (c *Client) ListBuilds(ctx context.Context, org string, query url.Values) (*Response, error) {
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/builds", query, nil)
+}
+
+// ListCIMigrations: List CI/CD pipeline migrations
+//
+// GET /orgs/{org}/ci-migrations
+func (c *Client) ListCIMigrations(ctx context.Context, org string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/ci-migrations", query, nil)
 }
 
 // ListCapacity: List tracked capacity items with exhaustion forecasts
@@ -5152,6 +5166,13 @@ func (c *Client) StartBlueprintTest(ctx context.Context, org string, id string, 
 // POST /orgs/{org}/builds
 func (c *Client) StartBuild(ctx context.Context, org string, query url.Values, body any) (*Response, error) {
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/builds", query, body)
+}
+
+// StartCIMigration: Start a Jenkins to Woodpecker pipeline migration (or a dry run)
+//
+// POST /orgs/{org}/ci-migrations
+func (c *Client) StartCIMigration(ctx context.Context, org string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/ci-migrations", query, body)
 }
 
 // StartCoexistence: Start replication after a safe assessment
