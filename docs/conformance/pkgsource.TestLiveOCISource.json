@@ -1,0 +1,25 @@
+{
+  "provider": "pkgsource",
+  "version": "0.1.0",
+  "contract_version": "1.0",
+  "tested_versions": [
+    "Distribution registry:2",
+    "Helm chart repository index (Helm 3 format) over HTTP",
+    "Gitea 1.22 releases API",
+    "worker-local directory"
+  ],
+  "test": "TestLiveOCISource",
+  "run_at": "2026-12-25T15:40:01.908658161Z",
+  "results": [
+    {
+      "check": "discovery",
+      "passed": true,
+      "detail": "4 entities, 3 relationships"
+    },
+    {
+      "check": "discovery",
+      "passed": true,
+      "detail": "55 entities, 54 relationships"
+    }
+  ]
+}

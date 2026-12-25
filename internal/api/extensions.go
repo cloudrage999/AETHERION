@@ -29,6 +29,21 @@ func (s *Server) searchExtensions(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+// discoveredExtensions lists packages found by package discovery sources (CAP-EXT-014).
+func (s *Server) discoveredExtensions(w http.ResponseWriter, r *http.Request) {
+	kind := r.URL.Query().Get("kind")
+	switch kind {
+	case "", "extension", "helm_chart", "container_image", "release":
+	default:
+		httpx.Fail(w, r, httpx.Errorf(400, "invalid", "kind must be extension, helm_chart, container_image or release"))
+		return
+	}
+	s.extRead(w, r, func(t *tenantCtx, tx pgx.Tx) (any, error) {
+		out, err := s.Extensions.DiscoveredPackages(r.Context(), tx, t.Org.ID, kind)
+		return map[string]any{"items": orEmpty(out)}, err
+	})
+}
+
 func (s *Server) getExtension(w http.ResponseWriter, r *http.Request) {
 	s.extRead(w, r, func(t *tenantCtx, tx pgx.Tx) (any, error) {
 		return s.Extensions.GetPackage(r.Context(), tx, t.Org.ID, pkgName(r))

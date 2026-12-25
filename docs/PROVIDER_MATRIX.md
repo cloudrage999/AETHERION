@@ -41,6 +41,7 @@ input is refused at plan time with a business error), **verified** (apply then v
 | `oracle` | database | 0.1.0 | Oracle Database 23ai Free (container) | supported | 3 | 1/1 | 1/1 | 4/4 | 3/3 | 3/3 | 1/1 | 2026-12-25 |
 | `packer` | infrastructure_as_code | 0.1.0 | Packer 1.16 with packer-plugin-docker 1.1 | supported_with_limits | 1 |  |  |  |  |  |  | no report |
 | `pgbackrest` | backup | 0.1.0 | pgBackRest 2.50 with PostgreSQL 16 (Ubuntu 24.04) | supported | 2 | 1/1 |  | 1/1 | 4/4 | 0/1 ⚠ | 1/1 | 2026-12-12 |
+| `pkgsource` | extensions | 0.1.0 | Distribution registry:2; Helm chart repository index (Helm 3 format) over HTTP; Gitea 1.22 releases API; worker-local directory | supported | 0 |  |  |  |  |  | 6/6 | 2026-12-25 |
 | `postgresql` | database | 0.1.0 | 16 | supported | 9 |  |  |  |  |  |  | no report |
 | `powerdns` | network | 0.1.0 | PowerDNS Authoritative 4.9 (gsqlite3) | supported | 4 | 1/1 | 1/1 | 2/2 | 8/8 | 7/7 | 1/1 | 2026-12-12 |
 | `prometheus` | observability | 0.1.0 | Prometheus 3.0 | supported | 0 | 1/1 |  | 1/1 |  |  | 1/1 | 2026-12-18 |

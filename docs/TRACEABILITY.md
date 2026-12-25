@@ -489,6 +489,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-EXT-011` | Extension lifecycle manager (staged rollout, health, update policy, rollback, quarantine, uninstall) | 🟡 prototype |  | `internal/extensions/installs.go`<br/>`internal/extensions/lifecycle.go`<br/>`internal/api/extensions_e2e_test.go#TestExtensions` |
 | `CAP-EXT-012` | Private enterprise registry | 🟡 prototype |  | `internal/extensions/registry.go`<br/>`internal/api/extensions_e2e_test.go#TestExtensions` |
 | `CAP-EXT-013` | Public marketplace (non-commercial index) | 🟡 prototype |  | `internal/extensions/registry.go`<br/>`internal/api/extensions_e2e_test.go#TestExtensions` |
+| `CAP-EXT-014` | Discovery sources: GitHub, GitLab, Forgejo, OCI, Helm, OpenTofu providers, MCP registries, local packages | 🟡 prototype |  | `providers/pkgsource/pkgsource_test.go#TestLiveOCISource`<br/>`providers/pkgsource/pkgsource_test.go#TestLiveGiteaSource`<br/>`providers/pkgsource/pkgsource_test.go#TestHelmSource`<br/>`providers/pkgsource/pkgsource_test.go#TestDirectorySource`<br/>`internal/api/pkgsource_e2e_test.go#TestPackageDiscoverySources`<br/>`docs/guides/extensions.md` |
 | `CAP-EXT-015` | Anti-typosquatting and namespace protection | 🟡 prototype |  | `internal/extensions/manifest.go`<br/>`internal/extensions/registry.go`<br/>`internal/api/extensions_e2e_test.go#TestExtensions` |
 | `CAP-EXT-016` | Revocation propagation | 🟡 prototype |  | `internal/extensions/registry.go`<br/>`internal/api/extensions_e2e_test.go#TestExtensions` |
 | `CAP-EXT-017` | Evidence-based extension trust scoring | 🟡 prototype |  | `internal/extensions/lifecycle.go`<br/>`internal/api/extensions_e2e_test.go#TestExtensions` |
@@ -578,6 +579,5 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 - **Phase 10** (1): CAP-INT-096
 - **Phase 11** (1): CAP-BRK-008
 - **Phase 12** (10): CAP-INT-102, CAP-AIC-001, CAP-AIC-002, CAP-AIC-003, CAP-AIC-004, CAP-AIC-011, CAP-AIC-012, CAP-AIC-013, CAP-AIC-016, CAP-AIF-013
-- **Phase 13** (1): CAP-EXT-014
 - **Phase 14** (6): CAP-INF-005, CAP-DPL-003, CAP-DPL-004, CAP-DPL-005, CAP-DPL-007, CAP-DPL-008
 - **Phase 15** (7): CAP-INT-008, CAP-INT-009, CAP-INT-018, CAP-BRK-012, CAP-INF-004, CAP-MIG-023, CAP-MIG-024

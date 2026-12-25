@@ -936,6 +936,10 @@ class _Operations:
         """Start a discovery run in the execution plane (POST /orgs/{org}/connections/{id}/discover)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/connections/{_q(id, safe='')}/discover", query, None)
 
+    def discovered_extensions(self, org, query=None):
+        """List packages found by discovery sources, with the registry's assessment of each extension bundle (GET /orgs/{org}/extensions/discovered)"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/extensions/discovered", query, None)
+
     def doc_versions(self, org, slug, query=None):
         """Document versions (GET /orgs/{org}/knowledge/{slug}/versions)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/knowledge/{_q(slug, safe='')}/versions", query, None)

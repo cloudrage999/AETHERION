@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 557 |
-| ⚪ planned | 37 |
+| 🟡 prototype | 558 |
+| ⚪ planned | 36 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -42,7 +42,7 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [PMC — Project Management, Collaboration & ITSM](#pmc-project-management-collaboration--itsm) (11, 11 started)
 - [AIC — AI & Compute Factory](#aic-ai--compute-factory) (16, 8 started)
 - [AIF — AI Engineering Fabric & Autopilot](#aif-ai-engineering-fabric--autopilot) (13, 12 started)
-- [EXT — Extensions & Marketplace](#ext-extensions--marketplace) (17, 16 started)
+- [EXT — Extensions & Marketplace](#ext-extensions--marketplace) (17, 17 started)
 - [ADM — Administration](#adm-administration) (6, 6 started)
 - [NEX — AETHERION NEXUS — Engineering Intelligence](#nex-aetherion-nexus--engineering-intelligence) (38, 38 started)
 - [CHG — Change Pipeline](#chg-change-pipeline) (9, 9 started)
@@ -755,7 +755,7 @@ _Source: v6 §21; v7 §6_
 | `CAP-EXT-011` | Extension lifecycle manager (staged rollout, health, update policy, rollback, quarantine, uninstall)<br/><sub>Canary rollout by stable percentage, promote, rollback, automatic canary rollback after repeated failures, quarantine after consecutive failures, disable/enable, update policy field, uninstall with dependency protection.</sub> | native | 13 | 🟡 prototype | high |  |
 | `CAP-EXT-012` | Private enterprise registry<br/><sub>Private packages visible only to the owning organization (hidden from search and lookup elsewhere).</sub> | native | 13 | 🟡 prototype | high |  |
 | `CAP-EXT-013` | Public marketplace (non-commercial index)<br/><sub>Public, non-commercial index with full-text search, verified publishers first, install counts and latest versions.</sub> | native | 15 | 🟡 prototype | high |  |
-| `CAP-EXT-014` | Discovery sources: GitHub, GitLab, Forgejo, OCI, Helm, OpenTofu providers, MCP registries, local packages | native | 13 | ⚪ planned | high |  |
+| `CAP-EXT-014` | Discovery sources: GitHub, GitLab, Forgejo, OCI, Helm, OpenTofu providers, MCP registries, local packages<br/><sub>Discovery sources as pkgsource connections run by workers: OCI registries (extension artifacts with a wasm layer and signed config, Helm charts as OCI, container images), Helm chart repositories (index.yaml), Gitea releases (bundles attached as *.aext.json) and worker-local package directories (allowlisted by AETHER_WORKER_PACKAGE_DIRS, symlinks resolved). Extension code is never run during discovery. The registry assesses each bundle: signature against the namespace's registered keys over a recomputed digest, namespace ownership, already-published content (same or different digest) and look-alike names; publishing still uses the signed publish path. Tested against registry:2, Gitea 1.22, a Helm 3 index written by Helm's repo package over HTTP, and a temp directory. GitHub, GitLab, Forgejo, OpenTofu provider registries and MCP registries are not implemented; OCI token-service auth is not supported.</sub> | native | 13 | 🟡 prototype | high |  |
 | `CAP-EXT-015` | Anti-typosquatting and namespace protection<br/><sub>Reserved namespaces, confusable-skeleton and edit-distance checks for namespaces and package names across namespaces.</sub> | native | 13 | 🟡 prototype | high |  |
 | `CAP-EXT-016` | Revocation propagation<br/><sub>Revoking a version or a publisher key revokes every install of it in every organization in one transaction, with audit in each; revoked installs refuse to run and cannot be re-enabled.</sub> | native | 13 | 🟡 prototype | critical |  |
 | `CAP-EXT-017` | Evidence-based extension trust scoring<br/><sub>0-100 trust score from signature, verified publisher, SBOM, license fit, advisories at admission and invocation health; missing evidence scores zero.</sub> | native | 13 | 🟡 prototype | medium |  |
