@@ -1,3 +1,4 @@
+import { ExtensionPanels } from "@/components/ExtensionPage";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowDownLeft, ArrowLeft, ArrowUpRight, GitPullRequestArrow } from "lucide-react";
 import { useState } from "react";
@@ -62,6 +63,7 @@ export default function EntityDetail() {
               <Card title="Observed state"><JsonView value={e.observed_state} /></Card>
               <Card title="Attributes"><JsonView value={e.attrs} /></Card>
             </div>
+            <ExtensionPanels entityId={e.id} entityType={e.type} />
             <Card title="Relationships" subtitle="Each edge records how it was learned and with what confidence" bodyClass="p-0">
               <table className="table-base">
                 <thead><tr><th>Direction</th><th>Relationship</th><th>Entity</th><th>Method</th><th>Confidence</th></tr></thead>

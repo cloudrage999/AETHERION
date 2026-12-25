@@ -7609,6 +7609,25 @@ paths:
       x-permission: change:create
       responses:
         "202": { description: OK }
+  /orgs/{org}/extensions/ui:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      operationId: listExtensionUI
+      tags: [extensions]
+      summary: "List the console pages declared by active extension installs"
+      x-permission: ext:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/extensions/installs/{id}/ui/{page}/submit:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }, { name: page, in: path, required: true, schema: { type: string } }]
+    post:
+      operationId: submitExtensionUI
+      tags: [extensions]
+      summary: "Submit a declared console page's form: values are checked against the declaration, then the extension runs in its sandbox"
+      x-permission: ext:invoke
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "202": { description: OK }
 components:
   securitySchemes:
     bearer:

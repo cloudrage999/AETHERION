@@ -86,3 +86,51 @@ Missing evidence earns nothing. The signals are:
 - **Webhooks.** Send a POST to `/api/v1/hooks/extensions/{install_id}` with
   `X-Aether-Signature: sha256=<hex HMAC-SHA256 of the body with the webhook secret>`.
   `X-Aether-Delivery` de-duplicates retries.
+
+## Console pages (declarative UI)
+
+An extension can add pages to the console by declaring them under `ui` in its manifest. The
+console draws them with its own components; an extension never sends HTML, scripts or styles,
+so a page cannot run code in the browser.
+
+```yaml
+ui:
+  pages:
+    - id: suggest
+      title: Label suggestions
+      placement: navigation          # its own page under Platform → Extension pages
+      blocks:
+        - {type: text, text: "Labels the fields you fill in."}
+        - type: form
+          submit: Suggest labels
+          fields:
+            - {name: team, label: Team, type: select, options: [payments, search], required: true}
+            - {name: note, label: Note, type: string, max_length: 200}
+        - {type: result, view: list, path: labels}
+        - {type: link, url: "https://example.com/labeler", label: Documentation}
+    - id: deployment-labels
+      title: Deployment labels
+      placement: entity              # a panel on inventory entities of these types
+      entity_kinds: [k8s.deployment]
+      blocks:
+        - {type: form, fields: []}
+        - {type: result, view: keyvalue}
+```
+
+- Blocks: `text` (plain text; blank lines separate paragraphs), `form` (one per page; fields
+  of type `string`, `number`, `boolean` or `select`), `result` (`list`, `keyvalue`, `table`
+  with `columns`, or `json`, read from the output at `path`) and `link` (https only).
+- Publishing rejects anything else: unknown block types, markup in labels, non-https links,
+  select fields without options, and more than 10 pages or 20 blocks a page.
+- `GET /api/v1/orgs/{org}/extensions/ui` lists the pages of active installs. A disabled or
+  revoked install contributes nothing.
+- `POST …/extensions/installs/{id}/ui/{page}/submit {"form": {...}, "entity_id": "…"}` checks
+  the values against the declared fields (required, type, options, length, no undeclared
+  keys) and invokes the extension with trigger `ui` and payload
+  `{"page": …, "form": …, "entity": …}`. For an entity panel the entity must be of a listed
+  type and only its identity (id, type, name, provider, reference, lifecycle) is passed. It
+  needs `ext:invoke` (and `inventory:read` for entity panels).
+
+Tested by `TestExtensionUI` in `internal/api/extui_e2e_test.go`: rejected declarations, page
+listing, form validation, a sandboxed run with the result, an entity panel on a discovered
+deployment, and a disabled install contributing nothing.

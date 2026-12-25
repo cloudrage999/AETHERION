@@ -3208,6 +3208,13 @@ func (c *Client) ListExtNamespaces(ctx context.Context, org string, query url.Va
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/extensions/namespaces", query, nil)
 }
 
+// ListExtensionUI: List the console pages declared by active extension installs
+//
+// GET /orgs/{org}/extensions/ui
+func (c *Client) ListExtensionUI(ctx context.Context, org string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/extensions/ui", query, nil)
+}
+
 // ListFailoverPlans: List failover plans
 //
 // GET /orgs/{org}/failover/plans
@@ -5124,6 +5131,13 @@ func (c *Client) StopWorkspace(ctx context.Context, org string, id string, query
 // POST /orgs/{org}/data/profiles/{id}/queries
 func (c *Client) SubmitDataQuery(ctx context.Context, org string, id string, query url.Values, body any) (*Response, error) {
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/data/profiles/"+url.PathEscape(id)+"/queries", query, body)
+}
+
+// SubmitExtensionUI: Submit a declared console page's form: values are checked against the declaration, then the extension runs in its sandbox
+//
+// POST /orgs/{org}/extensions/installs/{id}/ui/{page}/submit
+func (c *Client) SubmitExtensionUI(ctx context.Context, org string, id string, page string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/extensions/installs/"+url.PathEscape(id)+"/ui/"+url.PathEscape(page)+"/submit", query, body)
 }
 
 // SubmitPostmortem: Submit postmortem
