@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 582 |
-| ⚪ planned | 13 |
+| 🟡 prototype | 583 |
+| ⚪ planned | 12 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -20,7 +20,7 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [SEC — Security & Governance](#sec-security--governance) (31, 31 started)
 - [RES — Unified Resource Model & Inventory](#res-unified-resource-model--inventory) (13, 13 started)
 - [PRV — Provider Framework](#prv-provider-framework) (10, 10 started)
-- [INT — Integration Catalog](#int-integration-catalog) (104, 103 started)
+- [INT — Integration Catalog](#int-integration-catalog) (104, 104 started)
 - [CMD — Command Center](#cmd-command-center) (4, 4 started)
 - [UXW — Unified User Experience](#uxw-unified-user-experience) (6, 6 started)
 - [PRJ — Products & Projects](#prj-products--projects) (4, 4 started)
@@ -202,7 +202,7 @@ _Source: v6 §28; v7 §10_
 | `CAP-INT-006` | OpenFGA authorization<br/><sub>Stores, authorization models (diffed by types and relations, verified by reading the latest model back) and relationship tuples (read back one by one), with decisions checked through the Check API. Tested against OpenFGA 1.23 (in-memory).</sub> | connected | 14 | 🟡 prototype | high | OpenFGA |
 | `CAP-INT-007` | Proxmox VE<br/><sub>Proxmox VE REST provider with API tokens: discovery of cluster version, nodes, VMs, containers, templates and storage; power control (graceful shutdown with timeout or hard stop), named snapshots (optional RAM state), snapshot deletion and clones from templates, each followed as a Proxmox task to its exit status; templates, locked guests and nodes outside the allowlist are refused; guests are never deleted. Tested only against a SIMULATED Proxmox VE 8 API built from the documentation: no real Proxmox host has been used (it cannot run in a container or on CI runners).</sub> | connected | 4 | 🟡 prototype | high | Proxmox |
 | `CAP-INT-008` | VMware vSphere<br/><sub>vSphere Web Services provider (govmomi): discovery of vCenter version, datacenters, clusters, hosts, datastores, machines and templates with relationships; power on, suspend, guest shutdown through VMware Tools (refused without Tools) or power-off; named snapshots with memory or quiesce; snapshot deletion with consolidation; clones from templates into the template's folder and resource pool; every change followed as a vSphere task; machine-name prefix allowlist; certificates always verified (private CA supported). Tested against vcsim, VMware's vCenter simulator from govmomi v0.56.2, over HTTPS; never run against a real vCenter or ESXi.</sub> | connected | 15 | 🟡 prototype | high | VMware |
-| `CAP-INT-009` | OpenStack | connected | 15 | ⚪ planned | high | OpenStack |
+| `CAP-INT-009` | OpenStack<br/><sub>OpenStack provider: Keystone v3 with application credentials (preferred) or passwords and the service catalog (region and interface), discovery of servers, flavors, images, networks and volumes with attachments; server start/stop, server snapshots to Glance images and new servers from image, flavor and network, each waited on until settled with Nova's fault reported on ERROR; nothing is deleted. Tested only against a SIMULATED Keystone/Nova/Glance/Neutron/Cinder built from the API references: no real OpenStack cloud has been used.</sub> | connected | 15 | 🟡 prototype | high | OpenStack |
 | `CAP-INT-010` | libvirt / KVM<br/><sub>Pure-Go libvirt RPC provider tested live against libvirt 10 with QEMU 8.2 (TCG, no /dev/kvm): discovery of host, domains, pools, volumes and networks with relationships; create VM (qcow2 overlay on a base volume, NIC on a NAT network, guest CPU observed running), power off/on, delete with its own volume only; domains not created by AETHERION refused. TCP transport only; TLS/SSH, snapshots, migration and graceful shutdown untested or unsupported.</sub> | connected | 4 | 🟡 prototype | high | libvirt |
 | `CAP-INT-011` | Bare-metal inventory<br/><sub>Bare-metal and VM inventory through the SSH provider (host facts, filesystems, interfaces, listeners). Hardware details come only from DMI files readable by the user; no IPMI/Redfish.</sub> | connected | 4 | 🟡 prototype | high | bare-metal |
 | `CAP-INT-012` | IPMI<br/><sub>Pure-Go IPMI 2.0 LAN (RMCP+) provider: BMC and chassis discovery, chassis power actions verified by reading the power state back, boot device set and read back, worker egress policy checked before sending. Tested against OpenIPMI 2.0.33 ipmi_sim driving a simulated host, including a host that ignores power commands (verification_failed). No IPMI 1.5, SOL, sensors, FRU or physical server yet.</sub> | connected | 15 | 🟡 prototype | critical | IPMI |

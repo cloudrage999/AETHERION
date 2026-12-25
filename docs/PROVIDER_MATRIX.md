@@ -45,6 +45,7 @@ input is refused at plan time with a business error), **verified** (apply then v
 | `nftables` | network | 0.1.0 | nftables 1.0.9 on Ubuntu 24.04 | supported | 2 | 1/1 |  | 1/1 | 4/4 | 4/4 | 1/1 | 2026-12-18 |
 | `oci_registry` | registry | 0.1.0 | CNCF Distribution (registry:2) | supported_with_limits | 2 | 1/1 |  | 2/2 | 2/2 | 2/2 | 1/1 | 2026-12-12 |
 | `openfga` | security | 0.1.0 | OpenFGA 1.23 | supported | 3 | 1/1 | 1/1 | 2/2 | 5/5 | 5/5 | 1/1 | 2026-12-12 |
+| `openstack` | virtualization | 0.1.0 | SIMULATED Keystone v3, Nova 2.79, Glance v2, Neutron v2 and Cinder v3 only; never run against a real cloud | supported | 3 |  |  |  |  |  |  | no report |
 | `opentofu` | infrastructure_as_code | 0.1.0 | OpenTofu 1.9 | supported_with_limits | 2 |  |  |  |  |  |  | no report |
 | `oracle` | database | 0.1.0 | Oracle Database 23ai Free (container) | supported | 3 | 1/1 | 1/1 | 4/4 | 3/3 | 3/3 | 1/1 | 2026-12-25 |
 | `packer` | infrastructure_as_code | 0.1.0 | Packer 1.16 with packer-plugin-docker 1.1 | supported_with_limits | 1 |  |  |  |  |  |  | no report |
