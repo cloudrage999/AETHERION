@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 561 |
-| ⚪ planned | 33 |
+| 🟡 prototype | 562 |
+| ⚪ planned | 32 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -20,7 +20,7 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [SEC — Security & Governance](#sec-security--governance) (30, 30 started)
 - [RES — Unified Resource Model & Inventory](#res-unified-resource-model--inventory) (13, 13 started)
 - [PRV — Provider Framework](#prv-provider-framework) (10, 10 started)
-- [INT — Integration Catalog](#int-integration-catalog) (104, 92 started)
+- [INT — Integration Catalog](#int-integration-catalog) (104, 93 started)
 - [CMD — Command Center](#cmd-command-center) (4, 4 started)
 - [UXW — Unified User Experience](#uxw-unified-user-experience) (6, 6 started)
 - [PRJ — Products & Projects](#prj-products--projects) (4, 4 started)
@@ -294,7 +294,7 @@ _Source: v6 §28; v7 §10_
 | `CAP-INT-099` | pgBackRest<br/><sub>pgBackRest over SSH with a pinned host key and a single sudo rule: discovery of stanzas and backup sets, full/diff/incr backups, archive check; verification reads the newest set and runs pgbackrest verify. Restores and retention changes are not run. Tested with pgBackRest 2.50 and PostgreSQL 16.</sub> | connected | 8 | 🟡 prototype | high | pgBackRest |
 | `CAP-INT-100` | Velero | connected | 8 | ⚪ planned | high | Velero |
 | `CAP-INT-101` | OpenCost and cloud cost exports<br/><sub>FOCUS 1.x CSV exports (AWS, Azure, Google Cloud, OCI) and OpenCost allocation responses import through the cost pipeline with stable keys, summed split lines, credits reported not imported, effective or billed cost, entity matching by resource ID and tag attribution. Tested end to end with hand-written fixtures in the published layouts; not yet run against a live cloud export or a live OpenCost.</sub> | connected | 11 | 🟡 prototype | low | OpenCost |
-| `CAP-INT-102` | KServe / MLflow | connected | 12 | ⚪ planned | medium | KServe, MLflow |
+| `CAP-INT-102` | KServe / MLflow<br/><sub>MLflow only: discovery of experiments, registered models (aliases, latest version) and model versions (source runs, tags, status); verified changes create_model, set_version_tag, set_alias (READY versions only, optional metric gate on the source run checked at plan and apply, previous version recorded) and delete_alias. Tested against MLflow 3.19 (SQLite, no auth). KServe is not implemented: it needs a Kubernetes cluster that runs pods, which the test environment lacks.</sub> | connected | 12 | 🟡 prototype | medium | KServe, MLflow |
 | `CAP-INT-103` | Jira / ServiceNow and ticketing systems<br/><sub>Jira (issue webhooks in, Automation webhook out) and ServiceNow (business-rule payloads in, Scripted REST out) connectors; tested with local receivers.</sub> | connected | 15 | 🟡 prototype | medium | Jira, ServiceNow |
 | `CAP-INT-104` | Chat platforms (Slack, Microsoft Teams, Mattermost)<br/><sub>Slack, Microsoft Teams (MessageCard) and Mattermost incoming webhooks; tested with a local receiver.</sub> | connected | 15 | 🟡 prototype | medium | Slack, Teams, Mattermost |
 
