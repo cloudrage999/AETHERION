@@ -3,6 +3,7 @@ package worker
 import (
 	"context"
 	"encoding/json"
+	"github.com/aetherion/aetherion/providers/kubernetes"
 	"path"
 	"sort"
 
@@ -41,6 +42,9 @@ func (w *Worker) runRegistry(ctx context.Context, job *jobs.Job) (any, error) {
 	if sp.Describe().Name == libvirt.Name && tp.Describe().Name == libvirt.Name {
 		return VMPass(ctx, job.Kind == jobs.KindRegistryVerify, sconn, tconn, in)
 	}
+	if sp.Describe().Name == kubernetes.Name && tp.Describe().Name == kubernetes.Name {
+		return K8sPass(ctx, job.Kind == jobs.KindRegistryVerify, sconn, tconn, in)
+	}
 	if sp.Describe().Name == git.Name && tp.Describe().Name == git.Name {
 		return GitPass(ctx, job.Kind == jobs.KindRegistryVerify, sconn, tconn, in, "")
 	}
@@ -56,6 +60,27 @@ func (w *Worker) runRegistry(ctx context.Context, job *jobs.Job) (any, error) {
 		return nil, err
 	}
 	return Registry(ctx, job.Kind == jobs.KindRegistryVerify, src, dst, in)
+}
+
+// K8sPass copies or verifies Kubernetes workload definitions (CAP-MIG-024).
+func K8sPass(ctx context.Context, verify bool, src, dst provider.Connection, in jobs.RegistryInput) (*jobs.RegistryResult, error) {
+	items, err := kubernetes.MigratePass(ctx, src, dst, in.Repositories, in.TargetPrefix, verify)
+	if err != nil {
+		return nil, err
+	}
+	res := &jobs.RegistryResult{Repositories: len(in.Repositories), Tags: []jobs.RegistryTag{}, Counts: map[string]int{}, OK: true}
+	for _, it := range items {
+		res.Counts[it.Status]++
+		msg := it.Error
+		if msg == "" {
+			msg = it.Note
+		}
+		res.Tags = append(res.Tags, jobs.RegistryTag{Repository: it.Namespace, Tag: it.Kind + "/" + it.Name, TargetRepository: it.TargetNamespace, Digest: it.Hash, TargetDigest: it.TargetHash, Status: it.Status, Error: msg})
+		if it.Status == "error" || it.Status == "mismatch" || it.Status == "missing_on_target" {
+			res.OK = false
+		}
+	}
+	return res, nil
 }
 
 // Registry runs one sync or verify pass between two opened registries.

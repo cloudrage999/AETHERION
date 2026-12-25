@@ -4820,9 +4820,14 @@ domains:
         title: "Type: Kubernetes workloads"
         mode: native
         phase: 15
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/api/k8smig_e2e_test.go#TestK8sMigration"
+          - "providers/kubernetes/migrate.go"
+          - "docs/guides/kubernetes-operators.md"
+        notes: "Kubernetes workload migration with the repository-migration lifecycle: worker copy passes server-side apply the namespaced objects of named namespaces (15 kinds, dependency order) to a target connection, optionally under a namespace prefix; controller-owned objects, defaults and service account tokens are skipped; cluster-assigned fields are dropped; objects compare by a portable hash so later passes copy only changes; verification blocks cutover on any mismatch; cutover needs a second person and writes evidence. Volume contents, custom resources, cluster-scoped objects and Helm history are not copied. Tested on a real k3s API server into a prefixed namespace of the same cluster; two separate clusters and running pods on the target were not tested."
       - id: CAP-MIG-025
         title: "Type: source control"
         mode: native
