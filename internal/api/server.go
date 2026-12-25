@@ -1006,6 +1006,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST "+o+"/edge-agents/enrollments", s.authn(s.createEdgeEnrollment))
 	mux.HandleFunc("POST "+o+"/edge-agents/{id}/revoke", s.authn(s.revokeEdgeAgent))
 	mux.HandleFunc("POST /worker/v1/claim", s.worker(s.workerClaim))
+	mux.HandleFunc("POST /worker/v1/runnable", s.worker(s.workerRunnable))
 	mux.HandleFunc("POST /worker/v1/jobs/{id}/heartbeat", s.worker(s.workerHeartbeat))
 	mux.HandleFunc("POST /worker/v1/jobs/{id}/credentials", s.worker(s.workerCredentials))
 	mux.HandleFunc("POST /worker/v1/jobs/{id}/complete", s.worker(s.workerComplete))

@@ -12,6 +12,7 @@ import (
 	"github.com/aetherion/aetherion/internal/audit"
 	"github.com/aetherion/aetherion/internal/jobs"
 	"github.com/aetherion/aetherion/internal/platform/httpx"
+	"github.com/aetherion/aetherion/internal/platform/ids"
 	"github.com/aetherion/aetherion/internal/workflow"
 )
 
@@ -25,6 +26,7 @@ type certWorkerKey struct{}
 func (s *Server) workerClaim(w http.ResponseWriter, r *http.Request) {
 	var in struct {
 		Pools []string `json:"pools"`
+		JobID string   `json:"job_id,omitempty"`
 	}
 	if err := httpx.Decode(r, &in); err != nil {
 		httpx.Fail(w, r, err)
@@ -45,7 +47,18 @@ func (s *Server) workerClaim(w http.ResponseWriter, r *http.Request) {
 		}
 		at = workflow.Placement{TenantID: t, Site: site}
 	}
-	job, err := s.Engine.Claim(r.Context(), in.Pools, workerID(r), workerLease, at)
+	var job *workflow.Job
+	var err error
+	if in.JobID != "" {
+		// A dispatcher handed this worker one job (CAP-KRN-005); the same rules apply.
+		if !ids.Valid(in.JobID) {
+			httpx.Fail(w, r, httpx.Errorf(400, "invalid", "job_id is not an id"))
+			return
+		}
+		job, err = s.Engine.ClaimJob(r.Context(), in.JobID, in.Pools, workerID(r), workerLease, at)
+	} else {
+		job, err = s.Engine.Claim(r.Context(), in.Pools, workerID(r), workerLease, at)
+	}
 	if err != nil {
 		httpx.Fail(w, r, err)
 		return
@@ -194,4 +207,42 @@ func (s *Server) workspaceToken(w http.ResponseWriter, r *http.Request, job *wor
 	})
 	w.Header().Set("Cache-Control", "no-store")
 	httpx.JSON(w, 200, map[string]any{"secret": tok})
+}
+
+// workerRunnable lists job ids a claim would lease now, for an external dispatcher
+// (CAP-KRN-005). Only ids and attempts leave the control plane; inputs stay until a claim.
+func (s *Server) workerRunnable(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Pools []string `json:"pools"`
+		Limit int      `json:"limit"`
+	}
+	if err := httpx.Decode(r, &in); err != nil {
+		httpx.Fail(w, r, err)
+		return
+	}
+	if len(in.Pools) == 0 || len(in.Pools) > 16 {
+		httpx.Fail(w, r, httpx.Errorf(400, "invalid", "1-16 pools required"))
+		return
+	}
+	if in.Limit <= 0 || in.Limit > 500 {
+		in.Limit = 100
+	}
+	var at workflow.Placement
+	if id, ok := r.Context().Value(certWorkerKey{}).(string); ok {
+		t, site, err := s.Workload.Placement(r.Context(), id)
+		if err != nil {
+			httpx.Fail(w, r, err)
+			return
+		}
+		at = workflow.Placement{TenantID: t, Site: site}
+	}
+	out, err := s.Engine.Runnable(r.Context(), in.Pools, in.Limit, at)
+	if err != nil {
+		httpx.Fail(w, r, err)
+		return
+	}
+	if out == nil {
+		out = []workflow.RunnableJob{}
+	}
+	httpx.JSON(w, 200, map[string]any{"items": out})
 }
