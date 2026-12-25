@@ -15,6 +15,7 @@ input is refused at plan time with a business error), **verified** (apply then v
 | `alertmanager` | observability | 0.1.0 | Alertmanager 0.27 | supported | 2 | 1/1 |  | 2/2 | 2/2 | 2/2 | 1/1 | 2026-12-12 |
 | `ansible` | configuration | 0.1.0 | ansible-core 2.17 against Ubuntu 24.04 over OpenSSH | supported | 1 | 1/1 |  | 1/1 | 1/1 |  | 1/1 | 2026-12-12 |
 | `clickhouse` | database | 0.1.0 | ClickHouse 24.8 | supported | 2 | 1/1 | 1/1 | 2/2 | 2/2 | 2/2 | 1/1 | 2026-12-12 |
+| `dnsxfr` | network | 0.1.0 | PowerDNS Authoritative 4.9 as transfer source | supported | 0 |  |  |  |  |  |  | no report |
 | `docker` | compute | 0.1.0 | Docker Engine 29 (API 1.44 requested) | supported | 11 | 1/1 |  | 9/9 | 17/17 | 16/16 | 2/2 | 2026-12-18 |
 | `git` | delivery | 0.1.0 | Gitea 1.22 | supported | 0 | 1/1 |  |  |  |  |  | 2026-12-18 |
 | `grafana` | observability | 0.1.0 | Grafana 11.3 | supported | 2 | 1/1 | 1/1 | 1/1 | 4/4 | 4/4 | 1/1 | 2026-12-12 |
@@ -32,12 +33,14 @@ input is refused at plan time with a business error), **verified** (apply then v
 | `mysql` | database | 0.1.0 | MySQL 8.4 | supported | 2 | 1/1 | 1/1 | 3/3 | 2/2 | 2/2 | 1/1 | 2026-12-12 |
 | `nagios` | observability | 0.1.0 | Nagios Core 4.5 | supported | 3 | 1/1 | 1/1 | 4/4 | 6/6 | 6/6 | 1/1 | 2026-12-12 |
 | `nftables` | network | 0.1.0 | nftables 1.0.9 on Ubuntu 24.04 | supported | 2 | 1/1 |  | 1/1 | 4/4 | 4/4 | 1/1 | 2026-12-18 |
-| `oci_registry` | registry | 0.1.0 | CNCF Distribution (registry:2) | supported_with_limits | 1 | 1/1 |  | 2/2 | 2/2 | 2/2 | 1/1 | 2026-12-12 |
+| `oci_registry` | registry | 0.1.0 | CNCF Distribution (registry:2) | supported_with_limits | 2 | 1/1 |  | 2/2 | 2/2 | 2/2 | 1/1 | 2026-12-12 |
 | `openfga` | security | 0.1.0 | OpenFGA 1.23 | supported | 3 | 1/1 | 1/1 | 2/2 | 5/5 | 5/5 | 1/1 | 2026-12-12 |
 | `opentofu` | infrastructure_as_code | 0.1.0 | OpenTofu 1.9 | supported_with_limits | 2 |  |  |  |  |  |  | no report |
+| `oracle` | database | 0.1.0 | Oracle Database 23ai Free (container) | supported | 3 | 1/1 | 1/1 | 4/4 | 3/3 | 3/3 | 1/1 | 2026-12-25 |
+| `packer` | infrastructure_as_code | 0.1.0 | Packer 1.16 with packer-plugin-docker 1.1 | supported_with_limits | 1 |  |  |  |  |  |  | no report |
 | `pgbackrest` | backup | 0.1.0 | pgBackRest 2.50 with PostgreSQL 16 (Ubuntu 24.04) | supported | 2 | 1/1 |  | 1/1 | 4/4 | 0/1 ⚠ | 1/1 | 2026-12-12 |
-| `postgresql` | database | 0.1.0 | 16 | supported | 7 |  |  |  |  |  |  | no report |
-| `powerdns` | network | 0.1.0 | PowerDNS Authoritative 4.9 (gsqlite3) | supported | 3 | 1/1 | 1/1 | 2/2 | 8/8 | 7/7 | 1/1 | 2026-12-12 |
+| `postgresql` | database | 0.1.0 | 16 | supported | 9 |  |  |  |  |  |  | no report |
+| `powerdns` | network | 0.1.0 | PowerDNS Authoritative 4.9 (gsqlite3) | supported | 4 | 1/1 | 1/1 | 2/2 | 8/8 | 7/7 | 1/1 | 2026-12-12 |
 | `prometheus` | observability | 0.1.0 | Prometheus 3.0 | supported | 0 | 1/1 |  | 1/1 |  |  | 1/1 | 2026-12-18 |
 | `pulsar` | messaging | 0.1.0 | Apache Pulsar 4.0 (standalone) | supported | 4 | 1/1 |  | 2/2 | 4/4 | 3/3 | 1/1 | 2026-12-12 |
 | `rabbitmq` | messaging | 0.1.0 | RabbitMQ 3.13 | supported | 3 | 1/1 | 1/1 | 5/5 | 4/4 | 3/3 | 1/1 | 2026-12-12 |
