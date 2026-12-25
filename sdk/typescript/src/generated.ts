@@ -1217,6 +1217,11 @@ export class AetherionClient {
     return this.request("POST", `/orgs/${enc(org)}/connections/${enc(id)}/discover`, query, undefined);
   }
 
+  /** List packages found by discovery sources, with the registry's assessment of each extension bundle (GET /orgs/{org}/extensions/discovered) */
+  discoveredExtensions(org: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/extensions/discovered`, query, undefined);
+  }
+
   /** Document versions (GET /orgs/{org}/knowledge/{slug}/versions) */
   docVersions(org: string, slug: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/knowledge/${enc(slug)}/versions`, query, undefined);

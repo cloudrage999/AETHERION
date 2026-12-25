@@ -1633,6 +1633,13 @@ func (c *Client) Discover(ctx context.Context, org string, id string, query url.
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/connections/"+url.PathEscape(id)+"/discover", query, nil)
 }
 
+// DiscoveredExtensions: List packages found by discovery sources, with the registry's assessment of each extension bundle
+//
+// GET /orgs/{org}/extensions/discovered
+func (c *Client) DiscoveredExtensions(ctx context.Context, org string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/extensions/discovered", query, nil)
+}
+
 // DocVersions: Document versions
 //
 // GET /orgs/{org}/knowledge/{slug}/versions
