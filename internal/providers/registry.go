@@ -58,6 +58,7 @@ import (
 	sshprov "github.com/aetherion/aetherion/providers/ssh"
 	"github.com/aetherion/aetherion/providers/tempo"
 	"github.com/aetherion/aetherion/providers/vaultpki"
+	"github.com/aetherion/aetherion/providers/velero"
 	"github.com/aetherion/aetherion/providers/webdav"
 	"github.com/aetherion/aetherion/providers/woodpecker"
 	"github.com/aetherion/aetherion/providers/zabbix"
@@ -98,6 +99,7 @@ func Default() *Registry {
 	r.Register(pkgsource.New())
 	r.Register(harbor.New())
 	r.Register(meshcentral.New())
+	r.Register(velero.New())
 	r.Register(mlflow.New())
 	r.Register(woodpecker.New())
 	r.Register(ociregistry.New())
