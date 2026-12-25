@@ -79,6 +79,25 @@ jobs:
       - name: Build binaries
         run: make build
 
+  supply-chain:
+    name: Vulnerability scan and SBOM
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with: { go-version-file: go.mod }
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - name: govulncheck (vulnerabilities reachable from AETHERION's code fail the build)
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.1.4 ./...
+      - name: npm audit of the console's runtime packages (high and critical fail the build)
+        working-directory: web
+        run: npm audit --omit=dev --audit-level=high
+      - name: SBOM (CycloneDX 1.6)
+        run: go run ./tools/sbomgen -version "${GITHUB_SHA::12}" -o aetherion.cdx.json
+      - uses: actions/upload-artifact@v5
+        with: { name: sbom, path: aetherion.cdx.json }
+
   live-targets:
     name: Providers against real targets (k3s, OpenSSH, OpenTofu, data stores, brokers, observability)
     runs-on: ubuntu-latest

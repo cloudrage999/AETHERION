@@ -1,0 +1,156 @@
+name: Release
+
+# Builds a release from a v* tag: vulnerability gate, binaries for Linux, macOS and Windows, the
+# web console, a CycloneDX SBOM, SHA256SUMS signed keylessly with Sigstore cosign (GitHub OIDC
+# identity, recorded in the public Rekor log), SLSA build provenance and SBOM attestations, and
+# container images pushed to GHCR, signed and attested by digest (CAP-REL-009).
+#
+# Verify a download:
+#   cosign verify-blob --bundle SHA256SUMS.sigstore.json \
+#     --certificate-identity-regexp '^https://github.com/cloudrage999/aetherion/.github/workflows/release.yml@refs/tags/v' \
+#     --certificate-oidc-issuer https://token.actions.githubusercontent.com SHA256SUMS
+#   sha256sum -c SHA256SUMS --ignore-missing
+#   gh attestation verify aetherd-linux-amd64 --repo cloudrage999/aetherion
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to build without publishing a GitHub release (dry run), e.g. v0.0.0-rc.1"
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  VERSION: ${{ github.event.inputs.version || github.ref_name }}
+  PUBLISH: ${{ github.event_name == 'push' }}
+
+jobs:
+  gate:
+    name: Vulnerability gate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with: { go-version-file: go.mod }
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - name: govulncheck (reachable Go vulnerabilities fail the release)
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.1.4 ./...
+      - name: npm audit of the console's runtime packages (high and critical fail the release)
+        working-directory: web
+        run: npm audit --omit=dev --audit-level=high
+
+  build:
+    name: Binaries, SBOM and signed checksums
+    needs: gate
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write      # the GitHub release
+      id-token: write      # Sigstore keyless signing and attestations
+      attestations: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with: { go-version-file: go.mod }
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - name: Build binaries
+        run: |
+          set -euo pipefail
+          export CGO_ENABLED=0 SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)
+          mkdir -p dist
+          for target in linux/amd64 linux/arm64 darwin/amd64 darwin/arm64 windows/amd64; do
+            os=${target%/*}; arch=${target#*/}; ext=""; [ "$os" = windows ] && ext=.exe
+            GOOS=$os GOARCH=$arch go build -trimpath -ldflags "-s -w -buildid= -X github.com/aetherion/aetherion/internal/api.Version=${VERSION}" -o "dist/aetherd-$os-$arch$ext" ./cmd/aetherd
+            GOOS=$os GOARCH=$arch go build -trimpath -ldflags "-s -w -buildid=" -o "dist/aeth-worker-$os-$arch$ext" ./cmd/aeth-worker
+            GOOS=$os GOARCH=$arch go build -trimpath -ldflags "-s -w -buildid= -X main.version=${VERSION}" -o "dist/aeth-$os-$arch$ext" ./cmd/aeth
+          done
+      - name: Build the web console
+        run: |
+          cd web && npm ci --no-audit --no-fund && npm run build
+          tar -C dist --sort=name --mtime="@$(git log -1 --format=%ct)" --owner=0 --group=0 --numeric-owner -czf ../dist/aetherion-web.tar.gz .
+      - name: SBOM (CycloneDX 1.6)
+        run: SOURCE_DATE_EPOCH=$(git log -1 --format=%ct) go run ./tools/sbomgen -version "$VERSION" -o dist/aetherion.cdx.json
+      - name: Checksums
+        run: cd dist && sha256sum * > SHA256SUMS && cat SHA256SUMS
+      - uses: sigstore/cosign-installer@v3
+      - name: Sign the checksums (Sigstore keyless)
+        run: cosign sign-blob --yes --bundle dist/SHA256SUMS.sigstore.json dist/SHA256SUMS
+      - name: Verify the signature just made
+        run: |
+          cosign verify-blob --bundle dist/SHA256SUMS.sigstore.json \
+            --certificate-identity "https://github.com/${GITHUB_REPOSITORY}/.github/workflows/release.yml@${GITHUB_REF}" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com dist/SHA256SUMS
+      - name: Build provenance (SLSA)
+        uses: actions/attest-build-provenance@v3
+        with:
+          subject-path: "dist/*"
+      - name: SBOM attestation
+        uses: actions/attest-sbom@v3
+        with:
+          subject-path: "dist/aetherd-*"
+          sbom-path: dist/aetherion.cdx.json
+      - uses: actions/upload-artifact@v5
+        with: { name: release-dist, path: dist/ }
+      - name: Publish the GitHub release
+        if: env.PUBLISH == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$VERSION" dist/* --repo "$GITHUB_REPOSITORY" --title "AETHERION $VERSION" --generate-notes --verify-tag
+
+  images:
+    name: Signed container images
+    needs: gate
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+    strategy:
+      matrix:
+        image: [aetherd, aeth-worker, aeth]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        if: env.PUBLISH == 'true'
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - name: Image name
+        id: name
+        run: echo "ref=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/${{ matrix.image }}" >> "$GITHUB_OUTPUT"
+      - name: Build (and push on a tag)
+        id: build
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          target: ${{ matrix.image }}
+          platforms: linux/amd64,linux/arm64
+          build-args: VERSION=${{ env.VERSION }}
+          push: ${{ env.PUBLISH == 'true' }}
+          tags: ${{ steps.name.outputs.ref }}:${{ env.VERSION }}
+          sbom: true
+          provenance: mode=max
+      - uses: sigstore/cosign-installer@v3
+        if: env.PUBLISH == 'true'
+      - name: Sign the image by digest
+        if: env.PUBLISH == 'true'
+        run: cosign sign --yes "${{ steps.name.outputs.ref }}@${{ steps.build.outputs.digest }}"
+      - name: Image provenance
+        if: env.PUBLISH == 'true'
+        uses: actions/attest-build-provenance@v3
+        with:
+          subject-name: ${{ steps.name.outputs.ref }}
+          subject-digest: ${{ steps.build.outputs.digest }}
+          push-to-registry: true
