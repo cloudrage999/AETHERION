@@ -58,6 +58,13 @@ func (c *Client) AddCommitment(ctx context.Context, org string, query url.Values
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/resource-commitments", query, body)
 }
 
+// AddEnvironmentMember: Add a member the environment uses but does not create
+//
+// POST /orgs/{org}/environments/{id}/members
+func (c *Client) AddEnvironmentMember(ctx context.Context, org string, id string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/environments/"+url.PathEscape(id)+"/members", query, body)
+}
+
 // AddExtKey: Add an Ed25519 publisher key
 //
 // POST /orgs/{org}/extensions/namespaces/{name}/keys
@@ -819,6 +826,13 @@ func (c *Client) CreateConnector(ctx context.Context, org string, query url.Valu
 // POST /orgs/{org}/cost-plans
 func (c *Client) CreateCostPlan(ctx context.Context, org string, query url.Values, body any) (*Response, error) {
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/cost-plans", query, body)
+}
+
+// CreateCustomEnvironment: Install an environment from a custom architecture, recorded as a signed blueprint version
+//
+// POST /orgs/{org}/environments/custom
+func (c *Client) CreateCustomEnvironment(ctx context.Context, org string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/environments/custom", query, body)
 }
 
 // CreateDRPlan: Create a DR plan (backup policies, RPO/RTO targets, recovery runbook)
@@ -3215,6 +3229,13 @@ func (c *Client) ListEntityTypes(ctx context.Context, org string, query url.Valu
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/entity-types", query, nil)
 }
 
+// ListEnvironmentMembers: List an environment's hybrid members (observed, imported, customer-managed, external)
+//
+// GET /orgs/{org}/environments/{id}/members
+func (c *Client) ListEnvironmentMembers(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/environments/"+url.PathEscape(id)+"/members", query, nil)
+}
+
 // ListEnvironments: List environments
 //
 // GET /orgs/{org}/environments
@@ -4508,6 +4529,13 @@ func (c *Client) RejectAllocation(ctx context.Context, org string, id string, qu
 // POST /orgs/{org}/entities/{id}/remediate
 func (c *Client) RemediateEntity(ctx context.Context, org string, id string, query url.Values, body any) (*Response, error) {
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/entities/"+url.PathEscape(id)+"/remediate", query, body)
+}
+
+// RemoveEnvironmentMember: Detach a hybrid member
+//
+// DELETE /orgs/{org}/environments/{id}/members/{mid}
+func (c *Client) RemoveEnvironmentMember(ctx context.Context, org string, id string, mid string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "DELETE", "/orgs/"+url.PathEscape(org)+"/environments/"+url.PathEscape(id)+"/members/"+url.PathEscape(mid)+"", query, nil)
 }
 
 // RemoveEnvironmentNetwork: Request removal of the environment's network policy

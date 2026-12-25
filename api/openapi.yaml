@@ -7724,6 +7724,42 @@ paths:
       x-permission: inventory:read
       responses:
         "200": { description: OK }
+  /orgs/{org}/environments/custom:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    post:
+      operationId: createCustomEnvironment
+      tags: [environments]
+      summary: "Install an environment from a custom architecture, recorded as a signed blueprint version"
+      x-permission: environment:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "201": { description: OK }
+  /orgs/{org}/environments/{id}/members:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      operationId: listEnvironmentMembers
+      tags: [environments]
+      summary: "List an environment's hybrid members (observed, imported, customer-managed, external)"
+      x-permission: environment:read
+      responses:
+        "200": { description: OK }
+    post:
+      operationId: addEnvironmentMember
+      tags: [environments]
+      summary: "Add a member the environment uses but does not create"
+      x-permission: environment:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "201": { description: OK }
+  /orgs/{org}/environments/{id}/members/{mid}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }, { name: mid, in: path, required: true, schema: { type: string } }]
+    delete:
+      operationId: removeEnvironmentMember
+      tags: [environments]
+      summary: "Detach a hybrid member"
+      x-permission: environment:write
+      responses:
+        "204": { description: OK }
 components:
   securitySchemes:
     bearer:

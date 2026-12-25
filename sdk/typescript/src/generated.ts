@@ -92,6 +92,11 @@ export class AetherionClient {
     return this.request("POST", `/orgs/${enc(org)}/resource-commitments`, query, body);
   }
 
+  /** Add a member the environment uses but does not create (POST /orgs/{org}/environments/{id}/members) */
+  addEnvironmentMember(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/environments/${enc(id)}/members`, query, body);
+  }
+
   /** Add an Ed25519 publisher key (POST /orgs/{org}/extensions/namespaces/{name}/keys) */
   addExtKey(org: string, name: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/extensions/namespaces/${enc(name)}/keys`, query, body);
@@ -635,6 +640,11 @@ export class AetherionClient {
   /** Create a plan with sized architecture alternatives, optionally for a project (POST /orgs/{org}/cost-plans) */
   createCostPlan(org: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/cost-plans`, query, body);
+  }
+
+  /** Install an environment from a custom architecture, recorded as a signed blueprint version (POST /orgs/{org}/environments/custom) */
+  createCustomEnvironment(org: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/environments/custom`, query, body);
   }
 
   /** Create a DR plan (backup policies, RPO/RTO targets, recovery runbook) (POST /orgs/{org}/dr/plans) */
@@ -2347,6 +2357,11 @@ export class AetherionClient {
     return this.request("GET", `/orgs/${enc(org)}/entity-types`, query, undefined);
   }
 
+  /** List an environment's hybrid members (observed, imported, customer-managed, external) (GET /orgs/{org}/environments/{id}/members) */
+  listEnvironmentMembers(org: string, id: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/environments/${enc(id)}/members`, query, undefined);
+  }
+
   /** List environments (GET /orgs/{org}/environments) */
   listEnvironments(org: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/environments`, query, undefined);
@@ -3270,6 +3285,11 @@ export class AetherionClient {
   /** Open a change request that brings a drifted entity back to its desired state (idempotent per observation) (POST /orgs/{org}/entities/{id}/remediate) */
   remediateEntity(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/entities/${enc(id)}/remediate`, query, body);
+  }
+
+  /** Detach a hybrid member (DELETE /orgs/{org}/environments/{id}/members/{mid}) */
+  removeEnvironmentMember(org: string, id: string, mid: string, query?: Query): Promise<any> {
+    return this.request("DELETE", `/orgs/${enc(org)}/environments/${enc(id)}/members/${enc(mid)}`, query, undefined);
   }
 
   /** Request removal of the environment's network policy (DELETE /orgs/{org}/environments/{id}/guardrails/network) */
