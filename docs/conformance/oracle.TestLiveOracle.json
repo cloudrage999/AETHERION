@@ -1,0 +1,86 @@
+{
+  "provider": "oracle",
+  "version": "0.1.0",
+  "contract_version": "1.0",
+  "tested_versions": [
+    "Oracle Database 23ai Free (container)"
+  ],
+  "test": "TestLiveOracle",
+  "run_at": "2026-12-25T11:41:08.690055767Z",
+  "results": [
+    {
+      "check": "declaration",
+      "passed": true
+    },
+    {
+      "check": "auth_failure",
+      "passed": true,
+      "detail": "error access denied: ORA-01017: invalid credential or not authorized; logon denied\n error occur at position: 0, code auth_failed"
+    },
+    {
+      "check": "refuses_invalid",
+      "operation": "oracle.create_schema",
+      "passed": true,
+      "detail": "class business, code conflict"
+    },
+    {
+      "check": "refuses_invalid",
+      "operation": "oracle.create_schema",
+      "passed": true,
+      "detail": "class business, code conflict"
+    },
+    {
+      "check": "refuses_invalid",
+      "operation": "oracle.create_schema",
+      "passed": true,
+      "detail": "class business, code not_found"
+    },
+    {
+      "check": "verified",
+      "operation": "oracle.create_schema",
+      "passed": true,
+      "detail": "outcome verified, expected verified"
+    },
+    {
+      "check": "idempotent",
+      "operation": "oracle.create_schema",
+      "passed": true,
+      "detail": "re-plan noop=true, mutating changes=false"
+    },
+    {
+      "check": "verified",
+      "operation": "oracle.set_quota",
+      "passed": true,
+      "detail": "outcome verified, expected verified"
+    },
+    {
+      "check": "idempotent",
+      "operation": "oracle.set_quota",
+      "passed": true,
+      "detail": "re-plan noop=true, mutating changes=false"
+    },
+    {
+      "check": "discovery",
+      "passed": true,
+      "detail": "9 entities, 8 relationships"
+    },
+    {
+      "check": "refuses_invalid",
+      "operation": "oracle.drop_schema",
+      "passed": true,
+      "detail": "class business, code conflict"
+    },
+    {
+      "check": "verified",
+      "operation": "oracle.drop_schema",
+      "passed": true,
+      "detail": "outcome verified, expected verified"
+    },
+    {
+      "check": "idempotent",
+      "operation": "oracle.drop_schema",
+      "passed": true,
+      "detail": "re-plan noop=true, mutating changes=false"
+    }
+  ]
+}

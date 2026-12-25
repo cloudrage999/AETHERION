@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 542 |
-| ⚪ planned | 52 |
+| 🟡 prototype | 543 |
+| ⚪ planned | 51 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -20,7 +20,7 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [SEC — Security & Governance](#sec-security--governance) (30, 30 started)
 - [RES — Unified Resource Model & Inventory](#res-unified-resource-model--inventory) (13, 13 started)
 - [PRV — Provider Framework](#prv-provider-framework) (10, 10 started)
-- [INT — Integration Catalog](#int-integration-catalog) (104, 86 started)
+- [INT — Integration Catalog](#int-integration-catalog) (104, 87 started)
 - [CMD — Command Center](#cmd-command-center) (4, 4 started)
 - [UXW — Unified User Experience](#uxw-unified-user-experience) (6, 5 started)
 - [PRJ — Products & Projects](#prj-products--projects) (4, 4 started)
@@ -242,7 +242,7 @@ _Source: v6 §28; v7 §10_
 | `CAP-INT-047` | OpenBao<br/><sub>OpenBao/Vault KV v2 secret references vault:<mount>/<path>#<field> with token and namespace from the control plane environment; deleted or destroyed versions refused.</sub> | managed | 7 | 🟡 prototype | critical | OpenBao |
 | `CAP-INT-048` | PostgreSQL<br/><sub>Connected PostgreSQL provider: discovery plus create/drop schema, create index, drop table and masked table clone, each with plan, verification and rollback notes.</sub> | connected | 2 | 🟡 prototype | high | PostgreSQL |
 | `CAP-INT-049` | MySQL / MariaDB<br/><sub>MySQL provider: discovery from information_schema (databases, tables, views, accounts without credentials) and create/drop database with verification. Tested against MySQL 8.4; MariaDB untested.</sub> | connected | 6 | 🟡 prototype | high | MySQL, MariaDB |
-| `CAP-INT-050` | Oracle Database | connected | 6 | ⚪ planned | high | Oracle |
+| `CAP-INT-050` | Oracle Database<br/><sub>Pure-Go (go-ora) provider tested live against Oracle Database 23ai Free: discovery of the database, PDBs, tablespaces, non-maintained schemas and tables (optimizer row estimates); schema-only account creation, tablespace quota and guarded schema drop, each verified from the data dictionary. Password auth only; RAC, Data Guard and Autonomous Database untested. The 6.5 GB test image is not part of the default target set.</sub> | connected | 6 | 🟡 prototype | high | Oracle |
 | `CAP-INT-051` | Microsoft SQL Server<br/><sub>Discovery of server, databases (state, recovery model, size), tables with row counts, logins and availability groups; create database, set recovery model (warns about the log backup chain), drop database guarded by tables and sessions. Tested against SQL Server 2022 Developer on Linux; SQL logins only.</sub> | connected | 6 | 🟡 prototype | high | SQL Server |
 | `CAP-INT-052` | MongoDB<br/><sub>MongoDB provider: server, replica set, databases, collections and indexes discovered; index create/drop verified by listing indexes. Tested against MongoDB 7 standalone.</sub> | connected | 6 | 🟡 prototype | high | MongoDB |
 | `CAP-INT-053` | Redis / Valkey<br/><sub>Redis/Valkey provider with its own RESP client: INFO-based discovery (never key names), allowlisted CONFIG SET verified with CONFIG GET. Tested against Valkey 8.</sub> | connected | 6 | 🟡 prototype | medium | Redis, Valkey |

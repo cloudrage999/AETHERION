@@ -1741,10 +1741,14 @@ domains:
         title: "Oracle Database"
         mode: connected
         phase: 6
-        status: planned
+        status: prototype
         security: high
         airgap: full
         providers: ["Oracle"]
+        evidence:
+          - "providers/oracle/oracle_test.go#TestLiveOracle"
+          - "providers/oracle/oracle_test.go#TestParse"
+        notes: "Pure-Go (go-ora) provider tested live against Oracle Database 23ai Free: discovery of the database, PDBs, tablespaces, non-maintained schemas and tables (optimizer row estimates); schema-only account creation, tablespace quota and guarded schema drop, each verified from the data dictionary. Password auth only; RAC, Data Guard and Autonomous Database untested. The 6.5 GB test image is not part of the default target set."
       - id: CAP-INT-051
         title: "Microsoft SQL Server"
         mode: connected
