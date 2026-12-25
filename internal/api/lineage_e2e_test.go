@@ -26,6 +26,10 @@ func TestLineage(t *testing.T) {
 		t.Skipf("target postgres unavailable: %v", err)
 	}
 	defer admin.Close(ctx)
+	var ssl string
+	if admin.QueryRow(ctx, "SHOW ssl").Scan(&ssl) != nil || ssl != "on" {
+		t.Fatal("the target PostgreSQL must have TLS on: this test measures encryption in transit (CI turns it on before the tests)")
+	}
 	mk := func(db, ddl string) {
 		_, _ = admin.Exec(ctx, "DROP DATABASE IF EXISTS "+db+" WITH (FORCE)")
 		if _, err := admin.Exec(ctx, "CREATE DATABASE "+db); err != nil {
