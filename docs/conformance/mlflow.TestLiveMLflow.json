@@ -1,0 +1,111 @@
+{
+  "provider": "mlflow",
+  "version": "0.1.0",
+  "contract_version": "1.0",
+  "tested_versions": [
+    "MLflow 3.19 tracking server (SQLite backend, no authentication)"
+  ],
+  "test": "TestLiveMLflow",
+  "run_at": "2026-12-25T16:08:43.806873569Z",
+  "results": [
+    {
+      "check": "declaration",
+      "passed": true
+    },
+    {
+      "check": "refuses_invalid",
+      "operation": "mlflow.set_alias",
+      "passed": true,
+      "detail": "class business, code not_found"
+    },
+    {
+      "check": "verified",
+      "operation": "mlflow.create_model",
+      "passed": true,
+      "detail": "outcome verified, expected verified"
+    },
+    {
+      "check": "idempotent",
+      "operation": "mlflow.create_model",
+      "passed": true,
+      "detail": "re-plan noop=true, mutating changes=false"
+    },
+    {
+      "check": "verified",
+      "operation": "mlflow.set_alias",
+      "passed": true,
+      "detail": "outcome verified, expected verified"
+    },
+    {
+      "check": "idempotent",
+      "operation": "mlflow.set_alias",
+      "passed": true,
+      "detail": "re-plan noop=true, mutating changes=false"
+    },
+    {
+      "check": "refuses_invalid",
+      "operation": "mlflow.set_alias",
+      "passed": true,
+      "detail": "class business, code conflict"
+    },
+    {
+      "check": "refuses_invalid",
+      "operation": "mlflow.set_alias",
+      "passed": true,
+      "detail": "class business, code not_found"
+    },
+    {
+      "check": "verified",
+      "operation": "mlflow.set_alias",
+      "passed": true,
+      "detail": "outcome verified, expected verified"
+    },
+    {
+      "check": "idempotent",
+      "operation": "mlflow.set_alias",
+      "passed": true,
+      "detail": "re-plan noop=true, mutating changes=false"
+    },
+    {
+      "check": "verified",
+      "operation": "mlflow.set_version_tag",
+      "passed": true,
+      "detail": "outcome verified, expected verified"
+    },
+    {
+      "check": "idempotent",
+      "operation": "mlflow.set_version_tag",
+      "passed": true,
+      "detail": "re-plan noop=true, mutating changes=false"
+    },
+    {
+      "check": "verified",
+      "operation": "mlflow.set_alias",
+      "passed": true,
+      "detail": "outcome verified, expected verified"
+    },
+    {
+      "check": "idempotent",
+      "operation": "mlflow.set_alias",
+      "passed": true,
+      "detail": "re-plan noop=true, mutating changes=false"
+    },
+    {
+      "check": "discovery",
+      "passed": true,
+      "detail": "17 entities, 16 relationships"
+    },
+    {
+      "check": "verified",
+      "operation": "mlflow.delete_alias",
+      "passed": true,
+      "detail": "outcome verified, expected verified"
+    },
+    {
+      "check": "idempotent",
+      "operation": "mlflow.delete_alias",
+      "passed": true,
+      "detail": "re-plan noop=true, mutating changes=false"
+    }
+  ]
+}

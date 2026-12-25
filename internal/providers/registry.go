@@ -28,6 +28,7 @@ import (
 	"github.com/aetherion/aetherion/providers/kubernetes"
 	"github.com/aetherion/aetherion/providers/libvirt"
 	"github.com/aetherion/aetherion/providers/loki"
+	"github.com/aetherion/aetherion/providers/mlflow"
 	"github.com/aetherion/aetherion/providers/mongodb"
 	"github.com/aetherion/aetherion/providers/mssql"
 	"github.com/aetherion/aetherion/providers/mysql"
@@ -95,6 +96,7 @@ func Default() *Registry {
 	r.Register(nfs.New())
 	r.Register(pkgsource.New())
 	r.Register(harbor.New())
+	r.Register(mlflow.New())
 	r.Register(woodpecker.New())
 	r.Register(ociregistry.New())
 	r.Register(rabbitmq.New())
