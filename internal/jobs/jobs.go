@@ -37,6 +37,7 @@ const (
 	KindDatasetSnap   = "dataset.snapshot"
 	KindExtInvoke     = "extension.invoke"
 	KindWorkImport    = "work.import"
+	KindZoneExport    = "dns.zone_export"
 
 	PoolDiscovery = "discovery"
 	PoolChanges   = "changes"
@@ -732,4 +733,11 @@ type WorkImportInput struct {
 	Connection ConnectionRef       `json:"connection"`
 	Repository string              `json:"repository"`
 	Limits     provider.WorkLimits `json:"limits"`
+}
+
+// ZoneExportInput is the input of dns.zone_export (CAP-MIG-033).
+type ZoneExportInput struct {
+	MigrationID string        `json:"migration_id"`
+	Connection  ConnectionRef `json:"connection"`
+	Zone        string        `json:"zone"`
 }

@@ -100,3 +100,20 @@ func (w *Worker) runWorkImport(ctx context.Context, job *jobs.Job) (any, error) 
 	}
 	return ws.ExportWork(ctx, conn, in.Repository, in.Limits)
 }
+
+// runZoneExport reads a DNS zone for a migration (CAP-MIG-033).
+func (w *Worker) runZoneExport(ctx context.Context, job *jobs.Job) (any, error) {
+	var in jobs.ZoneExportInput
+	if err := json.Unmarshal(job.Input, &in); err != nil {
+		return nil, provider.Permanent("bad input", err)
+	}
+	p, conn, err := w.connection(ctx, job, in.Connection)
+	if err != nil {
+		return nil, err
+	}
+	zs, ok := p.(provider.ZoneSource)
+	if !ok {
+		return nil, provider.WithCode(provider.Permanent("provider "+in.Connection.Provider+" cannot export DNS zones", nil), provider.CodeInvalid)
+	}
+	return zs.ExportZone(ctx, conn, in.Zone)
+}

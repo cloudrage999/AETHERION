@@ -343,6 +343,18 @@ up_dns() {
     --local-address=127.0.0.1 --local-port=5354 --webserver-address=127.0.0.1 --webserver-port=8091 --webserver-allow-from=127.0.0.0/8 >/dev/null
   for _ in $(seq 1 60); do curl -sf -H 'X-API-Key: aeth-pdns-key' http://127.0.0.1:8091/api/v1/servers/localhost >/dev/null 2>&1 && break; sleep 1; done
   echo "export AETHER_TEST_PDNS=http://127.0.0.1:8091 AETHER_TEST_PDNS_KEY=aeth-pdns-key AETHER_TEST_PDNS_DNS=127.0.0.1:5354"
+  up_dns_source
+}
+
+up_dns_source() {
+  # A second PowerDNS that plays the old DNS server in zone migrations: API on 127.0.0.1:8092,
+  # DNS on 127.0.0.1:5355, zone transfers (AXFR) allowed from 127.0.0.0/8.
+  docker rm -f aeth-pdns-src >/dev/null 2>&1 || true
+  docker run -d --name aeth-pdns-src "${NET_ARGS[@]}" -e PDNS_AUTH_API_KEY=aeth-pdns-src-key powerdns/pdns-auth-49:4.9.4 \
+    --local-address=127.0.0.1 --local-port=5355 --webserver-address=127.0.0.1 --webserver-port=8092 --webserver-allow-from=127.0.0.0/8 \
+    --disable-axfr=no --allow-axfr-ips=127.0.0.0/8 >/dev/null
+  for _ in $(seq 1 60); do curl -sf -H 'X-API-Key: aeth-pdns-src-key' http://127.0.0.1:8092/api/v1/servers/localhost >/dev/null 2>&1 && break; sleep 1; done
+  echo "export AETHER_TEST_PDNS_SRC=http://127.0.0.1:8092 AETHER_TEST_PDNS_SRC_KEY=aeth-pdns-src-key AETHER_TEST_PDNS_SRC_DNS=127.0.0.1:5355"
 }
 
 up_delivery() {
@@ -482,11 +494,12 @@ case "${1:-up}" in
   chart-images) chart_images ;;
   ansible) up_ansible ;;
   dns) up_dns ;;
+  dns-source) up_dns_source ;;
   delivery) up_delivery ;;
   observability) up_observability ;;
   data) up_data ;;
   k3s) up_k3s ;;
   sshd) up_sshd ;;
-  down) docker rm -f aeth-k3s aeth-sshd aeth-mysql aeth-valkey aeth-mongo aeth-redpanda aeth-kafka aeth-rabbitmq aeth-clickhouse aeth-s3 aeth-mssql aeth-webdav aeth-smb aeth-nats aeth-registry aeth-jaeger aeth-grafana aeth-loki aeth-alertmanager aeth-tempo aeth-jenkins aeth-pulsar aeth-ansible-host aeth-pdns aeth-pg-host aeth-redfish aeth-openfga aeth-zabbix-web aeth-zabbix aeth-zbx-db aeth-fw aeth-lb aeth-lb-s1 aeth-lb-s2 aeth-lb-s3 aeth-prometheus aeth-pg17 aeth-registry2 aeth-gitea-a aeth-gitea-b aeth-grafana2 aeth-pg-primary aeth-pg-standby >/dev/null 2>&1 || true ;;
+  down) docker rm -f aeth-k3s aeth-sshd aeth-mysql aeth-valkey aeth-mongo aeth-redpanda aeth-kafka aeth-rabbitmq aeth-clickhouse aeth-s3 aeth-mssql aeth-webdav aeth-smb aeth-nats aeth-registry aeth-jaeger aeth-grafana aeth-loki aeth-alertmanager aeth-tempo aeth-jenkins aeth-pulsar aeth-ansible-host aeth-pdns aeth-pdns-src aeth-pg-host aeth-redfish aeth-openfga aeth-zabbix-web aeth-zabbix aeth-zbx-db aeth-fw aeth-lb aeth-lb-s1 aeth-lb-s2 aeth-lb-s3 aeth-prometheus aeth-pg17 aeth-registry2 aeth-gitea-a aeth-gitea-b aeth-grafana2 aeth-pg-primary aeth-pg-standby >/dev/null 2>&1 || true ;;
   *) echo "usage: $0 up|k3s|sshd|data|observability|delivery|ansible|dns|pgbackrest|workspaces|infra|chart-images|down" >&2; exit 2 ;;
 esac

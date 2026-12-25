@@ -115,6 +115,13 @@ func (p *Provider) Describe() provider.Capabilities {
 				Description: "Replaces one record set (name and type) with the given records and TTL. The plan shows the current records; identical records and TTL are a noop.",
 				Rollback:    "set the previous records shown in the plan, or delete the record set if it was new",
 				Params:      append(rr, provider.ParamSpec{Name: "ttl", Type: "int", Required: true}, provider.ParamSpec{Name: "records", Type: "string_list", Required: true, Description: "Record contents in zone-file form"})},
+			{Name: "dns.import_zone", Title: "Import zone", Support: provider.SupportedWithLimits, BaseRisk: "medium", Idempotent: true, PlanExact: true,
+				Description: "Sets many record sets of one zone in one change (a zone migration, CAP-MIG-033): creates the zone if it is missing, then replaces every listed record set in one PATCH. With prune, managed record sets the import does not list are deleted. The plan lists every record set created, updated or deleted; verification reads each back through the API and, when a DNS address is configured, asks the server over DNS.",
+				Rollback:    "the plan records the previous records of every updated record set; set them again, and delete created ones",
+				Params: []provider.ParamSpec{{Name: "zone", Type: "string", Required: true}, {Name: "nameservers", Type: "string_list", Description: "Needed when the zone does not exist yet"},
+					{Name: "rrsets", Type: "array", Required: true, Description: "[{name, type, ttl, records}] (at most 2000)"},
+					{Name: "prune", Type: "bool", Default: false, Description: "Delete managed record sets the import does not list (apex NS and SOA are kept)"}},
+				Limitations: []string{"SOA, apex NS and DNSSEC records are not imported", "one zone per change"}},
 			{Name: "dns.delete_rrset", Title: "Delete record set", Support: provider.Supported, BaseRisk: "high", Destructive: true, PlanExact: true,
 				Description: "Deletes one record set. The plan lists the records that disappear.", Rollback: "set the records shown in the plan again", Params: rr},
 		},
@@ -122,7 +129,7 @@ func (p *Provider) Describe() provider.Capabilities {
 			"Answers over DNS are checked for A, AAAA, CNAME, MX, TXT and NS; other types are verified through the API only.",
 			"Changes reach secondaries through the server's normal notify and transfer; secondaries are not checked.",
 			"Only PowerDNS; other DNS services are not supported yet."},
-		CatalogIDs: []string{"CAP-INF-010"},
+		CatalogIDs: []string{"CAP-INF-010", "CAP-MIG-033"},
 	}
 }
 
@@ -339,6 +346,10 @@ func noop(ref, typ string) *provider.Plan {
 
 // Plan compares the request with the zone.
 func (p *Provider) Plan(ctx context.Context, cn provider.Connection, r provider.ChangeRequest) (*provider.Plan, error) {
+	if r.Operation == "dns.import_zone" {
+		pl, _, _, err := p.planImport(ctx, cn, r)
+		return pl, err
+	}
 	cl, c, err := client(cn)
 	if err != nil {
 		return nil, err
@@ -406,6 +417,9 @@ func (p *Provider) Plan(ctx context.Context, cn provider.Connection, r provider.
 
 // Apply re-plans and performs the change.
 func (p *Provider) Apply(ctx context.Context, cn provider.Connection, r provider.ChangeRequest) (*provider.ApplyResult, error) {
+	if r.Operation == "dns.import_zone" {
+		return p.applyImport(ctx, cn, r)
+	}
 	pl, err := p.Plan(ctx, cn, r)
 	if err != nil {
 		return nil, err
@@ -439,6 +453,9 @@ func (p *Provider) Apply(ctx context.Context, cn provider.Connection, r provider
 
 // Verify reads the API back and, when configured, asks the server over DNS.
 func (p *Provider) Verify(ctx context.Context, cn provider.Connection, r provider.ChangeRequest) (*provider.VerifyResult, error) {
+	if r.Operation == "dns.import_zone" {
+		return p.verifyImport(ctx, cn, r)
+	}
 	cl, c, err := client(cn)
 	if err != nil {
 		return nil, err
