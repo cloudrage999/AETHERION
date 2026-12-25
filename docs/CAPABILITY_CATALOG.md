@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 573 |
-| ⚪ planned | 22 |
+| 🟡 prototype | 574 |
+| ⚪ planned | 21 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -20,7 +20,7 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [SEC — Security & Governance](#sec-security--governance) (31, 31 started)
 - [RES — Unified Resource Model & Inventory](#res-unified-resource-model--inventory) (13, 13 started)
 - [PRV — Provider Framework](#prv-provider-framework) (10, 10 started)
-- [INT — Integration Catalog](#int-integration-catalog) (104, 96 started)
+- [INT — Integration Catalog](#int-integration-catalog) (104, 97 started)
 - [CMD — Command Center](#cmd-command-center) (4, 4 started)
 - [UXW — Unified User Experience](#uxw-unified-user-experience) (6, 6 started)
 - [PRJ — Products & Projects](#prj-products--projects) (4, 4 started)
@@ -211,7 +211,7 @@ _Source: v6 §28; v7 §10_
 | `CAP-INT-015` | Terraform-compatible providers<br/><sub>Terraform-compatible providers run through the opentofu connection from a filesystem mirror built from releases.hashicorp.com with SHA-256 checks (signature checked when HashiCorp's key is supplied); the allowlist is enforced before any provider plugin runs, plans never reach a registry, and the lock file pins the mirrored build. Tested with hashicorp/random 3.7.2 (plan, apply, verify, replace through keepers, destroy). Providers needing cloud credentials are untested.</sub> | managed | 3 | 🟡 prototype | high | Terraform |
 | `CAP-INT-016` | Ansible<br/><sub>Inline playbooks over OpenSSH with pinned host keys; plan is check mode with diffs (approximate when modules skip check mode), verify re-runs check mode; worker-side actions (delegate_to, local_action, lookups, roles, includes, src) refused. No WinRM. Tested with ansible-core 2.17 against Ubuntu 24.04.</sub> | managed | 4 | 🟡 prototype | high | Ansible |
 | `CAP-INT-017` | Packer<br/><sub>Managed Packer builds through the change pipeline: Packer and plugins installed from releases.hashicorp.com with SHA-256 checks, plugin allowlist, template restrictions (docker source, shell provisioners inside the build container, docker-tag; no data sources, shell-local or worker file functions), no-op detection by template hash, verification of the built image ID through the Docker Engine, discovery of build records. Tested with Packer 1.16.3 and packer-plugin-docker 1.1.5. Cloud and VM builders and registry pushes are not supported.</sub> | managed | 4 | 🟡 prototype | medium | Packer |
-| `CAP-INT-018` | Crossplane | connected | 15 | ⚪ planned | high | Crossplane |
+| `CAP-INT-018` | Crossplane<br/><sub>Crossplane provider through pkg.crossplane.io and apiextensions.crossplane.io resources: discovery of packages, compositions, XRDs and composite resources; pinned package install/update/removal (removal refused while a provider has managed resources); composite resource create/delete verified by Ready and Synced. Tested against Crossplane 2.0's real CRDs on a real API server (k3s) with the controllers SIMULATED (this workspace cannot run pods); the CI kind job runs real Crossplane for packages only and has not yet been observed passing. Composite resources against real cloud providers are untested (needs cloud credentials).</sub> | connected | 15 | 🟡 prototype | high | Crossplane |
 | `CAP-INT-019` | Docker / container runtimes<br/><sub>Docker Engine API over the local socket (explicit acknowledgement) or mutual TLS: discovery of engine, containers, images, networks and volumes with relationships; run (mandatory limits; privileged, host namespaces, host binds and added capabilities refused), stop, start, restart and remove (AETHERION-created only). Tested against Docker Engine 29. Other runtimes (containerd, Podman) are untested.</sub> | connected | 3 | 🟡 prototype | high | Docker |
 | `CAP-INT-020` | Kubernetes<br/><sub>Direct Kubernetes API integration (bearer token, pinned CA, namespace allowlist); no kubectl. Tested against k3s v1.31.</sub> | connected | 2 | 🟡 prototype | high | Kubernetes |
 | `CAP-INT-021` | Helm<br/><sub>Helm SDK 3.22: install/upgrade from one configured OCI registry at exact versions with optional digest pinning, server-side dry-run plans listing created/updated/deleted resources, namespace and cluster-scope enforcement, atomic apply with wait, rollback and uninstall planned from stored manifests, verification of release status and every rendered resource. Tested on k3s 1.31 with a registry:2 OCI registry. Anonymous registry access only; no classic chart repositories.</sub> | managed | 3 | 🟡 prototype | high | Helm |
