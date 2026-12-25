@@ -148,6 +148,8 @@ jobs:
         run: |
           docker build -q --target aetherd -t aetherion/aetherd:dev . && docker build -q --target aeth-worker -t aetherion/aeth-worker:dev .
           scripts/test-targets.sh chart-images | sed "s/^export //" | tr ' ' '\n' | grep = >> "$GITHUB_ENV"
+      - name: Start MinIO (only in CI; the development workspace cannot pull it)
+        run: scripts/test-targets.sh minio | sed "s/^export //" | tr ' ' '\n' | grep = >> "$GITHUB_ENV"
       - name: Provider tests (live)
         run: go test -count=1 -v ./providers/...
       - name: Helm chart installed into k3s with AETHERION's Helm provider (live)

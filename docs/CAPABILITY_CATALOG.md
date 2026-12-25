@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 578 |
-| ⚪ planned | 17 |
+| 🟡 prototype | 579 |
+| ⚪ planned | 16 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -20,7 +20,7 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [SEC — Security & Governance](#sec-security--governance) (31, 31 started)
 - [RES — Unified Resource Model & Inventory](#res-unified-resource-model--inventory) (13, 13 started)
 - [PRV — Provider Framework](#prv-provider-framework) (10, 10 started)
-- [INT — Integration Catalog](#int-integration-catalog) (104, 99 started)
+- [INT — Integration Catalog](#int-integration-catalog) (104, 100 started)
 - [CMD — Command Center](#cmd-command-center) (4, 4 started)
 - [UXW — Unified User Experience](#uxw-unified-user-experience) (6, 6 started)
 - [PRJ — Products & Projects](#prj-products--projects) (4, 4 started)
@@ -252,7 +252,7 @@ _Source: v6 §28; v7 §10_
 | `CAP-INT-056` | Redpanda<br/><sub>Redpanda through the same Kafka-protocol provider; the full scenario runs against Redpanda too.</sub> | connected | 6 | 🟡 prototype | medium | Redpanda |
 | `CAP-INT-057` | RabbitMQ<br/><sub>RabbitMQ provider via the management API: nodes with alarms, vhosts, queues with depth and consumers, bindings; quorum/classic queue declaration and guarded deletion (server-side if-empty). Tested against RabbitMQ 3.13.</sub> | connected | 6 | 🟡 prototype | medium | RabbitMQ |
 | `CAP-INT-058` | Apache Pulsar<br/><sub>Pulsar admin REST API: discovery of clusters, tenants, namespaces with retention, partitioned topics with stats and subscriptions with backlog; create namespace, create partitioned topic, set retention (warns on shrink), delete topic refused while backlog or connections exist. Tested against Pulsar 4.0 standalone. Non-partitioned topics, schemas, functions and geo-replication are not managed.</sub> | connected | 15 | 🟡 prototype | medium | Pulsar |
-| `CAP-INT-059` | MinIO | connected | 6 | ⚪ planned | medium | MinIO |
+| `CAP-INT-059` | MinIO<br/><sub>MinIO admin API provider: create/update/delete policies (built-ins refused, attached policies not deleted, admin policies flagged), attach and detach policies for users and groups, enable or disable users (own account refused), hard bucket quotas with an over-usage warning; discovery of deployment, policies, users, groups and their relationships. Never creates users or keys. SigV4 signing is shared with the s3 provider; the admin API's body encryption is implemented in-tree and checked against a sample from madmin-go v4.11.1. Tested against a SIMULATED admin API that checks signatures and decrypts bodies; the live test against MinIO RELEASE.2025-04-22T22-12-26Z runs in CI and has not been observed passing (the image cannot be pulled in the development workspace).</sub> | connected | 6 | 🟡 prototype | medium | MinIO |
 | `CAP-INT-060` | Amazon S3 and S3-compatible storage<br/><sub>S3 provider with its own SigV4 signer (key derivation checked against the AWS example): buckets with versioning and object counts; create bucket, set versioning, delete empty buckets only. Tested against the SeaweedFS S3 gateway; Amazon S3 itself is not tested here.</sub> | connected | 6 | 🟡 prototype | medium | S3 |
 | `CAP-INT-061` | NFS<br/><sub>NFSv3 provider in pure Go (MOUNT and NFS over TCP, AUTH_SYS): discovery of exports with client lists, the configured export's FSSTAT capacity and top-level directories; create_dir (parents, mode, owner; world-writable refused), set_permissions (previous values recorded) and remove_dir (empty only), each verified over a new connection. Tested against NFS-Ganesha 4.3 (VFS on tmpfs) only, with the result checked by stat on the server; NFSv4, Kerberos, UDP, export configuration and quotas are not supported; knfsd and appliances untested.</sub> | connected | 6 | 🟡 prototype | medium | NFS |
 | `CAP-INT-062` | SMB<br/><sub>SMB2/3 with NTLM: discovery of the base directory and file-store sessions for transfers. Tested against Samba 4; Kerberos and Windows Server untested; session encryption not verified.</sub> | connected | 6 | 🟡 prototype | medium | SMB |
