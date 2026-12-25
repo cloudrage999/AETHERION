@@ -257,6 +257,8 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("PATCH "+o+"/connections/{id}", s.authn(s.updateConnection))
 	mux.HandleFunc("POST "+o+"/connections/{id}/retire", s.authn(s.retireConnection))
 	mux.HandleFunc("GET "+o+"/entities", s.authn(s.listEntities))
+	mux.HandleFunc("GET "+o+"/canonical/kinds", s.authn(s.canonicalKinds))
+	mux.HandleFunc("GET "+o+"/canonical/kinds/{kind}", s.authn(s.canonicalEntities))
 	mux.HandleFunc("GET "+o+"/entities/{id}", s.authn(s.getEntity))
 	mux.HandleFunc("GET "+o+"/entities/{id}/history", s.authn(s.entityHistory))
 	mux.HandleFunc("GET "+o+"/entities/{id}/impact", s.authn(s.entityImpact))

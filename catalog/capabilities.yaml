@@ -1041,9 +1041,15 @@ domains:
         title: "Full canonical entity coverage (Organization..Evidence, AI Model, GPU Resource, Dataset, Contract Reference)"
         mode: native
         phase: 15
-        status: planned
+        status: prototype
         security: medium
         airgap: full
+        evidence:
+          - "internal/api/canonical_e2e_test.go#TestCanonicalModel"
+          - "providers/kubernetes/gpu_test.go#TestGPUCount"
+          - "internal/canonical/canonical.go"
+          - "docs/guides/canonical-model.md"
+        notes: "All 52 kinds of the specification's canonical resource model plus AIModel, GPUResource, Dataset and ContractReference, each mapped to concrete sources (platform tables and discovered inventory types) and served with canonical ids, counts and per-source breakdowns; every source query is exercised against a migrated database. Read-only projection, nothing copied. Limits: GPUResource (Kubernetes nodes advertising GPUs, GPU offerings) and VM (hosts identified as virtual machines) were not populated in tests for lack of GPU or VM targets; License is platform-wide."
   - code: PRV
     name: "Provider Framework"
     source: "v6 §28; v7 §10; Blueprint ch.9"
