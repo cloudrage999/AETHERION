@@ -2338,10 +2338,15 @@ domains:
         title: "Chaos Mesh / Litmus"
         mode: connected
         phase: 10
-        status: planned
+        status: prototype
         security: critical
         airgap: full
         providers: ["Chaos Mesh", "Litmus"]
+        evidence:
+          - "providers/chaosmesh/chaosmesh_test.go#TestLiveChaosMesh"
+          - "providers/litmus/litmus_test.go#TestLiveLitmus"
+          - "docs/guides/kubernetes-operators.md"
+        notes: "Chaos Mesh as a fault injector for AETHERION's fault experiments on Kubernetes (pod-kill, pod-failure, network partition of an opted-in Deployment, injection confirmed by AllInjected, revert waits for recovery and availability), discovery and stopping of any Chaos Mesh experiment; Litmus ChaosEngine runs of installed experiments verified by the ChaosResult verdict, stop, discovery. Tested against the real Chaos Mesh 2.7 and Litmus 3.12 CRDs (and Litmus's real pod-delete definition) on a real API server (k3s) with the controllers SIMULATED (this workspace cannot run pods); the CI kind job runs the real tools and has not yet been observed passing."
       - id: CAP-INT-097
         title: "k6 load testing"
         mode: connected
