@@ -34,6 +34,7 @@ input is refused at plan time with a business error), **verified** (apply then v
 | `litmus` | testing | 0.1.0 | Litmus chaos-operator 3.12 CRDs on k3s 1.31 (operator simulated in this repository's tests; real Litmus in the CI kind job) | supported | 2 |  |  |  |  |  |  | no report |
 | `loki` | observability | 0.1.0 | Loki 3.2 | supported_with_limits | 0 | 1/1 |  |  |  |  | 1/1 | 2026-12-18 |
 | `meshcentral` | infrastructure | 0.1.0 | MeshCentral 1.3.3 (npm package, local accounts, no agents connected) | supported | 4 |  |  |  |  |  |  | no report |
+| `minio` | storage | 0.1.0 | admin API v3, simulated server (request formats checked against madmin-go v4.11.1); MinIO RELEASE.2025-04-22T22-12-26Z in CI, not yet observed | supported | 6 |  |  |  |  |  |  | no report |
 | `mlflow` | ai | 0.1.0 | MLflow 3.19 tracking server (SQLite backend, no authentication) | supported | 4 | 1/1 |  | 3/3 | 6/6 | 6/6 | 1/1 | 2026-12-25 |
 | `mongodb` | database | 0.1.0 | MongoDB 7 | supported | 2 | 1/1 | 1/1 | 4/4 | 2/2 | 2/2 | 1/1 | 2026-12-12 |
 | `mssql` | database | 0.1.0 | SQL Server 2022 (Developer edition, Linux container) | supported | 3 | 1/1 | 1/1 | 3/3 | 3/3 | 3/3 | 1/1 | 2026-12-12 |

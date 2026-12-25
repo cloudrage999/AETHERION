@@ -165,6 +165,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-INT-056` | Redpanda | 🟡 prototype |  | `providers/kafka/kafka_test.go#TestLiveBrokers`<br/>`providers/kafka/kafka.go` |
 | `CAP-INT-057` | RabbitMQ | 🟡 prototype |  | `providers/rabbitmq/rabbitmq_test.go#TestLiveRabbitMQ`<br/>`providers/rabbitmq/rabbitmq.go` |
 | `CAP-INT-058` | Apache Pulsar | 🟡 prototype |  | `providers/pulsar/pulsar_test.go#TestLivePulsar`<br/>`providers/pulsar/pulsar.go` |
+| `CAP-INT-059` | MinIO | 🟡 prototype |  | `providers/minio/minio_test.go#TestSimulatedMinIO`<br/>`providers/minio/minio_test.go#TestCryptMatchesMadmin`<br/>`providers/minio/minio_test.go#TestLiveMinIO`<br/>`docs/guides/minio.md` |
 | `CAP-INT-060` | Amazon S3 and S3-compatible storage | 🟡 prototype |  | `providers/s3/s3_test.go#TestLiveS3`<br/>`providers/s3/s3.go` |
 | `CAP-INT-061` | NFS | 🟡 prototype |  | `providers/nfs/nfs_test.go#TestLiveNFS`<br/>`docs/conformance/nfs.TestLiveNFS.json`<br/>`docs/guides/nfs.md` |
 | `CAP-INT-062` | SMB | 🟡 prototype |  | `internal/api/transfer_e2e_test.go#TestLiveTransfers`<br/>`providers/smb/smb.go` |
@@ -592,7 +593,6 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 - **Phase 2** (1): CAP-INT-026
 - **Phase 4** (1): CAP-INT-007
 - **Phase 5** (1): CAP-DPL-009
-- **Phase 6** (1): CAP-INT-059
 - **Phase 12** (4): CAP-AIC-001, CAP-AIC-002, CAP-AIC-003, CAP-AIC-004
 - **Phase 14** (6): CAP-INF-005, CAP-DPL-003, CAP-DPL-004, CAP-DPL-005, CAP-DPL-007, CAP-DPL-008
 - **Phase 15** (3): CAP-INT-008, CAP-INT-009, CAP-INF-004
