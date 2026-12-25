@@ -97,7 +97,7 @@ jobs:
         with:
           subject-path: "dist/aetherd-*"
           sbom-path: dist/aetherion.cdx.json
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v7
         with: { name: release-dist, path: dist/ }
       - name: Publish the GitHub release
         if: env.PUBLISH == 'true'
