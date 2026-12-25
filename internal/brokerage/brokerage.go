@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/aetherion/aetherion/internal/audit"
+	"github.com/aetherion/aetherion/internal/change"
 	"github.com/aetherion/aetherion/internal/platform/db"
 	"github.com/aetherion/aetherion/internal/platform/ids"
 	"github.com/aetherion/aetherion/internal/resource"
@@ -21,7 +22,26 @@ import (
 type Service struct {
 	DB        *db.DB
 	Resources *resource.Service
-	Now       func() time.Time
+	// Changes runs provider_api acquisitions as changes (CAP-BRK-008).
+	Changes *change.Service
+	Now     func() time.Time
+}
+
+// Provision is how a provider_api offering acquires: an operation of a connection, run through
+// the change pipeline. Params are fixed by the offering; RequestParams names the parameters a
+// requester supplies (such as the new resource's name).
+type Provision struct {
+	ConnectionID  string         `json:"connection_id"`
+	Operation     string         `json:"operation"`
+	Params        map[string]any `json:"params"`
+	RequestParams []string       `json:"request_params"`
+}
+
+// Register hooks provider_api requests to the outcome of their changes.
+func (s *Service) Register() {
+	if s.Changes != nil {
+		s.Changes.OnTerminal = append(s.Changes.OnTerminal, s.onChangeTerminal)
+	}
 }
 
 func (s *Service) now() time.Time {
@@ -67,19 +87,22 @@ var (
 const offeringCols = `id::text, name, category, provider_name, source, resource_id::text, regions, unit, price::float8, currency, billing_model, commitment_months,
 	price_source, price_as_of, source_url, capacity_available::float8, availability, sla_percent::float8, benchmark_name, benchmark_score::float8, latency_ms::float8,
 	residency, certifications, encryption_at_rest, customer_managed_keys, dedicated, uptime_90d::float8, incidents_90d, quotas, min_term_months,
-	termination_notice_days, egress_per_gb::float8, export_formats, open_standards, restrictions, status, created_by, created_at, updated_at`
+	termination_notice_days, egress_per_gb::float8, export_formats, open_standards, restrictions, status, created_by, created_at, updated_at, provision`
 
 func scanOffering(r pgx.Row) (*Offering, error) {
 	var o Offering
-	var quotas []byte
+	var quotas, prov []byte
 	if err := r.Scan(&o.ID, &o.Name, &o.Category, &o.ProviderName, &o.Source, &o.ResourceID, &o.Regions, &o.Unit, &o.Price, &o.Currency, &o.BillingModel,
 		&o.CommitmentMonths, &o.PriceSource, &o.PriceAsOf, &o.SourceURL, &o.CapacityAvailable, &o.Availability, &o.SLAPercent, &o.BenchmarkName,
 		&o.BenchmarkScore, &o.LatencyMS, &o.Residency, &o.Certifications, &o.EncryptionAtRest, &o.CustomerManagedKeys, &o.Dedicated, &o.Uptime90d,
 		&o.Incidents90d, &quotas, &o.MinTermMonths, &o.TerminationNoticeDays, &o.EgressPerGB, &o.ExportFormats, &o.OpenStandards, &o.Restrictions,
-		&o.Status, &o.CreatedBy, &o.CreatedAt, &o.UpdatedAt); err != nil {
+		&o.Status, &o.CreatedBy, &o.CreatedAt, &o.UpdatedAt, &prov); err != nil {
 		return nil, err
 	}
 	_ = json.Unmarshal(quotas, &o.Quotas)
+	if len(prov) > 0 {
+		_ = json.Unmarshal(prov, &o.Provision)
+	}
 	return &o, nil
 }
 
@@ -152,6 +175,9 @@ func (o *Offering) normalize() error {
 			return bad("source_url must be an http(s) URL")
 		}
 	}
+	if o.Source != "provider_api" && o.Provision != nil {
+		return bad("provision is only for provider_api offerings")
+	}
 	if o.Source == "internal" && o.ResourceID == nil {
 		return bad("internal offerings name the onboarded resource (resource_id) they allocate")
 	}
@@ -176,13 +202,20 @@ func (s *Service) PutOffering(ctx context.Context, tx pgx.Tx, tenantID, cellID, 
 			return nil, notFound("resource")
 		}
 	}
+	var prov []byte
+	if o.Provision != nil {
+		if err := s.checkProvision(ctx, tx, o.Provision); err != nil {
+			return nil, err
+		}
+		prov, _ = json.Marshal(o.Provision)
+	}
 	quotas, _ := json.Marshal(o.Quotas)
 	var id string
 	if err := tx.QueryRow(ctx, `INSERT INTO brk_offerings (id, tenant_id, cell_id, name, category, provider_name, source, resource_id, regions, unit, price, currency,
 		billing_model, commitment_months, price_source, price_as_of, source_url, capacity_available, availability, sla_percent, benchmark_name, benchmark_score,
 		latency_ms, residency, certifications, encryption_at_rest, customer_managed_keys, dedicated, uptime_90d, incidents_90d, quotas, min_term_months,
-		termination_notice_days, egress_per_gb, export_formats, open_standards, restrictions, created_by)
-		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,$28,$29,$30,$31,$32,$33,$34,$35,$36,$37,$38)
+		termination_notice_days, egress_per_gb, export_formats, open_standards, restrictions, created_by, provision)
+		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,$28,$29,$30,$31,$32,$33,$34,$35,$36,$37,$38,$39)
 		ON CONFLICT (tenant_id, name) DO UPDATE SET category=EXCLUDED.category, provider_name=EXCLUDED.provider_name, source=EXCLUDED.source,
 		resource_id=EXCLUDED.resource_id, regions=EXCLUDED.regions, unit=EXCLUDED.unit, price=EXCLUDED.price, currency=EXCLUDED.currency,
 		billing_model=EXCLUDED.billing_model, commitment_months=EXCLUDED.commitment_months, price_source=EXCLUDED.price_source, price_as_of=EXCLUDED.price_as_of,
@@ -191,12 +224,12 @@ func (s *Service) PutOffering(ctx context.Context, tx pgx.Tx, tenantID, cellID, 
 		certifications=EXCLUDED.certifications, encryption_at_rest=EXCLUDED.encryption_at_rest, customer_managed_keys=EXCLUDED.customer_managed_keys,
 		dedicated=EXCLUDED.dedicated, uptime_90d=EXCLUDED.uptime_90d, incidents_90d=EXCLUDED.incidents_90d, quotas=EXCLUDED.quotas,
 		min_term_months=EXCLUDED.min_term_months, termination_notice_days=EXCLUDED.termination_notice_days, egress_per_gb=EXCLUDED.egress_per_gb,
-		export_formats=EXCLUDED.export_formats, open_standards=EXCLUDED.open_standards, restrictions=EXCLUDED.restrictions, status='active', updated_at=now()
+		export_formats=EXCLUDED.export_formats, open_standards=EXCLUDED.open_standards, restrictions=EXCLUDED.restrictions, provision=EXCLUDED.provision, status='active', updated_at=now()
 		RETURNING id::text`,
 		ids.New(), tenantID, cellID, o.Name, o.Category, o.ProviderName, o.Source, o.ResourceID, o.Regions, o.Unit, o.Price, o.Currency, o.BillingModel,
 		o.CommitmentMonths, o.PriceSource, o.PriceAsOf, o.SourceURL, o.CapacityAvailable, o.Availability, o.SLAPercent, o.BenchmarkName, o.BenchmarkScore,
 		o.LatencyMS, o.Residency, o.Certifications, o.EncryptionAtRest, o.CustomerManagedKeys, o.Dedicated, o.Uptime90d, o.Incidents90d, quotas,
-		o.MinTermMonths, o.TerminationNoticeDays, o.EgressPerGB, o.ExportFormats, o.OpenStandards, o.Restrictions, actor).Scan(&id); err != nil {
+		o.MinTermMonths, o.TerminationNoticeDays, o.EgressPerGB, o.ExportFormats, o.OpenStandards, o.Restrictions, actor, prov).Scan(&id); err != nil {
 		return nil, err
 	}
 	if err := s.audit(ctx, tx, tenantID, cellID, actor, "brokerage.offering.saved", "brk_offering:"+id, map[string]any{"name": o.Name, "category": o.Category,
@@ -313,31 +346,34 @@ func (s *Service) Compare(ctx context.Context, tx pgx.Tx, req Requirements) (*Co
 
 // Request is an acquisition request.
 type Request struct {
-	ID                string     `json:"id"`
-	OfferingID        string     `json:"offering_id"`
-	Offering          string     `json:"offering"`
-	Provider          string     `json:"provider"`
-	ProjectID         *string    `json:"project_id,omitempty"`
-	Quantity          float64    `json:"quantity"`
-	Justification     string     `json:"justification"`
-	Method            string     `json:"method"`
-	Status            string     `json:"status"`
-	EstimatedMonthly  float64    `json:"estimated_monthly"`
-	Currency          string     `json:"currency"`
-	RequiredApprovals int        `json:"required_approvals"`
-	Approvals         []Approval `json:"approvals"`
-	AllocationID      *string    `json:"allocation_id,omitempty"`
-	AllocationStatus  *string    `json:"allocation_status,omitempty"`
-	AccountReference  string     `json:"account_reference"`
-	PONumber          string     `json:"po_number"`
-	VendorReference   string     `json:"vendor_reference"`
-	ExternalReference string     `json:"external_reference"`
-	ResourceID        *string    `json:"resource_id,omitempty"`
-	Evidence          string     `json:"evidence"`
-	RequestedBy       string     `json:"requested_by"`
-	CreatedAt         time.Time  `json:"created_at"`
-	UpdatedAt         time.Time  `json:"updated_at"`
-	// Truthful labeling: AETHERION never buys anything itself.
+	ID                string         `json:"id"`
+	OfferingID        string         `json:"offering_id"`
+	Offering          string         `json:"offering"`
+	Provider          string         `json:"provider"`
+	ProjectID         *string        `json:"project_id,omitempty"`
+	Quantity          float64        `json:"quantity"`
+	Justification     string         `json:"justification"`
+	Method            string         `json:"method"`
+	Status            string         `json:"status"`
+	EstimatedMonthly  float64        `json:"estimated_monthly"`
+	Currency          string         `json:"currency"`
+	RequiredApprovals int            `json:"required_approvals"`
+	Approvals         []Approval     `json:"approvals"`
+	AllocationID      *string        `json:"allocation_id,omitempty"`
+	AllocationStatus  *string        `json:"allocation_status,omitempty"`
+	AccountReference  string         `json:"account_reference"`
+	PONumber          string         `json:"po_number"`
+	VendorReference   string         `json:"vendor_reference"`
+	ExternalReference string         `json:"external_reference"`
+	ResourceID        *string        `json:"resource_id,omitempty"`
+	ChangeID          *string        `json:"change_id,omitempty"`
+	Params            map[string]any `json:"params,omitempty"`
+	Evidence          string         `json:"evidence"`
+	RequestedBy       string         `json:"requested_by"`
+	CreatedAt         time.Time      `json:"created_at"`
+	UpdatedAt         time.Time      `json:"updated_at"`
+	// Truthful labeling: AETHERION never buys anything itself; provider_api requests provision
+	// through a connection's API after approval, and say so.
 	Automatic   bool      `json:"automatic"`
 	WhoActs     string    `json:"who_acts"`
 	WhatHappens string    `json:"what_happens"`
@@ -364,6 +400,17 @@ type History struct {
 // label explains, in plain words, who does what next.
 func label(method, status string) (who, what string) {
 	switch method {
+	case "provider_api":
+		switch status {
+		case "submitted":
+			return "approvers", "Waiting for approval. After approval, AETHERION creates a change that provisions this through the provider's API on the offering's connection; the change pipeline applies its own policy and approvals and verifies the result. Whatever the provider bills goes to the account behind that connection."
+		case "provisioning":
+			return "the change pipeline", "Approved. A change is provisioning the resource through the provider's API; follow the change for its approvals and progress."
+		case "fulfilled":
+			return "nobody", "Provisioned through the provider's API by a change that succeeded and was verified."
+		case "failed":
+			return "you", "The provisioning change did not succeed; see the change for what happened. Nothing is recorded as acquired."
+		}
 	case "internal_allocation":
 		return "the resource's owner", "This asks for an allocation of an internal resource. The resource's owner (someone other than you) approves or rejects it in the resource catalog; nothing is bought."
 	case "customer_account":
@@ -398,16 +445,19 @@ func label(method, status string) (who, what string) {
 
 const requestSelect = `SELECT r.id::text, r.offering_id::text, o.name, o.provider_name, r.project_id::text, r.quantity::float8, r.justification, r.method, r.status,
 	r.estimated_monthly::float8, r.currency, r.required_approvals, r.allocation_id::text, ra.status, r.account_reference, r.po_number, r.vendor_reference,
-	r.external_reference, r.resource_id::text, r.evidence, r.requested_by, r.created_at, r.updated_at
+	r.external_reference, r.resource_id::text, r.change_id::text, r.params, r.evidence, r.requested_by, r.created_at, r.updated_at
 	FROM brk_requests r JOIN brk_offerings o ON o.id=r.offering_id LEFT JOIN resource_allocations ra ON ra.id=r.allocation_id`
 
 func scanRequest(r pgx.Row) (*Request, error) {
 	var q Request
+	var params []byte
 	if err := r.Scan(&q.ID, &q.OfferingID, &q.Offering, &q.Provider, &q.ProjectID, &q.Quantity, &q.Justification, &q.Method, &q.Status, &q.EstimatedMonthly,
 		&q.Currency, &q.RequiredApprovals, &q.AllocationID, &q.AllocationStatus, &q.AccountReference, &q.PONumber, &q.VendorReference, &q.ExternalReference,
-		&q.ResourceID, &q.Evidence, &q.RequestedBy, &q.CreatedAt, &q.UpdatedAt); err != nil {
+		&q.ResourceID, &q.ChangeID, &params, &q.Evidence, &q.RequestedBy, &q.CreatedAt, &q.UpdatedAt); err != nil {
 		return nil, err
 	}
+	_ = json.Unmarshal(params, &q.Params)
+	q.Automatic = q.Method == "provider_api"
 	q.WhoActs, q.WhatHappens = label(q.Method, q.Status)
 	return &q, nil
 }
@@ -475,6 +525,8 @@ type RequestInput struct {
 	Quantity      float64 `json:"quantity"`
 	HoursPerMonth float64 `json:"hours_per_month"`
 	Justification string  `json:"justification"`
+	// Params are the requester's values for a provider_api offering's request_params.
+	Params map[string]any `json:"params"`
 }
 
 // CreateRequest records an acquisition request. Internal offerings become resource
@@ -503,10 +555,17 @@ func (s *Service) CreateRequest(ctx context.Context, tx pgx.Tx, tenantID, cellID
 		return nil, conflict("offering is currently unavailable")
 	}
 	var method, status string
+	params := map[string]any{}
 	switch o.Source {
 	case "provider_api":
-		return nil, &Error{409, "automatic purchasing through provider APIs is not available in this installation: no provider here can buy resources. " +
-			"Record the offering as customer_account (your team creates it in your own account) or contract (procurement orders it)."}
+		if o.Provision == nil || s.Changes == nil {
+			return nil, &Error{409, "acquisition through the provider's API is not available in this installation for this offering: it names no connection and operation " +
+				"that provision it (provision). Add one, or record the offering as customer_account (your team creates it in your own account) or contract (procurement orders it)."}
+		}
+		if params, err = requestParams(o.Provision, in.Params); err != nil {
+			return nil, err
+		}
+		method, status = "provider_api", "submitted"
 	case "internal":
 		method, status = "internal_allocation", "allocation_requested"
 		if in.ProjectID == "" {
@@ -547,9 +606,20 @@ func (s *Service) CreateRequest(ctx context.Context, tx pgx.Tx, tenantID, cellID
 		allocID = &a.ID
 		required = 0
 	}
+	if method != "provider_api" && len(in.Params) > 0 {
+		return nil, bad("params are only for provider_api offerings")
+	}
+	if method == "provider_api" && in.Quantity != 1 {
+		return nil, bad("provider_api requests provision one resource at a time")
+	}
+	paramsJSON, _ := json.Marshal(params)
+	var uid *string
+	if ids.Valid(userID) {
+		uid = &userID
+	}
 	if _, err := tx.Exec(ctx, `INSERT INTO brk_requests (id, tenant_id, cell_id, offering_id, project_id, quantity, justification, method, status, estimated_monthly,
-		currency, required_approvals, allocation_id, requested_by) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)`, id, tenantID, cellID, o.ID, project,
-		in.Quantity, strings.TrimSpace(in.Justification), method, status, monthly, o.Currency, required, allocID, actor); err != nil {
+		currency, required_approvals, allocation_id, requested_by, params, requester_user_id) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)`, id, tenantID, cellID, o.ID, project,
+		in.Quantity, strings.TrimSpace(in.Justification), method, status, monthly, o.Currency, required, allocID, actor, paramsJSON, uid); err != nil {
 		return nil, err
 	}
 	if _, err := tx.Exec(ctx, `INSERT INTO brk_history (id, tenant_id, cell_id, request_id, actor, from_status, to_status, note) VALUES ($1,$2,$3,$4,$5,'',$6,'created')`,
@@ -607,6 +677,12 @@ func (s *Service) Decide(ctx context.Context, tx pgx.Tx, tenantID, cellID, actor
 		}
 		if err := s.transition(ctx, tx, tenantID, cellID, actor, id, q.Status, next, fmt.Sprintf("%d of %d approvals", n, q.RequiredApprovals)); err != nil {
 			return nil, err
+		}
+		if q.Method == "provider_api" {
+			q.Status = next
+			if err := s.provision(ctx, tx, tenantID, cellID, actor, q); err != nil {
+				return nil, err
+			}
 		}
 	} else if err := s.audit(ctx, tx, tenantID, cellID, actor, "brokerage.request.approval_recorded", "brk_request:"+id, map[string]any{"approvals": n, "required": q.RequiredApprovals}); err != nil {
 		return nil, err
@@ -683,8 +759,11 @@ func (s *Service) Cancel(ctx context.Context, tx pgx.Tx, tenantID, cellID, actor
 	if err != nil {
 		return nil, err
 	}
-	if slices.Contains([]string{"fulfilled", "rejected", "cancelled"}, q.Status) {
+	if slices.Contains([]string{"fulfilled", "rejected", "cancelled", "failed"}, q.Status) {
 		return nil, conflict("request is already %s", q.Status)
+	}
+	if q.Status == "provisioning" {
+		return nil, conflict("a change is provisioning this request; cancel the change instead")
 	}
 	if q.Method == "internal_allocation" {
 		return nil, conflict("cancel internal allocations in the resource catalog")
