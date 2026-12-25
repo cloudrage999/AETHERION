@@ -154,3 +154,29 @@ func (w *Worker) runCoexist(ctx context.Context, job *jobs.Job) (any, error) {
 	}
 	return out, nil
 }
+
+// runDataModel creates a product's tables and reads the schema back (CAP-S2P-008).
+func (w *Worker) runDataModel(ctx context.Context, job *jobs.Job) (any, error) {
+	var in jobs.DataModelInput
+	if err := json.Unmarshal(job.Input, &in); err != nil {
+		return nil, provider.Permanent("bad input", err)
+	}
+	p, conn, err := w.connection(ctx, job, in.Connection)
+	if err != nil {
+		return nil, err
+	}
+	pv, ok := p.(provider.SchemaProvisioner)
+	sp, ok2 := p.(provider.Migrator)
+	if !ok || !ok2 {
+		return nil, provider.WithCode(provider.Permanent("provider "+in.Connection.Provider+" cannot create schemas from a data model", nil), provider.CodeInvalid)
+	}
+	res, err := pv.ProvisionSchema(ctx, conn, in.Schema, in.Model, nil)
+	if err != nil {
+		return nil, err
+	}
+	obs, err := sp.Snapshot(ctx, conn, in.Schema)
+	if err != nil {
+		return nil, err
+	}
+	return jobs.DataModelResult{Provision: res, Observed: obs}, nil
+}

@@ -7529,6 +7529,41 @@ paths:
       requestBody: { content: { application/json: { schema: { type: object } } } }
       responses:
         "202": { description: OK }
+  /orgs/{org}/product-ideas/{id}/data-models:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      operationId: listIdeaData
+      tags: [product]
+      summary: "List the data models of a product with their setup status"
+      x-permission: project:read
+      responses:
+        "200": { description: OK }
+    post:
+      operationId: setupIdeaData
+      tags: [product]
+      summary: "Declare a product's data model: render its tables and OpenAPI contract and (unless dry run) create the tables in PostgreSQL and verify them"
+      x-permission: project:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "202": { description: OK }
+  /orgs/{org}/product-ideas/{id}/data-models/{mid}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }, { name: mid, in: path, required: true, schema: { type: string } }]
+    get:
+      operationId: getIdeaData
+      tags: [product]
+      summary: "Read a data model with its DDL, setup result and differences found"
+      x-permission: project:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/product-ideas/{id}/data-models/{mid}/openapi:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }, { name: mid, in: path, required: true, schema: { type: string } }]
+    get:
+      operationId: getIdeaDataOpenAPI
+      tags: [product]
+      summary: "Download the generated OpenAPI 3.1 contract of a data model"
+      x-permission: project:read
+      responses:
+        "200": { description: OK }
 components:
   securitySchemes:
     bearer:

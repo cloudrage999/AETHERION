@@ -52,6 +52,7 @@ type Service struct {
 	Environments *environment.Service
 	Delivery     *delivery.Service
 	Workspaces   *workspace.Service
+	Data         *DataSetup // optional: database and API setup (CAP-S2P-008)
 }
 
 // Constraints are what the founder already knows.
