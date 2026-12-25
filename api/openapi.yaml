@@ -7680,6 +7680,32 @@ paths:
       x-permission: delivery:write
       responses:
         "202": { description: OK }
+  /orgs/{org}/provider-workspace:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      operationId: providerWorkspace
+      tags: [resources]
+      summary: "Provider and investor workspace: resources by owning party with capacity, allocations, commitments, costs and ownership record"
+      x-permission: resource:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/resource-commitments:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      operationId: listCommitments
+      tags: [resources]
+      summary: "List resource commitments with how far each is met"
+      x-permission: resource:read
+      responses:
+        "200": { description: OK }
+    post:
+      operationId: addCommitment
+      tags: [resources]
+      summary: "Record a capacity or spend commitment on a resource"
+      x-permission: resource:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "201": { description: OK }
 components:
   securitySchemes:
     bearer:
