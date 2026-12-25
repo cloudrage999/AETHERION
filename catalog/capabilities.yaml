@@ -1290,10 +1290,15 @@ domains:
         title: "OpenStack"
         mode: connected
         phase: 15
-        status: planned
+        status: prototype
         security: high
         airgap: full
         providers: ["OpenStack"]
+        evidence:
+          - "providers/openstack/openstack_test.go#TestSimulatedOpenStack"
+          - "providers/openstack/openstack.go"
+          - "docs/guides/virtual-machines.md"
+        notes: "OpenStack provider: Keystone v3 with application credentials (preferred) or passwords and the service catalog (region and interface), discovery of servers, flavors, images, networks and volumes with attachments; server start/stop, server snapshots to Glance images and new servers from image, flavor and network, each waited on until settled with Nova's fault reported on ERROR; nothing is deleted. Tested only against a SIMULATED Keystone/Nova/Glance/Neutron/Cinder built from the API references: no real OpenStack cloud has been used."
       - id: CAP-INT-010
         title: "libvirt / KVM"
         mode: connected

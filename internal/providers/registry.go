@@ -43,6 +43,7 @@ import (
 	"github.com/aetherion/aetherion/providers/nftables"
 	"github.com/aetherion/aetherion/providers/ociregistry"
 	"github.com/aetherion/aetherion/providers/openfga"
+	"github.com/aetherion/aetherion/providers/openstack"
 	"github.com/aetherion/aetherion/providers/opentofu"
 	"github.com/aetherion/aetherion/providers/oracle"
 	"github.com/aetherion/aetherion/providers/packer"
@@ -111,6 +112,7 @@ func Default() *Registry {
 	r.Register(forgejo.New())
 	r.Register(proxmox.New())
 	r.Register(vsphere.New())
+	r.Register(openstack.New())
 	r.Register(velero.New())
 	r.Register(crossplane.New())
 	r.Register(tekton.New())
