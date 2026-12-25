@@ -42,3 +42,17 @@ is escaped, so names discovered from other systems cannot alter the document.
 Graphviz, so there those formats answer `501 renderer_unavailable`; download the DOT and run
 `dot -Tsvg graph.dot > graph.svg` instead. Tests: `internal/inventory/dot_test.go`,
 `internal/api/graph_export_e2e_test.go#TestGraphExport`.
+
+## Woodpecker CI
+
+The `woodpecker` provider (CAP-INT-029) connects with a Woodpecker personal API token
+(`url`, `allow_http` for test servers only). Discovery lists the server, agents (admin
+tokens only), active repositories with their latest pipeline status and the 20 most recent
+pipelines of each. Operations:
+
+- `woodpecker.activate_repo` activates a forge repository (Woodpecker adds a webhook on the forge); a noop when already active.
+- `woodpecker.run_pipeline` starts a manual pipeline on a branch (default: the repository's default branch) with variables (identifiers, at most 50), waits up to `wait_minutes` and fails unless it succeeds. The repository's workflows must allow the `manual` event.
+
+Pipeline definitions, secrets, registries and cron jobs stay in Woodpecker and the repository.
+`TestLiveWoodpecker` runs against Woodpecker 3.21 with a Gitea 1.22 forge and a Docker agent:
+activation, a succeeding and a failing pipeline (the step's own exit code), and discovery.

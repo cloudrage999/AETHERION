@@ -179,6 +179,28 @@ up_temporal() {
   echo "export AETHER_TEST_TEMPORAL=127.0.0.1:7233"
 }
 
+up_woodpecker() {
+  # Woodpecker CI 3 with the Gitea forge of "git" (127.0.0.1:3011) and a Docker agent, for
+  # CAP-INT-029. Needs up_git first. Host networking so the server reaches Gitea's published
+  # port; workflows in the test skip clone, so step containers need no forge access.
+  local gitea=http://127.0.0.1:3011 tok
+  tok=$(docker exec -u git aeth-gitea-a gitea admin user generate-access-token --username aeth --token-name "wp-$RANDOM" --scopes all --raw | tail -1)
+  local app; app=$(curl -sf -X POST -H "Authorization: token $tok" -H 'Content-Type: application/json' "$gitea/api/v1/user/applications/oauth2" \
+    -d '{"name":"woodpecker","redirect_uris":["http://127.0.0.1:8000/authorize"],"confidential_client":true}')
+  local cid cs; cid=$(echo "$app" | python3 -c 'import json,sys;print(json.load(sys.stdin)["client_id"])'); cs=$(echo "$app" | python3 -c 'import json,sys;print(json.load(sys.stdin)["client_secret"])')
+  docker rm -f aeth-woodpecker aeth-woodpecker-agent >/dev/null 2>&1 || true
+  docker run -d --name aeth-woodpecker --network host -e WOODPECKER_HOST=http://127.0.0.1:8000 -e WOODPECKER_SERVER_ADDR=127.0.0.1:8000 \
+    -e WOODPECKER_GRPC_ADDR=127.0.0.1:9010 -e WOODPECKER_GITEA=true -e WOODPECKER_GITEA_URL=$gitea -e WOODPECKER_GITEA_CLIENT="$cid" \
+    -e WOODPECKER_GITEA_SECRET="$cs" -e WOODPECKER_AGENT_SECRET=aeth-agent-secret-0123456789 -e WOODPECKER_ADMIN=aeth -e WOODPECKER_OPEN=true \
+    -e WOODPECKER_METRICS_SERVER_ADDR= woodpeckerci/woodpecker-server:v3 >/dev/null
+  for _ in $(seq 1 30); do curl -sf http://127.0.0.1:8000/version >/dev/null && break; sleep 1; done
+  docker run -d --name aeth-woodpecker-agent --network host -v /var/run/docker.sock:/var/run/docker.sock -e WOODPECKER_SERVER=127.0.0.1:9010 \
+    -e WOODPECKER_AGENT_SECRET=aeth-agent-secret-0123456789 -e WOODPECKER_HEALTHCHECK_ADDR=127.0.0.1:3015 woodpeckerci/woodpecker-agent:v3 >/dev/null
+  # Sign in once through the Gitea OAuth flow and mint a Woodpecker API token.
+  local wtok; wtok=$(python3 -I "$(dirname "$0")/woodpecker-login.py" $gitea http://127.0.0.1:8000 aeth aeth-test-pw-1)
+  echo "export AETHER_TEST_WOODPECKER=http://127.0.0.1:8000 AETHER_TEST_WOODPECKER_TOKEN=$wtok"
+}
+
 up_pg17() {
   # A PostgreSQL 17 server on 127.0.0.1:5433 as the target of version-upgrade migrations
   # (the CI database is PostgreSQL 16).
@@ -514,6 +536,7 @@ case "${1:-up}" in
   pgvector) up_pgvector ;;
   oracle) up_oracle ;;
   temporal) up_temporal ;;
+  woodpecker) up_woodpecker ;;
   registry2) up_registry2 ;;
   git) up_git ;;
   grafana2) up_grafana2 ;;
@@ -534,6 +557,6 @@ case "${1:-up}" in
   data) up_data ;;
   k3s) up_k3s ;;
   sshd) up_sshd ;;
-  down) docker rm -f aeth-k3s aeth-sshd aeth-mysql aeth-valkey aeth-mongo aeth-redpanda aeth-kafka aeth-rabbitmq aeth-clickhouse aeth-s3 aeth-mssql aeth-webdav aeth-smb aeth-nats aeth-registry aeth-jaeger aeth-grafana aeth-loki aeth-alertmanager aeth-tempo aeth-jenkins aeth-pulsar aeth-ansible-host aeth-pdns aeth-pdns-src aeth-pg-host aeth-redfish aeth-openfga aeth-zabbix-web aeth-zabbix aeth-zbx-db aeth-fw aeth-lb aeth-lb-s1 aeth-lb-s2 aeth-lb-s3 aeth-prometheus aeth-pg17 aeth-pgl-src aeth-pgl-dst aeth-registry2 aeth-gitea-a aeth-gitea-b aeth-grafana2 aeth-pg-primary aeth-pg-standby aeth-oracle aeth-temporal >/dev/null 2>&1 || true ;;
+  down) docker rm -f aeth-k3s aeth-sshd aeth-mysql aeth-valkey aeth-mongo aeth-redpanda aeth-kafka aeth-rabbitmq aeth-clickhouse aeth-s3 aeth-mssql aeth-webdav aeth-smb aeth-nats aeth-registry aeth-jaeger aeth-grafana aeth-loki aeth-alertmanager aeth-tempo aeth-jenkins aeth-pulsar aeth-ansible-host aeth-pdns aeth-pdns-src aeth-pg-host aeth-redfish aeth-openfga aeth-zabbix-web aeth-zabbix aeth-zbx-db aeth-fw aeth-lb aeth-lb-s1 aeth-lb-s2 aeth-lb-s3 aeth-prometheus aeth-pg17 aeth-pgl-src aeth-pgl-dst aeth-registry2 aeth-gitea-a aeth-gitea-b aeth-grafana2 aeth-pg-primary aeth-pg-standby aeth-oracle aeth-temporal aeth-woodpecker aeth-woodpecker-agent >/dev/null 2>&1 || true ;;
   *) echo "usage: $0 up|k3s|sshd|data|observability|delivery|ansible|dns|pgbackrest|workspaces|infra|chart-images|down" >&2; exit 2 ;;
 esac
