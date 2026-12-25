@@ -9,6 +9,13 @@ import (
 
 var _ = url.PathEscape
 
+// AbandonEvolutionPath: Abandon an evolution path
+//
+// POST /orgs/{org}/evolution/paths/{id}/abandon
+func (c *Client) AbandonEvolutionPath(ctx context.Context, org string, id string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/evolution/paths/"+url.PathEscape(id)+"/abandon", query, body)
+}
+
 // AbortFailoverRun: Abort a run with a reason; steps already applied stay applied and are listed in the evidence
 //
 // POST /orgs/{org}/failover/runs/{id}/abort
@@ -140,6 +147,13 @@ func (c *Client) AddUnknown(ctx context.Context, org string, query url.Values, b
 // POST /orgs/{org}/deployments/{id}/advance
 func (c *Client) AdvanceDeployment(ctx context.Context, org string, id string, query url.Values, body any) (*Response, error) {
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/deployments/"+url.PathEscape(id)+"/advance", query, body)
+}
+
+// AdvanceEvolutionPath: Validate the current stage against records and move on when every criterion is met
+//
+// POST /orgs/{org}/evolution/paths/{id}/advance
+func (c *Client) AdvanceEvolutionPath(ctx context.Context, org string, id string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/evolution/paths/"+url.PathEscape(id)+"/advance", query, body)
 }
 
 // AiChat: Chat through the gateway: routing with fallback, circuit breaking, policy, redaction, injection fencing, quotas and cost; refusals return the trace in error.details.request
@@ -301,6 +315,13 @@ func (c *Client) AssignIncident(ctx context.Context, org string, id string, quer
 // POST /orgs/{org}/artifacts/{id}/attestations
 func (c *Client) AttestArtifact(ctx context.Context, org string, id string, query url.Values, body any) (*Response, error) {
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/artifacts/"+url.PathEscape(id)+"/attestations", query, body)
+}
+
+// AttestEvolutionCriterion: Attest a manual criterion of the current stage (not the path's owner)
+//
+// POST /orgs/{org}/evolution/paths/{id}/attest
+func (c *Client) AttestEvolutionCriterion(ctx context.Context, org string, id string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/evolution/paths/"+url.PathEscape(id)+"/attest", query, body)
 }
 
 // AutoRemediate: Refresh recommendations and run active policies now; dry_run=true only reports
@@ -821,6 +842,13 @@ func (c *Client) CreateEscalationPolicy(ctx context.Context, org string, query u
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/escalation-policies", query, body)
 }
 
+// CreateEvolutionPath: Create a staged evolution path (prepare, pilot, coexist, cutover, decommission) with criteria and rollback plans
+//
+// POST /orgs/{org}/evolution/paths
+func (c *Client) CreateEvolutionPath(ctx context.Context, org string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/evolution/paths", query, body)
+}
+
 // CreateFailoverPlan: Create a failover plan: ordered failover and failback steps (provider operations run as change requests, or manual steps), with RTO and RPO targets; step parameters may use facts verified by earlier steps ($step.fact)
 //
 // POST /orgs/{org}/failover/plans
@@ -1218,6 +1246,13 @@ func (c *Client) DecideDataQueryCancel(ctx context.Context, org string, id strin
 // POST /orgs/{org}/data/queries/{id}/reject
 func (c *Client) DecideDataQueryReject(ctx context.Context, org string, id string, query url.Values, body any) (*Response, error) {
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/data/queries/"+url.PathEscape(id)+"/reject", query, body)
+}
+
+// DecideDecommission: Decide decommissioning: retire the old state or keep both (an approver other than the owner)
+//
+// POST /orgs/{org}/evolution/paths/{id}/decision
+func (c *Client) DecideDecommission(ctx context.Context, org string, id string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/evolution/paths/"+url.PathEscape(id)+"/decision", query, body)
 }
 
 // DecideFaultExperiment: Approve and start an experiment (an approver, admin or owner other than the requester)
@@ -1967,6 +2002,13 @@ func (c *Client) GetEvidenceVault(ctx context.Context, org string, query url.Val
 // GET /orgs/{org}/evidence/{id}/vault
 func (c *Client) GetEvidenceVaultCopy(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/evidence/"+url.PathEscape(id)+"/vault", query, nil)
+}
+
+// GetEvolutionPath: Read an evolution path with stage results and history
+//
+// GET /orgs/{org}/evolution/paths/{id}
+func (c *Client) GetEvolutionPath(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/evolution/paths/"+url.PathEscape(id)+"", query, nil)
 }
 
 // GetExtInstall: One install
@@ -3045,6 +3087,13 @@ func (c *Client) ListEventTypes(ctx context.Context, query url.Values) (*Respons
 // GET /orgs/{org}/evidence
 func (c *Client) ListEvidence(ctx context.Context, org string, query url.Values) (*Response, error) {
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/evidence", query, nil)
+}
+
+// ListEvolutionPaths: List staged evolution paths
+//
+// GET /orgs/{org}/evolution/paths
+func (c *Client) ListEvolutionPaths(ctx context.Context, org string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/evolution/paths", query, nil)
 }
 
 // ListExtInstalls: Installed extensions
@@ -4503,6 +4552,13 @@ func (c *Client) RollbackEnvironment(ctx context.Context, org string, id string,
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/environments/"+url.PathEscape(id)+"/rollback", query, body)
 }
 
+// RollbackEvolutionStage: Roll a pilot, coexistence or cutover stage back to the stage before it
+//
+// POST /orgs/{org}/evolution/paths/{id}/rollback
+func (c *Client) RollbackEvolutionStage(ctx context.Context, org string, id string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/evolution/paths/"+url.PathEscape(id)+"/rollback", query, body)
+}
+
 // RollbackExtension: Abort the canary or return to the previous version
 //
 // POST /orgs/{org}/extensions/installs/{id}/rollback
@@ -4795,6 +4851,13 @@ func (c *Client) StartDRDrill(ctx context.Context, org string, id string, query 
 // POST /orgs/{org}/doc-builds
 func (c *Client) StartDocBuild(ctx context.Context, org string, query url.Values, body any) (*Response, error) {
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/doc-builds", query, body)
+}
+
+// StartEvolutionPath: Start an evolution path
+//
+// POST /orgs/{org}/evolution/paths/{id}/start
+func (c *Client) StartEvolutionPath(ctx context.Context, org string, id string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/evolution/paths/"+url.PathEscape(id)+"/start", query, body)
 }
 
 // StartFailoverRun: Start a failover or failback run, or a rehearsal; one run per plan at a time, started by a signed-in person

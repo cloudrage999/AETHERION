@@ -8,6 +8,10 @@ class _Operations:
     def request(self, method, path, query=None, body=None):  # implemented by Client
         raise NotImplementedError
 
+    def abandon_evolution_path(self, org, id, query=None, body=None):
+        """Abandon an evolution path (POST /orgs/{org}/evolution/paths/{id}/abandon)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/evolution/paths/{_q(id, safe='')}/abandon", query, body)
+
     def abort_failover_run(self, org, id, query=None, body=None):
         """Abort a run with a reason; steps already applied stay applied and are listed in the evidence (POST /orgs/{org}/failover/runs/{id}/abort)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/failover/runs/{_q(id, safe='')}/abort", query, body)
@@ -83,6 +87,10 @@ class _Operations:
     def advance_deployment(self, org, id, query=None, body=None):
         """Report the outcome of the current deployment step (POST /orgs/{org}/deployments/{id}/advance)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/deployments/{_q(id, safe='')}/advance", query, body)
+
+    def advance_evolution_path(self, org, id, query=None, body=None):
+        """Validate the current stage against records and move on when every criterion is met (POST /orgs/{org}/evolution/paths/{id}/advance)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/evolution/paths/{_q(id, safe='')}/advance", query, body)
 
     def ai_chat(self, org, query=None, body=None):
         """Chat through the gateway: routing with fallback, circuit breaking, policy, redaction, injection fencing, quotas and cost; refusals return the trace in error.details.request (POST /orgs/{org}/ai/chat)"""
@@ -175,6 +183,10 @@ class _Operations:
     def attest_artifact(self, org, id, query=None, body=None):
         """Sign an in-toto attestation (DSSE), e.g. SLSA provenance (POST /orgs/{org}/artifacts/{id}/attestations)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/artifacts/{_q(id, safe='')}/attestations", query, body)
+
+    def attest_evolution_criterion(self, org, id, query=None, body=None):
+        """Attest a manual criterion of the current stage (not the path's owner) (POST /orgs/{org}/evolution/paths/{id}/attest)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/evolution/paths/{_q(id, safe='')}/attest", query, body)
 
     def auto_remediate(self, org, query=None):
         """Refresh recommendations and run active policies now; dry_run=true only reports (POST /orgs/{org}/cost-recommendations/auto-remediate)"""
@@ -472,6 +484,10 @@ class _Operations:
         """Create escalation policy (POST /orgs/{org}/escalation-policies)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/escalation-policies", query, body)
 
+    def create_evolution_path(self, org, query=None, body=None):
+        """Create a staged evolution path (prepare, pilot, coexist, cutover, decommission) with criteria and rollback plans (POST /orgs/{org}/evolution/paths)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/evolution/paths", query, body)
+
     def create_failover_plan(self, org, query=None, body=None):
         """Create a failover plan: ordered failover and failback steps (provider operations run as change requests, or manual steps), with RTO and RPO targets; step parameters may use facts verified by earlier steps ($step.fact) (POST /orgs/{org}/failover/plans)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/failover/plans", query, body)
@@ -699,6 +715,10 @@ class _Operations:
     def decide_data_query_reject(self, org, id, query=None, body=None):
         """Reject a pending write (POST /orgs/{org}/data/queries/{id}/reject)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/data/queries/{_q(id, safe='')}/reject", query, body)
+
+    def decide_decommission(self, org, id, query=None, body=None):
+        """Decide decommissioning: retire the old state or keep both (an approver other than the owner) (POST /orgs/{org}/evolution/paths/{id}/decision)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/evolution/paths/{_q(id, safe='')}/decision", query, body)
 
     def decide_fault_experiment(self, org, id, query=None, body=None):
         """Approve and start an experiment (an approver, admin or owner other than the requester) (POST /orgs/{org}/fault-experiments/{id}/approve)"""
@@ -1127,6 +1147,10 @@ class _Operations:
     def get_evidence_vault_copy(self, org, id, query=None):
         """Vault copy of one evidence bundle: object key, version id, lock, checksum and last verification (GET /orgs/{org}/evidence/{id}/vault)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/evidence/{_q(id, safe='')}/vault", query, None)
+
+    def get_evolution_path(self, org, id, query=None):
+        """Read an evolution path with stage results and history (GET /orgs/{org}/evolution/paths/{id})"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/evolution/paths/{_q(id, safe='')}", query, None)
 
     def get_ext_install(self, org, id, query=None):
         """One install (GET /orgs/{org}/extensions/installs/{id})"""
@@ -1743,6 +1767,10 @@ class _Operations:
     def list_evidence(self, org, query=None):
         """List evidence bundles (GET /orgs/{org}/evidence)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/evidence", query, None)
+
+    def list_evolution_paths(self, org, query=None):
+        """List staged evolution paths (GET /orgs/{org}/evolution/paths)"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/evolution/paths", query, None)
 
     def list_ext_installs(self, org, query=None):
         """Installed extensions (GET /orgs/{org}/extensions/installs)"""
@@ -2576,6 +2604,10 @@ class _Operations:
         """Roll back to the last successful revision before the current one (POST /orgs/{org}/environments/{id}/rollback)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/environments/{_q(id, safe='')}/rollback", query, body)
 
+    def rollback_evolution_stage(self, org, id, query=None, body=None):
+        """Roll a pilot, coexistence or cutover stage back to the stage before it (POST /orgs/{org}/evolution/paths/{id}/rollback)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/evolution/paths/{_q(id, safe='')}/rollback", query, body)
+
     def rollback_extension(self, org, id, query=None, body=None):
         """Abort the canary or return to the previous version (POST /orgs/{org}/extensions/installs/{id}/rollback)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/extensions/installs/{_q(id, safe='')}/rollback", query, body)
@@ -2743,6 +2775,10 @@ class _Operations:
     def start_doc_build(self, org, query=None, body=None):
         """Build documentation from a repository branch or tag with Sphinx, Doxygen, MkDocs, Graphviz or Structurizr (C4) in an isolated sandbox on a build host (no network, no credentials, unprivileged, limited) (POST /orgs/{org}/doc-builds)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/doc-builds", query, body)
+
+    def start_evolution_path(self, org, id, query=None, body=None):
+        """Start an evolution path (POST /orgs/{org}/evolution/paths/{id}/start)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/evolution/paths/{_q(id, safe='')}/start", query, body)
 
     def start_failover_run(self, org, id, query=None, body=None):
         """Start a failover or failback run, or a rehearsal; one run per plan at a time, started by a signed-in person (POST /orgs/{org}/failover/plans/{id}/runs)"""

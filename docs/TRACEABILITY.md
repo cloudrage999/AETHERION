@@ -508,6 +508,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-NEX-035` | COST INTELLIGENCE: architecture choices linked to actual and projected costs | 🟡 prototype |  | `internal/api/costplanning_e2e_test.go#TestCostPlanning` |
 | `CAP-NEX-036` | ENGINEERING KNOWLEDGE GRAPH: decisions, rationale, incidents, lessons, constraints, outcomes | 🟡 prototype |  | `internal/api/memory_e2e_test.go#TestEngineeringMemory`<br/>`internal/memory/memory.go` |
 | `CAP-NEX-037` | EVOLUTION ENGINE: detectors for SPOFs, duplicate tools, overprovisioning, legacy, security weaknesses, cost, deployment complexity | 🟡 prototype |  | `internal/api/memory_e2e_test.go#TestEngineeringMemory`<br/>`internal/memory/memory_test.go`<br/>`internal/memory/detect.go` |
+| `CAP-NEX-038` | EVOLUTION ENGINE: staged evolution paths with validation, pilots and decommissioning decisions | 🟡 prototype |  | `internal/api/evolution_e2e_test.go#TestEvolutionPaths`<br/>`docs/guides/evolution-paths.md` |
 | `CAP-CHG-001` | Change requests (intent) with structured parameters | 🟡 prototype |  | `internal/api/e2e_test.go#TestVerticalSlice` |
 | `CAP-CHG-002` | Plans with exact/approximate labeling and impact report | 🟡 prototype |  | `internal/api/e2e_test.go#TestVerticalSlice` |
 | `CAP-CHG-003` | Policy decision with reasons recorded on every change | 🟡 prototype |  | `internal/api/e2e_test.go#TestVerticalSlice` |
@@ -531,6 +532,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-XPR-001` | Counterfactual engineering (actual vs alternative plans and baselines) | 🟡 prototype |  | `internal/api/costplanning_e2e_test.go#TestCounterfactual`<br/>`docs/guides/cost-planning.md` |
 | `CAP-XPR-002` | Architecture decision intelligence (ADR rationale linked to topology, incidents, costs) | 🟡 prototype |  | `internal/api/memory_e2e_test.go#TestEngineeringMemory`<br/>`internal/memory/memory.go` |
 | `CAP-XPR-003` | Change risk benchmarking from internal outcomes without false statistical confidence | 🟡 prototype |  | `internal/api/oracle_e2e_test.go#TestCapacityOracle`<br/>`internal/oracle/capacity.go` |
+| `CAP-XPR-004` | Architecture evolution paths with coexistence and rollback | 🟡 prototype |  | `internal/api/evolution_e2e_test.go#TestEvolutionPaths`<br/>`docs/guides/evolution-paths.md` |
 | `CAP-XPR-005` | Capability maturity scoring and connector conformance scorecards | 🟡 prototype |  | `internal/api/devportal_e2e_test.go#TestDeveloperPortal`<br/>`internal/catalog/catalog_test.go#TestMaturity`<br/>`internal/providers/scorecard_test.go#TestScoreDefaultProviders` |
 | `CAP-XPR-006` | Integration health and freshness score | 🟡 prototype |  | `internal/api/memory_e2e_test.go#TestEngineeringMemory`<br/>`internal/memory/detect.go` |
 | `CAP-XPR-007` | Tenant portability and export formats to reduce lock-in | 🟡 prototype |  | `internal/api/devportal_e2e_test.go#TestDeveloperPortal`<br/>`internal/devportal/trace.go` |
@@ -551,4 +553,4 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 - **Phase 12** (15): CAP-INT-102, CAP-AIC-001, CAP-AIC-002, CAP-AIC-003, CAP-AIC-004, CAP-AIC-007, CAP-AIC-008, CAP-AIC-011, CAP-AIC-012, CAP-AIC-013, CAP-AIC-016, CAP-AIF-009, CAP-AIF-011, CAP-AIF-012, CAP-AIF-013
 - **Phase 13** (2): CAP-EXT-009, CAP-EXT-014
 - **Phase 14** (8): CAP-KRN-005, CAP-INF-005, CAP-DPL-003, CAP-DPL-004, CAP-DPL-005, CAP-DPL-007, CAP-DPL-008, CAP-DPL-010
-- **Phase 15** (13): CAP-RES-013, CAP-INT-008, CAP-INT-009, CAP-INT-018, CAP-UXW-006, CAP-BRK-012, CAP-INF-004, CAP-MIG-023, CAP-MIG-024, CAP-MIG-033, CAP-MIG-034, CAP-NEX-038, CAP-XPR-004
+- **Phase 15** (11): CAP-RES-013, CAP-INT-008, CAP-INT-009, CAP-INT-018, CAP-UXW-006, CAP-BRK-012, CAP-INF-004, CAP-MIG-023, CAP-MIG-024, CAP-MIG-033, CAP-MIG-034
