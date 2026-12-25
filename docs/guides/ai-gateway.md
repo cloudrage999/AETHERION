@@ -8,10 +8,10 @@ revocable, audited identity.
 
 1. **Register an endpoint.** Supported providers are `openai`, `anthropic`, `google`, `vllm`,
    `ollama` and `openai_compatible`. Give the base URL and a secret reference for the API key.
-   - `deployment_kind` is either `external_api` (the default for hosted providers) or
-     `customer_hosted` (the default for vLLM and Ollama).
+   - `deployment_kind` says where the model runs (see [Deployment kinds](#deployment-kinds)).
+     It defaults to `external_api` for hosted providers and `customer_hosted` for vLLM and Ollama.
    - `max_classification` is the most sensitive data the endpoint may receive. External APIs
-     default to `internal`; customer-hosted endpoints default to `restricted`.
+     default to `internal`; every self-hosted kind defaults to `restricted`.
    - `region` is used by residency rules.
    - Private addresses need `AETHER_AI_ALLOW_PRIVATE_URLS=true`. When that is off, the
      connection itself also refuses private addresses, so DNS changes cannot reach them.
@@ -26,6 +26,37 @@ revocable, audited identity.
 aeth ai chat chat "Summarize yesterday's incidents" --classification internal
 aeth ai usage --group model_version
 ```
+
+## Deployment kinds
+
+| Kind | Meaning | Required fields |
+|---|---|---|
+| `external_api` | A hosted API run by the model vendor. | an API key reference for OpenAI, Anthropic and Google |
+| `customer_hosted` | A model server the organization runs itself. | none |
+| `aetherion_managed` | A model server that runs as a workload in this installation's inventory. | `workload_ref`: a registered, non-retired resource |
+| `dedicated_gpu` | Reserved GPU capacity. | `gpu_model` and `gpu_count` (1-64) |
+
+Every kind except `external_api` is *self-hosted* (`self_hosted: true` on the endpoint).
+Each attempt in a request trace records the endpoint's kind, and
+`GET …/ai/usage?group=deployment_kind` totals requests, tokens and cost per kind.
+
+### Hybrid inference
+
+An alias with `"routing": "hybrid"` sends requests to self-hosted targets first, whatever order
+they are listed in. External APIs are used only as overflow, when every self-hosted target is
+skipped or fails, and only for data up to the alias's `external_max_classification` (default
+`internal`). More sensitive data stays on self-hosted endpoints even when an external endpoint's
+own ceiling would accept it; the trace records the reason. A hybrid alias needs at least one
+self-hosted target. The default `"routing": "ordered"` keeps the listed order.
+
+```sh
+curl -X PUT …/ai/aliases/chat -d '{"targets":["<gpu model>","<managed model>","<external model>"],
+  "routing":"hybrid","external_max_classification":"internal"}'
+```
+
+Limits: AETHERION does not start or scale model servers for these kinds. An `aetherion_managed`
+endpoint points at a workload you deploy through the inventory, and `dedicated_gpu` capacity is
+declared, not measured. The test suite uses local servers that speak each wire format, with no GPU.
 
 ## What the gateway does on every request
 
