@@ -279,13 +279,14 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-ENV-014` | Promotion rules between environments | 🟡 prototype |  | `internal/api/promotion_e2e_test.go#TestEnvironmentPromotionIsolationOrphans` |
 | `CAP-ENV-015` | Orphan detection | 🟡 prototype |  | `internal/api/promotion_e2e_test.go#TestEnvironmentPromotionIsolationOrphans` |
 | `CAP-DEV-001` | Project and repository explorer | 🟡 prototype |  | `internal/api/devportal_e2e_test.go#TestDeveloperPortal`<br/>`internal/devportal/trace.go` |
-| `CAP-DEV-002` | Remote development workspaces | 🟡 prototype |  | `internal/api/workspace_e2e_test.go#TestWorkspaces`<br/>`providers/docker/workspace_test.go#TestLiveWorkspaces` |
+| `CAP-DEV-002` | Remote development workspaces | 🟡 prototype |  | `internal/api/workspace_e2e_test.go#TestWorkspaces`<br/>`providers/docker/workspace_test.go#TestLiveWorkspaces`<br/>`providers/docker/workspace_test.go#TestLiveCodeServer` |
 | `CAP-DEV-003` | Dev Containers support | 🟡 prototype |  | `providers/docker/workspace_test.go#TestLiveDevContainer`<br/>`internal/api/devcontainer_e2e_test.go#TestDevContainerWorkspaces` |
 | `CAP-DEV-004` | Persistent developer home directories | 🟡 prototype |  | `providers/docker/workspace_test.go#TestLiveWorkspaces` |
 | `CAP-DEV-005` | Workspace snapshots | 🟡 prototype |  | `providers/docker/workspace_test.go#TestLiveWorkspaces`<br/>`internal/api/workspace_e2e_test.go#TestWorkspaces` |
 | `CAP-DEV-006` | Workspace quotas, TTL and idle shutdown | 🟡 prototype |  | `internal/api/workspace_e2e_test.go#TestWorkspaces` |
 | `CAP-DEV-007` | Workspace isolation, egress controls and secret isolation | 🟡 prototype |  | `providers/docker/workspace_test.go#TestLiveWorkspaces`<br/>`internal/api/workspace_e2e_test.go#TestWorkspaces` |
 | `CAP-DEV-008` | Toolchain profiles: C/C++, Java, .NET, Go, Python, JavaScript/TypeScript, Rust | 🟡 prototype |  | `internal/jobs/jobs.go`<br/>`deploy/images/toolchains/Dockerfile`<br/>`internal/api/toolchain_e2e_test.go`<br/>`docs/guides/toolchain-builds.md` |
+| `CAP-DEV-010` | Browser IDE providers (code-server, OpenVSCode Server, Eclipse Theia) | 🟡 prototype |  | `providers/docker/workspace_test.go#TestLiveWorkspaces`<br/>`providers/docker/workspace_test.go#TestLiveCodeServer` |
 | `CAP-DEV-011` | Build hosts, SDKs and compilers | 🟡 prototype |  | `deploy/images/toolchains/Dockerfile`<br/>`providers/docker/build.go`<br/>`docs/guides/toolchain-builds.md` |
 | `CAP-DEV-012` | Ephemeral preview environments | 🟡 prototype |  | `internal/api/preview_e2e_test.go#TestPreviewEnvironments` |
 | `CAP-DEV-013` | Developer self-service workflows | 🟡 prototype |  | `internal/api/selfservice_e2e_test.go#TestSelfService`<br/>`docs/guides/self-service.md` |
@@ -555,7 +556,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 - **Phase 0** (1): CAP-REL-009
 - **Phase 2** (1): CAP-INT-026
 - **Phase 4** (3): CAP-INT-007, CAP-INT-010, CAP-INF-003
-- **Phase 5** (8): CAP-INT-028, CAP-INT-029, CAP-INT-030, CAP-INT-076, CAP-INT-088, CAP-DEV-009, CAP-DEV-010, CAP-DPL-009
+- **Phase 5** (7): CAP-INT-028, CAP-INT-029, CAP-INT-030, CAP-INT-076, CAP-INT-088, CAP-DEV-009, CAP-DPL-009
 - **Phase 6** (4): CAP-INT-050, CAP-INT-059, CAP-INT-061, CAP-MIG-027
 - **Phase 7** (1): CAP-INT-043
 - **Phase 8** (1): CAP-INT-100
