@@ -5456,16 +5456,23 @@ domains:
         title: "Model evaluation"
         mode: native
         phase: 12
-        status: planned
+        status: prototype
         security: medium
         airgap: full
+        evidence:
+          - "internal/aieval/aieval_test.go#TestScore"
+          - "internal/api/aieval_e2e_test.go#TestModelEvaluationAndMonitoring"
+        notes: "Evaluation suites (exact, contains, not_contains, regex, json_field) run through the AI gateway against up to four aliases with per-model pass rate, latency, tokens, cost and baseline regression detection. Tested with local OpenAI- and Anthropic-format endpoints with fixed answers; no real model evaluated; deterministic scoring only (no model-graded scoring or significance tests)."
       - id: CAP-AIC-008
         title: "Model monitoring and AI observability"
         mode: native
         phase: 12
-        status: planned
+        status: prototype
         security: medium
         airgap: full
+        evidence:
+          - "internal/api/aieval_e2e_test.go#TestModelEvaluationAndMonitoring"
+        notes: "Per-alias health from gateway traces: error and refusal counts, latency p50/p95/p99, tokens, cost, fallback and injection rates, redactions, hourly series and latest evaluation pass rate, with thresholds marking models degraded. On-demand report; no paging or drift detection on output content; tested with local test endpoints."
       - id: CAP-AIC-009
         title: "RAG infrastructure and vector databases"
         mode: connected
