@@ -5533,23 +5533,36 @@ domains:
         title: "Training and fine-tuning workflows"
         mode: native
         phase: 12
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/api/mltraining_e2e_test.go#TestModelTrainingPipeline"
+          - "providers/mlflow/training_test.go#TestLiveTrainingRecord"
+          - "docs/guides/ml-training.md"
+        notes: "Training runs from a repository in the isolated build sandbox (no network, no credentials, CPU, memory and time limits) on a Docker build host; params as environment variables; metrics and model files from the output directory recorded by the worker in MLflow (params, metrics, commit, image digest, model files via the artifact proxy) with evidence. Fine-tuning is the same flow with your own base weights in the image or repository. Limits: CPU only, one container per run, no distributed training or checkpoints; tested with a stdlib Python script on MLflow 3.19."
       - id: CAP-AIC-012
         title: "MLOps pipelines"
         mode: connected
         phase: 12
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/api/mltraining_e2e_test.go#TestModelTrainingPipeline"
+          - "docs/guides/ml-training.md"
+        notes: "Train, gate, register, promote: a model version is registered only when the metric gate holds (checked by the worker and again by the control plane), and promote_alias opens an mlflow.set_alias change that follows approval policy and re-checks the gate at plan and apply. Tested end to end with Gitea, Docker and MLflow 3.19. Limits: the pipeline shape is fixed (train, gate, register, promote); MLflow is the only tracker."
       - id: CAP-AIC-013
         title: "AI workload scheduling"
         mode: native
         phase: 12
-        status: planned
+        status: prototype
         security: medium
         airgap: full
+        evidence:
+          - "internal/api/mltraining_e2e_test.go#TestModelTrainingPipeline"
+          - "docs/guides/ml-training.md"
+        notes: "Per-organization training queue: priority 0-9 then age, a max_concurrent limit, queue positions, cancellation of queued runs, and the next run started when one finishes, serialized with an advisory lock. Limits: no GPU-aware placement or preemption; it schedules training runs only, not inference or other AI workloads."
       - id: CAP-AIC-014
         title: "Model cost management"
         mode: native

@@ -467,6 +467,9 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-AIC-008` | Model monitoring and AI observability | 🟡 prototype |  | `internal/api/aieval_e2e_test.go#TestModelEvaluationAndMonitoring` |
 | `CAP-AIC-009` | RAG infrastructure and vector databases | 🟡 prototype |  | `providers/postgres/vector_test.go#TestLiveVectorCollections` |
 | `CAP-AIC-010` | Dataset management | 🟡 prototype |  | `internal/api/dataset_e2e_test.go#TestDatasets` |
+| `CAP-AIC-011` | Training and fine-tuning workflows | 🟡 prototype |  | `internal/api/mltraining_e2e_test.go#TestModelTrainingPipeline`<br/>`providers/mlflow/training_test.go#TestLiveTrainingRecord`<br/>`docs/guides/ml-training.md` |
+| `CAP-AIC-012` | MLOps pipelines | 🟡 prototype |  | `internal/api/mltraining_e2e_test.go#TestModelTrainingPipeline`<br/>`docs/guides/ml-training.md` |
+| `CAP-AIC-013` | AI workload scheduling | 🟡 prototype |  | `internal/api/mltraining_e2e_test.go#TestModelTrainingPipeline`<br/>`docs/guides/ml-training.md` |
 | `CAP-AIC-014` | Model cost management | 🟡 prototype |  | `internal/ai/gateway.go`<br/>`internal/api/ai_e2e_test.go#TestAIGateway` |
 | `CAP-AIC-015` | Model access policies | 🟡 prototype |  | `internal/ai/gateway.go`<br/>`internal/api/ai_e2e_test.go#TestAIGateway` |
 | `CAP-AIC-016` | Deployment kinds: external hosted APIs, customer-hosted, AETHERION-managed, dedicated GPU, hybrid inference | 🟡 prototype |  | `internal/api/aideploy_e2e_test.go#TestAIDeploymentKinds`<br/>`docs/guides/ai-gateway.md` |
@@ -583,6 +586,6 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 - **Phase 7** (1): CAP-INT-043
 - **Phase 8** (1): CAP-INT-100
 - **Phase 10** (1): CAP-INT-096
-- **Phase 12** (8): CAP-AIC-001, CAP-AIC-002, CAP-AIC-003, CAP-AIC-004, CAP-AIC-011, CAP-AIC-012, CAP-AIC-013, CAP-AIF-013
+- **Phase 12** (5): CAP-AIC-001, CAP-AIC-002, CAP-AIC-003, CAP-AIC-004, CAP-AIF-013
 - **Phase 14** (6): CAP-INF-005, CAP-DPL-003, CAP-DPL-004, CAP-DPL-005, CAP-DPL-007, CAP-DPL-008
 - **Phase 15** (6): CAP-INT-008, CAP-INT-009, CAP-INT-018, CAP-BRK-012, CAP-INF-004, CAP-MIG-024

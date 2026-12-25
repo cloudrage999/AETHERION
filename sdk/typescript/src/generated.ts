@@ -357,6 +357,11 @@ export class AetherionClient {
     return this.request("POST", `/orgs/${enc(org)}/changes/${enc(id)}/cancel`, query, undefined);
   }
 
+  /** Cancel a queued training run (POST /orgs/{org}/ml/training-runs/{id}/cancel) */
+  cancelTrainingRun(org: string, id: string, query?: Query): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/ml/training-runs/${enc(id)}/cancel`, query, undefined);
+  }
+
   /** Cancel a running transfer (POST /orgs/{org}/transfers/{id}/cancel) */
   cancelTransfer(org: string, id: string, query?: Query): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/transfers/${enc(id)}/cancel`, query, undefined);
@@ -1957,6 +1962,16 @@ export class AetherionClient {
     return this.request("GET", `/orgs/${enc(org)}/supply-chain/policy`, query, undefined);
   }
 
+  /** A training run with its metrics, gate result, model version, promotion change and queue position (GET /orgs/{org}/ml/training-runs/{id}) */
+  getTrainingRun(org: string, id: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/ml/training-runs/${enc(id)}`, query, undefined);
+  }
+
+  /** The training queue policy (GET /orgs/{org}/ml/training-settings) */
+  getTrainingSettings(org: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/ml/training-settings`, query, undefined);
+  }
+
   /** A transfer with progress, checksum, verification and evidence (GET /orgs/{org}/transfers/{id}) */
   getTransfer(org: string, id: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/transfers/${enc(id)}`, query, undefined);
@@ -2892,6 +2907,11 @@ export class AetherionClient {
     return this.request("GET", `/orgs/${enc(org)}/tokens`, query, undefined);
   }
 
+  /** Training runs, newest first (filter by status) (GET /orgs/{org}/ml/training-runs) */
+  listTrainingRuns(org: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/ml/training-runs`, query, undefined);
+  }
+
   /** Recent transfers with live progress and bytes moved in the last 24 hours (GET /orgs/{org}/transfers) */
   listTransfers(org: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/transfers`, query, undefined);
@@ -3350,6 +3370,11 @@ export class AetherionClient {
   /** Set the supply-chain admission and license policy (PUT /orgs/{org}/supply-chain/policy) */
   putSupplyChainPolicy(org: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("PUT", `/orgs/${enc(org)}/supply-chain/policy`, query, body);
+  }
+
+  /** Set how many training runs may run at once (PUT /orgs/{org}/ml/training-settings) */
+  putTrainingSettings(org: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("PUT", `/orgs/${enc(org)}/ml/training-settings`, query, body);
   }
 
   /** Replace the transfer settings (PUT /orgs/{org}/transfer-settings) */
@@ -3945,6 +3970,11 @@ export class AetherionClient {
   /** Start a sprint (one active per project) (POST /orgs/{org}/work/sprints/{id}/start) */
   startSprint(org: string, id: string, query?: Query): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/work/sprints/${enc(id)}/start`, query, undefined);
+  }
+
+  /** Queue a training run: sandboxed training from a repository, recorded in MLflow, gated registration and optional alias promotion (POST /orgs/{org}/ml/training-runs) */
+  startTrainingRun(org: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/ml/training-runs`, query, body);
   }
 
   /** Start a worker-side transfer between two file-store connections (SFTP, SMB, WebDAV, S3) (POST /orgs/{org}/transfers) */

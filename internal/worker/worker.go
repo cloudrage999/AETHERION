@@ -368,6 +368,8 @@ func (w *Worker) executeJob(ctx context.Context, job *jobs.Job) (any, error) {
 		return w.runRegistry(ctx, job)
 	case jobs.KindObsCorrelate:
 		return w.runCorrelate(ctx, job)
+	case jobs.KindTraining:
+		return w.runTraining(ctx, job)
 	case jobs.KindDocBuild:
 		return w.runDocBuild(ctx, job)
 	case jobs.KindAnalysis:
