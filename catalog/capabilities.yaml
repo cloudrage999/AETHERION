@@ -1385,10 +1385,14 @@ domains:
         title: "Crossplane"
         mode: connected
         phase: 15
-        status: planned
+        status: prototype
         security: high
         airgap: full
         providers: ["Crossplane"]
+        evidence:
+          - "providers/crossplane/crossplane_test.go#TestLiveCrossplane"
+          - "docs/guides/kubernetes-operators.md"
+        notes: "Crossplane provider through pkg.crossplane.io and apiextensions.crossplane.io resources: discovery of packages, compositions, XRDs and composite resources; pinned package install/update/removal (removal refused while a provider has managed resources); composite resource create/delete verified by Ready and Synced. Tested against Crossplane 2.0's real CRDs on a real API server (k3s) with the controllers SIMULATED (this workspace cannot run pods); the CI kind job runs real Crossplane for packages only and has not yet been observed passing. Composite resources against real cloud providers are untested (needs cloud credentials)."
       - id: CAP-INT-019
         title: "Docker / container runtimes"
         mode: connected
