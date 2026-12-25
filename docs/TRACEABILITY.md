@@ -202,6 +202,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-INT-097` | k6 load testing | 🟡 prototype |  | `internal/api/loadtest_e2e_test.go#TestLoadTests`<br/>`providers/k6/k6_test.go#TestLiveK6`<br/>`providers/k6/k6.go` |
 | `CAP-INT-098` | restic / Kopia | 🟡 prototype |  | `providers/restic/restic_test.go#TestLiveResticLocal`<br/>`providers/restic/restic_test.go#TestLiveResticS3`<br/>`providers/restic/restic.go` |
 | `CAP-INT-099` | pgBackRest | 🟡 prototype |  | `providers/pgbackrest/pgbackrest_test.go#TestLivePgBackRest`<br/>`providers/pgbackrest/pgbackrest_test.go#TestConfig` |
+| `CAP-INT-100` | Velero | 🟡 prototype |  | `providers/velero/velero_test.go#TestLiveVelero`<br/>`docs/guides/kubernetes-operators.md` |
 | `CAP-INT-101` | OpenCost and cloud cost exports | 🟡 prototype |  | `internal/api/costexports_e2e_test.go#TestCostExports` |
 | `CAP-INT-102` | KServe / MLflow | 🟡 prototype |  | `providers/mlflow/mlflow_test.go#TestLiveMLflow`<br/>`docs/conformance/mlflow.TestLiveMLflow.json`<br/>`docs/guides/mlflow.md` |
 | `CAP-INT-103` | Jira / ServiceNow and ticketing systems | 🟡 prototype |  | `internal/api/pm_e2e_test.go#TestProjectManagement` |
@@ -588,7 +589,6 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 - **Phase 4** (1): CAP-INT-007
 - **Phase 5** (2): CAP-INT-028, CAP-DPL-009
 - **Phase 6** (1): CAP-INT-059
-- **Phase 8** (1): CAP-INT-100
 - **Phase 10** (1): CAP-INT-096
 - **Phase 12** (4): CAP-AIC-001, CAP-AIC-002, CAP-AIC-003, CAP-AIC-004
 - **Phase 14** (6): CAP-INF-005, CAP-DPL-003, CAP-DPL-004, CAP-DPL-005, CAP-DPL-007, CAP-DPL-008

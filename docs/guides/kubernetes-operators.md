@@ -1,0 +1,48 @@
+# Kubernetes-hosted integrations
+
+Some tools run *inside* Kubernetes and are driven through their custom resources: Velero,
+Crossplane, Tekton, Chaos Mesh and Litmus. AETHERION's providers for them talk to the cluster's
+API server with a service account token (`server`, `ca_cert`, optional `tls_server_name` and a
+`namespaces` allowlist, the same settings as the [Kubernetes provider](kubernetes.md)). They never
+install or upgrade the tools themselves: when a tool's CRDs are not served, the provider says so
+and does nothing.
+
+**How these were tested, honestly.** AETHERION's own development workspace has a real Kubernetes
+API server (k3s) but cannot start pods. Each provider's tests therefore run against the tool's
+real CRDs on that real API server (so every object AETHERION writes is validated by the real
+schema), with the tool's controller *simulated* by the test: it writes only the status fields
+the real controller documents. The CI workflow's `kind` job installs the real tools on a kind
+cluster on GitHub's runners and runs the same tests with the real controllers
+(`AETHER_TEST_*_LIVE=1`). Until that job has passed, treat these integrations as built against
+the documented APIs, not proven against the running tools.
+
+## Velero (`velero`, CAP-INT-100)
+
+- **Configuration:** the shared settings plus `velero_namespace` (default `velero`) and
+  `wait_seconds` (how long verification waits for Velero, default 600).
+- **Health:** the API server answers, `velero.io/v1` is served, and at least one backup storage
+  location is `Available`.
+- **Discovery:** storage locations (provider, bucket, default, last validation), schedules (cron,
+  namespaces, last backup), backups (namespaces, location, TTL, items backed up, errors, warnings,
+  completion and expiry) and restores, with stored-in, produced-by-schedule and restores-from
+  relationships.
+- **`velero.create_backup`:** namespaces (`["*"]` for all), excluded resources, a label selector,
+  TTL, storage location and whether to snapshot volumes (off by default). The plan dry-runs the
+  object on the API server. Verified only when Velero reports `Completed` with no errors;
+  `PartiallyFailed` or `Failed` is `verification_failed`.
+- **`velero.create_schedule` / `delete_schedule`:** a cron schedule with the same backup
+  template, verified `Enabled`. Deleting a schedule keeps its backups.
+- **`velero.delete_backup`:** creates Velero's own DeleteBackupRequest, so Velero removes the
+  stored data too; verified when the backup object is gone. High risk.
+- **`velero.restore`:** only from a `Completed` backup; optional namespace subset and namespace
+  mapping (both checked against the connection's allowlist); existing objects are left alone
+  unless `existing_resource_policy` is `update`, which the plan warns about. Verified when the
+  restore is `Completed` without errors.
+
+Objects AETHERION creates carry `app.kubernetes.io/managed-by: aetherion`; an existing object of
+the same name without that label is a conflict, never adopted.
+
+Tested by `providers/velero/velero_test.go#TestLiveVelero` (CRDs from Velero 1.17's own installer
+via `scripts/test-targets.sh velero-crds`; simulated controller here, real Velero with S3-compatible
+storage in the CI kind job, which also checks that a restored ConfigMap appears in the mapped
+namespace).

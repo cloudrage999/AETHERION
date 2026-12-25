@@ -2376,10 +2376,14 @@ domains:
         title: "Velero"
         mode: connected
         phase: 8
-        status: planned
+        status: prototype
         security: high
         airgap: full
         providers: ["Velero"]
+        evidence:
+          - "providers/velero/velero_test.go#TestLiveVelero"
+          - "docs/guides/kubernetes-operators.md"
+        notes: "Velero provider through velero.io/v1 resources: discovery of storage locations, schedules, backups and restores; backups, schedules, backup deletion via DeleteBackupRequest and restores with namespace mapping, verified by Velero's reported phase. Tested against Velero 1.17's real CRDs on a real API server (k3s) with the controller SIMULATED (this workspace cannot run pods); the same test runs against real Velero in the CI kind job, which has not yet been observed passing. Velero installation and storage credentials are out of scope."
       - id: CAP-INT-101
         title: "OpenCost and cloud cost exports"
         mode: connected
