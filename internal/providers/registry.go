@@ -12,6 +12,7 @@ import (
 	"github.com/aetherion/aetherion/pkg/provider"
 	"github.com/aetherion/aetherion/providers/alertmanager"
 	"github.com/aetherion/aetherion/providers/ansible"
+	"github.com/aetherion/aetherion/providers/chaosmesh"
 	"github.com/aetherion/aetherion/providers/clickhouse"
 	"github.com/aetherion/aetherion/providers/crossplane"
 	"github.com/aetherion/aetherion/providers/dnsxfr"
@@ -28,6 +29,7 @@ import (
 	"github.com/aetherion/aetherion/providers/kafka"
 	"github.com/aetherion/aetherion/providers/kubernetes"
 	"github.com/aetherion/aetherion/providers/libvirt"
+	"github.com/aetherion/aetherion/providers/litmus"
 	"github.com/aetherion/aetherion/providers/loki"
 	"github.com/aetherion/aetherion/providers/meshcentral"
 	"github.com/aetherion/aetherion/providers/mlflow"
@@ -104,6 +106,8 @@ func Default() *Registry {
 	r.Register(velero.New())
 	r.Register(crossplane.New())
 	r.Register(tekton.New())
+	r.Register(chaosmesh.New())
+	r.Register(litmus.New())
 	r.Register(mlflow.New())
 	r.Register(woodpecker.New())
 	r.Register(ociregistry.New())

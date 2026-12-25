@@ -282,6 +282,19 @@ yaml.safe_dump_all(docs,open(sys.argv[2],"w"))' "$dir/release.yaml" "$dir/crds.y
   echo "export AETHER_TEST_TEKTON_CRDS=1"
 }
 
+up_chaos_crds() {
+  # Chaos Mesh 2.7 and Litmus chaos-operator CRDs (CAP-INT-096) from their GitHub repositories,
+  # applied to the k3s target. API only, like up_velero_crds.
+  local dir; dir=$(mktemp -d)
+  curl -sSfL -o "$dir/chaosmesh.yaml" https://raw.githubusercontent.com/chaos-mesh/chaos-mesh/v2.7.2/manifests/crd.yaml
+  curl -sSfL -o "$dir/litmus.yaml" https://raw.githubusercontent.com/litmuschaos/chaos-operator/3.12.0/deploy/chaos_crds.yaml
+  for f in chaosmesh litmus; do docker cp "$dir/$f.yaml" aeth-k3s:/tmp/$f-crds.yaml && docker exec aeth-k3s kubectl apply --server-side -f /tmp/$f-crds.yaml >/dev/null; done
+  rm -rf "$dir"
+  mkdir -p "$DIR/litmus"
+  curl -sSfL -o "$DIR/litmus/pod-delete.yaml" https://raw.githubusercontent.com/litmuschaos/chaos-charts/3.12.0/faults/kubernetes/pod-delete/fault.yaml
+  echo "export AETHER_TEST_CHAOS_CRDS=1 AETHER_TEST_LITMUS_POD_DELETE=$DIR/litmus/pod-delete.yaml"
+}
+
 up_meshcentral() {
   # MeshCentral 1.3.3 (CAP-INT-043) from npm on this host, on https://127.0.0.1:4434 with its own
   # root CA (certificate name mesh.aeth.test), local accounts and no agents. One admin account.
@@ -674,6 +687,7 @@ case "${1:-up}" in
   velero-crds) up_velero_crds ;;
   crossplane-crds) up_crossplane_crds ;;
   tekton-crds) up_tekton_crds ;;
+  chaos-crds) up_chaos_crds ;;
   woodpecker) up_woodpecker ;;
   registry2) up_registry2 ;;
   git) up_git ;;
@@ -697,5 +711,5 @@ case "${1:-up}" in
   sshd) up_sshd ;;
   down) docker rm -f aeth-k3s aeth-sshd aeth-mysql aeth-valkey aeth-mongo aeth-redpanda aeth-kafka aeth-rabbitmq aeth-clickhouse aeth-s3 aeth-mssql aeth-webdav aeth-smb aeth-nats aeth-registry aeth-jaeger aeth-grafana aeth-loki aeth-alertmanager aeth-tempo aeth-jenkins aeth-pulsar aeth-ansible-host aeth-pdns aeth-pdns-src aeth-pg-host aeth-redfish aeth-openfga aeth-zabbix-web aeth-zabbix aeth-zbx-db aeth-fw aeth-lb aeth-lb-s1 aeth-lb-s2 aeth-lb-s3 aeth-prometheus aeth-pg17 aeth-pgl-src aeth-pgl-dst aeth-registry2 aeth-gitea-a aeth-gitea-b aeth-grafana2 aeth-pg-primary aeth-pg-standby aeth-oracle aeth-temporal aeth-woodpecker aeth-woodpecker-agent aeth-libvirt aeth-libvirt-b aeth-nfs >/dev/null 2>&1 || true
     (cd /tmp/aeth-harbor/compose 2>/dev/null && docker compose -p aeth-harbor down -v >/dev/null 2>&1) || true ;;
-  *) echo "usage: $0 up|k3s|sshd|data|observability|delivery|ansible|dns|pgbackrest|workspaces|infra|chart-images|libvirt|perf|nfs|harbor|mlflow|meshcentral|velero-crds|crossplane-crds|tekton-crds|down" >&2; exit 2 ;;
+  *) echo "usage: $0 up|k3s|sshd|data|observability|delivery|ansible|dns|pgbackrest|workspaces|infra|chart-images|libvirt|perf|nfs|harbor|mlflow|meshcentral|velero-crds|crossplane-crds|tekton-crds|chaos-crds|down" >&2; exit 2 ;;
 esac
