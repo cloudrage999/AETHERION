@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 556 |
-| ⚪ planned | 38 |
+| 🟡 prototype | 557 |
+| ⚪ planned | 37 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -46,7 +46,7 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [ADM — Administration](#adm-administration) (6, 6 started)
 - [NEX — AETHERION NEXUS — Engineering Intelligence](#nex-aetherion-nexus--engineering-intelligence) (38, 38 started)
 - [CHG — Change Pipeline](#chg-change-pipeline) (9, 9 started)
-- [DPL — Deployment Profiles](#dpl-deployment-profiles) (10, 3 started)
+- [DPL — Deployment Profiles](#dpl-deployment-profiles) (10, 4 started)
 - [REL — Reliability, Performance & Quality Engineering](#rel-reliability-performance--quality-engineering) (9, 8 started)
 - [XPR — Expert Recommendations](#xpr-expert-recommendations) (8, 8 started)
 
@@ -849,7 +849,7 @@ _Source: v6 §27; v7 §12_
 | `CAP-DPL-007` | Managed cloud with isolated cells | native | 14 | ⚪ planned | high |  |
 | `CAP-DPL-008` | Hybrid global management with customer-controlled cells | native | 14 | ⚪ planned | high |  |
 | `CAP-DPL-009` | Helm chart for Kubernetes installation<br/><sub>deploy/helm/aetherion exists (non-root, read-only root filesystem, NetworkPolicy, secrets by reference, optional evaluation PostgreSQL). Rendering rules are tested offline and a server-side dry run against k3s 1.31 passes; the live install through AETHERION's Helm provider runs in CI but has not yet been observed passing: in the development sandbox the k3s node cannot start pod sandboxes (runc fails under nested cgroup v1), so this stays planned.</sub> | native | 5 | ⚪ planned | low |  |
-| `CAP-DPL-010` | Per-profile sizing, ports, backup/restore, upgrade, HA claims, failure modes, runbooks | native | 14 | ⚪ planned | medium |  |
+| `CAP-DPL-010` | Per-profile sizing, ports, backup/restore, upgrade, HA claims, failure modes, runbooks<br/><sub>One reference for every shipped profile (evaluation, small, Kubernetes chart, air-gapped installs) in the same shape: sizing, ports, backup and restore, upgrade, high-availability claim (none for all of them), failure modes and runbooks. A test checks the sizing and port tables against the Compose files and Helm values, the required sections, and that linked guides and named scripts exist. Profiles not yet offered (DPL-003/004/005/007/008) are listed as not offered; failure-mode statements are documentation, not chaos-tested.</sub> | native | 14 | 🟡 prototype | medium |  |
 
 ## REL Reliability, Performance & Quality Engineering
 
