@@ -184,6 +184,12 @@ up_libvirt() {
   echo "export AETHER_TEST_LIBVIRT=127.0.0.1:16509"
 }
 
+up_perf() {
+  # Linux perf in a container, for TestLivePerf (CAP-INT-076).
+  docker build -q -t aetherion/perf-host:test "$(dirname "$0")/targets/perf-host" >/dev/null
+  echo "export AETHER_TEST_PERF_IMAGE=aetherion/perf-host:test"
+}
+
 up_temporal() {
   # Temporal development server (in-memory), for the Temporal dispatch adapter (CAP-KRN-005).
   docker rm -f aeth-temporal >/dev/null 2>&1 || true
@@ -550,6 +556,7 @@ case "${1:-up}" in
   oracle) up_oracle ;;
   temporal) up_temporal ;;
   libvirt) up_libvirt ;;
+  perf) up_perf ;;
   woodpecker) up_woodpecker ;;
   registry2) up_registry2 ;;
   git) up_git ;;
