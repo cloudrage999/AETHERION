@@ -106,6 +106,17 @@ glibc (Debian, Ubuntu and the `mcr.microsoft.com/devcontainers` images do; Alpin
 and `/bin/sh`. code-server cannot be used with a dev container. The no-egress network,
 forwarder, token access, quotas, idle stop and snapshots work as for any other workspace.
 
+## Eclipse Theia
+
+`"ide": "theia"` runs an Eclipse Theia browser image (CAP-INT-088). The admin names it in
+`images.theia`; it must serve `/home/project` on port 3000 (Theia's own images do; the tests use
+`theiacloud/theia-cloud-demo`). Theia has no login of its own, so the forwarder runs in
+token mode: the access link carries `?tkn=…`, the forwarder checks it, sets it as an
+HttpOnly, SameSite=Strict cookie and redirects to the same page without it, and refuses any
+request without that cookie. The token never reaches Theia. WebSockets pass through the gate.
+Home volume, quotas, TTL, idle stop, snapshots and the no-egress network are as for other
+workspaces; dev containers are not supported with Theia.
+
 ## Desktop IDEs over SSH
 
 A workspace with `"ide": "ssh"` runs sshd instead of a browser IDE, so desktop IDEs and
@@ -147,7 +158,7 @@ are not run in the test suite.
 
 ## Not covered
 
-Eclipse Theia (its image could not be fetched for testing), building dev container images or
+Building dev container images or
 features, Compose-based dev containers, port forwarding for `forwardPorts` and
 Kubernetes-hosted workspaces are not implemented. There is no console page yet; the API is the interface.
 
@@ -158,4 +169,5 @@ token absent from jobs, idle stop, TTL, snapshot restore), `providers/docker/wor
 (ubuntu:24.04 as its `ubuntu` user: post-create output, folder owner, token-only access) and
 `internal/api/devcontainer_e2e_test.go#TestDevContainerWorkspaces` (allowlist, refused and ignored
 keys, JSONC, the IDE served from the project image), `providers/docker/workspace_ssh_test.go#TestLiveSSHWorkspace`
-and `internal/api/workspace_ssh_e2e_test.go#TestSSHWorkspaceIDEAccess` (SSH workspaces). Run `scripts/test-targets.sh workspaces`.
+and `internal/api/workspace_ssh_e2e_test.go#TestSSHWorkspaceIDEAccess` (SSH workspaces), `providers/docker/workspace_theia_test.go#TestLiveTheiaWorkspace`
+and `pkg/forward/token_test.go#TestServeToken` (Theia behind the token gate). Run `scripts/test-targets.sh workspaces`.

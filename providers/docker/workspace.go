@@ -32,6 +32,9 @@ type ide struct {
 	home       string
 	args       func(token string) []string
 	env        func(req provider.WorkspaceRequest) ([]string, error)
+	// tokenGate puts the forwarder's token-checking HTTP proxy in front of an IDE that has no
+	// login of its own.
+	tokenGate bool
 }
 
 var ides = map[string]ide{
@@ -46,6 +49,9 @@ var ides = map[string]ide{
 			return []string{"--bind-addr", "0.0.0.0:8080", "--auth", "password", "--disable-telemetry", "--disable-update-check", "/home/coder"}
 		},
 		env: func(r provider.WorkspaceRequest) ([]string, error) { return []string{"PASSWORD=" + r.Token}, nil }},
+	// Eclipse Theia (CAP-INT-088) has no authentication, so the forwarder checks the token. The
+	// image's own entrypoint and command serve /home/project on port 3000.
+	"theia": {port: 3000, home: "/home/project", args: func(string) []string { return nil }, tokenGate: true},
 	// SSH for desktop IDEs and terminals (CAP-DEV-009): the image's entrypoint runs sshd as the
 	// unprivileged user with keys only. The forwarder carries SSH like any other TCP stream.
 	"ssh": {port: 2222, home: "/home/workspace",
@@ -207,7 +213,7 @@ func (c *client) copyVolume(ctx context.Context, image, from, to string) error {
 func (c *client) wsEnsure(ctx context.Context, n wsNames, req provider.WorkspaceRequest) (*provider.WorkspaceState, error) {
 	spec, ok := ides[req.IDE]
 	if !ok {
-		return nil, provider.Business("ide must be openvscode, code-server or ssh")
+		return nil, provider.Business("ide must be openvscode, code-server, theia or ssh")
 	}
 	if len(req.Token) < 24 {
 		return nil, provider.Permanent("workspace token missing", nil)
@@ -316,7 +322,11 @@ func (c *client) wsEnsure(ctx context.Context, n wsNames, req provider.Workspace
 	}
 	if in == nil {
 		target := n.ws + ":" + strconv.Itoa(spec.port)
-		body := map[string]any{"Image": req.ForwarderImage, "Cmd": []string{"forward", "0.0.0.0:3000", target}, "Labels": labels, "ExposedPorts": map[string]any{"3000/tcp": map[string]any{}},
+		cmd, fenv := []string{"forward", "0.0.0.0:3000", target}, []string(nil)
+		if spec.tokenGate {
+			cmd, fenv = []string{"forward-token", "0.0.0.0:3000", target}, []string{"AETH_FORWARD_TOKEN=" + req.Token}
+		}
+		body := map[string]any{"Image": req.ForwarderImage, "Cmd": cmd, "Env": fenv, "Labels": labels, "ExposedPorts": map[string]any{"3000/tcp": map[string]any{}},
 			"HostConfig": map[string]any{"Memory": int64(64 << 20), "NanoCpus": int64(5e8), "ReadonlyRootfs": true, "CapDrop": []string{"ALL"}, "SecurityOpt": []string{"no-new-privileges"},
 				"PidsLimit": 64, "NetworkMode": "bridge", "PortBindings": map[string]any{"3000/tcp": []any{map[string]any{"HostIp": bind, "HostPort": ""}}}}}
 		if _, err := c.Do(ctx, "POST", "/containers/create?name="+n.fwd, body, nil); err != nil {

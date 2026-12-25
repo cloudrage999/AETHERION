@@ -2211,10 +2211,15 @@ domains:
         title: "Eclipse Theia"
         mode: managed
         phase: 5
-        status: planned
+        status: prototype
         security: high
         airgap: full
         providers: ["Eclipse Theia"]
+        evidence:
+          - "providers/docker/workspace_theia_test.go#TestLiveTheiaWorkspace"
+          - "pkg/forward/token_test.go#TestServeToken"
+          - "docs/guides/workspaces.md"
+        notes: "Eclipse Theia as a workspace IDE (ide theia) on Docker hosts. Theia has no authentication, so the forwarder runs as a token-checking HTTP reverse proxy (WebSockets included): the access link's token becomes an HttpOnly SameSite=Strict cookie and is never passed to Theia. Tested live with theiacloud/theia-cloud-demo: anonymous and wrong-token requests refused, IDE served through the gate, no egress. Limits: the organization names the Theia image (no default); no dev containers with Theia; Theia extensions are whatever the image ships."
       - id: CAP-INT-089
         title: "DuckDB"
         mode: native
