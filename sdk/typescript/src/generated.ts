@@ -777,6 +777,11 @@ export class AetherionClient {
     return this.request("POST", `/orgs/${enc(org)}/work/items`, query, body);
   }
 
+  /** Create a Kubernetes workload migration between two Kubernetes connections for the named namespaces (POST /orgs/{org}/k8s-migrations) */
+  createK8sMigration(org: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/k8s-migrations`, query, body);
+  }
+
   /** Record a lesson (POST /orgs/{org}/lessons) */
   createLesson(org: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/lessons`, query, body);
@@ -972,6 +977,11 @@ export class AetherionClient {
     return this.request("POST", `/orgs/${enc(org)}/git-migrations/${enc(id)}/cutover`, query, body);
   }
 
+  /** Request cutover after a clean verification (POST /orgs/{org}/k8s-migrations/{id}/cutover) */
+  cutoverK8sMigration(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/k8s-migrations/${enc(id)}/cutover`, query, body);
+  }
+
   /** Request cutover after a clean verification (POST /orgs/{org}/monitoring-migrations/{id}/cutover) */
   cutoverMonitoringMigration(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/monitoring-migrations/${enc(id)}/cutover`, query, body);
@@ -1075,6 +1085,11 @@ export class AetherionClient {
   /** Approve, reject (named approver) or withdraw (requester) (POST /orgs/{org}/work/approvals/{id}/decision) */
   decideItemApproval(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/work/approvals/${enc(id)}/decision`, query, body);
+  }
+
+  /** Approve or reject cutover (a second person; approval writes an evidence bundle) (POST /orgs/{org}/k8s-migrations/{id}/cutover/decision) */
+  decideK8sMigration(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/k8s-migrations/${enc(id)}/cutover/decision`, query, body);
   }
 
   /** Approve or reject a cutover or decommission request (not by its requester) (POST /orgs/{org}/migrations/{id}/approvals/{aid}/decide) */
@@ -1750,6 +1765,11 @@ export class AetherionClient {
   /** Get a work item by key or id (GET /orgs/{org}/work/items/{key}) */
   getItem(org: string, key: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/work/items/${enc(key)}`, query, undefined);
+  }
+
+  /** Get a Kubernetes workload migration with its last copy and verification per object (GET /orgs/{org}/k8s-migrations/{id}) */
+  getK8sMigration(org: string, id: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/k8s-migrations/${enc(id)}`, query, undefined);
   }
 
   /** Customer-managed key status: key service, key version, last unwrap result, and how many secrets each key protects (never the token) (GET /orgs/{org}/kms) */
@@ -2630,6 +2650,11 @@ export class AetherionClient {
   /** Work items (status, type, assignee_id, sprint_id, milestone_id, parent_id, label, q, mine) (GET /orgs/{org}/work/items) */
   listItems(org: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/work/items`, query, undefined);
+  }
+
+  /** List Kubernetes workload migrations (namespaces between clusters) (GET /orgs/{org}/k8s-migrations) */
+  listK8sMigrations(org: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/k8s-migrations`, query, undefined);
   }
 
   /** List lessons (filter by tag or linked subject) (GET /orgs/{org}/lessons) */
@@ -4072,6 +4097,11 @@ export class AetherionClient {
     return this.request("POST", `/orgs/${enc(org)}/git-migrations/${enc(id)}/sync`, query, undefined);
   }
 
+  /** Start a copy pass in a worker: changed objects of the namespaces are applied to the target (cluster-assigned fields dropped; volume contents not copied) (POST /orgs/{org}/k8s-migrations/{id}/sync) */
+  syncK8sMigration(org: string, id: string, query?: Query): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/k8s-migrations/${enc(id)}/sync`, query, undefined);
+  }
+
   /** Start a copy pass in a worker: folders, dashboards and alert rules whose content hash differs are written by uid; data sources and contact points are never copied (POST /orgs/{org}/monitoring-migrations/{id}/sync) */
   syncMonitoringMigration(org: string, id: string, query?: Query): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/monitoring-migrations/${enc(id)}/sync`, query, undefined);
@@ -4310,6 +4340,11 @@ export class AetherionClient {
   /** Start a verification pass: every branch and tag must point at the same object on both servers (POST /orgs/{org}/git-migrations/{id}/verify) */
   verifyGitMigration(org: string, id: string, query?: Query): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/git-migrations/${enc(id)}/verify`, query, undefined);
+  }
+
+  /** Start a verification pass: every object compares equal in portable form on both clusters (POST /orgs/{org}/k8s-migrations/{id}/verify) */
+  verifyK8sMigration(org: string, id: string, query?: Query): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/k8s-migrations/${enc(id)}/verify`, query, undefined);
   }
 
   /** Start a verification pass: every item must hash the same on both servers and every referenced data source must exist on the target (POST /orgs/{org}/monitoring-migrations/{id}/verify) */

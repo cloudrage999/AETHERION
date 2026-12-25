@@ -584,6 +584,10 @@ class _Operations:
         """Create a work item (epic, story, task, bug, issue, change) (POST /orgs/{org}/work/items)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/work/items", query, body)
 
+    def create_k8s_migration(self, org, query=None, body=None):
+        """Create a Kubernetes workload migration between two Kubernetes connections for the named namespaces (POST /orgs/{org}/k8s-migrations)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/k8s-migrations", query, body)
+
     def create_lesson(self, org, query=None, body=None):
         """Record a lesson (POST /orgs/{org}/lessons)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/lessons", query, body)
@@ -740,6 +744,10 @@ class _Operations:
         """Request cutover after a clean verification (POST /orgs/{org}/git-migrations/{id}/cutover)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/git-migrations/{_q(id, safe='')}/cutover", query, body)
 
+    def cutover_k8s_migration(self, org, id, query=None, body=None):
+        """Request cutover after a clean verification (POST /orgs/{org}/k8s-migrations/{id}/cutover)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/k8s-migrations/{_q(id, safe='')}/cutover", query, body)
+
     def cutover_monitoring_migration(self, org, id, query=None, body=None):
         """Request cutover after a clean verification (POST /orgs/{org}/monitoring-migrations/{id}/cutover)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/monitoring-migrations/{_q(id, safe='')}/cutover", query, body)
@@ -823,6 +831,10 @@ class _Operations:
     def decide_item_approval(self, org, id, query=None, body=None):
         """Approve, reject (named approver) or withdraw (requester) (POST /orgs/{org}/work/approvals/{id}/decision)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/work/approvals/{_q(id, safe='')}/decision", query, body)
+
+    def decide_k8s_migration(self, org, id, query=None, body=None):
+        """Approve or reject cutover (a second person; approval writes an evidence bundle) (POST /orgs/{org}/k8s-migrations/{id}/cutover/decision)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/k8s-migrations/{_q(id, safe='')}/cutover/decision", query, body)
 
     def decide_migration_approval(self, org, id, aid, query=None, body=None):
         """Approve or reject a cutover or decommission request (not by its requester) (POST /orgs/{org}/migrations/{id}/approvals/{aid}/decide)"""
@@ -1363,6 +1375,10 @@ class _Operations:
     def get_item(self, org, key, query=None):
         """Get a work item by key or id (GET /orgs/{org}/work/items/{key})"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/work/items/{_q(key, safe='')}", query, None)
+
+    def get_k8s_migration(self, org, id, query=None):
+        """Get a Kubernetes workload migration with its last copy and verification per object (GET /orgs/{org}/k8s-migrations/{id})"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/k8s-migrations/{_q(id, safe='')}", query, None)
 
     def get_k_m_s(self, org, query=None):
         """Customer-managed key status: key service, key version, last unwrap result, and how many secrets each key protects (never the token) (GET /orgs/{org}/kms)"""
@@ -2067,6 +2083,10 @@ class _Operations:
     def list_items(self, org, query=None):
         """Work items (status, type, assignee_id, sprint_id, milestone_id, parent_id, label, q, mine) (GET /orgs/{org}/work/items)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/work/items", query, None)
+
+    def list_k8s_migrations(self, org, query=None):
+        """List Kubernetes workload migrations (namespaces between clusters) (GET /orgs/{org}/k8s-migrations)"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/k8s-migrations", query, None)
 
     def list_lessons(self, org, query=None):
         """List lessons (filter by tag or linked subject) (GET /orgs/{org}/lessons)"""
@@ -3220,6 +3240,10 @@ class _Operations:
         """Start a mirror pass in a worker: fetch branches and tags into a bare store and push the refs that differ; nothing in the repository is executed (POST /orgs/{org}/git-migrations/{id}/sync)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/git-migrations/{_q(id, safe='')}/sync", query, None)
 
+    def sync_k8s_migration(self, org, id, query=None):
+        """Start a copy pass in a worker: changed objects of the namespaces are applied to the target (cluster-assigned fields dropped; volume contents not copied) (POST /orgs/{org}/k8s-migrations/{id}/sync)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/k8s-migrations/{_q(id, safe='')}/sync", query, None)
+
     def sync_monitoring_migration(self, org, id, query=None):
         """Start a copy pass in a worker: folders, dashboards and alert rules whose content hash differs are written by uid; data sources and contact points are never copied (POST /orgs/{org}/monitoring-migrations/{id}/sync)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/monitoring-migrations/{_q(id, safe='')}/sync", query, None)
@@ -3411,6 +3435,10 @@ class _Operations:
     def verify_git_migration(self, org, id, query=None):
         """Start a verification pass: every branch and tag must point at the same object on both servers (POST /orgs/{org}/git-migrations/{id}/verify)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/git-migrations/{_q(id, safe='')}/verify", query, None)
+
+    def verify_k8s_migration(self, org, id, query=None):
+        """Start a verification pass: every object compares equal in portable form on both clusters (POST /orgs/{org}/k8s-migrations/{id}/verify)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/k8s-migrations/{_q(id, safe='')}/verify", query, None)
 
     def verify_monitoring_migration(self, org, id, query=None):
         """Start a verification pass: every item must hash the same on both servers and every referenced data source must exist on the target (POST /orgs/{org}/monitoring-migrations/{id}/verify)"""
