@@ -1736,6 +1736,10 @@ class _Operations:
         """List an agent's sandboxed runs (GET /orgs/{org}/ai/agents/{id}/runs)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/ai/agents/{_q(id, safe='')}/runs", query, None)
 
+    def list_agent_templates(self, org, query=None):
+        """Lifecycle agent templates: role, scopes, mode and risk ceilings per delivery stage (GET /orgs/{org}/ai/agent-templates)"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/ai/agent-templates", query, None)
+
     def list_agent_workflows(self, org, query=None):
         """List multi-agent workflows (GET /orgs/{org}/ai/agent-workflows)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/ai/agent-workflows", query, None)
