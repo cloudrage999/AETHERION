@@ -1899,6 +1899,13 @@ func (c *Client) GetCostPlan(ctx context.Context, org string, id string, query u
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/cost-plans/"+url.PathEscape(id)+"", query, nil)
 }
 
+// GetDNSMigration: Read a DNS migration with its mapping report, import and certificate changes
+//
+// GET /orgs/{org}/dns-migrations/{id}
+func (c *Client) GetDNSMigration(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/dns-migrations/"+url.PathEscape(id)+"", query, nil)
+}
+
 // GetDRDrill: A DR drill with per-policy results and evidence
 //
 // GET /orgs/{org}/dr/drills/{id}
@@ -2968,6 +2975,13 @@ func (c *Client) ListCostImports(ctx context.Context, org string, query url.Valu
 // GET /orgs/{org}/cost-plans
 func (c *Client) ListCostPlans(ctx context.Context, org string, query url.Values) (*Response, error) {
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/cost-plans", query, nil)
+}
+
+// ListDNSMigrations: List DNS zone migrations
+//
+// GET /orgs/{org}/dns-migrations
+func (c *Client) ListDNSMigrations(ctx context.Context, org string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/dns-migrations", query, nil)
 }
 
 // ListDRPlans: DR plans with last drill and next due date
@@ -4879,6 +4893,13 @@ func (c *Client) StartBuild(ctx context.Context, org string, query url.Values, b
 // POST /orgs/{org}/correlations
 func (c *Client) StartCorrelation(ctx context.Context, org string, query url.Values, body any) (*Response, error) {
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/correlations", query, body)
+}
+
+// StartDNSMigration: Migrate a DNS zone (zone transfer or PowerDNS API source) to PowerDNS with endpoint rewrites, optionally issuing certificates for the migrated names
+//
+// POST /orgs/{org}/dns-migrations
+func (c *Client) StartDNSMigration(ctx context.Context, org string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/dns-migrations", query, body)
 }
 
 // StartDRDrill: Start a DR drill: isolated restore tests with measured RPO/RTO
