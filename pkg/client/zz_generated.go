@@ -198,6 +198,13 @@ func (c *Client) AnswerIdea(ctx context.Context, org string, id string, query ur
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/product-ideas/"+url.PathEscape(id)+"/answers", query, body)
 }
 
+// ApplyArtifactRetention: Request retention: one delete change per unprotected image through the change pipeline
+//
+// POST /orgs/{org}/artifact-repositories/{id}/retention
+func (c *Client) ApplyArtifactRetention(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/artifact-repositories/"+url.PathEscape(id)+"/retention", query, nil)
+}
+
 // ApplyComplianceRetention: Apply retention (prunes behind an anchor, keeps referenced evidence)
 //
 // POST /orgs/{org}/compliance/retention/apply
@@ -679,6 +686,13 @@ func (c *Client) CreateAnchor(ctx context.Context, org string, query url.Values,
 // POST /orgs/{org}/artifacts
 func (c *Client) CreateArtifact(ctx context.Context, org string, query url.Values, body any) (*Response, error) {
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/artifacts", query, body)
+}
+
+// CreateArtifactRepo: Register a repository on an OCI registry connection with protected tag patterns
+//
+// POST /orgs/{org}/artifact-repositories
+func (c *Client) CreateArtifactRepo(ctx context.Context, org string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/artifact-repositories", query, body)
 }
 
 // CreateAssessment: Run and evidence a compliance assessment
@@ -1787,6 +1801,13 @@ func (c *Client) GetArtifact(ctx context.Context, org string, id string, query u
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/artifacts/"+url.PathEscape(id)+"", query, nil)
 }
 
+// GetArtifactRepo: Read a repository's images from the last discovery with their releases, runtime use and protection
+//
+// GET /orgs/{org}/artifact-repositories/{id}
+func (c *Client) GetArtifactRepo(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/artifact-repositories/"+url.PathEscape(id)+"", query, nil)
+}
+
 // GetAssessment: Assessment with control results
 //
 // GET /orgs/{org}/compliance/assessments/{id}
@@ -2578,6 +2599,13 @@ func (c *Client) ImportAdvisories(ctx context.Context, org string, query url.Val
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/advisories/import", query, body)
 }
 
+// ImportArtifactRepoTag: Import a tag as a supply-chain artifact with the digest the registry reported
+//
+// POST /orgs/{org}/artifact-repositories/{id}/import
+func (c *Client) ImportArtifactRepoTag(ctx context.Context, org string, id string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/artifact-repositories/"+url.PathEscape(id)+"/import", query, body)
+}
+
 // ImportAttestation: Import an external DSSE envelope naming this artifact
 //
 // POST /orgs/{org}/artifacts/{id}/attestations/import
@@ -2835,6 +2863,13 @@ func (c *Client) ListAnalyses(ctx context.Context, org string, query url.Values)
 // GET /orgs/{org}/audit/anchors
 func (c *Client) ListAnchors(ctx context.Context, org string, query url.Values) (*Response, error) {
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/audit/anchors", query, nil)
+}
+
+// ListArtifactRepos: List artifact repositories
+//
+// GET /orgs/{org}/artifact-repositories
+func (c *Client) ListArtifactRepos(ctx context.Context, org string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/artifact-repositories", query, nil)
 }
 
 // ListArtifacts: Tracked artifacts
@@ -3990,6 +4025,13 @@ func (c *Client) PipelineTemplate(ctx context.Context, org string, query url.Val
 // POST /hooks/pipelines/{id}/{provider}
 func (c *Client) PipelineWebhook(ctx context.Context, id string, provider string, query url.Values, body any) (*Response, error) {
 	return c.Do(ctx, "POST", "/hooks/pipelines/"+url.PathEscape(id)+"/"+url.PathEscape(provider)+"", query, body)
+}
+
+// PlanArtifactRetention: Show the retention plan: kept images with reasons and images to delete
+//
+// GET /orgs/{org}/artifact-repositories/{id}/retention
+func (c *Client) PlanArtifactRetention(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/artifact-repositories/"+url.PathEscape(id)+"/retention", query, nil)
 }
 
 // PlanMove: Plan moving an organization to another cell: rows per table, blockers (residency, capacity, status, in-flight jobs, other databases) and warnings

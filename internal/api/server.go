@@ -21,6 +21,7 @@ import (
 	"github.com/aetherion/aetherion/internal/access"
 	"github.com/aetherion/aetherion/internal/ai"
 	"github.com/aetherion/aetherion/internal/analysis"
+	"github.com/aetherion/aetherion/internal/artifactrepo"
 	"github.com/aetherion/aetherion/internal/audit"
 	"github.com/aetherion/aetherion/internal/authz"
 	"github.com/aetherion/aetherion/internal/backup"
@@ -128,6 +129,7 @@ type Server struct {
 	Evolution        *evolution.Service
 	EnvGuard         *envguard.Service
 	Intents          *intent.Service
+	ArtifactRepos    *artifactrepo.Service
 	DNSMigrations    *dnsmig.Service
 	Coexistence      *coexist.Service
 	SupplyChain      *supplychain.Service
@@ -632,6 +634,12 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST "+o+"/intents", s.authn(s.createIntent))
 	mux.HandleFunc("GET "+o+"/intents/{id}", s.authn(s.getIntent))
 	mux.HandleFunc("POST "+o+"/intents/{id}/execute", s.authn(s.executeIntent))
+	mux.HandleFunc("GET "+o+"/artifact-repositories", s.authn(s.listArtifactRepos))
+	mux.HandleFunc("POST "+o+"/artifact-repositories", s.authn(s.createArtifactRepo))
+	mux.HandleFunc("GET "+o+"/artifact-repositories/{id}", s.authn(s.getArtifactRepo))
+	mux.HandleFunc("POST "+o+"/artifact-repositories/{id}/import", s.authn(s.importArtifactRepoTag))
+	mux.HandleFunc("GET "+o+"/artifact-repositories/{id}/retention", s.authn(s.planArtifactRetention))
+	mux.HandleFunc("POST "+o+"/artifact-repositories/{id}/retention", s.authn(s.applyArtifactRetention))
 	mux.HandleFunc("GET "+o+"/evolution/paths", s.authn(s.listEvolutionPaths))
 	mux.HandleFunc("POST "+o+"/evolution/paths", s.authn(s.createEvolutionPath))
 	mux.HandleFunc("GET "+o+"/evolution/paths/{id}", s.authn(s.getEvolutionPath))
@@ -1173,6 +1181,7 @@ func mapErr(err error) error {
 	var dmerr *dnsmig.Error
 	var coxerr *coexist.Error
 	var interr *intent.Error
+	var arerr *artifactrepo.Error
 	var bmerr *benchmark.Error
 	var wserr *workspace.Error
 	var polerr *policy.Error
@@ -1232,6 +1241,8 @@ func mapErr(err error) error {
 		return httpx.Errorf(dmerr.Code, errCode(dmerr.Code), "%s", dmerr.Msg)
 	case errors.As(err, &coxerr):
 		return httpx.Errorf(coxerr.Code, errCode(coxerr.Code), "%s", coxerr.Msg)
+	case errors.As(err, &arerr):
+		return httpx.Errorf(arerr.Code, errCode(arerr.Code), "%s", arerr.Msg)
 	case errors.As(err, &interr):
 		return httpx.Errorf(interr.Code, errCode(interr.Code), "%s", interr.Msg)
 	case errors.As(err, &okerr):

@@ -116,6 +116,10 @@ class _Operations:
         """Answer discovery questions; requirements are re-derived from the answers (POST /orgs/{org}/product-ideas/{id}/answers)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/product-ideas/{_q(id, safe='')}/answers", query, body)
 
+    def apply_artifact_retention(self, org, id, query=None):
+        """Request retention: one delete change per unprotected image through the change pipeline (POST /orgs/{org}/artifact-repositories/{id}/retention)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/artifact-repositories/{_q(id, safe='')}/retention", query, None)
+
     def apply_compliance_retention(self, org, query=None):
         """Apply retention (prunes behind an anchor, keeps referenced evidence) (POST /orgs/{org}/compliance/retention/apply)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/compliance/retention/apply", query, None)
@@ -391,6 +395,10 @@ class _Operations:
     def create_artifact(self, org, query=None, body=None):
         """Register an artifact by digest (idempotent) (POST /orgs/{org}/artifacts)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/artifacts", query, body)
+
+    def create_artifact_repo(self, org, query=None, body=None):
+        """Register a repository on an OCI registry connection with protected tag patterns (POST /orgs/{org}/artifact-repositories)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/artifact-repositories", query, body)
 
     def create_assessment(self, org, query=None):
         """Run and evidence a compliance assessment (POST /orgs/{org}/compliance/assessments)"""
@@ -1024,6 +1032,10 @@ class _Operations:
         """An artifact with its SBOM, signatures and attestations (GET /orgs/{org}/artifacts/{id})"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/artifacts/{_q(id, safe='')}", query, None)
 
+    def get_artifact_repo(self, org, id, query=None):
+        """Read a repository's images from the last discovery with their releases, runtime use and protection (GET /orgs/{org}/artifact-repositories/{id})"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/artifact-repositories/{_q(id, safe='')}", query, None)
+
     def get_assessment(self, org, id, query=None):
         """Assessment with control results (GET /orgs/{org}/compliance/assessments/{id})"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/compliance/assessments/{_q(id, safe='')}", query, None)
@@ -1476,6 +1488,10 @@ class _Operations:
         """Import OSV advisories (newer copies only) (POST /orgs/{org}/advisories/import)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/advisories/import", query, body)
 
+    def import_artifact_repo_tag(self, org, id, query=None, body=None):
+        """Import a tag as a supply-chain artifact with the digest the registry reported (POST /orgs/{org}/artifact-repositories/{id}/import)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/artifact-repositories/{_q(id, safe='')}/import", query, body)
+
     def import_attestation(self, org, id, query=None, body=None):
         """Import an external DSSE envelope naming this artifact (POST /orgs/{org}/artifacts/{id}/attestations/import)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/artifacts/{_q(id, safe='')}/attestations/import", query, body)
@@ -1623,6 +1639,10 @@ class _Operations:
     def list_anchors(self, org, query=None):
         """Signed audit chain anchors (GET /orgs/{org}/audit/anchors)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/audit/anchors", query, None)
+
+    def list_artifact_repos(self, org, query=None):
+        """List artifact repositories (GET /orgs/{org}/artifact-repositories)"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/artifact-repositories", query, None)
 
     def list_artifacts(self, org, query=None):
         """Tracked artifacts (GET /orgs/{org}/artifacts)"""
@@ -2283,6 +2303,10 @@ class _Operations:
     def pipeline_webhook(self, id, provider, query=None, body=None):
         """GitHub workflow_run or GitLab pipeline webhook, authenticated by the pipeline's webhook secret (X-Hub-Signature-256 or X-Gitlab-Token) (POST /hooks/pipelines/{id}/{provider})"""
         return self.request("POST", f"/hooks/pipelines/{_q(id, safe='')}/{_q(provider, safe='')}", query, body)
+
+    def plan_artifact_retention(self, org, id, query=None):
+        """Show the retention plan: kept images with reasons and images to delete (GET /orgs/{org}/artifact-repositories/{id}/retention)"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/artifact-repositories/{_q(id, safe='')}/retention", query, None)
 
     def plan_move(self, org, query=None, body=None):
         """Plan moving an organization to another cell: rows per table, blockers (residency, capacity, status, in-flight jobs, other databases) and warnings (POST /platform/orgs/{org}/placement/plan)"""
