@@ -1878,10 +1878,15 @@ domains:
         title: "NFS"
         mode: connected
         phase: 6
-        status: planned
+        status: prototype
         security: medium
         airgap: full
         providers: ["NFS"]
+        evidence:
+          - "providers/nfs/nfs_test.go#TestLiveNFS"
+          - "docs/conformance/nfs.TestLiveNFS.json"
+          - "docs/guides/nfs.md"
+        notes: "NFSv3 provider in pure Go (MOUNT and NFS over TCP, AUTH_SYS): discovery of exports with client lists, the configured export's FSSTAT capacity and top-level directories; create_dir (parents, mode, owner; world-writable refused), set_permissions (previous values recorded) and remove_dir (empty only), each verified over a new connection. Tested against NFS-Ganesha 4.3 (VFS on tmpfs) only, with the result checked by stat on the server; NFSv4, Kerberos, UDP, export configuration and quotas are not supported; knfsd and appliances untested."
       - id: CAP-INT-062
         title: "SMB"
         mode: connected

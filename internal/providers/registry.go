@@ -31,6 +31,7 @@ import (
 	"github.com/aetherion/aetherion/providers/mssql"
 	"github.com/aetherion/aetherion/providers/mysql"
 	"github.com/aetherion/aetherion/providers/nagios"
+	"github.com/aetherion/aetherion/providers/nfs"
 	"github.com/aetherion/aetherion/providers/nftables"
 	"github.com/aetherion/aetherion/providers/ociregistry"
 	"github.com/aetherion/aetherion/providers/openfga"
@@ -89,6 +90,7 @@ func Default() *Registry {
 	r.Register(mssql.New())
 	r.Register(oracle.New())
 	r.Register(libvirt.New())
+	r.Register(nfs.New())
 	r.Register(woodpecker.New())
 	r.Register(ociregistry.New())
 	r.Register(rabbitmq.New())

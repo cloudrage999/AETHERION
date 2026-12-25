@@ -161,6 +161,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-INT-057` | RabbitMQ | 🟡 prototype |  | `providers/rabbitmq/rabbitmq_test.go#TestLiveRabbitMQ`<br/>`providers/rabbitmq/rabbitmq.go` |
 | `CAP-INT-058` | Apache Pulsar | 🟡 prototype |  | `providers/pulsar/pulsar_test.go#TestLivePulsar`<br/>`providers/pulsar/pulsar.go` |
 | `CAP-INT-060` | Amazon S3 and S3-compatible storage | 🟡 prototype |  | `providers/s3/s3_test.go#TestLiveS3`<br/>`providers/s3/s3.go` |
+| `CAP-INT-061` | NFS | 🟡 prototype |  | `providers/nfs/nfs_test.go#TestLiveNFS`<br/>`docs/conformance/nfs.TestLiveNFS.json`<br/>`docs/guides/nfs.md` |
 | `CAP-INT-062` | SMB | 🟡 prototype |  | `internal/api/transfer_e2e_test.go#TestLiveTransfers`<br/>`providers/smb/smb.go` |
 | `CAP-INT-063` | SFTP | 🟡 prototype |  | `internal/api/transfer_e2e_test.go#TestLiveTransfers`<br/>`providers/sftp/sftp.go` |
 | `CAP-INT-064` | WebDAV | 🟡 prototype |  | `internal/api/transfer_e2e_test.go#TestLiveTransfers`<br/>`providers/webdav/webdav.go` |
@@ -570,7 +571,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 - **Phase 2** (1): CAP-INT-026
 - **Phase 4** (1): CAP-INT-007
 - **Phase 5** (5): CAP-INT-028, CAP-INT-030, CAP-INT-088, CAP-DEV-009, CAP-DPL-009
-- **Phase 6** (2): CAP-INT-059, CAP-INT-061
+- **Phase 6** (1): CAP-INT-059
 - **Phase 7** (1): CAP-INT-043
 - **Phase 8** (1): CAP-INT-100
 - **Phase 10** (1): CAP-INT-096
