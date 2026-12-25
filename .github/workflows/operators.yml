@@ -1,0 +1,53 @@
+name: Kubernetes operators
+
+# Real Velero, Crossplane, Tekton Pipelines, Chaos Mesh and Litmus in a kind cluster, with the
+# provider tests in live mode (controllers real, not simulated). Kept apart from CI so a slow or
+# flaky upstream install does not block the main pipeline; its result is reported on its own.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  operators:
+    name: Operators in kind (live)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 3s --health-timeout 3s --health-retries 20
+    env:
+      AETHER_TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/aether_test?sslmode=disable
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with: { go-version-file: go.mod }
+      - uses: azure/setup-helm@v4
+        with: { version: v3.18.4 }
+      - uses: helm/kind-action@v1
+        with:
+          cluster_name: aeth-operators
+          node_image: kindest/node:v1.33.1
+          wait: 120s
+      - name: Create test database
+        run: PGPASSWORD=postgres psql -h localhost -U postgres -c "CREATE DATABASE aether_test"
+      - name: Install the operators
+        run: scripts/kind-operators.sh | tee /tmp/kind.env >> "$GITHUB_ENV"
+      - name: Provider tests against the real operators
+        run: go test -count=1 -v -timeout 30m ./providers/velero ./providers/crossplane ./providers/tekton ./providers/chaosmesh ./providers/litmus ./providers/kubernetes
+      - name: Kubernetes workload migration end to end
+        run: go test -count=1 -v -run TestK8sMigration ./internal/api
+      - name: Cluster state on failure
+        if: failure()
+        run: |
+          kubectl get pods -A -o wide || true
+          kubectl get events -A --sort-by=.lastTimestamp | tail -100 || true
