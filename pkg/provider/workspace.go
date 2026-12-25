@@ -1,6 +1,14 @@
 package provider
 
-import "context"
+import (
+	"context"
+	"crypto/ed25519"
+	"crypto/sha256"
+	"encoding/pem"
+	"strings"
+
+	"golang.org/x/crypto/ssh"
+)
 
 // WorkspaceHost is implemented by providers that can host browser-IDE developer workspaces
 // (CAP-DEV-002..007, CAP-DEV-010). The control plane decides; the host only executes.
@@ -44,6 +52,9 @@ type WorkspaceRequest struct {
 	// DevContainer, when set, runs the workspace in the project's dev container image with the
 	// IDE server mounted read-only from Image (CAP-DEV-003).
 	DevContainer *DevContainer `json:"devcontainer,omitempty"`
+	// SSHKeys are the owner's public keys (authorized_keys lines) for the ssh IDE kind
+	// (CAP-DEV-009). Public keys, not secrets.
+	SSHKeys []string `json:"ssh_keys,omitempty"`
 }
 
 // DevContainer is the validated subset of a devcontainer.json that a host applies.
@@ -65,4 +76,22 @@ type WorkspaceState struct {
 	Snapshot     string `json:"snapshot,omitempty"`
 	SizeBytes    int64  `json:"size_bytes,omitempty"`
 	Detail       string `json:"detail,omitempty"`
+}
+
+// WorkspaceSSHHostKey derives an SSH workspace's ed25519 host key from its access token, so the
+// worker can hand it to sshd and the control plane can publish the matching known_hosts entry
+// without storing another secret. It returns the private key (OpenSSH PEM) and the public key
+// in authorized_keys form.
+func WorkspaceSSHHostKey(token string) (privatePEM string, public string, err error) {
+	seed := sha256.Sum256([]byte("aetherion-workspace-ssh-host-key\x00" + token))
+	priv := ed25519.NewKeyFromSeed(seed[:])
+	blk, err := ssh.MarshalPrivateKey(priv, "aetherion-workspace")
+	if err != nil {
+		return "", "", err
+	}
+	pub, err := ssh.NewPublicKey(priv.Public())
+	if err != nil {
+		return "", "", err
+	}
+	return string(pem.EncodeToMemory(blk)), strings.TrimSpace(string(ssh.MarshalAuthorizedKey(pub))), nil
 }

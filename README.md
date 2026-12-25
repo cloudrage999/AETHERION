@@ -221,7 +221,7 @@ control plane. See the [SDK guide](docs/guides/sdks.md).
 
 AETHERION is **pre-alpha**. The [vision](docs/PRODUCT_VISION.md) is very large: it runs from idea to production
 and continuous evolution. This repository implements a deep, tested vertical slice of it, and tracks everything
-else in the [capability catalog](docs/CAPABILITY_CATALOG.md). **563 of 594** capabilities are at `prototype`, and
+else in the [capability catalog](docs/CAPABILITY_CATALOG.md). **564 of 594** capabilities are at `prototype`, and
 each one cites the tests that prove it. The rest are `planned`, and none are hidden.
 
 ### Implemented and tested
@@ -281,7 +281,7 @@ each one cites the tests that prove it. The rest are `planned`, and none are hid
 ### On the roadmap
 
 Live Helm install (blocked in this sandbox's Kubernetes) · VMware, OpenStack, Proxmox and public cloud accounts ·
-GPU scheduling, model hosting and MLOps · Dev Containers and browser IDE providers · controlled multi-agent
+GPU scheduling, model hosting and training pipelines · Eclipse Theia · controlled multi-agent
 orchestration · tenant placement and migration between cells · Temporal adapter · idea-to-specification startup
 workspace · CI release signing and vulnerability gating for AETHERION itself.
 See the [roadmap](ROADMAP.md) for the order.
@@ -405,7 +405,7 @@ docs/           vision, ADRs, architecture, security, guides, generated catalog
 - [PostgreSQL backups with pgBackRest](docs/guides/pgbackrest.md)
 - [Offsite and immutable backups (S3 object lock)](docs/guides/offsite-backups.md)
 - [Engineering benchmarks and regression detection](docs/guides/benchmarks.md)
-- [Browser-IDE developer workspaces](docs/guides/workspaces.md)
+- [Developer workspaces: browser IDEs, Dev Containers and SSH for desktop IDEs](docs/guides/workspaces.md)
 - [OpenFGA stores, models and tuples](docs/guides/openfga.md)
 - [Worker identity with mTLS](docs/guides/worker-identity.md)
 - [Worker egress controls](docs/guides/worker-egress.md)
