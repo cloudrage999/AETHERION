@@ -11,13 +11,21 @@ SSHD_IMAGE=${SSHD_IMAGE:-docker.io/linuxserver/openssh-server:latest}
 NET_ARGS=(--network host)
 
 up_k3s() {
+  # A test node shares the developer's disk: the default eviction thresholds (10-15% free) would
+  # taint it with disk-pressure on any well-used machine, so they are set to 1%.
   mkdir -p "$DIR/k3s"
   docker rm -f aeth-k3s >/dev/null 2>&1 || true
   docker run -d --name aeth-k3s --privileged "${NET_ARGS[@]}" \
     -e K3S_KUBECONFIG_OUTPUT=/out/kubeconfig.yaml -e K3S_KUBECONFIG_MODE=644 -v "$DIR/k3s:/out" \
-    "$K3S_IMAGE" server --disable=traefik,metrics-server --https-listen-port=6443 >/dev/null
+    "$K3S_IMAGE" server --disable=traefik,metrics-server --https-listen-port=6443 \
+    '--kubelet-arg=eviction-hard=imagefs.available<1%,nodefs.available<1%' >/dev/null
   for _ in $(seq 1 90); do
     docker exec aeth-k3s kubectl get --raw /readyz >/dev/null 2>&1 && break
+    sleep 2
+  done
+  # /readyz can answer before the node registers; wait for the default service account too.
+  for _ in $(seq 1 90); do
+    docker exec aeth-k3s kubectl -n kube-system get serviceaccount default >/dev/null 2>&1 && break
     sleep 2
   done
   docker exec aeth-k3s kubectl -n kube-system create serviceaccount aetherion >/dev/null 2>&1 || true
@@ -320,7 +328,11 @@ chart_images() {
   # the k3s node, so the Helm chart test runs without a registry for application images.
   docker image inspect aetherion/aetherd:dev aetherion/aeth-worker:dev >/dev/null
   docker image inspect postgres:17-alpine >/dev/null 2>&1 || docker pull -q postgres:17-alpine >/dev/null
-  docker save --platform linux/amd64 aetherion/aetherd:dev aetherion/aeth-worker:dev postgres:17-alpine | docker exec -i aeth-k3s ctr -n k8s.io images import - >/dev/null
+  # k3s's own pause, storage and DNS images, for nodes that cannot pull from Docker Hub themselves.
+  local sys="rancher/mirrored-pause:3.6 rancher/mirrored-library-busybox:1.36.1 rancher/local-path-provisioner:v0.0.30 rancher/mirrored-coredns-coredns:1.12.0"
+  for i in $sys; do docker image inspect "$i" >/dev/null 2>&1 || docker pull -q "$i" >/dev/null; done
+  # shellcheck disable=SC2086
+  docker save --platform linux/amd64 aetherion/aetherd:dev aetherion/aeth-worker:dev postgres:17-alpine $sys | docker exec -i aeth-k3s ctr -n k8s.io images import - >/dev/null
   echo "export AETHER_TEST_CHART_IMAGES=dev"
 }
 
