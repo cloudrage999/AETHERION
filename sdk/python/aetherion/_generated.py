@@ -864,6 +864,10 @@ class _Operations:
         """Delete a benchmark and its runs (DELETE /orgs/{org}/benchmarks/{id})"""
         return self.request("DELETE", f"/orgs/{_q(org, safe='')}/benchmarks/{_q(id, safe='')}", query, None)
 
+    def delete_brk_feed(self, org, id, query=None):
+        """Unsubscribe and retire the feed's offerings (DELETE /orgs/{org}/brokerage/marketplace/feeds/{id})"""
+        return self.request("DELETE", f"/orgs/{_q(org, safe='')}/brokerage/marketplace/feeds/{_q(id, safe='')}", query, None)
+
     def delete_change_policy(self, org, id, query=None, body=None):
         """Delete a change policy (reason required, audited with its hash) (DELETE /orgs/{org}/change-policies/{id})"""
         return self.request("DELETE", f"/orgs/{_q(org, safe='')}/change-policies/{_q(id, safe='')}", query, body)
@@ -1147,6 +1151,10 @@ class _Operations:
     def get_blueprint(self, org, id, query=None):
         """Blueprint version with its canonical spec (GET /orgs/{org}/blueprints/{id})"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/blueprints/{_q(id, safe='')}", query, None)
+
+    def get_brk_feed(self, org, id, query=None):
+        """A marketplace feed (GET /orgs/{org}/brokerage/marketplace/feeds/{id})"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/brokerage/marketplace/feeds/{_q(id, safe='')}", query, None)
 
     def get_brk_offering(self, org, id, query=None):
         """An offering (GET /orgs/{org}/brokerage/offerings/{id})"""
@@ -1807,6 +1815,10 @@ class _Operations:
     def list_blueprints(self, org, query=None):
         """List blueprint versions (specs omitted) (GET /orgs/{org}/blueprints)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/blueprints", query, None)
+
+    def list_brk_feeds(self, org, query=None):
+        """Marketplace feed subscriptions (GET /orgs/{org}/brokerage/marketplace/feeds)"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/brokerage/marketplace/feeds", query, None)
 
     def list_brk_offerings(self, org, query=None):
         """Offerings in the brokerage catalog (filter by category) (GET /orgs/{org}/brokerage/offerings)"""
@@ -2716,6 +2728,10 @@ class _Operations:
         """Re-run the chunks that produced open rejected records (POST /orgs/{org}/migrations/{id}/waves/{wid}/redrive)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/migrations/{_q(id, safe='')}/waves/{_q(wid, safe='')}/redrive", query, None)
 
+    def refresh_brk_feed(self, org, id, query=None):
+        """Fetch, verify and sync a feed (POST /orgs/{org}/brokerage/marketplace/feeds/{id}/refresh)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/brokerage/marketplace/feeds/{_q(id, safe='')}/refresh", query, None)
+
     def refresh_coexistence(self, org, id, query=None, body=None):
         """Read lag, per-table state and row counts (POST /orgs/{org}/coexistence/{id}/refresh)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/coexistence/{_q(id, safe='')}/refresh", query, body)
@@ -3175,6 +3191,10 @@ class _Operations:
     def submit_postmortem(self, org, id, query=None):
         """Submit postmortem (POST /orgs/{org}/incidents/{id}/postmortem/submit)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/incidents/{_q(id, safe='')}/postmortem/submit", query, None)
+
+    def subscribe_brk_feed(self, org, query=None, body=None):
+        """Subscribe to a provider's signed offering feed (POST /orgs/{org}/brokerage/marketplace/feeds)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/brokerage/marketplace/feeds", query, body)
 
     def summary(self, org, query=None):
         """Command-center summary (totals, entity types, relationship methods, recent activity) (GET /orgs/{org}/summary)"""

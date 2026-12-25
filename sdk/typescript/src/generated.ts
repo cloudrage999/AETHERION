@@ -1127,6 +1127,11 @@ export class AetherionClient {
     return this.request("DELETE", `/orgs/${enc(org)}/benchmarks/${enc(id)}`, query, undefined);
   }
 
+  /** Unsubscribe and retire the feed's offerings (DELETE /orgs/{org}/brokerage/marketplace/feeds/{id}) */
+  deleteBrkFeed(org: string, id: string, query?: Query): Promise<any> {
+    return this.request("DELETE", `/orgs/${enc(org)}/brokerage/marketplace/feeds/${enc(id)}`, query, undefined);
+  }
+
   /** Delete a change policy (reason required, audited with its hash) (DELETE /orgs/{org}/change-policies/{id}) */
   deleteChangePolicy(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("DELETE", `/orgs/${enc(org)}/change-policies/${enc(id)}`, query, body);
@@ -1480,6 +1485,11 @@ export class AetherionClient {
   /** Blueprint version with its canonical spec (GET /orgs/{org}/blueprints/{id}) */
   getBlueprint(org: string, id: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/blueprints/${enc(id)}`, query, undefined);
+  }
+
+  /** A marketplace feed (GET /orgs/{org}/brokerage/marketplace/feeds/{id}) */
+  getBrkFeed(org: string, id: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/brokerage/marketplace/feeds/${enc(id)}`, query, undefined);
   }
 
   /** An offering (GET /orgs/{org}/brokerage/offerings/{id}) */
@@ -2305,6 +2315,11 @@ export class AetherionClient {
   /** List blueprint versions (specs omitted) (GET /orgs/{org}/blueprints) */
   listBlueprints(org: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/blueprints`, query, undefined);
+  }
+
+  /** Marketplace feed subscriptions (GET /orgs/{org}/brokerage/marketplace/feeds) */
+  listBrkFeeds(org: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/brokerage/marketplace/feeds`, query, undefined);
   }
 
   /** Offerings in the brokerage catalog (filter by category) (GET /orgs/{org}/brokerage/offerings) */
@@ -3442,6 +3457,11 @@ export class AetherionClient {
     return this.request("POST", `/orgs/${enc(org)}/migrations/${enc(id)}/waves/${enc(wid)}/redrive`, query, undefined);
   }
 
+  /** Fetch, verify and sync a feed (POST /orgs/{org}/brokerage/marketplace/feeds/{id}/refresh) */
+  refreshBrkFeed(org: string, id: string, query?: Query): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/brokerage/marketplace/feeds/${enc(id)}/refresh`, query, undefined);
+  }
+
   /** Read lag, per-table state and row counts (POST /orgs/{org}/coexistence/{id}/refresh) */
   refreshCoexistence(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/coexistence/${enc(id)}/refresh`, query, body);
@@ -4015,6 +4035,11 @@ export class AetherionClient {
   /** Submit postmortem (POST /orgs/{org}/incidents/{id}/postmortem/submit) */
   submitPostmortem(org: string, id: string, query?: Query): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/incidents/${enc(id)}/postmortem/submit`, query, undefined);
+  }
+
+  /** Subscribe to a provider's signed offering feed (POST /orgs/{org}/brokerage/marketplace/feeds) */
+  subscribeBrkFeed(org: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/brokerage/marketplace/feeds`, query, body);
   }
 
   /** Command-center summary (totals, entity types, relationship methods, recent activity) (GET /orgs/{org}/summary) */

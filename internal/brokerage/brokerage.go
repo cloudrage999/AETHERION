@@ -75,10 +75,10 @@ func (s *Service) audit(ctx context.Context, tx pgx.Tx, tenantID, cellID, actor,
 
 var (
 	categories = []string{"compute", "bare_metal", "gpu", "kubernetes", "database", "storage", "backup", "networking", "model", "inference"}
-	sources    = []string{"internal", "provider_api", "customer_account", "contract"}
+	sources    = []string{"internal", "provider_api", "customer_account", "contract", "marketplace"}
 	units      = []string{"hour", "month", "gb_month", "mtok", "unit"}
 	billing    = []string{"on_demand", "reserved", "committed", "spot", "flat", "free", "internal_chargeback"}
-	priceSrc   = []string{"manual", "imported", "contract", "internal"}
+	priceSrc   = []string{"manual", "imported", "contract", "internal", "marketplace"}
 	avail      = []string{"available", "limited", "waitlist", "unavailable"}
 )
 
@@ -125,7 +125,7 @@ func (o *Offering) normalize() error {
 		return bad("category must be one of %s", strings.Join(categories, ", "))
 	}
 	if !slices.Contains(sources, o.Source) {
-		return bad("source must be internal, provider_api, customer_account or contract")
+		return bad("source must be internal, provider_api, customer_account, contract or marketplace")
 	}
 	if !slices.Contains(units, o.Unit) {
 		return bad("unit must be hour, month, gb_month, mtok or unit")

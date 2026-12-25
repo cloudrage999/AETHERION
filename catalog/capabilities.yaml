@@ -3044,10 +3044,13 @@ domains:
         title: "Public resource-provider marketplace"
         mode: native
         phase: 15
-        status: planned
+        status: prototype
         security: low
         airgap: full
-        notes: "Only after trust, SDK and lifecycle controls exist"
+        evidence:
+          - "internal/api/brkmarket_e2e_test.go#TestMarketplaceFeeds"
+          - "docs/guides/brokerage.md"
+        notes: "Providers publish Ed25519-signed offering feeds at their own URLs; organizations subscribe with the publisher's key. Refresh verifies signature and publisher, refuses replays (sequence must grow) and expired feeds, syncs offerings as source marketplace under the feed's name, retires withdrawn ones and strips provisioning and resource links; a rejected feed changes nothing. Fetches refuse private addresses and redirects by default. Limits: no hosted public marketplace or publisher directory; refreshes run on request, not on a schedule."
   - code: INF
     name: "Infrastructure & Cloud Orchestration"
     source: "v6 §7; v7 §4.3"
