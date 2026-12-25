@@ -133,6 +133,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-INT-025` | GitLab | 🟡 prototype |  | `internal/delivery/webhooks.go`<br/>`internal/delivery/junit_test.go` |
 | `CAP-INT-027` | Jenkins | 🟡 prototype |  | `providers/jenkins/jenkins_test.go#TestLiveJenkins`<br/>`providers/jenkins/jenkins.go` |
 | `CAP-INT-029` | Woodpecker CI | 🟡 prototype |  | `providers/woodpecker/woodpecker_test.go#TestLiveWoodpecker` |
+| `CAP-INT-030` | Harbor | 🟡 prototype |  | `providers/harbor/harbor_test.go#TestLiveHarbor`<br/>`docs/conformance/harbor.TestLiveHarbor.json`<br/>`docs/guides/harbor.md` |
 | `CAP-INT-031` | OCI registries | 🟡 prototype |  | `providers/ociregistry/ociregistry_test.go#TestLiveRegistry`<br/>`internal/api/observability_e2e_test.go#TestLiveObservability`<br/>`providers/ociregistry/ociregistry.go` |
 | `CAP-INT-032` | OpenTelemetry | 🟡 prototype |  | `pkg/tracing/tracing_test.go#TestLiveJaegerExport`<br/>`pkg/tracing/tracing_test.go#TestExportAndMiddleware`<br/>`internal/api/observability_e2e_test.go#TestLiveObservability`<br/>`pkg/tracing/tracing.go` |
 | `CAP-INT-033` | Prometheus | 🟡 prototype |  | `providers/prometheus/prometheus_test.go#TestLivePrometheus`<br/>`internal/api/oracle_e2e_test.go#TestCapacityOracle`<br/>`internal/oracle/oracle.go` |
@@ -574,7 +575,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 - **Phase 0** (1): CAP-REL-009
 - **Phase 2** (1): CAP-INT-026
 - **Phase 4** (1): CAP-INT-007
-- **Phase 5** (5): CAP-INT-028, CAP-INT-030, CAP-INT-088, CAP-DEV-009, CAP-DPL-009
+- **Phase 5** (4): CAP-INT-028, CAP-INT-088, CAP-DEV-009, CAP-DPL-009
 - **Phase 6** (1): CAP-INT-059
 - **Phase 7** (1): CAP-INT-043
 - **Phase 8** (1): CAP-INT-100
