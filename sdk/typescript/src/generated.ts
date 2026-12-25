@@ -217,6 +217,11 @@ export class AetherionClient {
     return this.request("POST", `/orgs/${enc(org)}/ops/services/${enc(id)}/operations-kit`, query, body);
   }
 
+  /** Rewrite every dependent reference in one transaction (POST /orgs/{org}/provider-replacements/{id}/apply) */
+  applyReplacement(org: string, id: string, query?: Query): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/provider-replacements/${enc(id)}/apply`, query, undefined);
+  }
+
   /** Prune closed observation history older than each policy (audited) (POST /orgs/{org}/retention-policies/apply) */
   applyRetention(org: string, query?: Query): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/retention-policies/apply`, query, undefined);
@@ -245,6 +250,11 @@ export class AetherionClient {
   /** Approve a release (not by its creator) (POST /orgs/{org}/releases/{id}/approve) */
   approveRelease(org: string, id: string, query?: Query): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/releases/${enc(id)}/approve`, query, undefined);
+  }
+
+  /** Approve a compatible replacement (someone other than the planner) (POST /orgs/{org}/provider-replacements/{id}/approve) */
+  approveReplacement(org: string, id: string, query?: Query): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/provider-replacements/${enc(id)}/approve`, query, undefined);
   }
 
   /** Layered architecture view of services, their dependencies, entities and APIs (GET /orgs/{org}/architecture) */
@@ -835,6 +845,11 @@ export class AetherionClient {
   /** Add an SSH, RDP or VNC target (POST /orgs/{org}/remote/targets) */
   createRemoteTarget(org: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/remote/targets`, query, body);
+  }
+
+  /** Plan replacing a connection: list dependents and check them against the replacement provider (POST /orgs/{org}/provider-replacements) */
+  createReplacement(org: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/provider-replacements`, query, body);
   }
 
   /** Initialize an empty repository on a Git connection with a generated first commit (worker push, refuses existing history) (POST /orgs/{org}/repository-inits) */
@@ -1782,6 +1797,11 @@ export class AetherionClient {
     return this.request("GET", `/orgs/${enc(org)}/remote/targets/${enc(id)}`, query, undefined);
   }
 
+  /** Get a provider replacement with its plan (GET /orgs/{org}/provider-replacements/{id}) */
+  getReplacement(org: string, id: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/provider-replacements/${enc(id)}`, query, undefined);
+  }
+
   /** One repository initialization: status, pushed commit and files (GET /orgs/{org}/repository-inits/{id}) */
   getRepoInit(org: string, id: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/repository-inits/${enc(id)}`, query, undefined);
@@ -2647,6 +2667,11 @@ export class AetherionClient {
     return this.request("GET", `/orgs/${enc(org)}/remote/targets`, query, undefined);
   }
 
+  /** List provider replacements (GET /orgs/{org}/provider-replacements) */
+  listReplacements(org: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/provider-replacements`, query, undefined);
+  }
+
   /** Repository initializations (GET /orgs/{org}/repository-inits) */
   listRepoInits(org: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/repository-inits`, query, undefined);
@@ -3500,6 +3525,11 @@ export class AetherionClient {
   /** Clear the migrated target tables (partial rollbacks need acknowledge_partial) (POST /orgs/{org}/migrations/{id}/rollback) */
   rollbackMigration(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/migrations/${enc(id)}/rollback`, query, body);
+  }
+
+  /** Restore the recorded references (POST /orgs/{org}/provider-replacements/{id}/rollback) */
+  rollbackReplacement(org: string, id: string, query?: Query): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/provider-replacements/${enc(id)}/rollback`, query, undefined);
   }
 
   /** Rewrap the org's data key under the newest version of the customer key (POST /orgs/{org}/kms/rotate) */

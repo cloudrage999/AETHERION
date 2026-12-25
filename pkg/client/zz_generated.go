@@ -233,6 +233,13 @@ func (c *Client) ApplyOpsKit(ctx context.Context, org string, id string, query u
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/ops/services/"+url.PathEscape(id)+"/operations-kit", query, body)
 }
 
+// ApplyReplacement: Rewrite every dependent reference in one transaction
+//
+// POST /orgs/{org}/provider-replacements/{id}/apply
+func (c *Client) ApplyReplacement(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/provider-replacements/"+url.PathEscape(id)+"/apply", query, nil)
+}
+
 // ApplyRetention: Prune closed observation history older than each policy (audited)
 //
 // POST /orgs/{org}/retention-policies/apply
@@ -273,6 +280,13 @@ func (c *Client) ApproveMapping(ctx context.Context, org string, id string, vers
 // POST /orgs/{org}/releases/{id}/approve
 func (c *Client) ApproveRelease(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/releases/"+url.PathEscape(id)+"/approve", query, nil)
+}
+
+// ApproveReplacement: Approve a compatible replacement (someone other than the planner)
+//
+// POST /orgs/{org}/provider-replacements/{id}/approve
+func (c *Client) ApproveReplacement(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/provider-replacements/"+url.PathEscape(id)+"/approve", query, nil)
 }
 
 // Architecture: Layered architecture view of services, their dependencies, entities and APIs
@@ -1099,6 +1113,13 @@ func (c *Client) CreateRelease(ctx context.Context, org string, query url.Values
 // POST /orgs/{org}/remote/targets
 func (c *Client) CreateRemoteTarget(ctx context.Context, org string, query url.Values, body any) (*Response, error) {
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/remote/targets", query, body)
+}
+
+// CreateReplacement: Plan replacing a connection: list dependents and check them against the replacement provider
+//
+// POST /orgs/{org}/provider-replacements
+func (c *Client) CreateReplacement(ctx context.Context, org string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/provider-replacements", query, body)
 }
 
 // CreateRepoInit: Initialize an empty repository on a Git connection with a generated first commit (worker push, refuses existing history)
@@ -2424,6 +2445,13 @@ func (c *Client) GetRemoteTarget(ctx context.Context, org string, id string, que
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/remote/targets/"+url.PathEscape(id)+"", query, nil)
 }
 
+// GetReplacement: Get a provider replacement with its plan
+//
+// GET /orgs/{org}/provider-replacements/{id}
+func (c *Client) GetReplacement(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/provider-replacements/"+url.PathEscape(id)+"", query, nil)
+}
+
 // GetRepoInit: One repository initialization: status, pushed commit and files
 //
 // GET /orgs/{org}/repository-inits/{id}
@@ -3635,6 +3663,13 @@ func (c *Client) ListRemoteTargets(ctx context.Context, org string, query url.Va
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/remote/targets", query, nil)
 }
 
+// ListReplacements: List provider replacements
+//
+// GET /orgs/{org}/provider-replacements
+func (c *Client) ListReplacements(ctx context.Context, org string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/provider-replacements", query, nil)
+}
+
 // ListRepoInits: Repository initializations
 //
 // GET /orgs/{org}/repository-inits
@@ -4830,6 +4865,13 @@ func (c *Client) RollbackExtension(ctx context.Context, org string, id string, q
 // POST /orgs/{org}/migrations/{id}/rollback
 func (c *Client) RollbackMigration(ctx context.Context, org string, id string, query url.Values, body any) (*Response, error) {
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/migrations/"+url.PathEscape(id)+"/rollback", query, body)
+}
+
+// RollbackReplacement: Restore the recorded references
+//
+// POST /orgs/{org}/provider-replacements/{id}/rollback
+func (c *Client) RollbackReplacement(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/provider-replacements/"+url.PathEscape(id)+"/rollback", query, nil)
 }
 
 // RotateKMS: Rewrap the org's data key under the newest version of the customer key
