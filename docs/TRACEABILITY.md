@@ -207,6 +207,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-UXW-003` | Investor & resource-provider workspace (catalog, capacity, allocations, commitments, utilization, ownership records) | 🟡 prototype |  | `internal/api/providerws_e2e_test.go#TestProviderWorkspace`<br/>`web/e2e/provider.spec.ts`<br/>`web/src/pages/ProviderWorkspace.tsx`<br/>`docs/guides/provider-workspace.md` |
 | `CAP-UXW-004` | Localization and right-to-left (Persian) support | 🟡 prototype |  | `web/e2e/rtl.spec.ts`<br/>`web/src/lib/i18n.tsx` |
 | `CAP-UXW-005` | Accessibility audit (WCAG 2.2 AA) | 🟡 prototype |  | `web/e2e/a11y.spec.ts` |
+| `CAP-UXW-006` | Optional 3D visualization of the digital twin | 🟡 prototype |  | `web/e2e/graph3d.spec.ts`<br/>`web/src/lib/layout3d.test.ts`<br/>`web/src/components/Graph3D.tsx` |
 | `CAP-PRJ-001` | Projects and products with ownership | 🟡 prototype |  | `internal/api/identity_e2e_test.go#TestIdentityAdmin`<br/>`internal/tenancy/admin.go` |
 | `CAP-PRJ-002` | Services with unified context (repo, pipelines, artifacts, deployments, environments, SLOs, incidents, costs) | 🟡 prototype |  | `internal/delivery/lineage.go`<br/>`internal/api/delivery_e2e_test.go#TestDelivery` |
 | `CAP-PRJ-003` | Service catalog with owners and on-call | 🟡 prototype |  | `internal/ops/oncall.go`<br/>`internal/delivery/lineage.go`<br/>`internal/api/delivery_e2e_test.go#TestDelivery`<br/>`internal/api/ops_e2e_test.go#TestOperationsIncidents` |
@@ -570,4 +571,4 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 - **Phase 12** (14): CAP-INT-102, CAP-AIC-001, CAP-AIC-002, CAP-AIC-003, CAP-AIC-004, CAP-AIC-007, CAP-AIC-008, CAP-AIC-011, CAP-AIC-012, CAP-AIC-013, CAP-AIC-016, CAP-AIF-009, CAP-AIF-012, CAP-AIF-013
 - **Phase 13** (1): CAP-EXT-014
 - **Phase 14** (7): CAP-INF-005, CAP-DPL-003, CAP-DPL-004, CAP-DPL-005, CAP-DPL-007, CAP-DPL-008, CAP-DPL-010
-- **Phase 15** (8): CAP-INT-008, CAP-INT-009, CAP-INT-018, CAP-UXW-006, CAP-BRK-012, CAP-INF-004, CAP-MIG-023, CAP-MIG-024
+- **Phase 15** (7): CAP-INT-008, CAP-INT-009, CAP-INT-018, CAP-BRK-012, CAP-INF-004, CAP-MIG-023, CAP-MIG-024
