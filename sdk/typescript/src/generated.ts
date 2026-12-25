@@ -647,6 +647,11 @@ export class AetherionClient {
     return this.request("POST", `/orgs/${enc(org)}/environments`, query, body);
   }
 
+  /** Create the environment's workload identity: a service account whose token is kept only in the secret store (needs members:manage) (POST /orgs/{org}/environments/{id}/guardrails/identity) */
+  createEnvironmentIdentity(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/environments/${enc(id)}/guardrails/identity`, query, body);
+  }
+
   /** Create escalation policy (POST /orgs/{org}/escalation-policies) */
   createEscalationPolicy(org: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/escalation-policies`, query, body);
@@ -1460,6 +1465,11 @@ export class AetherionClient {
   /** Environment with resources and their change status (GET /orgs/{org}/environments/{id}) */
   getEnvironment(org: string, id: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/environments/${enc(id)}`, query, undefined);
+  }
+
+  /** Read an environment's guardrails: owner, TTL, estimate, budget, network policy and identity (GET /orgs/{org}/environments/{id}/guardrails) */
+  getEnvironmentGuardrails(org: string, id: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/environments/${enc(id)}/guardrails`, query, undefined);
   }
 
   /** Get escalation policy (GET /orgs/{org}/escalation-policies/{id}) */
@@ -3122,6 +3132,11 @@ export class AetherionClient {
     return this.request("POST", `/orgs/${enc(org)}/entities/${enc(id)}/remediate`, query, body);
   }
 
+  /** Request removal of the environment's network policy (DELETE /orgs/{org}/environments/{id}/guardrails/network) */
+  removeEnvironmentNetwork(org: string, id: string, query?: Query): Promise<any> {
+    return this.request("DELETE", `/orgs/${enc(org)}/environments/${enc(id)}/guardrails/network`, query, undefined);
+  }
+
   /** Remove a dependency (DELETE /orgs/{org}/work/items/{key}/dependencies/{dep}) */
   removeItemDependency(org: string, key: string, dep: string, query?: Query): Promise<any> {
     return this.request("DELETE", `/orgs/${enc(org)}/work/items/${enc(key)}/dependencies/${enc(dep)}`, query, undefined);
@@ -3230,6 +3245,11 @@ export class AetherionClient {
   /** Revoke one of the organization's edge agents (POST /orgs/{org}/edge-agents/{id}/revoke) */
   revokeEdgeAgent(org: string, id: string, query?: Query): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/edge-agents/${enc(id)}/revoke`, query, undefined);
+  }
+
+  /** Revoke the environment's identity and disable its service account (needs members:manage) (DELETE /orgs/{org}/environments/{id}/guardrails/identity) */
+  revokeEnvironmentIdentity(org: string, id: string, query?: Query): Promise<any> {
+    return this.request("DELETE", `/orgs/${enc(org)}/environments/${enc(id)}/guardrails/identity`, query, undefined);
   }
 
   /** Revoke a version; every install in every organization is revoked (POST /orgs/{org}/extensions/registry/{ns}/{name}/versions/{version}/revoke) */
@@ -3415,6 +3435,16 @@ export class AetherionClient {
   /** Set a manual column classification (class none clears) (PUT /orgs/{org}/data/profiles/{id}/classifications) */
   setDataClassification(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("PUT", `/orgs/${enc(org)}/data/profiles/${enc(id)}/classifications`, query, body);
+  }
+
+  /** Set the environment's budget (needs cost:write); an enforcing budget below the provisioning estimate is refused and a spent one blocks extensions (PUT /orgs/{org}/environments/{id}/guardrails/budget) */
+  setEnvironmentBudget(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("PUT", `/orgs/${enc(org)}/environments/${enc(id)}/guardrails/budget`, query, body);
+  }
+
+  /** Set the environment's ingress and egress policy, applied to a bound nftables or Kubernetes connection as a change request (PUT /orgs/{org}/environments/{id}/guardrails/network) */
+  setEnvironmentNetwork(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("PUT", `/orgs/${enc(org)}/environments/${enc(id)}/guardrails/network`, query, body);
   }
 
   /** Enable (also releases a quarantine) (POST /orgs/{org}/extensions/installs/{id}/enable) */

@@ -7374,6 +7374,59 @@ paths:
       requestBody: { content: { application/json: { schema: { type: object } } } }
       responses:
         "200": { description: OK }
+  /orgs/{org}/environments/{id}/guardrails:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      operationId: getEnvironmentGuardrails
+      tags: [environments]
+      summary: "Read an environment's guardrails: owner, TTL, estimate, budget, network policy and identity"
+      x-permission: environment:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/environments/{id}/guardrails/budget:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    put:
+      operationId: setEnvironmentBudget
+      tags: [environments]
+      summary: "Set the environment's budget (needs cost:write); an enforcing budget below the provisioning estimate is refused and a spent one blocks extensions"
+      x-permission: environment:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/environments/{id}/guardrails/network:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    put:
+      operationId: setEnvironmentNetwork
+      tags: [environments]
+      summary: "Set the environment's ingress and egress policy, applied to a bound nftables or Kubernetes connection as a change request"
+      x-permission: environment:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "202": { description: OK }
+    delete:
+      operationId: removeEnvironmentNetwork
+      tags: [environments]
+      summary: "Request removal of the environment's network policy"
+      x-permission: environment:write
+      responses:
+        "202": { description: OK }
+  /orgs/{org}/environments/{id}/guardrails/identity:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      operationId: createEnvironmentIdentity
+      tags: [environments]
+      summary: "Create the environment's workload identity: a service account whose token is kept only in the secret store (needs members:manage)"
+      x-permission: environment:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "201": { description: OK }
+    delete:
+      operationId: revokeEnvironmentIdentity
+      tags: [environments]
+      summary: "Revoke the environment's identity and disable its service account (needs members:manage)"
+      x-permission: environment:write
+      responses:
+        "200": { description: OK }
 components:
   securitySchemes:
     bearer:

@@ -67,6 +67,9 @@ type Service struct {
 	// OnSettled hooks run in the settling transaction when an environment reaches a resting
 	// status (for example, the delivery workflow finishing a deployment, CAP-S2P-013).
 	OnSettled []func(ctx context.Context, tx pgx.Tx, tenantID, cellID, envID, to string) error
+	// ExtendGuards may refuse extending an environment's TTL (for example, a spent
+	// environment budget, CAP-ENV-011).
+	ExtendGuards []func(ctx context.Context, tx pgx.Tx, envID string) error
 }
 
 // CostItem is one resource an install would create, for pricing.
@@ -530,6 +533,11 @@ func (s *Service) Extend(ctx context.Context, tx pgx.Tx, tenantID, cellID, id, a
 	}
 	if err := s.checkQuotas(ctx, tx, tenantID, quotaCheck{envType: e.Type, owner: e.Owner, exclude: e.ID, ttlHours: ttlHours}); err != nil {
 		return nil, err
+	}
+	for _, g := range s.ExtendGuards {
+		if err := g(ctx, tx, id); err != nil {
+			return nil, err
+		}
 	}
 	var expires *time.Time
 	if ttlHours > 0 {
