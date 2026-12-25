@@ -1486,10 +1486,15 @@ domains:
         title: "Forgejo"
         mode: connected
         phase: 2
-        status: planned
+        status: prototype
         security: medium
         airgap: full
         providers: ["Forgejo"]
+        evidence:
+          - "providers/forgejo/forgejo_test.go#TestLiveGitea"
+          - "providers/forgejo/forgejo_test.go#TestLiveForgejo"
+          - "docs/guides/forgejo.md"
+        notes: "Forgejo/Gitea REST provider: organizations, repositories (created private with a first commit; archived, never deleted) and branch protection (approvals, signed commits, stale approvals, rejected reviews, required status checks, push policy; previous rule recorded), with discovery of server flavor and version, organizations, repositories and protected branches, and an organization allowlist. Flavor detection uses /api/forgejo/v1/version. Tested live against Gitea 1.22, which shares the API; the same test against Forgejo 11 runs in CI and has not been observed passing (codeberg.org is unreachable from the development workspace)."
       - id: CAP-INT-027
         title: "Jenkins"
         mode: connected
