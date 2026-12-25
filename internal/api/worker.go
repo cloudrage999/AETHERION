@@ -105,6 +105,10 @@ func (s *Server) workerCredentials(w http.ResponseWriter, r *http.Request) {
 		s.workspaceToken(w, r, job)
 		return
 	}
+	if req.Role == "agent_run" {
+		s.agentRunCredentials(w, r, job)
+		return
+	}
 	if req.Role == "reissue" {
 		s.reissueCredential(w, r, job)
 		return
@@ -207,6 +211,22 @@ func (s *Server) workspaceToken(w http.ResponseWriter, r *http.Request, job *wor
 	})
 	w.Header().Set("Cache-Control", "no-store")
 	httpx.JSON(w, 200, map[string]any{"secret": tok})
+}
+
+// agentRunCredentials brokers a sandboxed agent run's token and granted secrets to the
+// worker running it (CAP-AIF-009).
+func (s *Server) agentRunCredentials(w http.ResponseWriter, r *http.Request, job *workflow.Job) {
+	if job.Kind != jobs.KindAgentRun {
+		httpx.Fail(w, r, httpx.Errorf(400, "invalid", "job has no agent run"))
+		return
+	}
+	tok, vals, err := s.AgentRuns.Broker(r.Context(), job.TenantID, job.CellID, workerID(r), job.Input)
+	if err != nil {
+		httpx.Fail(w, r, mapErr(err))
+		return
+	}
+	w.Header().Set("Cache-Control", "no-store")
+	httpx.JSON(w, 200, map[string]any{"secret": tok, "secrets": vals})
 }
 
 // workerRunnable lists job ids a claim would lease now, for an external dispatcher

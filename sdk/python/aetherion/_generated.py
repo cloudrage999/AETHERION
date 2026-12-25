@@ -1052,6 +1052,14 @@ class _Operations:
         """Review with items (GET /orgs/{org}/access-reviews/{id})"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/access-reviews/{_q(id, safe='')}", query, None)
 
+    def get_agent_run(self, org, id, query=None):
+        """Get a sandboxed agent run with its egress and secret decisions (GET /orgs/{org}/ai/agent-runs/{id})"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/ai/agent-runs/{_q(id, safe='')}", query, None)
+
+    def get_agent_sandbox(self, org, query=None):
+        """Get the agent sandbox settings (host, gate image, uplink, ceilings) (GET /orgs/{org}/ai/agent-sandbox)"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/ai/agent-sandbox", query, None)
+
     def get_alert(self, org, id, query=None):
         """Get alert (GET /orgs/{org}/alerts/{id})"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/alerts/{_q(id, safe='')}", query, None)
@@ -1659,6 +1667,10 @@ class _Operations:
     def list_advisories(self, org, query=None):
         """Imported vulnerability advisories (GET /orgs/{org}/advisories)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/advisories", query, None)
+
+    def list_agent_runs(self, org, id, query=None):
+        """List an agent's sandboxed runs (GET /orgs/{org}/ai/agents/{id}/runs)"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/ai/agents/{_q(id, safe='')}/runs", query, None)
 
     def list_alert_rules(self, org, query=None):
         """List alert rules (GET /orgs/{org}/alert-rules)"""
@@ -2448,6 +2460,10 @@ class _Operations:
         """Set regions, redaction, user budgets and the rate limit (PUT /orgs/{org}/ai/policy)"""
         return self.request("PUT", f"/orgs/{_q(org, safe='')}/ai/policy", query, body)
 
+    def put_agent_sandbox(self, org, query=None, body=None):
+        """Set the agent sandbox settings (PUT /orgs/{org}/ai/agent-sandbox)"""
+        return self.request("PUT", f"/orgs/{_q(org, safe='')}/ai/agent-sandbox", query, body)
+
     def put_brk_offering(self, org, query=None, body=None):
         """Create or replace an offering by name (PUT /orgs/{org}/brokerage/offerings)"""
         return self.request("PUT", f"/orgs/{_q(org, safe='')}/brokerage/offerings", query, body)
@@ -2943,6 +2959,10 @@ class _Operations:
     def start_access_review(self, org, query=None, body=None):
         """Start a review: snapshot members, service accounts and tokens (POST /orgs/{org}/access-reviews)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/access-reviews", query, body)
+
+    def start_agent_run(self, org, id, query=None, body=None):
+        """Run the agent in the sandbox with an egress allowlist and brokered secrets (POST /orgs/{org}/ai/agents/{id}/runs)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/ai/agents/{_q(id, safe='')}/runs", query, body)
 
     def start_analysis(self, org, query=None, body=None):
         """Analyze CSV, TSV, JSON, JSONL, Parquet, Arrow, XLSX or XML files from a file store or object storage with one read-only DuckDB query, in the isolated build sandbox (no network; file access off during the query) (POST /orgs/{org}/analyses)"""
