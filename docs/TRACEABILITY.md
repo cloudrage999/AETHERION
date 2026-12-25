@@ -175,6 +175,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-INT-073` | Syft | 🟡 prototype |  | `internal/supplychain/sbom.go`<br/>`internal/supplychain/pure_test.go#TestParseSyftSBOM` |
 | `CAP-INT-074` | OSV-Scanner | 🟡 prototype |  | `internal/quality/parse.go`<br/>`internal/quality/parse_test.go#TestSARIFTools` |
 | `CAP-INT-075` | Valgrind | 🟡 prototype |  | `internal/quality/parse.go`<br/>`internal/quality/parse_test.go#TestNativeFormats` |
+| `CAP-INT-076` | perf | 🟡 prototype |  | `pkg/profile/profile_test.go#TestPerfScript`<br/>`pkg/profile/profile_test.go#TestLivePerf`<br/>`internal/api/profile_e2e_test.go#TestCPUProfiles` |
 | `CAP-INT-077` | GoogleTest | 🟡 prototype |  | `internal/delivery/junit.go`<br/>`internal/delivery/junit_test.go` |
 | `CAP-INT-078` | Catch2 | 🟡 prototype |  | `internal/delivery/junit.go`<br/>`internal/delivery/junit_test.go` |
 | `CAP-INT-079` | pytest | 🟡 prototype |  | `internal/delivery/junit.go`<br/>`internal/delivery/junit_test.go`<br/>`internal/api/delivery_e2e_test.go#TestDelivery` |
@@ -568,7 +569,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 - **Phase 0** (1): CAP-REL-009
 - **Phase 2** (1): CAP-INT-026
 - **Phase 4** (1): CAP-INT-007
-- **Phase 5** (6): CAP-INT-028, CAP-INT-030, CAP-INT-076, CAP-INT-088, CAP-DEV-009, CAP-DPL-009
+- **Phase 5** (5): CAP-INT-028, CAP-INT-030, CAP-INT-088, CAP-DEV-009, CAP-DPL-009
 - **Phase 6** (2): CAP-INT-059, CAP-INT-061
 - **Phase 7** (1): CAP-INT-043
 - **Phase 8** (1): CAP-INT-100
