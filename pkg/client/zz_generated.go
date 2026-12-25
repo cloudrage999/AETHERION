@@ -1248,7 +1248,7 @@ func (c *Client) CreateWorkerEnrollment(ctx context.Context, query url.Values, b
 	return c.Do(ctx, "POST", "/platform/workers/enrollments", query, body)
 }
 
-// CreateWorkspace: Create a browser-IDE workspace (OpenVSCode Server or code-server) within the quotas, optionally from a snapshot
+// CreateWorkspace: Create a workspace (OpenVSCode Server, code-server, or SSH for desktop IDEs) within the quotas, optionally from a snapshot
 //
 // POST /orgs/{org}/workspaces
 func (c *Client) CreateWorkspace(ctx context.Context, org string, query url.Values, body any) (*Response, error) {

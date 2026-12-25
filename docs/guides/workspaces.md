@@ -1,6 +1,6 @@
 # Developer workspaces
 
-Browser IDEs on a Docker host, with a persistent home, snapshots, quotas, a TTL, idle stop and
+Browser IDEs and SSH workspaces for desktop IDEs on a Docker host, with a persistent home, snapshots, quotas, a TTL, idle stop and
 no network egress by default (CAP-DEV-002, 004, 005, 006, 007; CAP-INT-087).
 
 ## Set up (organization admin)
@@ -106,6 +106,45 @@ glibc (Debian, Ubuntu and the `mcr.microsoft.com/devcontainers` images do; Alpin
 and `/bin/sh`. code-server cannot be used with a dev container. The no-egress network,
 forwarder, token access, quotas, idle stop and snapshots work as for any other workspace.
 
+## Desktop IDEs over SSH
+
+A workspace with `"ide": "ssh"` runs sshd instead of a browser IDE, so desktop IDEs and
+terminals connect to it: VS Code (Remote-SSH), JetBrains Gateway (IntelliJ IDEA, CLion and the
+other JetBrains IDEs), Visual Studio's remote Linux targets, Qt Creator's remote devices and a
+plain `ssh` (CAP-DEV-009).
+
+1. The admin builds the image from `deploy/images/workspace-ssh` (Ubuntu 24.04 with OpenSSH,
+   git, a C/C++ toolchain, gdb and cmake) and sets `"images": {"ssh": "<your registry>/workspace-ssh:<tag>"}`.
+   There is no public default image.
+2. The developer creates the workspace with their public keys:
+   `{"name": "remote", "ide": "ssh", "ssh_keys": ["ssh-ed25519 AAAA… me@laptop"]}`
+   (1-10 OpenSSH keys; DSA is refused).
+3. `GET …/workspaces/{id}/access` (owner only) returns `ssh`: `host`, `port`, `user`
+   (`workspace`), a `known_hosts` line, an `ssh_config` entry (`Host aeth-<name>`), and
+   `links.vscode` (`vscode://vscode-remote/ssh-remote+aeth-<name>/home/workspace`) and
+   `links.jetbrains_gateway`.
+
+How it is secured:
+
+- sshd runs as the unprivileged `workspace` user (uid 1000) with no capabilities, keys only
+  (no passwords, no keyboard-interactive), local port forwarding only, and no X11, agent
+  sockets or tunnels.
+- The host key is derived from the workspace's sealed access token, so the platform can give
+  the exact `known_hosts` line and the first connection needs no trust-on-first-use. The worker
+  passes the key and the authorized keys in the container environment; the entrypoint writes
+  them to a private directory outside the home volume and removes them before sshd starts. They
+  are still visible to anyone who can inspect containers on the Docker host, like the
+  code-server password.
+- The forwarder, the no-egress network, quotas, TTL and snapshots are the same as for browser
+  workspaces. Idle stop counts SSH traffic like any other.
+- The public keys are stored with the workspace; audit records hold only their count.
+
+Without egress the workspace cannot download IDE backends. Set VS Code's
+`remote.SSH.localServerDownload` to `always`, and let JetBrains Gateway upload the backend
+from the client. Only the SSH connection is tested here (key login with a pinned host key,
+refused wrong keys and passwords, persistence across a restart); the IDE clients themselves
+are not run in the test suite.
+
 ## Not covered
 
 Eclipse Theia (its image could not be fetched for testing), building dev container images or
@@ -118,4 +157,5 @@ route, isolation between workspaces, snapshot and restore, persistence) and
 token absent from jobs, idle stop, TTL, snapshot restore), `providers/docker/workspace_test.go#TestLiveDevContainer`
 (ubuntu:24.04 as its `ubuntu` user: post-create output, folder owner, token-only access) and
 `internal/api/devcontainer_e2e_test.go#TestDevContainerWorkspaces` (allowlist, refused and ignored
-keys, JSONC, the IDE served from the project image). Run `scripts/test-targets.sh workspaces`.
+keys, JSONC, the IDE served from the project image), `providers/docker/workspace_ssh_test.go#TestLiveSSHWorkspace`
+and `internal/api/workspace_ssh_e2e_test.go#TestSSHWorkspaceIDEAccess` (SSH workspaces). Run `scripts/test-targets.sh workspaces`.
