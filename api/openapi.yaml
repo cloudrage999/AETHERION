@@ -5609,7 +5609,7 @@ paths:
     post:
       operationId: createWorkspace
       tags: [developer]
-      summary: "Create a browser-IDE workspace (OpenVSCode Server or code-server) within the quotas, optionally from a snapshot"
+      summary: "Create a workspace (OpenVSCode Server, code-server, or SSH for desktop IDEs) within the quotas, optionally from a snapshot"
       x-permission: devportal:write
       requestBody: { content: { application/json: { schema: { type: object } } } }
       responses:

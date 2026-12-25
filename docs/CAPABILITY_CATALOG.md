@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 563 |
-| ⚪ planned | 31 |
+| 🟡 prototype | 564 |
+| ⚪ planned | 30 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -29,7 +29,7 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [BRK — Cloud Resource Brokerage & Marketplace](#brk-cloud-resource-brokerage--marketplace) (12, 11 started)
 - [INF — Infrastructure & Cloud Orchestration](#inf-infrastructure--cloud-orchestration) (18, 16 started)
 - [ENV — Blueprint Engine & Environment Factory](#env-blueprint-engine--environment-factory) (15, 15 started)
-- [DEV — Developer Experience & Workspaces](#dev-developer-experience--workspaces) (20, 19 started)
+- [DEV — Developer Experience & Workspaces](#dev-developer-experience--workspaces) (20, 20 started)
 - [CQS — Code Intelligence, Quality & DevSecOps](#cqs-code-intelligence-quality--devsecops) (18, 18 started)
 - [DEL — DevOps, CI/CD, Artifacts & Release](#del-devops-cicd-artifacts--release) (16, 16 started)
 - [OBS — Operate & Observe](#obs-operate--observe) (15, 15 started)
@@ -457,7 +457,7 @@ _Source: v6 §8; v7 §4.5_
 | `CAP-DEV-006` | Workspace quotas, TTL and idle shutdown<br/><sub>Per-organization limits on workspaces per user, CPUs, memory and TTL checked before anything runs; expired workspaces are stopped and need an extension; idle stop from forwarder traffic counters, checked every minute (an open tab counts as activity).</sub> | native | 5 | 🟡 prototype | medium |  |
 | `CAP-DEV-007` | Workspace isolation, egress controls and secret isolation<br/><sub>Per-workspace Docker-internal network with no default route (egress only if the organization allows it), no reach between workspaces, no capabilities, no Docker socket or host paths, a forwarder as the only published port; the access token is sealed and brokered to the worker, never in a job.</sub> | native | 5 | 🟡 prototype | critical |  |
 | `CAP-DEV-008` | Toolchain profiles: C/C++, Java, .NET, Go, Python, JavaScript/TypeScript, Rust<br/><sub>Toolchain profiles c-cpp (CMake/ctest), java (javac + test classes), dotnet (test/publish), go (vet/test/build), python (pytest/wheel), node (tsc/npm test/pack), rust (cargo test/build) with fixed commands. All seven built live from a real Gitea repo in a no-network Docker sandbox; failing pytest and TS type error fail builds. Dependencies must be vendored; no Maven/Gradle.</sub> | native | 5 | 🟡 prototype | low |  |
-| `CAP-DEV-009` | IDE integrations: VS Code, Visual Studio, JetBrains IDEs, CLion, Qt Creator, IntelliJ, terminal | extension | 5 | ⚪ planned | low |  |
+| `CAP-DEV-009` | IDE integrations: VS Code, Visual Studio, JetBrains IDEs, CLion, Qt Creator, IntelliJ, terminal<br/><sub>SSH workspaces (ide ssh) for desktop IDEs and terminals: sshd as an unprivileged user with key-only login, a host key derived from the sealed workspace token so the API returns an exact known_hosts line, plus an ssh_config entry and VS Code Remote-SSH and JetBrains Gateway links (IntelliJ, CLion and other JetBrains IDEs; Visual Studio and Qt Creator use the same SSH entry). Tested: key login with the pinned host key through the forwarder, wrong keys and passwords refused, no egress, persistence across restart. Limits: the IDE clients themselves are not run in tests; without egress IDE backends must be uploaded from the client; the image is built by the organization from deploy/images/workspace-ssh.</sub> | extension | 5 | 🟡 prototype | low |  |
 | `CAP-DEV-010` | Browser IDE providers (code-server, OpenVSCode Server, Eclipse Theia)<br/><sub>Browser IDE workspaces on Docker hosts with OpenVSCode Server 1.96 (connection token) and code-server 4.96 (password login, no egress), both run live. Eclipse Theia is not supported: no official image is reachable from the build environment, so Theia stays under CAP-INT-088 (planned).</sub> | managed | 5 | 🟡 prototype | low |  |
 | `CAP-DEV-011` | Build hosts, SDKs and compilers<br/><sub>Build hosts are docker connections; the toolchain image provides GCC 13, CMake, OpenJDK 21, .NET 8 SDK, Go 1.22, Python 3.12, Node 18 + TypeScript, Rust 1.75 from Ubuntu 24.04 packages. Tested live.</sub> | native | 5 | 🟡 prototype | medium |  |
 | `CAP-DEV-012` | Ephemeral preview environments<br/><sub>Signed GitHub pull_request and GitLab merge request webhooks install a fresh preview environment per head commit from a published blueprint that allows the preview type, supersede and tear down the previous one, ignore redeliveries, and tear down (verified) on close or merge; every preview also carries a TTL. Tested with real PostgreSQL schemas created and dropped.</sub> | native | 4 | 🟡 prototype | low |  |

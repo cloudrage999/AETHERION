@@ -6,7 +6,10 @@ import (
 	"net"
 	"regexp"
 	"strconv"
+	"strings"
 	"time"
+
+	"golang.org/x/crypto/ssh"
 
 	"github.com/aetherion/aetherion/pkg/provider"
 )
@@ -28,7 +31,7 @@ type ide struct {
 	port       int
 	home       string
 	args       func(token string) []string
-	env        func(token string) []string
+	env        func(req provider.WorkspaceRequest) ([]string, error)
 }
 
 var ides = map[string]ide{
@@ -42,7 +45,26 @@ var ides = map[string]ide{
 		args: func(string) []string {
 			return []string{"--bind-addr", "0.0.0.0:8080", "--auth", "password", "--disable-telemetry", "--disable-update-check", "/home/coder"}
 		},
-		env: func(t string) []string { return []string{"PASSWORD=" + t} }},
+		env: func(r provider.WorkspaceRequest) ([]string, error) { return []string{"PASSWORD=" + r.Token}, nil }},
+	// SSH for desktop IDEs and terminals (CAP-DEV-009): the image's entrypoint runs sshd as the
+	// unprivileged user with keys only. The forwarder carries SSH like any other TCP stream.
+	"ssh": {port: 2222, home: "/home/workspace",
+		args: func(string) []string { return nil },
+		env: func(r provider.WorkspaceRequest) ([]string, error) {
+			if len(r.SSHKeys) == 0 {
+				return nil, provider.Business("an ssh workspace needs at least one public key")
+			}
+			for _, k := range r.SSHKeys {
+				if _, _, _, _, err := ssh.ParseAuthorizedKey([]byte(k)); err != nil || strings.ContainsAny(k, "\r\n") {
+					return nil, provider.Business("invalid SSH public key")
+				}
+			}
+			priv, _, err := provider.WorkspaceSSHHostKey(r.Token)
+			if err != nil {
+				return nil, err
+			}
+			return []string{"AETH_SSH_HOST_KEY=" + priv, "AETH_SSH_AUTHORIZED_KEYS=" + strings.Join(r.SSHKeys, "\n")}, nil
+		}},
 }
 
 type wsNames struct{ ws, fwd, home, net string }
@@ -185,10 +207,15 @@ func (c *client) copyVolume(ctx context.Context, image, from, to string) error {
 func (c *client) wsEnsure(ctx context.Context, n wsNames, req provider.WorkspaceRequest) (*provider.WorkspaceState, error) {
 	spec, ok := ides[req.IDE]
 	if !ok {
-		return nil, provider.Business("ide must be openvscode or code-server")
+		return nil, provider.Business("ide must be openvscode, code-server or ssh")
 	}
 	if len(req.Token) < 24 {
 		return nil, provider.Permanent("workspace token missing", nil)
+	}
+	if spec.env != nil {
+		if _, err := spec.env(req); err != nil { // validates SSH keys before anything is created
+			return nil, err
+		}
 	}
 	if req.CPUs <= 0 || req.CPUs > 64 || req.MemoryMB < 256 || req.MemoryMB > 262144 {
 		return nil, provider.Business("cpus (0-64] and memory_mb [256, 262144] are required")
@@ -259,11 +286,15 @@ func (c *client) wsEnsure(ctx context.Context, n wsNames, req provider.Workspace
 		} else {
 			var env []string
 			if spec.env != nil {
-				env = spec.env(req.Token)
+				if env, err = spec.env(req); err != nil {
+					return nil, err
+				}
 			}
 			body = map[string]any{"Image": req.Image, "Cmd": spec.args(req.Token), "Env": env, "Hostname": req.Name, "Labels": labels,
-				"Entrypoint": spec.entrypoint,
 				"HostConfig": wsHostConfig(req, n.net, []string{n.home + ":" + spec.home}, nil)}
+			if spec.entrypoint != nil {
+				body["Entrypoint"] = spec.entrypoint
+			}
 		}
 		api := c.Client
 		if req.DevContainer != nil {

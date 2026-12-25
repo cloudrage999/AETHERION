@@ -518,7 +518,8 @@ up_workspaces() {
   printf 'FROM gcr.io/distroless/static-debian12:nonroot\nCOPY aeth-worker /usr/local/bin/aeth-worker\nUSER nonroot:nonroot\nENTRYPOINT ["/usr/local/bin/aeth-worker"]\n' > "$d/Dockerfile"
   docker build -q -t aetherion/aeth-worker:ws-test "$d" >/dev/null
   rm -rf "$d"
-  echo "export AETHER_TEST_DOCKER_HOST=unix:///var/run/docker.sock AETHER_TEST_WS_FORWARDER_IMAGE=aetherion/aeth-worker:ws-test AETHER_TEST_CODE_SERVER_IMAGE=codercom/code-server:4.96.4"
+  docker build -q -t aetherion/workspace-ssh:dev "$ROOT/deploy/images/workspace-ssh" >/dev/null
+  echo "export AETHER_TEST_DOCKER_HOST=unix:///var/run/docker.sock AETHER_TEST_WS_FORWARDER_IMAGE=aetherion/aeth-worker:ws-test AETHER_TEST_CODE_SERVER_IMAGE=codercom/code-server:4.96.4 AETHER_TEST_WS_SSH_IMAGE=aetherion/workspace-ssh:dev"
 }
 
 # Infrastructure, security and monitoring targets: the DMTF Redfish mockup server (a BMC

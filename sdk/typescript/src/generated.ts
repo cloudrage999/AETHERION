@@ -942,7 +942,7 @@ export class AetherionClient {
     return this.request("POST", `/platform/workers/enrollments`, query, body);
   }
 
-  /** Create a browser-IDE workspace (OpenVSCode Server or code-server) within the quotas, optionally from a snapshot (POST /orgs/{org}/workspaces) */
+  /** Create a workspace (OpenVSCode Server, code-server, or SSH for desktop IDEs) within the quotas, optionally from a snapshot (POST /orgs/{org}/workspaces) */
   createWorkspace(org: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/workspaces`, query, body);
   }
