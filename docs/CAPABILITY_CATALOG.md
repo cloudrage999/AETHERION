@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 532 |
-| ⚪ planned | 62 |
+| 🟡 prototype | 533 |
+| ⚪ planned | 61 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -25,7 +25,7 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [UXW — Unified User Experience](#uxw-unified-user-experience) (6, 4 started)
 - [PRJ — Products & Projects](#prj-products--projects) (4, 4 started)
 - [RPF — Resource & Product Factory](#rpf-resource--product-factory) (13, 13 started)
-- [S2P — Startup-to-Production Factory](#s2p-startup-to-production-factory) (17, 16 started)
+- [S2P — Startup-to-Production Factory](#s2p-startup-to-production-factory) (17, 17 started)
 - [BRK — Cloud Resource Brokerage & Marketplace](#brk-cloud-resource-brokerage--marketplace) (12, 10 started)
 - [INF — Infrastructure & Cloud Orchestration](#inf-infrastructure--cloud-orchestration) (18, 15 started)
 - [ENV — Blueprint Engine & Environment Factory](#env-blueprint-engine--environment-factory) (15, 13 started)
@@ -366,7 +366,7 @@ _Source: v7 §4.2; v6 §2.3_
 | `CAP-S2P-005` | Technology stack recommendations (stack profiles)<br/><sub>Stack profiles (Go, Python, Node, generic) with strengths and trade-offs; recommendations are a transparent rule score over workload, team languages, latency, throughput, real-time and footprint, with every point explained, and hand a repository-init spec to repository initialization. Rule-based, not AI.</sub> | native | 4 | 🟡 prototype | low |  |
 | `CAP-S2P-006` | Repository initialization<br/><sub>Empty repositories on a Git connection get a generated first commit (Go, Python, Node or generic skeleton, Makefile, Dockerfile, CI for GitHub Actions or GitLab CI, CODEOWNERS, README) pushed by a worker; repositories with history are refused and the pushed ref is verified. Tested against a real Gitea.</sub> | native | 5 | 🟡 prototype | low |  |
 | `CAP-S2P-007` | Development workspace provisioning<br/><sub>An accepted idea gets per-developer workspaces: a browser IDE (OpenVSCode Server) in a dev container proposed from the accepted stack (mcr.microsoft.com/devcontainers images) or supplied by the team, under the organization's workspace quotas, egress and image allowlist. Tested on live Docker with ubuntu:24.04; the proposed mcr images were not pulled in testing.</sub> | native | 5 | 🟡 prototype | low |  |
-| `CAP-S2P-008` | Database and API setup | native | 4 | ⚪ planned | low |  |
+| `CAP-S2P-008` | Database and API setup<br/><sub>An accepted product's declared data model (entities, typed fields, required, unique, references) becomes a PostgreSQL schema through a worker job (provider ProvisionSchema: one transaction, additive only, existing tables untouched) and an OpenAPI 3.1 CRUD contract. The schema is read back and compared column by column; differences fail the setup and are listed; evidence holds the statements and the observed schema. Dry run renders DDL and contract only. Limits: PostgreSQL only, uses the connection's role (no app role or credential created), the API server itself is not generated or run, existing tables are never altered.</sub> | native | 4 | 🟡 prototype | low |  |
 | `CAP-S2P-009` | Infrastructure provisioning<br/><sub>Staging/production environments for a product are provisioned from blueprints through the normal change pipeline and, with release_input, bound to delivery stages on a staging→production path. Tested with the PostgreSQL provider; other providers go through the same path but are not exercised here.</sub> | native | 4 | 🟡 prototype | low |  |
 | `CAP-S2P-010` | CI/CD generation<br/><sub>CI/CD configuration generated from templates for GitHub Actions and GitLab CI; only trusted branches get the reporting token.</sub> | native | 5 | 🟡 prototype | low |  |
 | `CAP-S2P-011` | Automated testing setup<br/><sub>New repositories start with a passing test per stack (httptest, pytest, Vitest or a smoke script), make test, and CI that runs the tests with JUnit output reported to AETHERION. The generated Go test was cloned back and run in the test; the Python and Node scaffolds are generated but were not executed here.</sub> | native | 5 | 🟡 prototype | low |  |

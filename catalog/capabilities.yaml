@@ -2748,9 +2748,13 @@ domains:
         title: "Database and API setup"
         mode: native
         phase: 4
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/api/productdata_e2e_test.go#TestProductDataSetup"
+          - "docs/guides/product-data.md"
+        notes: "An accepted product's declared data model (entities, typed fields, required, unique, references) becomes a PostgreSQL schema through a worker job (provider ProvisionSchema: one transaction, additive only, existing tables untouched) and an OpenAPI 3.1 CRUD contract. The schema is read back and compared column by column; differences fail the setup and are listed; evidence holds the statements and the observed schema. Dry run renders DDL and contract only. Limits: PostgreSQL only, uses the connection's role (no app role or credential created), the API server itself is not generated or run, existing tables are never altered."
       - id: CAP-S2P-009
         title: "Infrastructure provisioning"
         mode: native

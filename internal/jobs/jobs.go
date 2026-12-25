@@ -39,6 +39,7 @@ const (
 	KindWorkImport    = "work.import"
 	KindZoneExport    = "dns.zone_export"
 	KindCoexist       = "migration.coexist"
+	KindDataModel     = "product.data_model"
 
 	PoolDiscovery = "discovery"
 	PoolChanges   = "changes"
@@ -757,4 +758,20 @@ type CoexistInput struct {
 type CoexistResult struct {
 	Assessment *provider.CoexistAssessment `json:"assessment,omitempty"`
 	Status     *provider.CoexistStatus     `json:"status,omitempty"`
+}
+
+// DataModelInput is the input of product.data_model (CAP-S2P-008): the product's tables, as a
+// schema snapshot derived from its data model, are created in Schema on the connection.
+type DataModelInput struct {
+	ModelID    string                  `json:"model_id"`
+	Connection ConnectionRef           `json:"connection"`
+	Schema     string                  `json:"schema"`
+	Model      provider.SchemaSnapshot `json:"model"`
+}
+
+// DataModelResult is the result of product.data_model: what was created, then what the
+// database reports for the schema afterwards.
+type DataModelResult struct {
+	Provision *provider.ProvisionResult `json:"provision"`
+	Observed  *provider.SchemaSnapshot  `json:"observed"`
 }

@@ -135,3 +135,42 @@ func (s *Server) scalingGuidance(w http.ResponseWriter, r *http.Request) {
 		return map[string]any{"guidance": g}, err
 	})
 }
+
+// setupIdeaData creates the product's tables and API contract (CAP-S2P-008). Creating
+// tables on a database is a migration, so it also needs migration:write.
+func (s *Server) setupIdeaData(w http.ResponseWriter, r *http.Request) {
+	in, ok := decodeInto[product.DataModelInput](w, r)
+	if !ok {
+		return
+	}
+	s.opsTx(w, r, authz.ProjectWrite, 202, func(t *tenantCtx, tx pgx.Tx) (any, error) {
+		if !in.DryRun && !t.can(authz.MigrationWrite) {
+			return nil, httpx.Errorf(403, "forbidden", "creating tables needs %s", authz.MigrationWrite)
+		}
+		return s.Products.SetupData(r.Context(), tx, t.Org.ID, t.Org.CellID, t.actor(), r.PathValue("id"), logx.RequestID(r.Context()), in)
+	})
+}
+
+func (s *Server) listIdeaData(w http.ResponseWriter, r *http.Request) {
+	s.opsTx(w, r, authz.ProjectRead, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
+		ms, err := s.Products.DataModels(r.Context(), tx, r.PathValue("id"))
+		return map[string]any{"data_models": ms}, err
+	})
+}
+
+func (s *Server) getIdeaData(w http.ResponseWriter, r *http.Request) {
+	s.opsTx(w, r, authz.ProjectRead, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
+		return s.Products.DataModel(r.Context(), tx, r.PathValue("id"), r.PathValue("mid"))
+	})
+}
+
+// getIdeaDataOpenAPI returns the generated API contract as a document of its own.
+func (s *Server) getIdeaDataOpenAPI(w http.ResponseWriter, r *http.Request) {
+	s.opsTx(w, r, authz.ProjectRead, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
+		m, err := s.Products.DataModel(r.Context(), tx, r.PathValue("id"), r.PathValue("mid"))
+		if err != nil {
+			return nil, err
+		}
+		return m.OpenAPI, nil
+	})
+}

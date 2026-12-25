@@ -1572,6 +1572,16 @@ export class AetherionClient {
     return this.request("GET", `/orgs/${enc(org)}/product-ideas/${enc(id)}`, query, undefined);
   }
 
+  /** Read a data model with its DDL, setup result and differences found (GET /orgs/{org}/product-ideas/{id}/data-models/{mid}) */
+  getIdeaData(org: string, id: string, mid: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/product-ideas/${enc(id)}/data-models/${enc(mid)}`, query, undefined);
+  }
+
+  /** Download the generated OpenAPI 3.1 contract of a data model (GET /orgs/{org}/product-ideas/{id}/data-models/{mid}/openapi) */
+  getIdeaDataOpenAPI(org: string, id: string, mid: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/product-ideas/${enc(id)}/data-models/${enc(mid)}/openapi`, query, undefined);
+  }
+
   /** Get incident (GET /orgs/{org}/incidents/{id}) */
   getIncident(org: string, id: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/incidents/${enc(id)}`, query, undefined);
@@ -2340,6 +2350,11 @@ export class AetherionClient {
   /** List source-control migrations (GET /orgs/{org}/git-migrations) */
   listGitMigrations(org: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/git-migrations`, query, undefined);
+  }
+
+  /** List the data models of a product with their setup status (GET /orgs/{org}/product-ideas/{id}/data-models) */
+  listIdeaData(org: string, id: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/product-ideas/${enc(id)}/data-models`, query, undefined);
   }
 
   /** Specification versions, newest first (GET /orgs/{org}/product-ideas/{id}/specs) */
@@ -3525,6 +3540,11 @@ export class AetherionClient {
   /** Acknowledge, reopen or resolve an unknown (POST /orgs/{org}/unknowns/{id}/status) */
   setUnknownStatus(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/unknowns/${enc(id)}/status`, query, body);
+  }
+
+  /** Declare a product's data model: render its tables and OpenAPI contract and (unless dry run) create the tables in PostgreSQL and verify them (POST /orgs/{org}/product-ideas/{id}/data-models) */
+  setupIdeaData(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/product-ideas/${enc(id)}/data-models`, query, body);
   }
 
   /** Sign the artifact with the organization key (POST /orgs/{org}/artifacts/{id}/signatures) */
