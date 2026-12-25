@@ -350,6 +350,8 @@ func (w *Worker) executeJob(ctx context.Context, job *jobs.Job) (any, error) {
 		return w.runZoneExport(ctx, job)
 	case jobs.KindCoexist:
 		return w.runCoexist(ctx, job)
+	case jobs.KindDataModel:
+		return w.runDataModel(ctx, job)
 	case jobs.KindExtInvoke:
 		return w.runExtension(ctx, job)
 	case jobs.KindTransferRun:

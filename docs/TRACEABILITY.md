@@ -226,6 +226,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-S2P-005` | Technology stack recommendations (stack profiles) | 🟡 prototype |  | `internal/api/stacks_e2e_test.go#TestStackRecommendation` |
 | `CAP-S2P-006` | Repository initialization | 🟡 prototype |  | `internal/api/repoinit_e2e_test.go#TestRepositoryInit` |
 | `CAP-S2P-007` | Development workspace provisioning | 🟡 prototype |  | `internal/api/product_e2e_test.go#TestIdeaToArchitecture`<br/>`internal/api/devcontainer_e2e_test.go#TestDevContainerWorkspaces` |
+| `CAP-S2P-008` | Database and API setup | 🟡 prototype |  | `internal/api/productdata_e2e_test.go#TestProductDataSetup`<br/>`docs/guides/product-data.md` |
 | `CAP-S2P-009` | Infrastructure provisioning | 🟡 prototype |  | `internal/api/product_e2e_test.go#TestIdeaToArchitecture`<br/>`internal/api/product_delivery_e2e_test.go#TestProductDelivery` |
 | `CAP-S2P-010` | CI/CD generation | 🟡 prototype |  | `internal/delivery/lineage.go`<br/>`internal/api/delivery_e2e_test.go#TestDelivery` |
 | `CAP-S2P-011` | Automated testing setup | 🟡 prototype |  | `internal/api/repoinit_e2e_test.go#TestRepositoryInit` |
@@ -545,7 +546,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 
 - **Phase 0** (1): CAP-REL-009
 - **Phase 2** (1): CAP-INT-026
-- **Phase 4** (6): CAP-INT-007, CAP-INT-010, CAP-S2P-008, CAP-INF-003, CAP-ENV-008, CAP-ENV-009
+- **Phase 4** (5): CAP-INT-007, CAP-INT-010, CAP-INF-003, CAP-ENV-008, CAP-ENV-009
 - **Phase 5** (9): CAP-INT-028, CAP-INT-029, CAP-INT-030, CAP-INT-076, CAP-INT-088, CAP-DEV-009, CAP-DEV-010, CAP-DEL-005, CAP-DPL-009
 - **Phase 6** (4): CAP-INT-050, CAP-INT-059, CAP-INT-061, CAP-MIG-027
 - **Phase 7** (1): CAP-INT-043
