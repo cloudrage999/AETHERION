@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 569 |
-| ⚪ planned | 25 |
+| 🟡 prototype | 570 |
+| ⚪ planned | 24 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -20,7 +20,7 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [SEC — Security & Governance](#sec-security--governance) (30, 30 started)
 - [RES — Unified Resource Model & Inventory](#res-unified-resource-model--inventory) (13, 13 started)
 - [PRV — Provider Framework](#prv-provider-framework) (10, 10 started)
-- [INT — Integration Catalog](#int-integration-catalog) (104, 93 started)
+- [INT — Integration Catalog](#int-integration-catalog) (104, 94 started)
 - [CMD — Command Center](#cmd-command-center) (4, 4 started)
 - [UXW — Unified User Experience](#uxw-unified-user-experience) (6, 6 started)
 - [PRJ — Products & Projects](#prj-products--projects) (4, 4 started)
@@ -280,7 +280,7 @@ _Source: v6 §28; v7 §10_
 | `CAP-INT-085` | Graphviz<br/><sub>Resource graph export as Graphviz DOT (clusters per provider, simulated and inferred elements marked, labels escaped) with the graph API's filters and time machine; SVG/PNG rendered with Graphviz dot when installed on the control plane (501 otherwise; the distroless image does not include it). Tested with Graphviz 2.43.</sub> | connected | 5 | 🟡 prototype | low | Graphviz |
 | `CAP-INT-086` | code-server<br/><sub>code-server 4.96 with password authentication (the sealed workspace token), run as a developer workspace on Docker with the same isolation as OpenVSCode Server.</sub> | managed | 5 | 🟡 prototype | high | code-server |
 | `CAP-INT-087` | OpenVSCode Server<br/><sub>OpenVSCode Server 1.96 with a connection token, run as a developer workspace on Docker.</sub> | managed | 5 | 🟡 prototype | high | OpenVSCode Server |
-| `CAP-INT-088` | Eclipse Theia | managed | 5 | ⚪ planned | high | Eclipse Theia |
+| `CAP-INT-088` | Eclipse Theia<br/><sub>Eclipse Theia as a workspace IDE (ide theia) on Docker hosts. Theia has no authentication, so the forwarder runs as a token-checking HTTP reverse proxy (WebSockets included): the access link's token becomes an HttpOnly SameSite=Strict cookie and is never passed to Theia. Tested live with theiacloud/theia-cloud-demo: anonymous and wrong-token requests refused, IDE served through the gate, no egress. Limits: the organization names the Theia image (no default); no dev containers with Theia; Theia extensions are whatever the image ships.</sub> | managed | 5 | 🟡 prototype | high | Eclipse Theia |
 | `CAP-INT-089` | DuckDB<br/><sub>DuckDB 1.1.3 (pinned by checksum) runs in the no-network build sandbox; external access off and configuration locked before the user query; single SELECT only. Tested live: 8-format join, host-file reads, COPY TO and multi-statement queries refused.</sub> | native | 15 | 🟡 prototype | low | DuckDB |
 | `CAP-INT-090` | OpenAI<br/><sub>OpenAI chat completions adapter with bearer auth and usage parsing; verified against a local server speaking the wire format, not the live service.</sub> | connected | 12 | 🟡 prototype | high | OpenAI |
 | `CAP-INT-091` | Anthropic<br/><sub>Anthropic Messages adapter (x-api-key, anthropic-version 2023-06-01, top-level system, usage); verified against a local server speaking the wire format, not the live service.</sub> | connected | 12 | 🟡 prototype | high | Anthropic |

@@ -3,6 +3,10 @@ updates:
   - package-ecosystem: gomod
     directory: /
     schedule: { interval: weekly }
+    groups:
+      # client-go, cli-runtime, api and apimachinery are released together and must move together.
+      kubernetes: { patterns: ["k8s.io/*", "sigs.k8s.io/*"] }
+      golang-x: { patterns: ["golang.org/x/*"] }
   - package-ecosystem: npm
     directory: /web
     schedule: { interval: weekly }

@@ -49,6 +49,21 @@ func main() {
 		}
 		return
 	}
+	// aeth-worker forward-token LISTEN TARGET: the forwarder for IDEs without a login of their
+	// own (CAP-INT-088); the token comes from AETH_FORWARD_TOKEN.
+	if len(os.Args) == 4 && os.Args[1] == "forward-token" {
+		ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+		defer stop()
+		ln, err := net.Listen("tcp", os.Args[2])
+		if err == nil {
+			err = forward.ServeToken(ctx, ln, os.Args[3], os.Getenv("AETH_FORWARD_TOKEN"))
+		}
+		if err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		return
+	}
 	// aeth-worker egress-gate LISTEN: the egress gate and secret broker of a sandboxed agent
 	// run (CAP-AIF-009). Allowlist, broker token and granted secrets come from the
 	// environment the worker set for this container; secret values are never logged.

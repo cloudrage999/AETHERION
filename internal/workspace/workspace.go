@@ -51,7 +51,7 @@ var DefaultImages = map[string]string{"openvscode": "gitpod/openvscode-server:1.
 
 // IDEs are the workspace kinds. "ssh" has no public default image: the organization builds
 // deploy/images/workspace-ssh and names it in images.ssh (CAP-DEV-009).
-var IDEs = []string{"openvscode", "code-server", "ssh"}
+var IDEs = []string{"openvscode", "code-server", "theia", "ssh"}
 
 // Service wires workspaces.
 type Service struct {
@@ -123,7 +123,7 @@ func (s *Service) PutSettings(ctx context.Context, tx pgx.Tx, tenantID, cellID, 
 	}
 	for k, v := range in.Images {
 		if !slices.Contains(IDEs, k) || v == "" || len(v) > 300 || strings.ContainsAny(v, " \n") {
-			return nil, bad("images maps openvscode, code-server or ssh to an image reference")
+			return nil, bad("images maps openvscode, code-server, theia or ssh to an image reference")
 		}
 	}
 	if in.ForwarderImage == "" || strings.ContainsAny(in.ForwarderImage, " \n") {
@@ -327,8 +327,11 @@ func (s *Service) Create(ctx context.Context, tx pgx.Tx, tenantID, cellID, owner
 	if in.IDE == "ssh" && image == "" {
 		return nil, bad("ssh workspaces need an image: build deploy/images/workspace-ssh and set images.ssh in the workspace settings")
 	}
+	if in.IDE == "theia" && image == "" {
+		return nil, bad("theia workspaces need an image: set images.theia in the workspace settings (an Eclipse Theia browser image serving /home/project on port 3000)")
+	}
 	if image == "" {
-		return nil, bad("ide must be openvscode, code-server or ssh")
+		return nil, bad("ide must be openvscode, code-server, theia or ssh")
 	}
 	if in.IDE == "ssh" {
 		if len(in.SSHKeys) == 0 || len(in.SSHKeys) > 10 {
@@ -664,6 +667,8 @@ func (s *Service) Access(ctx context.Context, tx pgx.Tx, tenantID, cellID, actor
 	switch w.IDE {
 	case "openvscode":
 		a.URL, a.TokenUse = base+"?tkn="+tok, "included in the URL as tkn"
+	case "theia":
+		a.URL, a.TokenUse = base+"?tkn="+tok, "included in the URL as tkn; the forwarder swaps it for a session cookie"
 	case "ssh":
 		sa, err := sshAccess(w.Name, st.AccessHost, *w.HostPort, tok)
 		if err != nil {
