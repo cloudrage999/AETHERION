@@ -337,6 +337,16 @@ export class AetherionClient {
     return this.request("POST", `/orgs/${enc(org)}/transfers/${enc(id)}/cancel`, query, undefined);
   }
 
+  /** List the entities of one canonical kind with canonical ids and sources (GET /orgs/{org}/canonical/kinds/{kind}) */
+  canonicalEntities(org: string, kind: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/canonical/kinds/${enc(kind)}`, query, undefined);
+  }
+
+  /** List the kinds of the canonical resource model with their sources and counts (GET /orgs/{org}/canonical/kinds) */
+  canonicalKinds(org: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/canonical/kinds`, query, undefined);
+  }
+
   /** Rightsizing report from p95 usage (GET /orgs/{org}/capacity/rightsizing) */
   capacityRightsizing(org: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/capacity/rightsizing`, query, undefined);

@@ -232,6 +232,14 @@ class _Operations:
         """Cancel a running transfer (POST /orgs/{org}/transfers/{id}/cancel)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/transfers/{_q(id, safe='')}/cancel", query, None)
 
+    def canonical_entities(self, org, kind, query=None):
+        """List the entities of one canonical kind with canonical ids and sources (GET /orgs/{org}/canonical/kinds/{kind})"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/canonical/kinds/{_q(kind, safe='')}", query, None)
+
+    def canonical_kinds(self, org, query=None):
+        """List the kinds of the canonical resource model with their sources and counts (GET /orgs/{org}/canonical/kinds)"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/canonical/kinds", query, None)
+
     def capacity_rightsizing(self, org, query=None):
         """Rightsizing report from p95 usage (GET /orgs/{org}/capacity/rightsizing)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/capacity/rightsizing", query, None)

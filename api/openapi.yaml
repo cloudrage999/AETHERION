@@ -7706,6 +7706,24 @@ paths:
       requestBody: { content: { application/json: { schema: { type: object } } } }
       responses:
         "201": { description: OK }
+  /orgs/{org}/canonical/kinds:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      operationId: canonicalKinds
+      tags: [inventory]
+      summary: "List the kinds of the canonical resource model with their sources and counts"
+      x-permission: inventory:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/canonical/kinds/{kind}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { name: kind, in: path, required: true, schema: { type: string } }]
+    get:
+      operationId: canonicalEntities
+      tags: [inventory]
+      summary: "List the entities of one canonical kind with canonical ids and sources"
+      x-permission: inventory:read
+      responses:
+        "200": { description: OK }
 components:
   securitySchemes:
     bearer:

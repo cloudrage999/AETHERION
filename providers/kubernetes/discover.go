@@ -3,6 +3,7 @@ package kubernetes
 import (
 	"context"
 	"fmt"
+	"strconv"
 	"strings"
 	"time"
 
@@ -106,7 +107,8 @@ func (p *Provider) Discover(ctx context.Context, conn provider.Connection) (*pro
 			unsched, _ := spec["unschedulable"].(bool)
 			ref := cl + "/node/" + name
 			ent("k8s.node", name, ref, map[string]any{"kubelet_version": info["kubeletVersion"], "os_image": info["osImage"], "architecture": info["architecture"],
-				"container_runtime": info["containerRuntimeVersion"], "cpu": capa["cpu"], "memory": capa["memory"], "pods": capa["pods"], "roles": sortedStrings(roles)},
+				"container_runtime": info["containerRuntimeVersion"], "cpu": capa["cpu"], "memory": capa["memory"], "pods": capa["pods"], "roles": sortedStrings(roles),
+				"gpus": gpuCount(capa)},
 				map[string]any{"ready": ready, "unschedulable": unsched})
 			rel(cl, ref, "contains", provider.MethodObservedConfig, 1)
 		}
@@ -360,4 +362,20 @@ func images(spec map[string]any) []string {
 		}
 	}
 	return out
+}
+
+// gpuCount sums the extended GPU resources a node advertises (NVIDIA, AMD, Intel device
+// plugins), for the canonical GPU Resource view (CAP-RES-013).
+func gpuCount(capa map[string]any) int {
+	n := 0
+	for k, v := range capa {
+		if k != "nvidia.com/gpu" && k != "amd.com/gpu" && !strings.HasPrefix(k, "gpu.intel.com/") {
+			continue
+		}
+		s, _ := v.(string)
+		if i, err := strconv.Atoi(s); err == nil {
+			n += i
+		}
+	}
+	return n
 }
