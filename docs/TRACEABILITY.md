@@ -98,6 +98,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-RES-010` | Cost attribution fields on resources | 🟡 prototype |  | `internal/api/finops_e2e_test.go#TestFinOps`<br/>`internal/finops/finops.go` |
 | `CAP-RES-011` | Drift detection between desired and observed state | 🟡 prototype |  | `internal/inventory/governance.go`<br/>`internal/reconcile/reconcile.go`<br/>`internal/api/governance_e2e_test.go#TestInventoryGovernance` |
 | `CAP-RES-012` | Known-unknowns register for incomplete discovery | 🟡 prototype |  | `internal/api/memory_e2e_test.go#TestEngineeringMemory`<br/>`internal/memory/detect.go` |
+| `CAP-RES-013` | Full canonical entity coverage (Organization..Evidence, AI Model, GPU Resource, Dataset, Contract Reference) | 🟡 prototype |  | `internal/api/canonical_e2e_test.go#TestCanonicalModel`<br/>`providers/kubernetes/gpu_test.go#TestGPUCount`<br/>`internal/canonical/canonical.go`<br/>`docs/guides/canonical-model.md` |
 | `CAP-PRV-001` | Provider contract (Describe, ValidateConfig, Health, Discover, Plan, Apply, Verify, Cancel) | 🟡 prototype |  | `internal/api/e2e_test.go#TestVerticalSlice` |
 | `CAP-PRV-002` | Capability declarations per operation with limitations and tested versions | 🟡 prototype |  | `internal/api/e2e_test.go#TestVerticalSlice` |
 | `CAP-PRV-003` | Provider registry and connection management | 🟡 prototype |  | `internal/api/e2e_test.go#TestVerticalSlice` |
@@ -561,4 +562,4 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 - **Phase 12** (14): CAP-INT-102, CAP-AIC-001, CAP-AIC-002, CAP-AIC-003, CAP-AIC-004, CAP-AIC-007, CAP-AIC-008, CAP-AIC-011, CAP-AIC-012, CAP-AIC-013, CAP-AIC-016, CAP-AIF-009, CAP-AIF-012, CAP-AIF-013
 - **Phase 13** (1): CAP-EXT-014
 - **Phase 14** (8): CAP-KRN-005, CAP-INF-005, CAP-DPL-003, CAP-DPL-004, CAP-DPL-005, CAP-DPL-007, CAP-DPL-008, CAP-DPL-010
-- **Phase 15** (10): CAP-RES-013, CAP-INT-008, CAP-INT-009, CAP-INT-018, CAP-UXW-006, CAP-BRK-012, CAP-INF-004, CAP-MIG-023, CAP-MIG-024, CAP-MIG-034
+- **Phase 15** (9): CAP-INT-008, CAP-INT-009, CAP-INT-018, CAP-UXW-006, CAP-BRK-012, CAP-INF-004, CAP-MIG-023, CAP-MIG-024, CAP-MIG-034

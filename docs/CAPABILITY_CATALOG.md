@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 538 |
-| ⚪ planned | 56 |
+| 🟡 prototype | 539 |
+| ⚪ planned | 55 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -18,7 +18,7 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [KRN — Platform Kernel](#krn-platform-kernel) (32, 31 started)
 - [TEN — Identity, Tenancy & Access](#ten-identity-tenancy--access) (17, 17 started)
 - [SEC — Security & Governance](#sec-security--governance) (30, 30 started)
-- [RES — Unified Resource Model & Inventory](#res-unified-resource-model--inventory) (13, 12 started)
+- [RES — Unified Resource Model & Inventory](#res-unified-resource-model--inventory) (13, 13 started)
 - [PRV — Provider Framework](#prv-provider-framework) (10, 10 started)
 - [INT — Integration Catalog](#int-integration-catalog) (104, 86 started)
 - [CMD — Command Center](#cmd-command-center) (4, 4 started)
@@ -168,7 +168,7 @@ _Source: v6 §23; v7 §8,§9.8_
 | `CAP-RES-010` | Cost attribution fields on resources<br/><sub>Resources carry cost center, chargeback code and a declared monthly cost with currency; exposed on the resource and used for idle impact.</sub> | native | 11 | 🟡 prototype | low |  |
 | `CAP-RES-011` | Drift detection between desired and observed state<br/><sub>GET /drift lists entities whose observed state contradicts desired state, field by field, recomputed on every read.</sub> | native | 4 | 🟡 prototype | medium |  |
 | `CAP-RES-012` | Known-unknowns register for incomplete discovery<br/><sub>Register of known unknowns: failed, stale or never-run discovery, failing metric sources, unowned entity types, low-confidence relationships and services not mapped to inventory, plus manual entries; automatic ones resolve when the gap closes.</sub> | native | 9 | 🟡 prototype | low |  |
-| `CAP-RES-013` | Full canonical entity coverage (Organization..Evidence, AI Model, GPU Resource, Dataset, Contract Reference) | native | 15 | ⚪ planned | medium |  |
+| `CAP-RES-013` | Full canonical entity coverage (Organization..Evidence, AI Model, GPU Resource, Dataset, Contract Reference)<br/><sub>All 52 kinds of the specification's canonical resource model plus AIModel, GPUResource, Dataset and ContractReference, each mapped to concrete sources (platform tables and discovered inventory types) and served with canonical ids, counts and per-source breakdowns; every source query is exercised against a migrated database. Read-only projection, nothing copied. Limits: GPUResource (Kubernetes nodes advertising GPUs, GPU offerings) and VM (hosts identified as virtual machines) were not populated in tests for lack of GPU or VM targets; License is platform-wide.</sub> | native | 15 | 🟡 prototype | medium |  |
 
 ## PRV Provider Framework
 
