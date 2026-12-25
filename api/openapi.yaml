@@ -7564,6 +7564,51 @@ paths:
       x-permission: project:read
       responses:
         "200": { description: OK }
+  /orgs/{org}/intents/parse:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    post:
+      operationId: parseIntent
+      tags: [changes]
+      summary: "Turn plain sentences into a structured intent by fixed patterns, reporting understood and unrecognised clauses (runs nothing)"
+      x-permission: change:read
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/intents:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      operationId: listIntents
+      tags: [changes]
+      summary: "List intents with their plans and step states"
+      x-permission: change:read
+      responses:
+        "200": { description: OK }
+    post:
+      operationId: createIntent
+      tags: [changes]
+      summary: "Compile a structured intent against the platform into an ordered, permission-annotated plan"
+      x-permission: change:create
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "201": { description: OK }
+  /orgs/{org}/intents/{id}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      operationId: getIntent
+      tags: [changes]
+      summary: "Read an intent with its plan, step states and evidence"
+      x-permission: change:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/intents/{id}/execute:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      operationId: executeIntent
+      tags: [changes]
+      summary: "Execute a compiled intent as the caller, who must hold every permission the plan lists"
+      x-permission: change:create
+      responses:
+        "202": { description: OK }
 components:
   securitySchemes:
     bearer:

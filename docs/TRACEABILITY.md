@@ -455,6 +455,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-AIF-007` | Agent tool registry (MCP, OpenAPI, SDK, CLI, events, webhooks) | 🟡 prototype |  | `internal/ai/agents.go`<br/>`internal/api/ai_e2e_test.go#TestAIGateway` |
 | `CAP-AIF-008` | Per-call tool authorization, policy evaluation and audit | 🟡 prototype |  | `internal/ai/agents.go`<br/>`internal/api/ai_e2e_test.go#TestAIGateway` |
 | `CAP-AIF-010` | Prompt-injection defenses (untrusted logs, issues, repos, web, tool output) | 🟡 prototype |  | `internal/ai/guard.go`<br/>`internal/ai/guard_test.go#TestScanAndFence`<br/>`internal/api/ai_e2e_test.go#TestAIGateway` |
+| `CAP-AIF-011` | Natural-language intent front end producing structured intents | 🟡 prototype |  | `internal/api/intent_e2e_test.go#TestIntents`<br/>`internal/intent/nl_test.go#TestPatterns`<br/>`docs/guides/intents.md` |
 | `CAP-EXT-001` | Extension manifest specification | 🟡 prototype |  | `internal/extensions/manifest.go`<br/>`docs/extensions/manifest.md`<br/>`internal/api/extensions_e2e_test.go#TestExtensions` |
 | `CAP-EXT-002` | Extension SDK | 🟡 prototype |  | `pkg/extsdk/extsdk.go`<br/>`pkg/extsdk/sign.go`<br/>`examples/extensions/labeler/main.go`<br/>`pkg/extsdk/extsdk_test.go#TestServe` |
 | `CAP-EXT-003` | Extension registry | 🟡 prototype |  | `internal/extensions/registry.go`<br/>`internal/platform/db/migrations/0028_extensions.sql`<br/>`internal/api/extensions_e2e_test.go#TestExtensions` |
@@ -491,6 +492,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-NEX-013` | Change Rehearsal: rehearsed vs actual outcome comparison | 🟡 prototype |  | `internal/api/intelligence_e2e_test.go#TestChangeIntelligence` |
 | `CAP-NEX-014` | What-if simulation (host failure, DB migration, 5x traffic, Kubernetes removal, provider replacement) | 🟡 prototype |  | `internal/api/whatif_e2e_test.go#TestWhatIf` |
 | `CAP-NEX-015` | Output levels on every analysis (deterministic, graph-derived, estimate, prediction, unknown) | 🟡 prototype |  | `internal/api/e2e_test.go#TestVerticalSlice` |
+| `CAP-NEX-016` | Intent-to-Execution Compiler (structured) | 🟡 prototype |  | `internal/api/intent_e2e_test.go#TestIntents`<br/>`docs/guides/intents.md` |
 | `CAP-NEX-017` | Continuous Reconciliation: desired vs observed with remediation proposals | 🟡 prototype |  | `internal/reconcile/reconcile.go`<br/>`internal/reconcile/reconcile_test.go#TestPropose`<br/>`internal/api/governance_e2e_test.go#TestInventoryGovernance` |
 | `CAP-NEX-018` | Verified Operations: plan, approval, execution, evidence, outcome | 🟡 prototype |  | `internal/api/e2e_test.go#TestVerticalSlice` |
 | `CAP-NEX-019` | Engineering Memory: source-backed, time-aware decisions and lessons | 🟡 prototype |  | `internal/api/memory_e2e_test.go#TestEngineeringMemory`<br/>`internal/memory/memory.go` |
@@ -551,10 +553,9 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 - **Phase 6** (4): CAP-INT-050, CAP-INT-059, CAP-INT-061, CAP-MIG-027
 - **Phase 7** (1): CAP-INT-043
 - **Phase 8** (1): CAP-INT-100
-- **Phase 9** (1): CAP-NEX-016
 - **Phase 10** (1): CAP-INT-096
 - **Phase 11** (2): CAP-UXW-003, CAP-BRK-008
-- **Phase 12** (15): CAP-INT-102, CAP-AIC-001, CAP-AIC-002, CAP-AIC-003, CAP-AIC-004, CAP-AIC-007, CAP-AIC-008, CAP-AIC-011, CAP-AIC-012, CAP-AIC-013, CAP-AIC-016, CAP-AIF-009, CAP-AIF-011, CAP-AIF-012, CAP-AIF-013
+- **Phase 12** (14): CAP-INT-102, CAP-AIC-001, CAP-AIC-002, CAP-AIC-003, CAP-AIC-004, CAP-AIC-007, CAP-AIC-008, CAP-AIC-011, CAP-AIC-012, CAP-AIC-013, CAP-AIC-016, CAP-AIF-009, CAP-AIF-012, CAP-AIF-013
 - **Phase 13** (2): CAP-EXT-009, CAP-EXT-014
 - **Phase 14** (8): CAP-KRN-005, CAP-INF-005, CAP-DPL-003, CAP-DPL-004, CAP-DPL-005, CAP-DPL-007, CAP-DPL-008, CAP-DPL-010
 - **Phase 15** (10): CAP-RES-013, CAP-INT-008, CAP-INT-009, CAP-INT-018, CAP-UXW-006, CAP-BRK-012, CAP-INF-004, CAP-MIG-023, CAP-MIG-024, CAP-MIG-034

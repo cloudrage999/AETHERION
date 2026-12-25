@@ -702,6 +702,11 @@ export class AetherionClient {
     return this.request("POST", `/orgs/${enc(org)}/incidents`, query, body);
   }
 
+  /** Compile a structured intent against the platform into an ordered, permission-annotated plan (POST /orgs/{org}/intents) */
+  createIntent(org: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/intents`, query, body);
+  }
+
   /** Create a work item (epic, story, task, bug, issue, change) (POST /orgs/{org}/work/items) */
   createItem(org: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/work/items`, query, body);
@@ -1217,6 +1222,11 @@ export class AetherionClient {
     return this.request("GET", `/orgs/${enc(org)}/events/stream`, query, undefined);
   }
 
+  /** Execute a compiled intent as the caller, who must hold every permission the plan lists (POST /orgs/{org}/intents/{id}/execute) */
+  executeIntent(org: string, id: string, query?: Query): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/intents/${enc(id)}/execute`, query, undefined);
+  }
+
   /** Explore an API version: operations, schemas and the document (by id or name; ?version=) (GET /orgs/{org}/apis/{api}) */
   exploreAPI(org: string, api: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/apis/${enc(api)}`, query, undefined);
@@ -1585,6 +1595,11 @@ export class AetherionClient {
   /** Get incident (GET /orgs/{org}/incidents/{id}) */
   getIncident(org: string, id: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/incidents/${enc(id)}`, query, undefined);
+  }
+
+  /** Read an intent with its plan, step states and evidence (GET /orgs/{org}/intents/{id}) */
+  getIntent(org: string, id: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/intents/${enc(id)}`, query, undefined);
   }
 
   /** Get a work item by key or id (GET /orgs/{org}/work/items/{key}) */
@@ -2372,6 +2387,11 @@ export class AetherionClient {
     return this.request("GET", `/orgs/${enc(org)}/incidents`, query, undefined);
   }
 
+  /** List intents with their plans and step states (GET /orgs/{org}/intents) */
+  listIntents(org: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/intents`, query, undefined);
+  }
+
   /** Approvals on an item (GET /orgs/{org}/work/items/{key}/approvals) */
   listItemApprovals(org: string, key: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/work/items/${enc(key)}/approvals`, query, undefined);
@@ -2850,6 +2870,11 @@ export class AetherionClient {
   /** The organization's quotas (set by platform operators) and current usage: connections, secrets, workspaces, backup storage, concurrent jobs (GET /orgs/{org}/quotas) */
   orgQuotas(org: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/quotas`, query, undefined);
+  }
+
+  /** Turn plain sentences into a structured intent by fixed patterns, reporting understood and unrecognised clauses (runs nothing) (POST /orgs/{org}/intents/parse) */
+  parseIntent(org: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/intents/parse`, query, body);
   }
 
   /** Pause a run; chunks already handed to workers finish (POST /orgs/{org}/migrations/{id}/runs/{rid}/pause) */
