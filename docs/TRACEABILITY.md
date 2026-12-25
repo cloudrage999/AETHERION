@@ -117,6 +117,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-INT-004` | LDAP directories | 🟡 prototype |  | `internal/api/ldap_e2e_test.go#TestLDAPLogin`<br/>`internal/federation/ldap.go` |
 | `CAP-INT-005` | SCIM provisioning | 🟡 prototype |  | `internal/federation/scim.go`<br/>`internal/api/federation_e2e_test.go#TestIdentityFederation` |
 | `CAP-INT-006` | OpenFGA authorization | 🟡 prototype |  | `providers/openfga/openfga_test.go#TestLiveOpenFGA` |
+| `CAP-INT-007` | Proxmox VE | 🟡 prototype |  | `providers/proxmox/proxmox_test.go#TestSimulatedProxmox`<br/>`providers/proxmox/proxmox.go`<br/>`docs/guides/virtual-machines.md` |
 | `CAP-INT-010` | libvirt / KVM | 🟡 prototype |  | `providers/libvirt/libvirt_test.go#TestLiveLibvirt` |
 | `CAP-INT-011` | Bare-metal inventory | 🟡 prototype |  | `providers/ssh/ssh_test.go#TestLiveHost`<br/>`internal/api/infra_e2e_test.go#TestLiveInfrastructure`<br/>`providers/ssh/ssh.go` |
 | `CAP-INT-012` | IPMI | 🟡 prototype |  | `providers/ipmi/ipmi_test.go#TestLiveIPMI`<br/>`docs/guides/infrastructure-providers.md` |
@@ -591,7 +592,6 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 
 ## Planned capabilities by phase
 
-- **Phase 4** (1): CAP-INT-007
 - **Phase 5** (1): CAP-DPL-009
 - **Phase 12** (4): CAP-AIC-001, CAP-AIC-002, CAP-AIC-003, CAP-AIC-004
 - **Phase 14** (6): CAP-INF-005, CAP-DPL-003, CAP-DPL-004, CAP-DPL-005, CAP-DPL-007, CAP-DPL-008

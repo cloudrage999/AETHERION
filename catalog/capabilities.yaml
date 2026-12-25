@@ -1264,10 +1264,15 @@ domains:
         title: "Proxmox VE"
         mode: connected
         phase: 4
-        status: planned
+        status: prototype
         security: high
         airgap: full
         providers: ["Proxmox"]
+        evidence:
+          - "providers/proxmox/proxmox_test.go#TestSimulatedProxmox"
+          - "providers/proxmox/proxmox.go"
+          - "docs/guides/virtual-machines.md"
+        notes: "Proxmox VE REST provider with API tokens: discovery of cluster version, nodes, VMs, containers, templates and storage; power control (graceful shutdown with timeout or hard stop), named snapshots (optional RAM state), snapshot deletion and clones from templates, each followed as a Proxmox task to its exit status; templates, locked guests and nodes outside the allowlist are refused; guests are never deleted. Tested only against a SIMULATED Proxmox VE 8 API built from the documentation: no real Proxmox host has been used (it cannot run in a container or on CI runners)."
       - id: CAP-INT-008
         title: "VMware vSphere"
         mode: connected
