@@ -174,3 +174,29 @@ func (s *Server) getContract(w http.ResponseWriter, r *http.Request) {
 		return map[string]any{"contract": c}, err
 	})
 }
+
+// ---- CPU profiles (CAP-INT-076) ----
+
+func (s *Server) uploadProfile(w http.ResponseWriter, r *http.Request) {
+	raw, ok := readReport(w, r)
+	if !ok {
+		return
+	}
+	s.opsTx(w, r, authz.QualityWrite, 201, func(t *tenantCtx, tx pgx.Tx) (any, error) {
+		p, err := s.Quality.UploadProfile(r.Context(), tx, t.Org.ID, t.Org.CellID, t.actor(), qualityTarget(r), r.URL.Query().Get("name"), r.URL.Query().Get("format"), raw)
+		return map[string]any{"profile": p}, err
+	})
+}
+
+func (s *Server) listProfiles(w http.ResponseWriter, r *http.Request) {
+	s.opsTx(w, r, authz.QualityRead, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
+		out, err := s.Quality.Profiles(r.Context(), tx, r.URL.Query().Get("repo"), r.URL.Query().Get("name"), httpx.QueryInt(r, "limit", 50, 1, 500))
+		return map[string]any{"items": out}, err
+	})
+}
+
+func (s *Server) getProfile(w http.ResponseWriter, r *http.Request) {
+	s.opsTx(w, r, authz.QualityRead, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
+		return s.Quality.GetProfile(r.Context(), tx, r.PathValue("id"))
+	})
+}

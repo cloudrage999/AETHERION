@@ -41,3 +41,29 @@ crossed, and the p95 change against the previous run of the same test in the sam
 The raw summary is kept as evidence. The organization's quality gate can require a passing load
 test for the commit (`require_load_test`) and cap the p95 regression (`max_p95_regression_pct`);
 deployments that check the quality gate are blocked accordingly.
+
+## CPU profiles from Linux perf (CAP-INT-076)
+
+Upload a CPU profile for a commit; AETHERION keeps the hottest functions and the heaviest
+stacks, and compares the profile with the previous one of the same name from another commit.
+
+```sh
+perf record -F 999 -g -- ./solver --bench
+perf script > solver.perf.txt
+curl -X POST --data-binary @solver.perf.txt -H "Authorization: Bearer $TOKEN" \
+  "$AETHER/api/v1/orgs/acme/quality/profiles?repo=$REPO&commit=$SHA&name=solver"
+```
+
+* Formats: `perf-script` (the default; `perf script` text with or without call graphs) and
+  `folded` (`a;b;c 42` lines from stackcollapse tools). pprof is not read.
+* The result lists up to 50 functions by self samples with self and total shares, the up to
+  2000 heaviest stacks (root first, the command name first for perf), and `changes`: the
+  functions whose self share moved by at least 5 percentage points against the baseline.
+* `GET /quality/profiles/{id}` returns the stacks for a flame graph; the raw upload is kept
+  as evidence.
+* Symbols are what `perf script` printed: build with frame pointers (or use `--call-graph
+  dwarf`) and keep symbols, or stacks will be shallow and show `[unknown]`.
+
+Tested with real `perf` 6.8 output (`pkg/profile` `TestPerfScript` on a recorded fixture and
+`TestLivePerf`, which records a fresh profile in the `scripts/test-targets.sh perf`
+container) and end to end in `TestCPUProfiles`.
