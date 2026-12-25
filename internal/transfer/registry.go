@@ -80,7 +80,7 @@ func (s *Service) registryConnection(ctx context.Context, tx pgx.Tx, id, role, k
 	if c.Status == "retired" {
 		return nil, discovery.ErrRetired
 	}
-	if want := map[string]string{"oci": "oci_registry", "git": "git", "grafana": "grafana", "restic": "restic", "vm": "libvirt"}[kind]; c.Provider != want {
+	if want := map[string]string{"oci": "oci_registry", "git": "git", "grafana": "grafana", "restic": "restic", "vm": "libvirt", "k8s": "kubernetes"}[kind]; c.Provider != want {
 		return nil, bad("connection %s (%s) is not a %s connection", c.Name, c.Provider, want)
 	}
 	return c, nil
@@ -114,6 +114,19 @@ func (s *Service) CreateRegistry(ctx context.Context, tx pgx.Tx, tenantID, cellI
 		}
 		if in.TargetPrefix != "" {
 			return nil, bad("target_prefix is not used for machine migrations: names are kept")
+		}
+	} else if in.Kind == "k8s" {
+		re = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$`) // namespaces
+		if len(in.Repositories) == 0 || len(in.Repositories) > 50 {
+			return nil, bad("name the namespaces to migrate (at most 50)")
+		}
+		for _, ns := range in.Repositories {
+			if strings.HasPrefix(ns, "kube-") || ns == "default" {
+				return nil, bad("namespace %s belongs to the cluster; migrate application namespaces", ns)
+			}
+		}
+		if in.TargetPrefix != "" && !regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,20}$`).MatchString(in.TargetPrefix) {
+			return nil, bad("target_prefix must be a short lowercase prefix for the target namespaces, such as dr-")
 		}
 	} else if in.Kind == "git" {
 		re = gitRepoRe

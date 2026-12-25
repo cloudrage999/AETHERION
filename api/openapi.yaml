@@ -8198,6 +8198,70 @@ paths:
       x-permission: brokerage:write
       responses:
         "200": { description: OK }
+  /orgs/{org}/k8s-migrations:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      operationId: listK8sMigrations
+      tags: [transfers]
+      summary: "List Kubernetes workload migrations (namespaces between clusters)"
+      x-permission: transfer:read
+      responses:
+        "200": { description: OK }
+    post:
+      operationId: createK8sMigration
+      tags: [transfers]
+      summary: "Create a Kubernetes workload migration between two Kubernetes connections for the named namespaces"
+      x-permission: transfer:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "201": { description: OK }
+  /orgs/{org}/k8s-migrations/{id}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      operationId: getK8sMigration
+      tags: [transfers]
+      summary: "Get a Kubernetes workload migration with its last copy and verification per object"
+      x-permission: transfer:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/k8s-migrations/{id}/sync:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      operationId: syncK8sMigration
+      tags: [transfers]
+      summary: "Start a copy pass in a worker: changed objects of the namespaces are applied to the target (cluster-assigned fields dropped; volume contents not copied)"
+      x-permission: transfer:write
+      responses:
+        "202": { description: OK }
+  /orgs/{org}/k8s-migrations/{id}/verify:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      operationId: verifyK8sMigration
+      tags: [transfers]
+      summary: "Start a verification pass: every object compares equal in portable form on both clusters"
+      x-permission: transfer:write
+      responses:
+        "202": { description: OK }
+  /orgs/{org}/k8s-migrations/{id}/cutover:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      operationId: cutoverK8sMigration
+      tags: [transfers]
+      summary: "Request cutover after a clean verification"
+      x-permission: transfer:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/k8s-migrations/{id}/cutover/decision:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      operationId: decideK8sMigration
+      tags: [transfers]
+      summary: "Approve or reject cutover (a second person; approval writes an evidence bundle)"
+      x-permission: migration:approve
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
 components:
   securitySchemes:
     bearer:

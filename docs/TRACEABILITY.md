@@ -412,6 +412,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-MIG-021` | Type: database version, schema and data upgrade | 🟡 prototype |  | `internal/api/dbupgrade_e2e_test.go#TestDatabaseUpgrade`<br/>`internal/migration/upgrade.go`<br/>`providers/postgres/provision.go`<br/>`docs/guides/data-migrations.md` |
 | `CAP-MIG-022` | Type: file and object storage | 🟡 prototype |  | `internal/api/treemig_e2e_test.go#TestTreeMigration`<br/>`internal/worker/transfer_test.go#TestTransferResumeVerifyAndLimits`<br/>`docs/guides/transfers.md` |
 | `CAP-MIG-023` | Type: VM and workload | 🟡 prototype |  | `providers/libvirt/migrate_test.go#TestLiveVMMigration`<br/>`internal/api/vmmig_e2e_test.go#TestVirtualMachineMigration`<br/>`docs/conformance/libvirt.TestLiveVMMigration.json`<br/>`docs/guides/virtual-machines.md` |
+| `CAP-MIG-024` | Type: Kubernetes workloads | 🟡 prototype |  | `internal/api/k8smig_e2e_test.go#TestK8sMigration`<br/>`providers/kubernetes/migrate.go`<br/>`docs/guides/kubernetes-operators.md` |
 | `CAP-MIG-025` | Type: source control | 🟡 prototype |  | `internal/api/gitmig_e2e_test.go#TestGitMigration`<br/>`providers/git/git_test.go#TestLiveGit`<br/>`internal/worker/registry.go`<br/>`docs/guides/transfers.md` |
 | `CAP-MIG-026` | Type: artifact repositories | 🟡 prototype |  | `internal/api/registrymig_e2e_test.go#TestRegistryMigration`<br/>`providers/ociregistry/copy_test.go#TestLiveRegistryCopy`<br/>`internal/transfer/registry.go`<br/>`docs/guides/transfers.md` |
 | `CAP-MIG-027` | Type: CI/CD pipelines | 🟡 prototype |  | `internal/api/cimig_e2e_test.go#TestCIMigration`<br/>`internal/cimig/cimig_test.go#TestTranslateDefaults`<br/>`providers/jenkins/export_test.go#TestParseFreestyle`<br/>`providers/git/git_test.go#TestLiveCommitFile` |
@@ -594,4 +595,4 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 - **Phase 6** (1): CAP-INT-059
 - **Phase 12** (4): CAP-AIC-001, CAP-AIC-002, CAP-AIC-003, CAP-AIC-004
 - **Phase 14** (6): CAP-INF-005, CAP-DPL-003, CAP-DPL-004, CAP-DPL-005, CAP-DPL-007, CAP-DPL-008
-- **Phase 15** (4): CAP-INT-008, CAP-INT-009, CAP-INF-004, CAP-MIG-024
+- **Phase 15** (3): CAP-INT-008, CAP-INT-009, CAP-INF-004

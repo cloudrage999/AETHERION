@@ -130,3 +130,39 @@ opt-in and allowlist refusals, revert, stop) and `providers/litmus/litmus_test.g
 (Litmus's real pod-delete definition from chaos-charts 3.12; pass, fail and stop), against the
 real CRDs (`scripts/test-targets.sh chaos-crds`) with the controllers simulated here and real in
 the CI kind job.
+
+## Kubernetes workload migration (`/k8s-migrations`, CAP-MIG-024)
+
+Moves the definitions of application namespaces from one `kubernetes` connection to another with
+the same lifecycle as repository and virtual machine migrations: copy passes in a worker,
+verification, and a cutover that needs a second person and writes evidence.
+
+```
+POST /api/v1/orgs/{org}/k8s-migrations
+{"name": "move shop", "source_connection_id": "…", "target_connection_id": "…",
+ "repositories": ["shop"], "target_prefix": "dr-"}
+POST …/k8s-migrations/{id}/sync     # copy pass
+POST …/k8s-migrations/{id}/verify   # compare every object
+POST …/k8s-migrations/{id}/cutover  # then a second person: …/cutover/decision
+```
+
+- `repositories` names the namespaces (1-50). `kube-*` and `default` are refused. `target_prefix`
+  (optional) renames them on the target, so one cluster can be both ends.
+- Copied in dependency order: service accounts, config maps, secrets, claims, roles, role
+  bindings, services, deployments, stateful sets, daemon sets, cron jobs, ingresses, network
+  policies, autoscalers and disruption budgets. Objects owned by a controller (ReplicaSets, Pods,
+  Jobs) are skipped because their owners recreate them, as are the default service account,
+  `kube-root-ca.crt`, service account token secrets and Helm release records.
+- Cluster-assigned fields are dropped (uid, resource version, status, cluster IPs, node ports,
+  bound volume names) and role binding subjects follow the namespace rename. Objects are applied
+  with server-side apply (field manager `aetherion-migration`).
+- Each object is compared by a hash of its portable form; a later pass applies only changed
+  objects and reports the rest as `unchanged`. Verification reports `verified`, `mismatch` or
+  `missing_on_target`, and cutover is refused until a verification is clean.
+- **Not copied:** volume contents (claims are recreated empty; use Velero or a restic migration
+  for data), custom resources, cluster-scoped objects (CRDs, cluster roles, storage classes) and
+  Helm release history. Secret values pass through the worker and are never stored or logged.
+
+Tested with `internal/api/k8smig_e2e_test.go` on a real k3s API server, moving a namespace into a
+prefixed namespace on the same cluster. Two separate clusters and running workloads on the
+target were not tested here (pods cannot start in this test environment).
