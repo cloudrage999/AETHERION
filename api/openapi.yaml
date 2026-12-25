@@ -7813,6 +7813,32 @@ paths:
       x-permission: migration:write
       responses:
         "200": { description: OK }
+  /orgs/{org}/ci-migrations:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      operationId: listCIMigrations
+      tags: [migrations]
+      summary: "List CI/CD pipeline migrations"
+      x-permission: migration:read
+      responses:
+        "200": { description: OK }
+    post:
+      operationId: startCIMigration
+      tags: [migrations]
+      summary: "Start a Jenkins to Woodpecker pipeline migration (or a dry run)"
+      x-permission: migration:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "202": { description: OK }
+  /orgs/{org}/ci-migrations/{id}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      operationId: getCIMigration
+      tags: [migrations]
+      summary: "Get a pipeline migration with its translation and step changes"
+      x-permission: migration:read
+      responses:
+        "200": { description: OK }
 components:
   securitySchemes:
     bearer:

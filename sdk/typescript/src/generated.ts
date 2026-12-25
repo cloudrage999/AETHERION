@@ -1447,6 +1447,11 @@ export class AetherionClient {
     return this.request("GET", `/orgs/${enc(org)}/builds/${enc(id)}`, query, undefined);
   }
 
+  /** Get a pipeline migration with its translation and step changes (GET /orgs/{org}/ci-migrations/{id}) */
+  getCIMigration(org: string, id: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/ci-migrations/${enc(id)}`, query, undefined);
+  }
+
   /** Get a capacity item with forecast range and exhaustion window (GET /orgs/{org}/capacity/{id}) */
   getCapacity(org: string, id: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/capacity/${enc(id)}`, query, undefined);
@@ -2220,6 +2225,11 @@ export class AetherionClient {
   /** List isolated builds (documentation and toolchain); logs are left out (GET /orgs/{org}/builds) */
   listBuilds(org: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/builds`, query, undefined);
+  }
+
+  /** List CI/CD pipeline migrations (GET /orgs/{org}/ci-migrations) */
+  listCIMigrations(org: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/ci-migrations`, query, undefined);
   }
 
   /** List tracked capacity items with exhaustion forecasts (GET /orgs/{org}/capacity) */
@@ -3730,6 +3740,11 @@ export class AetherionClient {
   /** Compile and test a repository path with a toolchain profile (c-cpp, java, dotnet, go, python, node, rust) or build documentation, in an isolated sandbox on a build host (no network, no credentials, unprivileged, limited) (POST /orgs/{org}/builds) */
   startBuild(org: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/builds`, query, body);
+  }
+
+  /** Start a Jenkins to Woodpecker pipeline migration (or a dry run) (POST /orgs/{org}/ci-migrations) */
+  startCIMigration(org: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/ci-migrations`, query, body);
   }
 
   /** Start replication after a safe assessment (POST /orgs/{org}/coexistence/{id}/start) */
