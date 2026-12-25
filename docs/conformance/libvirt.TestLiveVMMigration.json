@@ -1,0 +1,24 @@
+{
+  "provider": "libvirt",
+  "version": "0.1.0",
+  "contract_version": "1.0",
+  "tested_versions": [
+    "libvirt 10.0 with QEMU 8.2 (TCG, Ubuntu 24.04 container)"
+  ],
+  "test": "TestLiveVMMigration",
+  "run_at": "2026-12-25T15:47:55.477356879Z",
+  "results": [
+    {
+      "check": "verified",
+      "operation": "libvirt.create_vm",
+      "passed": true,
+      "detail": "outcome verified, expected verified"
+    },
+    {
+      "check": "idempotent",
+      "operation": "libvirt.create_vm",
+      "passed": true,
+      "detail": "re-plan noop=true, mutating changes=false"
+    }
+  ]
+}

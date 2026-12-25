@@ -80,7 +80,7 @@ func (s *Service) registryConnection(ctx context.Context, tx pgx.Tx, id, role, k
 	if c.Status == "retired" {
 		return nil, discovery.ErrRetired
 	}
-	if want := map[string]string{"oci": "oci_registry", "git": "git", "grafana": "grafana", "restic": "restic"}[kind]; c.Provider != want {
+	if want := map[string]string{"oci": "oci_registry", "git": "git", "grafana": "grafana", "restic": "restic", "vm": "libvirt"}[kind]; c.Provider != want {
 		return nil, bad("connection %s (%s) is not a %s connection", c.Name, c.Provider, want)
 	}
 	return c, nil
@@ -107,6 +107,14 @@ func (s *Service) CreateRegistry(ctx context.Context, tx pgx.Tx, tenantID, cellI
 		if in.TargetPrefix != "" {
 			return nil, bad("target_prefix is not used for Grafana migrations: uids are kept")
 		}
+	} else if in.Kind == "vm" {
+		re = regexp.MustCompile(`^[a-z][a-z0-9-]{1,62}$`) // machine names
+		if len(in.Repositories) == 0 || len(in.Repositories) > 50 {
+			return nil, bad("name the machines to migrate (at most 50)")
+		}
+		if in.TargetPrefix != "" {
+			return nil, bad("target_prefix is not used for machine migrations: names are kept")
+		}
 	} else if in.Kind == "git" {
 		re = gitRepoRe
 		if len(in.Repositories) == 0 {
@@ -131,7 +139,7 @@ func (s *Service) CreateRegistry(ctx context.Context, tx pgx.Tx, tenantID, cellI
 	if err != nil {
 		return nil, err
 	}
-	if src.ID == dst.ID && (in.TargetPrefix == "" || in.Kind == "grafana" || in.Kind == "restic") {
+	if src.ID == dst.ID && (in.TargetPrefix == "" || in.Kind == "grafana" || in.Kind == "restic" || in.Kind == "vm") {
 		return nil, bad("source and target are the same registry; set a target_prefix")
 	}
 	if in.Repositories == nil {

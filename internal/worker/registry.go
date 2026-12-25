@@ -10,6 +10,7 @@ import (
 	"github.com/aetherion/aetherion/pkg/provider"
 	"github.com/aetherion/aetherion/providers/git"
 	"github.com/aetherion/aetherion/providers/grafana"
+	"github.com/aetherion/aetherion/providers/libvirt"
 	"github.com/aetherion/aetherion/providers/ociregistry"
 	"github.com/aetherion/aetherion/providers/restic"
 )
@@ -36,6 +37,9 @@ func (w *Worker) runRegistry(ctx context.Context, job *jobs.Job) (any, error) {
 	}
 	if sp.Describe().Name == grafana.Name && tp.Describe().Name == grafana.Name {
 		return GrafanaPass(ctx, job.Kind == jobs.KindRegistryVerify, sconn, tconn, in)
+	}
+	if sp.Describe().Name == libvirt.Name && tp.Describe().Name == libvirt.Name {
+		return VMPass(ctx, job.Kind == jobs.KindRegistryVerify, sconn, tconn, in)
 	}
 	if sp.Describe().Name == git.Name && tp.Describe().Name == git.Name {
 		return GitPass(ctx, job.Kind == jobs.KindRegistryVerify, sconn, tconn, in, "")
@@ -256,5 +260,28 @@ func ResticPass(ctx context.Context, verify bool, p *restic.Provider, src, dst p
 		res.Tags = append(res.Tags, jobs.RegistryTag{Repository: o.Host, Tag: o.ID, TargetRepository: o.Host, Digest: o.Tree, TargetDigest: o.TargetID, Status: o.Status})
 	}
 	res.OK = res.Counts["missing"]+res.Counts["tree_differs"] == 0
+	return res, nil
+}
+
+// VMPass runs a pass of a virtual machine migration (CAP-MIG-023) between two libvirt hosts:
+// each machine's volumes and definition become one entry each.
+func VMPass(ctx context.Context, verify bool, src, dst provider.Connection, in jobs.RegistryInput) (*jobs.RegistryResult, error) {
+	items, err := libvirt.MigratePass(ctx, src, dst, in.Repositories, verify)
+	if err != nil {
+		return nil, err
+	}
+	res := &jobs.RegistryResult{Repositories: len(in.Repositories), Tags: []jobs.RegistryTag{}, Counts: map[string]int{}, OK: true}
+	for _, it := range items {
+		res.Counts[it.Status]++
+		res.BytesCopied += it.Bytes
+		msg := it.Error
+		if msg == "" {
+			msg = it.Note
+		}
+		res.Tags = append(res.Tags, jobs.RegistryTag{Repository: it.Machine, Tag: it.Item, TargetRepository: it.Machine, Digest: it.Digest, TargetDigest: it.TargetDigest, Status: it.Status, Error: msg})
+		if it.Status == "error" || it.Status == "mismatch" || it.Status == "missing_on_target" || it.Status == "source_running" {
+			res.OK = false
+		}
+	}
 	return res, nil
 }
