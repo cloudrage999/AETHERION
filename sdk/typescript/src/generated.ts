@@ -187,6 +187,11 @@ export class AetherionClient {
     return this.request("PUT", `/orgs/${enc(org)}/ai/kill-switch`, query, body);
   }
 
+  /** Per-model health from gateway traces: errors, latency percentiles, tokens, cost, fallbacks, latest evaluation (GET /orgs/{org}/ai/monitoring) */
+  aiMonitoring(org: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/ai/monitoring`, query, undefined);
+  }
+
   /** Scan text for prompt-injection signals (POST /orgs/{org}/ai/scan) */
   aiScan(org: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/ai/scan`, query, body);
@@ -710,6 +715,11 @@ export class AetherionClient {
   /** Create escalation policy (POST /orgs/{org}/escalation-policies) */
   createEscalationPolicy(org: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/escalation-policies`, query, body);
+  }
+
+  /** Create a model evaluation suite of scored cases (POST /orgs/{org}/ai/eval-suites) */
+  createEvalSuite(org: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/ai/eval-suites`, query, body);
   }
 
   /** Create a staged evolution path (prepare, pilot, coexist, cutover, decommission) with criteria and rollback plans (POST /orgs/{org}/evolution/paths) */
@@ -1592,6 +1602,16 @@ export class AetherionClient {
     return this.request("GET", `/orgs/${enc(org)}/escalation-policies/${enc(id)}`, query, undefined);
   }
 
+  /** Get an evaluation run with per-case results (GET /orgs/{org}/ai/evals/{id}) */
+  getEvalRun(org: string, id: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/ai/evals/${enc(id)}`, query, undefined);
+  }
+
+  /** Get an evaluation suite (GET /orgs/{org}/ai/eval-suites/{id}) */
+  getEvalSuite(org: string, id: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/ai/eval-suites/${enc(id)}`, query, undefined);
+  }
+
   /** Evidence bundle with server-side integrity verification (GET /orgs/{org}/evidence/{id}) */
   getEvidence(org: string, id: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/evidence/${enc(id)}`, query, undefined);
@@ -2435,6 +2455,16 @@ export class AetherionClient {
   /** List escalation policies (GET /orgs/{org}/escalation-policies) */
   listEscalationPolicies(org: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/escalation-policies`, query, undefined);
+  }
+
+  /** List evaluation runs (GET /orgs/{org}/ai/evals) */
+  listEvalRuns(org: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/ai/evals`, query, undefined);
+  }
+
+  /** List model evaluation suites (GET /orgs/{org}/ai/eval-suites) */
+  listEvalSuites(org: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/ai/eval-suites`, query, undefined);
   }
 
   /** Registered domain event types with their versioned payload schemas (GET /event-types) */
@@ -3820,6 +3850,11 @@ export class AetherionClient {
   /** Build documentation from a repository branch or tag with Sphinx, Doxygen, MkDocs, Graphviz or Structurizr (C4) in an isolated sandbox on a build host (no network, no credentials, unprivileged, limited) (POST /orgs/{org}/doc-builds) */
   startDocBuild(org: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/doc-builds`, query, body);
+  }
+
+  /** Evaluate up to four model aliases through the gateway, optionally against a baseline run (POST /orgs/{org}/ai/evals) */
+  startEvalRun(org: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/ai/evals`, query, body);
   }
 
   /** Start an evolution path (POST /orgs/{org}/evolution/paths/{id}/start) */

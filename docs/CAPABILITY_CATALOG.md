@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 552 |
-| ⚪ planned | 42 |
+| 🟡 prototype | 554 |
+| ⚪ planned | 40 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -40,7 +40,7 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [BDR — Backup & Disaster Recovery](#bdr-backup--disaster-recovery) (16, 16 started)
 - [FIN — FinOps & Capacity Intelligence](#fin-finops--capacity-intelligence) (14, 14 started)
 - [PMC — Project Management, Collaboration & ITSM](#pmc-project-management-collaboration--itsm) (11, 11 started)
-- [AIC — AI & Compute Factory](#aic-ai--compute-factory) (16, 6 started)
+- [AIC — AI & Compute Factory](#aic-ai--compute-factory) (16, 8 started)
 - [AIF — AI Engineering Fabric & Autopilot](#aif-ai-engineering-fabric--autopilot) (13, 12 started)
 - [EXT — Extensions & Marketplace](#ext-extensions--marketplace) (17, 16 started)
 - [ADM — Administration](#adm-administration) (6, 6 started)
@@ -705,8 +705,8 @@ _Source: v7 §4.8_
 | `CAP-AIC-004` | Model inference endpoints | native | 12 | ⚪ planned | high |  |
 | `CAP-AIC-005` | LLM gateway (routing, fallback, quotas, cost, rate limits, redaction, residency, health, tracing)<br/><sub>Gateway with ordered fallback, circuit breaker (3 failures, 30 s), per-principal rate limits and daily token/cost quotas, redaction (built-in and custom patterns, redact or block), residency by region, classification ceilings per endpoint, health checks and a stored trace of every attempt; content is never stored.</sub> | native | 12 | 🟡 prototype | high |  |
 | `CAP-AIC-006` | Model registry and versioning<br/><sub>Immutable model versions with prices and context sizes; aliases route to ordered versions with full change history, rollback, and deprecation guarded against in-use versions.</sub> | native | 12 | 🟡 prototype | medium |  |
-| `CAP-AIC-007` | Model evaluation | native | 12 | ⚪ planned | medium |  |
-| `CAP-AIC-008` | Model monitoring and AI observability | native | 12 | ⚪ planned | medium |  |
+| `CAP-AIC-007` | Model evaluation<br/><sub>Evaluation suites (exact, contains, not_contains, regex, json_field) run through the AI gateway against up to four aliases with per-model pass rate, latency, tokens, cost and baseline regression detection. Tested with local OpenAI- and Anthropic-format endpoints with fixed answers; no real model evaluated; deterministic scoring only (no model-graded scoring or significance tests).</sub> | native | 12 | 🟡 prototype | medium |  |
+| `CAP-AIC-008` | Model monitoring and AI observability<br/><sub>Per-alias health from gateway traces: error and refusal counts, latency p50/p95/p99, tokens, cost, fallback and injection rates, redactions, hourly series and latest evaluation pass rate, with thresholds marking models degraded. On-demand report; no paging or drift detection on output content; tested with local test endpoints.</sub> | native | 12 | 🟡 prototype | medium |  |
 | `CAP-AIC-009` | RAG infrastructure and vector databases<br/><sub>pgvector collections on PostgreSQL connections through the change pipeline: extension enablement, collection table with jsonb metadata, HNSW or IVFFlat index per metric (cosine, L2, inner product), independent verification (types, index access method and operator class, a nearest-neighbour probe), discovery as postgres.vector_collection, and a guarded destructive drop. Tested on pgvector/pgvector:pg17, including the planner using the HNSW index. Limits: AETHERION does not compute embeddings or serve retrieval queries; other vector databases (Qdrant, Weaviate, Milvus) are not integrated.</sub> | connected | 12 | 🟡 prototype | high |  |
 | `CAP-AIC-010` | Dataset management<br/><sub>Datasets over PostgreSQL tables or file trees on any file-capable connection (tested with S3/SeaweedFS), with owner, classification (PII requires confidential or restricted; restricted visible to owner and admins only), licence and retention. Versions are fingerprinted by workers (table rows in one snapshot, or every file hashed), carry evidence, detect unchanged content and can be compared (columns, files added/changed/removed). Limits: no MySQL/MongoDB datasets, retention is informational, no dataset-to-model lineage.</sub> | native | 12 | 🟡 prototype | high |  |
 | `CAP-AIC-011` | Training and fine-tuning workflows | native | 12 | ⚪ planned | high |  |

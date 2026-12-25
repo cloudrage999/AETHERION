@@ -7927,6 +7927,67 @@ paths:
       x-permission: ai:agents
       responses:
         "200": { description: OK }
+  /orgs/{org}/ai/monitoring:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      operationId: aiMonitoring
+      tags: [ai]
+      summary: "Per-model health from gateway traces: errors, latency percentiles, tokens, cost, fallbacks, latest evaluation"
+      x-permission: ai:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/ai/eval-suites:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      operationId: listEvalSuites
+      tags: [ai]
+      summary: "List model evaluation suites"
+      x-permission: ai:read
+      responses:
+        "200": { description: OK }
+    post:
+      operationId: createEvalSuite
+      tags: [ai]
+      summary: "Create a model evaluation suite of scored cases"
+      x-permission: ai:manage
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "201": { description: OK }
+  /orgs/{org}/ai/eval-suites/{id}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      operationId: getEvalSuite
+      tags: [ai]
+      summary: "Get an evaluation suite"
+      x-permission: ai:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/ai/evals:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      operationId: listEvalRuns
+      tags: [ai]
+      summary: "List evaluation runs"
+      x-permission: ai:read
+      responses:
+        "200": { description: OK }
+    post:
+      operationId: startEvalRun
+      tags: [ai]
+      summary: "Evaluate up to four model aliases through the gateway, optionally against a baseline run"
+      x-permission: ai:manage
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "202": { description: OK }
+  /orgs/{org}/ai/evals/{id}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      operationId: getEvalRun
+      tags: [ai]
+      summary: "Get an evaluation run with per-case results"
+      x-permission: ai:read
+      responses:
+        "200": { description: OK }
 components:
   securitySchemes:
     bearer:
