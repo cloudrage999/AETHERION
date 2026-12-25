@@ -592,6 +592,11 @@ export class AetherionClient {
     return this.request("POST", `/orgs/${enc(org)}/change-policies`, query, body);
   }
 
+  /** Run a target in parallel with its source by replication, once an assessment finds it safe (POST /orgs/{org}/coexistence) */
+  createCoexistence(org: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/coexistence`, query, body);
+  }
+
   /** Create a connection (optionally start discovery) (POST /orgs/{org}/connections) */
   createConnection(org: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/connections`, query, body);
@@ -870,6 +875,11 @@ export class AetherionClient {
   /** Request cutover after a clean verification (POST /orgs/{org}/backup-migrations/{id}/cutover) */
   cutoverBackupMigration(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/backup-migrations/${enc(id)}/cutover`, query, body);
+  }
+
+  /** Cut over (someone other than the requester, with a note): catch up, compare, carry sequences, remove replication (POST /orgs/{org}/coexistence/{id}/cutover) */
+  cutoverCoexistence(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/coexistence/${enc(id)}/cutover`, query, body);
   }
 
   /** Request cutover after a clean verification (POST /orgs/{org}/git-migrations/{id}/cutover) */
@@ -1385,6 +1395,11 @@ export class AetherionClient {
   /** A change policy with its module, tests, mode and version (GET /orgs/{org}/change-policies/{id}) */
   getChangePolicy(org: string, id: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/change-policies/${enc(id)}`, query, undefined);
+  }
+
+  /** Read a coexistence with its assessment and replication status (GET /orgs/{org}/coexistence/{id}) */
+  getCoexistence(org: string, id: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/coexistence/${enc(id)}`, query, undefined);
   }
 
   /** Get a connection (GET /orgs/{org}/connections/{id}) */
@@ -2135,6 +2150,11 @@ export class AetherionClient {
   /** List changes (GET /orgs/{org}/changes) */
   listChanges(org: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/changes`, query, undefined);
+  }
+
+  /** List source/target coexistences (GET /orgs/{org}/coexistence) */
+  listCoexistence(org: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/coexistence`, query, undefined);
   }
 
   /** Comments and decisions on an item (GET /orgs/{org}/work/items/{key}/comments) */
@@ -3082,6 +3102,11 @@ export class AetherionClient {
     return this.request("POST", `/orgs/${enc(org)}/notifications/${enc(id)}/read`, query, undefined);
   }
 
+  /** Re-run the safety assessment (POST /orgs/{org}/coexistence/{id}/assess) */
+  reassessCoexistence(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/coexistence/${enc(id)}/assess`, query, body);
+  }
+
   /** Reclaim an allocation; completes when the project's environments on the resource are gone (POST /orgs/{org}/resource-allocations/{id}/reclaim) */
   reclaimAllocation(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/resource-allocations/${enc(id)}/reclaim`, query, body);
@@ -3115,6 +3140,11 @@ export class AetherionClient {
   /** Re-run the chunks that produced open rejected records (POST /orgs/{org}/migrations/{id}/waves/{wid}/redrive) */
   redriveWave(org: string, id: string, wid: string, query?: Query): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/migrations/${enc(id)}/waves/${enc(wid)}/redrive`, query, undefined);
+  }
+
+  /** Read lag, per-table state and row counts (POST /orgs/{org}/coexistence/{id}/refresh) */
+  refreshCoexistence(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/coexistence/${enc(id)}/refresh`, query, body);
   }
 
   /** Queue a schema snapshot (worker introspection + auto classification) (POST /orgs/{org}/data/profiles/{id}/schema) */
@@ -3320,6 +3350,11 @@ export class AetherionClient {
   /** Return an alias to its previous targets (POST /orgs/{org}/ai/aliases/{alias}/rollback) */
   rollbackAIAlias(org: string, alias: string, query?: Query): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/ai/aliases/${enc(alias)}/rollback`, query, undefined);
+  }
+
+  /** Remove the replication and leave the source as it was (POST /orgs/{org}/coexistence/{id}/rollback) */
+  rollbackCoexistence(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/coexistence/${enc(id)}/rollback`, query, body);
   }
 
   /** Roll a stage back to the previous release (POST /orgs/{org}/deployments/{id}/rollback) */
@@ -3540,6 +3575,11 @@ export class AetherionClient {
   /** Compile and test a repository path with a toolchain profile (c-cpp, java, dotnet, go, python, node, rust) or build documentation, in an isolated sandbox on a build host (no network, no credentials, unprivileged, limited) (POST /orgs/{org}/builds) */
   startBuild(org: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/builds`, query, body);
+  }
+
+  /** Start replication after a safe assessment (POST /orgs/{org}/coexistence/{id}/start) */
+  startCoexistence(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/coexistence/${enc(id)}/start`, query, body);
   }
 
   /** Correlate an incident window across Prometheus, Loki and Tempo connections (exemplars, trace spans, trace-linked logs, metric series); runs on a worker (POST /orgs/{org}/correlations) */

@@ -117,3 +117,40 @@ func (w *Worker) runZoneExport(ctx context.Context, job *jobs.Job) (any, error) 
 	}
 	return zs.ExportZone(ctx, conn, in.Zone)
 }
+
+// runCoexist assesses, starts, reads or stops coexistence by replication (CAP-MIG-018).
+func (w *Worker) runCoexist(ctx context.Context, job *jobs.Job) (any, error) {
+	var in jobs.CoexistInput
+	if err := json.Unmarshal(job.Input, &in); err != nil {
+		return nil, provider.Permanent("bad input", err)
+	}
+	p, src, err := w.connection(ctx, job, in.Source)
+	if err != nil {
+		return nil, err
+	}
+	_, dst, err := w.connectionAs(ctx, job, in.Target, "target")
+	if err != nil {
+		return nil, err
+	}
+	cx, ok := p.(provider.Coexister)
+	if !ok {
+		return nil, provider.WithCode(provider.Permanent("provider "+in.Source.Provider+" cannot keep databases in step", nil), provider.CodeInvalid)
+	}
+	var out jobs.CoexistResult
+	switch in.Action {
+	case "assess":
+		out.Assessment, err = cx.CoexistAssess(ctx, src, dst, in.Request)
+	case "start":
+		out.Status, err = cx.CoexistStart(ctx, src, dst, in.Request)
+	case "status":
+		out.Status, err = cx.CoexistStatus(ctx, src, dst, in.Request)
+	case "cutover", "rollback":
+		out.Status, err = cx.CoexistStop(ctx, src, dst, in.Request, in.Action == "cutover")
+	default:
+		return nil, provider.Permanent("unknown action "+in.Action, nil)
+	}
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}

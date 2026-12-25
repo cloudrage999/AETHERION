@@ -436,6 +436,10 @@ class _Operations:
         """Create a Rego change policy; it is compiled and its tests must pass before it is saved (POST /orgs/{org}/change-policies)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/change-policies", query, body)
 
+    def create_coexistence(self, org, query=None, body=None):
+        """Run a target in parallel with its source by replication, once an assessment finds it safe (POST /orgs/{org}/coexistence)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/coexistence", query, body)
+
     def create_connection(self, org, query=None, body=None):
         """Create a connection (optionally start discovery) (POST /orgs/{org}/connections)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/connections", query, body)
@@ -659,6 +663,10 @@ class _Operations:
     def cutover_backup_migration(self, org, id, query=None, body=None):
         """Request cutover after a clean verification (POST /orgs/{org}/backup-migrations/{id}/cutover)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/backup-migrations/{_q(id, safe='')}/cutover", query, body)
+
+    def cutover_coexistence(self, org, id, query=None, body=None):
+        """Cut over (someone other than the requester, with a note): catch up, compare, carry sequences, remove replication (POST /orgs/{org}/coexistence/{id}/cutover)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/coexistence/{_q(id, safe='')}/cutover", query, body)
 
     def cutover_git_migration(self, org, id, query=None, body=None):
         """Request cutover after a clean verification (POST /orgs/{org}/git-migrations/{id}/cutover)"""
@@ -1071,6 +1079,10 @@ class _Operations:
     def get_change_policy(self, org, id, query=None):
         """A change policy with its module, tests, mode and version (GET /orgs/{org}/change-policies/{id})"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/change-policies/{_q(id, safe='')}", query, None)
+
+    def get_coexistence(self, org, id, query=None):
+        """Read a coexistence with its assessment and replication status (GET /orgs/{org}/coexistence/{id})"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/coexistence/{_q(id, safe='')}", query, None)
 
     def get_connection(self, org, id, query=None):
         """Get a connection (GET /orgs/{org}/connections/{id})"""
@@ -1671,6 +1683,10 @@ class _Operations:
     def list_changes(self, org, query=None):
         """List changes (GET /orgs/{org}/changes)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/changes", query, None)
+
+    def list_coexistence(self, org, query=None):
+        """List source/target coexistences (GET /orgs/{org}/coexistence)"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/coexistence", query, None)
 
     def list_comments(self, org, key, query=None):
         """Comments and decisions on an item (GET /orgs/{org}/work/items/{key}/comments)"""
@@ -2428,6 +2444,10 @@ class _Operations:
         """Mark one notification read (POST /orgs/{org}/notifications/{id}/read)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/notifications/{_q(id, safe='')}/read", query, None)
 
+    def reassess_coexistence(self, org, id, query=None, body=None):
+        """Re-run the safety assessment (POST /orgs/{org}/coexistence/{id}/assess)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/coexistence/{_q(id, safe='')}/assess", query, body)
+
     def reclaim_allocation(self, org, id, query=None, body=None):
         """Reclaim an allocation; completes when the project's environments on the resource are gone (POST /orgs/{org}/resource-allocations/{id}/reclaim)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/resource-allocations/{_q(id, safe='')}/reclaim", query, body)
@@ -2455,6 +2475,10 @@ class _Operations:
     def redrive_wave(self, org, id, wid, query=None):
         """Re-run the chunks that produced open rejected records (POST /orgs/{org}/migrations/{id}/waves/{wid}/redrive)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/migrations/{_q(id, safe='')}/waves/{_q(wid, safe='')}/redrive", query, None)
+
+    def refresh_coexistence(self, org, id, query=None, body=None):
+        """Read lag, per-table state and row counts (POST /orgs/{org}/coexistence/{id}/refresh)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/coexistence/{_q(id, safe='')}/refresh", query, body)
 
     def refresh_data_snapshot(self, org, id, query=None):
         """Queue a schema snapshot (worker introspection + auto classification) (POST /orgs/{org}/data/profiles/{id}/schema)"""
@@ -2619,6 +2643,10 @@ class _Operations:
     def rollback_a_i_alias(self, org, alias, query=None):
         """Return an alias to its previous targets (POST /orgs/{org}/ai/aliases/{alias}/rollback)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/ai/aliases/{_q(alias, safe='')}/rollback", query, None)
+
+    def rollback_coexistence(self, org, id, query=None, body=None):
+        """Remove the replication and leave the source as it was (POST /orgs/{org}/coexistence/{id}/rollback)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/coexistence/{_q(id, safe='')}/rollback", query, body)
 
     def rollback_deployment(self, org, id, query=None, body=None):
         """Roll a stage back to the previous release (POST /orgs/{org}/deployments/{id}/rollback)"""
@@ -2795,6 +2823,10 @@ class _Operations:
     def start_build(self, org, query=None, body=None):
         """Compile and test a repository path with a toolchain profile (c-cpp, java, dotnet, go, python, node, rust) or build documentation, in an isolated sandbox on a build host (no network, no credentials, unprivileged, limited) (POST /orgs/{org}/builds)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/builds", query, body)
+
+    def start_coexistence(self, org, id, query=None, body=None):
+        """Start replication after a safe assessment (POST /orgs/{org}/coexistence/{id}/start)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/coexistence/{_q(id, safe='')}/start", query, body)
 
     def start_correlation(self, org, query=None, body=None):
         """Correlate an incident window across Prometheus, Loki and Tempo connections (exemplars, trace spans, trace-linked logs, metric series); runs on a worker (POST /orgs/{org}/correlations)"""
