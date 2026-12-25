@@ -81,8 +81,11 @@ type Refused struct{ Addr, Reason string }
 
 func (e *Refused) Error() string { return "egress to " + e.Addr + " refused: " + e.Reason }
 
-// Check reports whether ip may be connected to.
+// Check reports whether ip may be connected to. A nil policy allows everything.
 func (p *Policy) Check(a netip.Addr) error {
+	if p == nil {
+		return nil
+	}
 	a = a.Unmap()
 	switch {
 	case in(p.Deny, a):

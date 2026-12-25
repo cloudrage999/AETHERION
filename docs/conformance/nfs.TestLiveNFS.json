@@ -1,0 +1,93 @@
+{
+  "provider": "nfs",
+  "version": "0.1.0",
+  "contract_version": "1.0",
+  "tested_versions": [
+    "NFS-Ganesha 4.3 (NFSv3, VFS backend, Ubuntu 24.04 container)"
+  ],
+  "test": "TestLiveNFS",
+  "run_at": "2026-12-25T15:29:08.57053353Z",
+  "results": [
+    {
+      "check": "declaration",
+      "passed": true
+    },
+    {
+      "check": "refuses_invalid",
+      "operation": "nfs.create_dir",
+      "passed": true,
+      "detail": "class business, code conflict"
+    },
+    {
+      "check": "refuses_invalid",
+      "operation": "nfs.create_dir",
+      "passed": true,
+      "detail": "class business, code conflict"
+    },
+    {
+      "check": "verified",
+      "operation": "nfs.create_dir",
+      "passed": true,
+      "detail": "outcome verified, expected verified"
+    },
+    {
+      "check": "idempotent",
+      "operation": "nfs.create_dir",
+      "passed": true,
+      "detail": "re-plan noop=true, mutating changes=false"
+    },
+    {
+      "check": "refuses_invalid",
+      "operation": "nfs.create_dir",
+      "passed": true,
+      "detail": "class business, code conflict"
+    },
+    {
+      "check": "verified",
+      "operation": "nfs.set_permissions",
+      "passed": true,
+      "detail": "outcome verified, expected verified"
+    },
+    {
+      "check": "idempotent",
+      "operation": "nfs.set_permissions",
+      "passed": true,
+      "detail": "re-plan noop=true, mutating changes=false"
+    },
+    {
+      "check": "discovery",
+      "passed": true,
+      "detail": "3 entities, 2 relationships"
+    },
+    {
+      "check": "refuses_invalid",
+      "operation": "nfs.remove_dir",
+      "passed": true,
+      "detail": "class business, code conflict"
+    },
+    {
+      "check": "verified",
+      "operation": "nfs.remove_dir",
+      "passed": true,
+      "detail": "outcome verified, expected verified"
+    },
+    {
+      "check": "idempotent",
+      "operation": "nfs.remove_dir",
+      "passed": true,
+      "detail": "re-plan noop=true, mutating changes=false"
+    },
+    {
+      "check": "verified",
+      "operation": "nfs.remove_dir",
+      "passed": true,
+      "detail": "outcome verified, expected verified"
+    },
+    {
+      "check": "idempotent",
+      "operation": "nfs.remove_dir",
+      "passed": true,
+      "detail": "re-plan noop=true, mutating changes=false"
+    }
+  ]
+}
