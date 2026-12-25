@@ -50,7 +50,9 @@ func TestAgentWorkflows(t *testing.T) {
 	}
 	research := sh(`echo "FINDING: $(wget -q -T 5 -O- http://docs.allowed.test:8080/)"`)
 	write := sh(`echo "SUMMARY of $(printf '%s' "$AETH_INPUT" | grep FINDING)"; o=$(wget -q -T 5 -O- http://docs.allowed.test:8080/ 2>&1); echo "writer-egress: $o rc=$?" | tr '\n' ' '`)
-	wf := func(body map[string]any, want int) map[string]any { return e.do("POST", a+"/agent-workflows", tok, body, want) }
+	wf := func(body map[string]any, want int) map[string]any {
+		return e.do("POST", a+"/agent-workflows", tok, body, want)
+	}
 	wf(map[string]any{"name": "bad", "steps": []any{map[string]any{"agent_id": researcher, "run": sh("true"), "use_input": true}}}, 400) // no previous output
 	wf(map[string]any{"name": "bad", "steps": []any{map[string]any{"agent_id": writer, "run": map[string]any{"image": "alpine:3.20", "egress": []string{"docs.allowed.test"}}}}}, 403)
 

@@ -67,7 +67,9 @@ func (s *Server) startAgentWorkflow(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) getAgentWorkflow(w http.ResponseWriter, r *http.Request) {
-	s.aiRead(w, r, func(t *tenantCtx, tx pgx.Tx) (any, error) { return s.AgentRuns.GetWorkflow(r.Context(), tx, r.PathValue("id")) })
+	s.aiRead(w, r, func(t *tenantCtx, tx pgx.Tx) (any, error) {
+		return s.AgentRuns.GetWorkflow(r.Context(), tx, r.PathValue("id"))
+	})
 }
 
 func (s *Server) decideAgentWorkflow(w http.ResponseWriter, r *http.Request) {
