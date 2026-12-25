@@ -42,8 +42,14 @@ up_sshd() {
   mkdir -p "$DIR/ssh"
   rm -f "$DIR/ssh/id_ed25519" "$DIR/ssh/id_ed25519.pub"
   docker rm -f aeth-sshd >/dev/null 2>&1 || true
-  # A fresh client key, generated with the image's own ssh-keygen.
-  docker run --rm --entrypoint ssh-keygen -v "$DIR/ssh:/k" "$SSHD_IMAGE" -q -t ed25519 -N '' -f /k/id_ed25519 >/dev/null
+  # A fresh client key, owned by the user running the tests (the host's ssh-keygen when there
+  # is one; otherwise the image's, then handed over, since the container writes as root).
+  if command -v ssh-keygen >/dev/null; then
+    ssh-keygen -q -t ed25519 -N '' -f "$DIR/ssh/id_ed25519"
+  else
+    docker run --rm --entrypoint ssh-keygen -v "$DIR/ssh:/k" "$SSHD_IMAGE" -q -t ed25519 -N '' -f /k/id_ed25519 >/dev/null
+    [ "$(id -u)" = 0 ] || sudo chown "$(id -u):$(id -g)" "$DIR/ssh/id_ed25519" "$DIR/ssh/id_ed25519.pub"
+  fi
   chmod 600 "$DIR/ssh/id_ed25519"
   # sshd listens on 127.0.0.1:2222 (host network) and accepts only that key for user "aeth".
   docker run -d --name aeth-sshd "${NET_ARGS[@]}" -e PUID=1000 -e PGID=1000 -e USER_NAME=aeth \
