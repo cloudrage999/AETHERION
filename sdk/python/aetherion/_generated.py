@@ -524,6 +524,10 @@ class _Operations:
         """Create incident (POST /orgs/{org}/incidents)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/incidents", query, body)
 
+    def create_intent(self, org, query=None, body=None):
+        """Compile a structured intent against the platform into an ordered, permission-annotated plan (POST /orgs/{org}/intents)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/intents", query, body)
+
     def create_item(self, org, query=None, body=None):
         """Create a work item (epic, story, task, bug, issue, change) (POST /orgs/{org}/work/items)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/work/items", query, body)
@@ -936,6 +940,10 @@ class _Operations:
         """Server-sent events for the organisation (GET /orgs/{org}/events/stream)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/events/stream", query, None)
 
+    def execute_intent(self, org, id, query=None):
+        """Execute a compiled intent as the caller, who must hold every permission the plan lists (POST /orgs/{org}/intents/{id}/execute)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/intents/{_q(id, safe='')}/execute", query, None)
+
     def explore_a_p_i(self, org, api, query=None):
         """Explore an API version: operations, schemas and the document (by id or name; ?version=) (GET /orgs/{org}/apis/{api})"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/apis/{_q(api, safe='')}", query, None)
@@ -1231,6 +1239,10 @@ class _Operations:
     def get_incident(self, org, id, query=None):
         """Get incident (GET /orgs/{org}/incidents/{id})"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/incidents/{_q(id, safe='')}", query, None)
+
+    def get_intent(self, org, id, query=None):
+        """Read an intent with its plan, step states and evidence (GET /orgs/{org}/intents/{id})"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/intents/{_q(id, safe='')}", query, None)
 
     def get_item(self, org, key, query=None):
         """Get a work item by key or id (GET /orgs/{org}/work/items/{key})"""
@@ -1860,6 +1872,10 @@ class _Operations:
         """List incidents (GET /orgs/{org}/incidents)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/incidents", query, None)
 
+    def list_intents(self, org, query=None):
+        """List intents with their plans and step states (GET /orgs/{org}/intents)"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/intents", query, None)
+
     def list_item_approvals(self, org, key, query=None):
         """Approvals on an item (GET /orgs/{org}/work/items/{key}/approvals)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/work/items/{_q(key, safe='')}/approvals", query, None)
@@ -2243,6 +2259,10 @@ class _Operations:
     def org_quotas(self, org, query=None):
         """The organization's quotas (set by platform operators) and current usage: connections, secrets, workspaces, backup storage, concurrent jobs (GET /orgs/{org}/quotas)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/quotas", query, None)
+
+    def parse_intent(self, org, query=None, body=None):
+        """Turn plain sentences into a structured intent by fixed patterns, reporting understood and unrecognised clauses (runs nothing) (POST /orgs/{org}/intents/parse)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/intents/parse", query, body)
 
     def pause_migration_run(self, org, id, rid, query=None):
         """Pause a run; chunks already handed to workers finish (POST /orgs/{org}/migrations/{id}/runs/{rid}/pause)"""

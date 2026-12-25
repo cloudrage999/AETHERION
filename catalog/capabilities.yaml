@@ -5593,9 +5593,14 @@ domains:
         title: "Natural-language intent front end producing structured intents"
         mode: native
         phase: 12
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/api/intent_e2e_test.go#TestIntents"
+          - "internal/intent/nl_test.go#TestPatterns"
+          - "docs/guides/intents.md"
+        notes: "Deterministic, pattern-based front end (no AI model required): sentences about environments, budgets, schemas and provider operations become a structured intent document, with connection names resolved and every clause reported as understood (with its steps) or unrecognised (with a reason). Parsing never executes; the document goes through the intent compiler. Limits: fixed English patterns only; free-form language is reported as unrecognised."
       - id: CAP-AIF-012
         title: "Controlled multi-agent orchestration"
         mode: native
@@ -6045,9 +6050,13 @@ domains:
         title: "Intent-to-Execution Compiler (structured)"
         mode: native
         phase: 9
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/api/intent_e2e_test.go#TestIntents"
+          - "docs/guides/intents.md"
+        notes: "Structured intents (environment, budget and change steps with ${step.field} references and explicit dependencies) compile against the live platform: published blueprints, existing connections, provider operations with required and known parameters, reference validity, cycle detection, levelled order, per-step and whole-plan permissions, document digest. Execution re-compiles, requires every listed permission, and runs each step through its normal path (environment install, budget guardrail, change pipeline); a failure skips the remaining steps; evidence ties digest to step outcomes. Limits: three step kinds; no compensation of succeeded steps."
       - id: CAP-NEX-017
         title: "Continuous Reconciliation: desired vs observed with remediation proposals"
         mode: native
