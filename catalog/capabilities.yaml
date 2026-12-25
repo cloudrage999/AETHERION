@@ -3400,7 +3400,8 @@ domains:
         evidence:
           - "internal/api/workspace_e2e_test.go#TestWorkspaces"
           - "providers/docker/workspace_test.go#TestLiveWorkspaces"
-        notes: "OpenVSCode Server and code-server workspaces on a Docker host connection, with owner-only token access through a forwarder. API only; Docker hosts only."
+          - "providers/docker/workspace_test.go#TestLiveCodeServer"
+        notes: "OpenVSCode Server and code-server workspaces on a Docker host connection (both live-tested), with owner-only token access through a forwarder. API only; Docker hosts only."
       - id: CAP-DEV-003
         title: "Dev Containers support"
         mode: connected
@@ -3478,9 +3479,13 @@ domains:
         title: "Browser IDE providers (code-server, OpenVSCode Server, Eclipse Theia)"
         mode: managed
         phase: 5
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "providers/docker/workspace_test.go#TestLiveWorkspaces"
+          - "providers/docker/workspace_test.go#TestLiveCodeServer"
+        notes: "Browser IDE workspaces on Docker hosts with OpenVSCode Server 1.96 (connection token) and code-server 4.96 (password login, no egress), both run live. Eclipse Theia is not supported: no official image is reachable from the build environment, so Theia stays under CAP-INT-088 (planned)."
       - id: CAP-DEV-011
         title: "Build hosts, SDKs and compilers"
         mode: native

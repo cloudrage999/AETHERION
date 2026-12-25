@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 541 |
-| ⚪ planned | 53 |
+| 🟡 prototype | 542 |
+| ⚪ planned | 52 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -29,7 +29,7 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [BRK — Cloud Resource Brokerage & Marketplace](#brk-cloud-resource-brokerage--marketplace) (12, 10 started)
 - [INF — Infrastructure & Cloud Orchestration](#inf-infrastructure--cloud-orchestration) (18, 15 started)
 - [ENV — Blueprint Engine & Environment Factory](#env-blueprint-engine--environment-factory) (15, 15 started)
-- [DEV — Developer Experience & Workspaces](#dev-developer-experience--workspaces) (20, 18 started)
+- [DEV — Developer Experience & Workspaces](#dev-developer-experience--workspaces) (20, 19 started)
 - [CQS — Code Intelligence, Quality & DevSecOps](#cqs-code-intelligence-quality--devsecops) (18, 18 started)
 - [DEL — DevOps, CI/CD, Artifacts & Release](#del-devops-cicd-artifacts--release) (16, 16 started)
 - [OBS — Operate & Observe](#obs-operate--observe) (15, 15 started)
@@ -450,7 +450,7 @@ _Source: v6 §8; v7 §4.5_
 | ID | Capability | Mode | Phase | Status | Security | Providers |
 |---|---|---|---|---|---|---|
 | `CAP-DEV-001` | Project and repository explorer<br/><sub>Repositories derived from pipelines, scans, coverage and commits, each with its pipelines, services, last run, commit activity, open high findings at the latest scanned commit and coverage.</sub> | connected | 5 | 🟡 prototype | low |  |
-| `CAP-DEV-002` | Remote development workspaces<br/><sub>OpenVSCode Server and code-server workspaces on a Docker host connection, with owner-only token access through a forwarder. API only; Docker hosts only.</sub> | native | 5 | 🟡 prototype | high |  |
+| `CAP-DEV-002` | Remote development workspaces<br/><sub>OpenVSCode Server and code-server workspaces on a Docker host connection (both live-tested), with owner-only token access through a forwarder. API only; Docker hosts only.</sub> | native | 5 | 🟡 prototype | high |  |
 | `CAP-DEV-003` | Dev Containers support<br/><sub>Workspaces accept a devcontainer.json (JSONC): image from an organization allowlist, remoteUser, workspaceFolder, containerEnv/remoteEnv and postCreateCommand are applied; OpenVSCode Server is mounted read-only into the project image (Docker 28+ image mounts). build, features and Compose are refused (nothing is built on the host), privilege-widening keys are refused, other keys are reported as ignored. Tested with ubuntu:24.04 on real Docker. Limits: glibc images only, openvscode only, forwardPorts not published.</sub> | connected | 5 | 🟡 prototype | low |  |
 | `CAP-DEV-004` | Persistent developer home directories<br/><sub>Each workspace's home is a named volume that survives stop and start; deleted with the workspace (snapshots stay).</sub> | native | 5 | 🟡 prototype | medium |  |
 | `CAP-DEV-005` | Workspace snapshots<br/><sub>Snapshots copy a stopped workspace's home volume on the same host with a network-less helper; restore seeds a new workspace; owner-only. Not copied off the host.</sub> | native | 5 | 🟡 prototype | medium |  |
@@ -458,7 +458,7 @@ _Source: v6 §8; v7 §4.5_
 | `CAP-DEV-007` | Workspace isolation, egress controls and secret isolation<br/><sub>Per-workspace Docker-internal network with no default route (egress only if the organization allows it), no reach between workspaces, no capabilities, no Docker socket or host paths, a forwarder as the only published port; the access token is sealed and brokered to the worker, never in a job.</sub> | native | 5 | 🟡 prototype | critical |  |
 | `CAP-DEV-008` | Toolchain profiles: C/C++, Java, .NET, Go, Python, JavaScript/TypeScript, Rust<br/><sub>Toolchain profiles c-cpp (CMake/ctest), java (javac + test classes), dotnet (test/publish), go (vet/test/build), python (pytest/wheel), node (tsc/npm test/pack), rust (cargo test/build) with fixed commands. All seven built live from a real Gitea repo in a no-network Docker sandbox; failing pytest and TS type error fail builds. Dependencies must be vendored; no Maven/Gradle.</sub> | native | 5 | 🟡 prototype | low |  |
 | `CAP-DEV-009` | IDE integrations: VS Code, Visual Studio, JetBrains IDEs, CLion, Qt Creator, IntelliJ, terminal | extension | 5 | ⚪ planned | low |  |
-| `CAP-DEV-010` | Browser IDE providers (code-server, OpenVSCode Server, Eclipse Theia) | managed | 5 | ⚪ planned | low |  |
+| `CAP-DEV-010` | Browser IDE providers (code-server, OpenVSCode Server, Eclipse Theia)<br/><sub>Browser IDE workspaces on Docker hosts with OpenVSCode Server 1.96 (connection token) and code-server 4.96 (password login, no egress), both run live. Eclipse Theia is not supported: no official image is reachable from the build environment, so Theia stays under CAP-INT-088 (planned).</sub> | managed | 5 | 🟡 prototype | low |  |
 | `CAP-DEV-011` | Build hosts, SDKs and compilers<br/><sub>Build hosts are docker connections; the toolchain image provides GCC 13, CMake, OpenJDK 21, .NET 8 SDK, Go 1.22, Python 3.12, Node 18 + TypeScript, Rust 1.75 from Ubuntu 24.04 packages. Tested live.</sub> | native | 5 | 🟡 prototype | medium |  |
 | `CAP-DEV-012` | Ephemeral preview environments<br/><sub>Signed GitHub pull_request and GitLab merge request webhooks install a fresh preview environment per head commit from a published blueprint that allows the preview type, supersede and tear down the previous one, ignore redeliveries, and tear down (verified) on close or merge; every preview also carries a TTL. Tested with real PostgreSQL schemas created and dropped.</sub> | native | 4 | 🟡 prototype | low |  |
 | `CAP-DEV-013` | Developer self-service workflows<br/><sub>Admins publish versioned self-service actions: typed forms (string, integer, boolean, enum; patterns, ranges, defaults; no secret inputs) over one templated change or blueprint environment whose connection, operation, blueprint and bindings are fixed. Role-restricted catalog, input validation, per-person daily limits, optional approval by someone other than the requester, runs that create the change or environment on the requester's behalf (origin self_service, then normal policy, execution, verification and evidence) with live result status, failures recorded on the run, full audit, API and CLI (aeth actions, run, requests). Tested end to end against PostgreSQL and a simulated blueprint platform. No console form yet; multi-step workflows go through blueprints.</sub> | native | 5 | 🟡 prototype | low |  |
