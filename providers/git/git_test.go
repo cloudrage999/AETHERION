@@ -118,3 +118,30 @@ func TestLiveGit(t *testing.T) {
 		t.Fatalf("work directory not cleaned: %v", ents)
 	}
 }
+
+// TestLiveCommitFile writes a file through git.commit_file on a real Gitea.
+func TestLiveCommitFile(t *testing.T) {
+	p := New()
+	a := providertest.Env(t, "AETHER_TEST_GITEA_A", "scripts/test-targets.sh git")
+	ta := os.Getenv("AETHER_TEST_GITEA_A_TOKEN")
+	name := fmt.Sprintf("cf%d", time.Now().UnixNano()%1000000)
+	giteaSeed(t, a, ta, name)
+	repo := "aeth/" + name
+	conn := provider.Connection{Config: map[string]any{"url": a, "user": "aeth", "allow_http": true}, Secret: ta}
+	providertest.Refused(t, p, conn, "git.commit_file", map[string]any{"repository": repo, "branch": "main", "path": "../x", "content": "x"})
+	providertest.Refused(t, p, conn, "git.commit_file", map[string]any{"repository": repo, "branch": "main", "path": ".git/config", "content": "x"})
+	providertest.Refused(t, p, conn, "git.commit_file", map[string]any{"repository": repo, "branch": "no-such-branch", "path": "a.txt", "content": "x"})
+	params := map[string]any{"repository": repo, "branch": "main", "path": "ci/.woodpecker.yaml", "content": "steps: []\n", "message": "Add CI"}
+	pl, _ := providertest.Cycle(t, p, conn, "git.commit_file", params, provider.Verified)
+	if pl.Changes[0].Action != "create" {
+		t.Fatalf("plan: %+v", pl)
+	}
+	params["content"] = "steps:\n  - name: x\n"
+	if pl, _ := providertest.Cycle(t, p, conn, "git.commit_file", params, provider.Verified); pl.Changes[0].Action != "update" {
+		t.Fatalf("update plan: %+v", pl)
+	}
+	got, _, err := ReadFile(context.Background(), conn, repo, "main", "README.md")
+	if err != nil || got == nil {
+		t.Fatalf("earlier files survive: %v", err)
+	}
+}

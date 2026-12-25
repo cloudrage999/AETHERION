@@ -4762,9 +4762,15 @@ domains:
         title: "Type: CI/CD pipelines"
         mode: native
         phase: 6
-        status: planned
+        status: prototype
         security: medium
         airgap: full
+        evidence:
+          - "internal/api/cimig_e2e_test.go#TestCIMigration"
+          - "internal/cimig/cimig_test.go#TestTranslateDefaults"
+          - "providers/jenkins/export_test.go#TestParseFreestyle"
+          - "providers/git/git_test.go#TestLiveCommitFile"
+        notes: "Jenkins freestyle jobs to Woodpecker CI: worker export of config.xml (shell steps, string/boolean/choice parameters; everything else listed as not migrated), translation to a Woodpecker workflow, then commit (git.commit_file, fast-forward only), activation, a validating run and optional Jenkins disable, each as a change request. Tested live against Jenkins, Gitea 1.22 and Woodpecker 3.21. Jenkinsfile pipelines, GitLab CI and GitHub Actions are not translated."
       - id: CAP-MIG-028
         title: "Type: identity and access"
         mode: native

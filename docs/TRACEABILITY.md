@@ -396,6 +396,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-MIG-022` | Type: file and object storage | 🟡 prototype |  | `internal/api/treemig_e2e_test.go#TestTreeMigration`<br/>`internal/worker/transfer_test.go#TestTransferResumeVerifyAndLimits`<br/>`docs/guides/transfers.md` |
 | `CAP-MIG-025` | Type: source control | 🟡 prototype |  | `internal/api/gitmig_e2e_test.go#TestGitMigration`<br/>`providers/git/git_test.go#TestLiveGit`<br/>`internal/worker/registry.go`<br/>`docs/guides/transfers.md` |
 | `CAP-MIG-026` | Type: artifact repositories | 🟡 prototype |  | `internal/api/registrymig_e2e_test.go#TestRegistryMigration`<br/>`providers/ociregistry/copy_test.go#TestLiveRegistryCopy`<br/>`internal/transfer/registry.go`<br/>`docs/guides/transfers.md` |
+| `CAP-MIG-027` | Type: CI/CD pipelines | 🟡 prototype |  | `internal/api/cimig_e2e_test.go#TestCIMigration`<br/>`internal/cimig/cimig_test.go#TestTranslateDefaults`<br/>`providers/jenkins/export_test.go#TestParseFreestyle`<br/>`providers/git/git_test.go#TestLiveCommitFile` |
 | `CAP-MIG-028` | Type: identity and access | 🟡 prototype |  | `internal/api/ldap_e2e_test.go#TestDirectoryMigration`<br/>`docs/guides/identity-federation.md` |
 | `CAP-MIG-029` | Type: monitoring, dashboards and alerts | 🟡 prototype |  | `internal/api/monmig_e2e_test.go#TestMonitoringMigration`<br/>`providers/grafana/migrate_test.go#TestLiveGrafanaMigration`<br/>`providers/grafana/migrate.go`<br/>`docs/guides/transfers.md` |
 | `CAP-MIG-030` | Type: secrets by secure re-issuance (never plaintext export) | 🟡 prototype |  | `internal/api/secretmig_e2e_test.go#TestSecretMigration` |
@@ -561,7 +562,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 - **Phase 2** (1): CAP-INT-026
 - **Phase 4** (3): CAP-INT-007, CAP-INT-010, CAP-INF-003
 - **Phase 5** (6): CAP-INT-028, CAP-INT-030, CAP-INT-076, CAP-INT-088, CAP-DEV-009, CAP-DPL-009
-- **Phase 6** (3): CAP-INT-059, CAP-INT-061, CAP-MIG-027
+- **Phase 6** (2): CAP-INT-059, CAP-INT-061
 - **Phase 7** (1): CAP-INT-043
 - **Phase 8** (1): CAP-INT-100
 - **Phase 10** (1): CAP-INT-096

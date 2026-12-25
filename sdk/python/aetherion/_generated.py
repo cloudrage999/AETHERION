@@ -1120,6 +1120,10 @@ class _Operations:
         """Get a build with its commit, log, sandbox settings and artifact checksum (GET /orgs/{org}/builds/{id})"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/builds/{_q(id, safe='')}", query, None)
 
+    def get_c_i_migration(self, org, id, query=None):
+        """Get a pipeline migration with its translation and step changes (GET /orgs/{org}/ci-migrations/{id})"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/ci-migrations/{_q(id, safe='')}", query, None)
+
     def get_capacity(self, org, id, query=None):
         """Get a capacity item with forecast range and exhaustion window (GET /orgs/{org}/capacity/{id})"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/capacity/{_q(id, safe='')}", query, None)
@@ -1739,6 +1743,10 @@ class _Operations:
     def list_builds(self, org, query=None):
         """List isolated builds (documentation and toolchain); logs are left out (GET /orgs/{org}/builds)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/builds", query, None)
+
+    def list_c_i_migrations(self, org, query=None):
+        """List CI/CD pipeline migrations (GET /orgs/{org}/ci-migrations)"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/ci-migrations", query, None)
 
     def list_capacity(self, org, query=None):
         """List tracked capacity items with exhaustion forecasts (GET /orgs/{org}/capacity)"""
@@ -2947,6 +2955,10 @@ class _Operations:
     def start_build(self, org, query=None, body=None):
         """Compile and test a repository path with a toolchain profile (c-cpp, java, dotnet, go, python, node, rust) or build documentation, in an isolated sandbox on a build host (no network, no credentials, unprivileged, limited) (POST /orgs/{org}/builds)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/builds", query, body)
+
+    def start_c_i_migration(self, org, query=None, body=None):
+        """Start a Jenkins to Woodpecker pipeline migration (or a dry run) (POST /orgs/{org}/ci-migrations)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/ci-migrations", query, body)
 
     def start_coexistence(self, org, id, query=None, body=None):
         """Start replication after a safe assessment (POST /orgs/{org}/coexistence/{id}/start)"""
