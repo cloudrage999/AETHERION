@@ -116,6 +116,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-INT-004` | LDAP directories | 🟡 prototype |  | `internal/api/ldap_e2e_test.go#TestLDAPLogin`<br/>`internal/federation/ldap.go` |
 | `CAP-INT-005` | SCIM provisioning | 🟡 prototype |  | `internal/federation/scim.go`<br/>`internal/api/federation_e2e_test.go#TestIdentityFederation` |
 | `CAP-INT-006` | OpenFGA authorization | 🟡 prototype |  | `providers/openfga/openfga_test.go#TestLiveOpenFGA` |
+| `CAP-INT-010` | libvirt / KVM | 🟡 prototype |  | `providers/libvirt/libvirt_test.go#TestLiveLibvirt` |
 | `CAP-INT-011` | Bare-metal inventory | 🟡 prototype |  | `providers/ssh/ssh_test.go#TestLiveHost`<br/>`internal/api/infra_e2e_test.go#TestLiveInfrastructure`<br/>`providers/ssh/ssh.go` |
 | `CAP-INT-012` | IPMI | 🟡 prototype |  | `providers/ipmi/ipmi_test.go#TestLiveIPMI`<br/>`docs/guides/infrastructure-providers.md` |
 | `CAP-INT-013` | Redfish | 🟡 prototype |  | `providers/redfish/redfish_test.go#TestLiveRedfish` |
@@ -254,6 +255,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-BRK-011` | Truthful acquisition labeling (never imply automatic purchase) | 🟡 prototype |  | `internal/api/brokerage_e2e_test.go#TestBrokerage`<br/>`internal/brokerage/brokerage.go` |
 | `CAP-INF-001` | Bare-metal inventory and lifecycle | 🟡 prototype |  | `providers/ssh/ssh_test.go#TestLiveHost`<br/>`internal/api/infra_e2e_test.go#TestLiveInfrastructure`<br/>`providers/ssh/ssh.go` |
 | `CAP-INF-002` | BMC management via IPMI and Redfish where supported and safe | 🟡 prototype |  | `providers/ipmi/ipmi_test.go#TestLiveIPMI`<br/>`providers/redfish/redfish_test.go#TestLiveRedfish`<br/>`docs/guides/infrastructure-providers.md` |
+| `CAP-INF-003` | Virtual machine provisioning and lifecycle | 🟡 prototype |  | `internal/api/vm_e2e_test.go#TestVirtualMachineLifecycle`<br/>`providers/libvirt/libvirt_test.go#TestLiveLibvirt` |
 | `CAP-INF-006` | Kubernetes clusters, nodes, namespaces and workloads | 🟡 prototype |  | `providers/kubernetes/kubernetes_test.go#TestLiveCluster`<br/>`internal/api/infra_e2e_test.go#TestLiveInfrastructure`<br/>`providers/kubernetes/kubernetes.go` |
 | `CAP-INF-007` | GitOps (Argo CD, Flux CD) | 🟡 prototype |  | `providers/kubernetes/kubernetes_test.go#TestLiveCluster`<br/>`internal/api/infra_e2e_test.go#TestLiveInfrastructure`<br/>`providers/kubernetes/kubernetes.go` |
 | `CAP-INF-008` | Infrastructure as code plan/apply in sandboxed runners | 🟡 prototype |  | `providers/opentofu/opentofu_test.go#TestApplyWithRealTofu`<br/>`internal/api/infra_e2e_test.go#TestLiveInfrastructure`<br/>`providers/opentofu/opentofu.go` |
@@ -562,7 +564,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 
 - **Phase 0** (1): CAP-REL-009
 - **Phase 2** (1): CAP-INT-026
-- **Phase 4** (3): CAP-INT-007, CAP-INT-010, CAP-INF-003
+- **Phase 4** (1): CAP-INT-007
 - **Phase 5** (6): CAP-INT-028, CAP-INT-030, CAP-INT-076, CAP-INT-088, CAP-DEV-009, CAP-DPL-009
 - **Phase 6** (2): CAP-INT-059, CAP-INT-061
 - **Phase 7** (1): CAP-INT-043
