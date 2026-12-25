@@ -1407,6 +1407,11 @@ export class AetherionClient {
     return this.request("GET", `/orgs/${enc(org)}/cost-plans/${enc(id)}`, query, undefined);
   }
 
+  /** Read a DNS migration with its mapping report, import and certificate changes (GET /orgs/{org}/dns-migrations/{id}) */
+  getDNSMigration(org: string, id: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/dns-migrations/${enc(id)}`, query, undefined);
+  }
+
   /** A DR drill with per-policy results and evidence (GET /orgs/{org}/dr/drills/{id}) */
   getDRDrill(org: string, id: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/dr/drills/${enc(id)}`, query, undefined);
@@ -2170,6 +2175,11 @@ export class AetherionClient {
   /** Architecture cost plans (GET /orgs/{org}/cost-plans) */
   listCostPlans(org: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/cost-plans`, query, undefined);
+  }
+
+  /** List DNS zone migrations (GET /orgs/{org}/dns-migrations) */
+  listDNSMigrations(org: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/dns-migrations`, query, undefined);
   }
 
   /** DR plans with last drill and next due date (GET /orgs/{org}/dr/plans) */
@@ -3535,6 +3545,11 @@ export class AetherionClient {
   /** Correlate an incident window across Prometheus, Loki and Tempo connections (exemplars, trace spans, trace-linked logs, metric series); runs on a worker (POST /orgs/{org}/correlations) */
   startCorrelation(org: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/correlations`, query, body);
+  }
+
+  /** Migrate a DNS zone (zone transfer or PowerDNS API source) to PowerDNS with endpoint rewrites, optionally issuing certificates for the migrated names (POST /orgs/{org}/dns-migrations) */
+  startDNSMigration(org: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/dns-migrations`, query, body);
   }
 
   /** Start a DR drill: isolated restore tests with measured RPO/RTO (POST /orgs/{org}/dr/plans/{id}/drills) */

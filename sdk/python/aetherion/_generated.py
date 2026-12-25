@@ -1088,6 +1088,10 @@ class _Operations:
         """A plan compared on all (or ?rate_cards=) rate cards, with projected versus actual cost once decided (GET /orgs/{org}/cost-plans/{id})"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/cost-plans/{_q(id, safe='')}", query, None)
 
+    def get_d_n_s_migration(self, org, id, query=None):
+        """Read a DNS migration with its mapping report, import and certificate changes (GET /orgs/{org}/dns-migrations/{id})"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/dns-migrations/{_q(id, safe='')}", query, None)
+
     def get_d_r_drill(self, org, id, query=None):
         """A DR drill with per-policy results and evidence (GET /orgs/{org}/dr/drills/{id})"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/dr/drills/{_q(id, safe='')}", query, None)
@@ -1699,6 +1703,10 @@ class _Operations:
     def list_cost_plans(self, org, query=None):
         """Architecture cost plans (GET /orgs/{org}/cost-plans)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/cost-plans", query, None)
+
+    def list_d_n_s_migrations(self, org, query=None):
+        """List DNS zone migrations (GET /orgs/{org}/dns-migrations)"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/dns-migrations", query, None)
 
     def list_d_r_plans(self, org, query=None):
         """DR plans with last drill and next due date (GET /orgs/{org}/dr/plans)"""
@@ -2791,6 +2799,10 @@ class _Operations:
     def start_correlation(self, org, query=None, body=None):
         """Correlate an incident window across Prometheus, Loki and Tempo connections (exemplars, trace spans, trace-linked logs, metric series); runs on a worker (POST /orgs/{org}/correlations)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/correlations", query, body)
+
+    def start_d_n_s_migration(self, org, query=None, body=None):
+        """Migrate a DNS zone (zone transfer or PowerDNS API source) to PowerDNS with endpoint rewrites, optionally issuing certificates for the migrated names (POST /orgs/{org}/dns-migrations)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/dns-migrations", query, body)
 
     def start_d_r_drill(self, org, id, query=None):
         """Start a DR drill: isolated restore tests with measured RPO/RTO (POST /orgs/{org}/dr/plans/{id}/drills)"""

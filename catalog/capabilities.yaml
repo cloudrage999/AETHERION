@@ -4780,9 +4780,14 @@ domains:
         title: "Type: DNS, network, certificates and endpoints"
         mode: native
         phase: 15
-        status: planned
+        status: prototype
         security: critical
         airgap: full
+        evidence:
+          - "internal/api/dnsmig_e2e_test.go#TestDNSMigration"
+          - "providers/dnsxfr/dnsxfr_test.go#TestLiveAXFR"
+          - "docs/guides/dns-migration.md"
+        notes: "DNS zone migration from any authoritative server by zone transfer (new read-only dnsxfr provider) or the PowerDNS API into PowerDNS: endpoint rewrites (addresses and names, unused rules reported), optional TTL override, dry-run mapping report, one dns.import_zone change (diff plan, approval, verification through the API and over DNS, idempotent re-runs), then certificates for the migrated names issued from Vault PKI as change requests, with evidence. Parent delegation, TSIG/IXFR, firewall rule import and endpoint reachability probes are not covered; network rules are handled by the nftables provider and environment network policies."
       - id: CAP-MIG-034
         title: "Type: provider/extension replacement"
         mode: native
