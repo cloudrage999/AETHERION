@@ -20,6 +20,7 @@ import (
 	"github.com/aetherion/aetherion/internal/ai"
 	"github.com/aetherion/aetherion/internal/api"
 	"github.com/aetherion/aetherion/internal/app"
+	"github.com/aetherion/aetherion/internal/brokerage"
 	"github.com/aetherion/aetherion/internal/events"
 	"github.com/aetherion/aetherion/internal/events/bus"
 	"github.com/aetherion/aetherion/internal/platform/config"
@@ -89,6 +90,7 @@ func main() {
 	pm.AllowPrivateURLs = os.Getenv("AETHER_PM_ALLOW_PRIVATE_URLS") == "true"
 	go srv.PM.RunDelivery(ctx, 10*time.Second)
 	ai.AllowPrivateURLs = os.Getenv("AETHER_AI_ALLOW_PRIVATE_URLS") == "true"
+	brokerage.AllowPrivateFeeds = os.Getenv("AETHER_BROKERAGE_ALLOW_PRIVATE_FEEDS") == "true"
 	go srv.AI.RunHousekeeping(ctx, time.Minute, srv.Log.Error)
 	if cfg.TTLReconcileSec > 0 {
 		go srv.Environments.RunReconciler(ctx, time.Duration(cfg.TTLReconcileSec)*time.Second)

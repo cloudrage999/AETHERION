@@ -8148,6 +8148,48 @@ paths:
       x-permission: ai:read
       responses:
         "200": { description: OK }
+  /orgs/{org}/brokerage/marketplace/feeds:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      operationId: listBrkFeeds
+      tags: [brokerage]
+      summary: "Marketplace feed subscriptions"
+      x-permission: brokerage:read
+      responses:
+        "200": { description: OK }
+    post:
+      operationId: subscribeBrkFeed
+      tags: [brokerage]
+      summary: "Subscribe to a provider's signed offering feed"
+      x-permission: brokerage:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "201": { description: OK }
+  /orgs/{org}/brokerage/marketplace/feeds/{id}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      operationId: getBrkFeed
+      tags: [brokerage]
+      summary: "A marketplace feed"
+      x-permission: brokerage:read
+      responses:
+        "200": { description: OK }
+    delete:
+      operationId: deleteBrkFeed
+      tags: [brokerage]
+      summary: "Unsubscribe and retire the feed's offerings"
+      x-permission: brokerage:write
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/brokerage/marketplace/feeds/{id}/refresh:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      operationId: refreshBrkFeed
+      tags: [brokerage]
+      summary: "Fetch, verify and sync a feed"
+      x-permission: brokerage:write
+      responses:
+        "200": { description: OK }
 components:
   securitySchemes:
     bearer:

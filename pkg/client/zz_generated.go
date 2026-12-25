@@ -1507,6 +1507,13 @@ func (c *Client) DeleteBenchmark(ctx context.Context, org string, id string, que
 	return c.Do(ctx, "DELETE", "/orgs/"+url.PathEscape(org)+"/benchmarks/"+url.PathEscape(id)+"", query, nil)
 }
 
+// DeleteBrkFeed: Unsubscribe and retire the feed's offerings
+//
+// DELETE /orgs/{org}/brokerage/marketplace/feeds/{id}
+func (c *Client) DeleteBrkFeed(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "DELETE", "/orgs/"+url.PathEscape(org)+"/brokerage/marketplace/feeds/"+url.PathEscape(id)+"", query, nil)
+}
+
 // DeleteChangePolicy: Delete a change policy (reason required, audited with its hash)
 //
 // DELETE /orgs/{org}/change-policies/{id}
@@ -2002,6 +2009,13 @@ func (c *Client) GetBenchmark(ctx context.Context, org string, id string, query 
 // GET /orgs/{org}/blueprints/{id}
 func (c *Client) GetBlueprint(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/blueprints/"+url.PathEscape(id)+"", query, nil)
+}
+
+// GetBrkFeed: A marketplace feed
+//
+// GET /orgs/{org}/brokerage/marketplace/feeds/{id}
+func (c *Client) GetBrkFeed(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/brokerage/marketplace/feeds/"+url.PathEscape(id)+"", query, nil)
 }
 
 // GetBrkOffering: An offering
@@ -3157,6 +3171,13 @@ func (c *Client) ListBlueprintTests(ctx context.Context, org string, id string, 
 // GET /orgs/{org}/blueprints
 func (c *Client) ListBlueprints(ctx context.Context, org string, query url.Values) (*Response, error) {
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/blueprints", query, nil)
+}
+
+// ListBrkFeeds: Marketplace feed subscriptions
+//
+// GET /orgs/{org}/brokerage/marketplace/feeds
+func (c *Client) ListBrkFeeds(ctx context.Context, org string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/brokerage/marketplace/feeds", query, nil)
 }
 
 // ListBrkOfferings: Offerings in the brokerage catalog (filter by category)
@@ -4748,6 +4769,13 @@ func (c *Client) RedriveWave(ctx context.Context, org string, id string, wid str
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/migrations/"+url.PathEscape(id)+"/waves/"+url.PathEscape(wid)+"/redrive", query, nil)
 }
 
+// RefreshBrkFeed: Fetch, verify and sync a feed
+//
+// POST /orgs/{org}/brokerage/marketplace/feeds/{id}/refresh
+func (c *Client) RefreshBrkFeed(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/brokerage/marketplace/feeds/"+url.PathEscape(id)+"/refresh", query, nil)
+}
+
 // RefreshCoexistence: Read lag, per-table state and row counts
 //
 // POST /orgs/{org}/coexistence/{id}/refresh
@@ -5551,6 +5579,13 @@ func (c *Client) SubmitExtensionUI(ctx context.Context, org string, id string, p
 // POST /orgs/{org}/incidents/{id}/postmortem/submit
 func (c *Client) SubmitPostmortem(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/incidents/"+url.PathEscape(id)+"/postmortem/submit", query, nil)
+}
+
+// SubscribeBrkFeed: Subscribe to a provider's signed offering feed
+//
+// POST /orgs/{org}/brokerage/marketplace/feeds
+func (c *Client) SubscribeBrkFeed(ctx context.Context, org string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/brokerage/marketplace/feeds", query, body)
 }
 
 // Summary: Command-center summary (totals, entity types, relationship methods, recent activity)
