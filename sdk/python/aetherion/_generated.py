@@ -36,6 +36,10 @@ class _Operations:
         """Record a capacity or spend commitment on a resource (POST /orgs/{org}/resource-commitments)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/resource-commitments", query, body)
 
+    def add_environment_member(self, org, id, query=None, body=None):
+        """Add a member the environment uses but does not create (POST /orgs/{org}/environments/{id}/members)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/environments/{_q(id, safe='')}/members", query, body)
+
     def add_ext_key(self, org, name, query=None, body=None):
         """Add an Ed25519 publisher key (POST /orgs/{org}/extensions/namespaces/{name}/keys)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/extensions/namespaces/{_q(name, safe='')}/keys", query, body)
@@ -471,6 +475,10 @@ class _Operations:
     def create_cost_plan(self, org, query=None, body=None):
         """Create a plan with sized architecture alternatives, optionally for a project (POST /orgs/{org}/cost-plans)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/cost-plans", query, body)
+
+    def create_custom_environment(self, org, query=None, body=None):
+        """Install an environment from a custom architecture, recorded as a signed blueprint version (POST /orgs/{org}/environments/custom)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/environments/custom", query, body)
 
     def create_d_r_plan(self, org, query=None, body=None):
         """Create a DR plan (backup policies, RPO/RTO targets, recovery runbook) (POST /orgs/{org}/dr/plans)"""
@@ -1840,6 +1848,10 @@ class _Operations:
         """Registered entity types with attribute schemas (GET /orgs/{org}/entity-types)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/entity-types", query, None)
 
+    def list_environment_members(self, org, id, query=None):
+        """List an environment's hybrid members (observed, imported, customer-managed, external) (GET /orgs/{org}/environments/{id}/members)"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/environments/{_q(id, safe='')}/members", query, None)
+
     def list_environments(self, org, query=None):
         """List environments (GET /orgs/{org}/environments)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/environments", query, None)
@@ -2579,6 +2591,10 @@ class _Operations:
     def remediate_entity(self, org, id, query=None, body=None):
         """Open a change request that brings a drifted entity back to its desired state (idempotent per observation) (POST /orgs/{org}/entities/{id}/remediate)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/entities/{_q(id, safe='')}/remediate", query, body)
+
+    def remove_environment_member(self, org, id, mid, query=None):
+        """Detach a hybrid member (DELETE /orgs/{org}/environments/{id}/members/{mid})"""
+        return self.request("DELETE", f"/orgs/{_q(org, safe='')}/environments/{_q(id, safe='')}/members/{_q(mid, safe='')}", query, None)
 
     def remove_environment_network(self, org, id, query=None):
         """Request removal of the environment's network policy (DELETE /orgs/{org}/environments/{id}/guardrails/network)"""

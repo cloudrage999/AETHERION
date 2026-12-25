@@ -270,6 +270,8 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-ENV-005` | Blueprint lifecycle (draft → validate → test → sign → publish → install → plan → approve → apply → verify → upgrade/rollback → retire) | 🟡 prototype |  | `internal/api/environments_e2e_test.go#TestBlueprintEnvironmentLifecycle`<br/>`internal/api/upgrade_e2e_test.go#TestEnvironmentUpgradeRollback` |
 | `CAP-ENV-006` | Configuration mode: Ready-to-Run blueprint | 🟡 prototype |  | `internal/api/environments_e2e_test.go#TestBlueprintEnvironmentLifecycle` |
 | `CAP-ENV-007` | Configuration mode: Guided / selective | 🟡 prototype |  | `internal/api/selective_e2e_test.go#TestSelectiveInstall` |
+| `CAP-ENV-008` | Configuration mode: Custom architecture | 🟡 prototype |  | `internal/api/hybridenv_e2e_test.go#TestCustomAndHybridEnvironments` |
+| `CAP-ENV-009` | Configuration mode: Hybrid (managed, observed, external, imported, customer-managed) | 🟡 prototype |  | `internal/api/hybridenv_e2e_test.go#TestCustomAndHybridEnvironments` |
 | `CAP-ENV-010` | Environment types: development, test/QA, staging, production, DR, preview, agent sandbox, performance | 🟡 prototype |  | `internal/api/environments_e2e_test.go#TestBlueprintEnvironmentLifecycle` |
 | `CAP-ENV-011` | Environments: desired state, owner, quota/budget, isolation, network policy, identity, TTL | 🟡 prototype |  | `internal/api/envguard_e2e_test.go#TestEnvironmentGuardrails`<br/>`internal/api/quota_e2e_test.go`<br/>`docs/guides/environment-guardrails.md` |
 | `CAP-ENV-012` | TTL reconciler and verified teardown for ephemeral environments | 🟡 prototype |  | `internal/api/environments_e2e_test.go#TestBlueprintEnvironmentLifecycle`<br/>`internal/authz/authz_test.go#TestEnvironmentOwnedTeardownRule` |
@@ -552,7 +554,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 
 - **Phase 0** (1): CAP-REL-009
 - **Phase 2** (1): CAP-INT-026
-- **Phase 4** (5): CAP-INT-007, CAP-INT-010, CAP-INF-003, CAP-ENV-008, CAP-ENV-009
+- **Phase 4** (3): CAP-INT-007, CAP-INT-010, CAP-INF-003
 - **Phase 5** (8): CAP-INT-028, CAP-INT-029, CAP-INT-030, CAP-INT-076, CAP-INT-088, CAP-DEV-009, CAP-DEV-010, CAP-DPL-009
 - **Phase 6** (4): CAP-INT-050, CAP-INT-059, CAP-INT-061, CAP-MIG-027
 - **Phase 7** (1): CAP-INT-043

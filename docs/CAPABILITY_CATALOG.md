@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 539 |
-| ⚪ planned | 55 |
+| 🟡 prototype | 541 |
+| ⚪ planned | 53 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -28,7 +28,7 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [S2P — Startup-to-Production Factory](#s2p-startup-to-production-factory) (17, 17 started)
 - [BRK — Cloud Resource Brokerage & Marketplace](#brk-cloud-resource-brokerage--marketplace) (12, 10 started)
 - [INF — Infrastructure & Cloud Orchestration](#inf-infrastructure--cloud-orchestration) (18, 15 started)
-- [ENV — Blueprint Engine & Environment Factory](#env-blueprint-engine--environment-factory) (15, 13 started)
+- [ENV — Blueprint Engine & Environment Factory](#env-blueprint-engine--environment-factory) (15, 15 started)
 - [DEV — Developer Experience & Workspaces](#dev-developer-experience--workspaces) (20, 18 started)
 - [CQS — Code Intelligence, Quality & DevSecOps](#cqs-code-intelligence-quality--devsecops) (18, 18 started)
 - [DEL — DevOps, CI/CD, Artifacts & Release](#del-devops-cicd-artifacts--release) (16, 16 started)
@@ -434,8 +434,8 @@ _Source: v6 §5-6_
 | `CAP-ENV-005` | Blueprint lifecycle (draft → validate → test → sign → publish → install → plan → approve → apply → verify → upgrade/rollback → retire)<br/><sub>draft → validate → sign → publish → install → plan → approve → apply → verify → test → upgrade/rollback → teardown → retire. Upgrades preview a resource-level plan (add, update, replace, remove, retain, adopt), apply the new revision before removing anything, and keep a revision history for rollback.</sub> | native | 4 | 🟡 prototype | high |  |
 | `CAP-ENV-006` | Configuration mode: Ready-to-Run blueprint<br/><sub>Published blueprints install with defaults and only required inputs and bindings; two example blueprints ship and are seeded in demo mode.</sub> | native | 4 | 🟡 prototype | high |  |
 | `CAP-ENV-007` | Configuration mode: Guided / selective<br/><sub>Guided install form renders blueprint inputs and bindings in the console. Selective install: optional blueprint resources can be excluded per environment (dependents must be excluded too), the choice is recorded and kept across upgrades and promotions. Tested with real PostgreSQL schemas; the console form does not yet offer the exclusion checkboxes.</sub> | native | 4 | 🟡 prototype | high |  |
-| `CAP-ENV-008` | Configuration mode: Custom architecture | native | 4 | ⚪ planned | high |  |
-| `CAP-ENV-009` | Configuration mode: Hybrid (managed, observed, external, imported, customer-managed) | native | 4 | ⚪ planned | high |  |
+| `CAP-ENV-008` | Configuration mode: Custom architecture<br/><sub>POST /environments/custom takes bindings, inputs and resources in blueprint form, validates them against installed providers, signs them as blueprint custom-<name> (tagged custom, new patch version per composition) and installs through the normal pipeline; needs blueprint:write and blueprint:publish. Tested on a real PostgreSQL with install and teardown. API only.</sub> | native | 4 | 🟡 prototype | high |  |
+| `CAP-ENV-009` | Configuration mode: Hybrid (managed, observed, external, imported, customer-managed)<br/><sub>Environment members beside blueprint resources: observed (watched, freshness shown), imported (management mode imported), customer_managed (management mode external with operator; change policy denies changes to external entities), external (http(s) or host:port endpoint only). Managed resources are the blueprint's own. Teardown leaves members alone. API only.</sub> | native | 4 | 🟡 prototype | high |  |
 | `CAP-ENV-010` | Environment types: development, test/QA, staging, production, DR, preview, agent sandbox, performance<br/><sub>All eight types accepted; blueprints constrain allowed types; the type flows into change policy (production/DR keep approvals).</sub> | native | 4 | 🟡 prototype | high |  |
 | `CAP-ENV-011` | Environments: desired state, owner, quota/budget, isolation, network policy, identity, TTL<br/><sub>Owner, bindings, inputs, TTL with extend, connection-tier isolation and quotas as before. Guardrails add an environment-scoped budget (an enforcing budget below the provisioning estimate is refused, a spent one blocks TTL extensions, alerts as for any budget, archived on teardown), a network policy with ingress/egress defaults and exceptions rendered for a bound nftables host (observed enforced: a port denied then allowed) or a Kubernetes NetworkPolicy (applied and read back; enforcement not observed because the sandbox cluster runs no pods) and applied as ordinary change requests, removed on teardown, and a workload identity (service account with a token kept only in the secret store, revoked on teardown). The identity's permissions are role-wide unless relationship authorization grants are added.</sub> | native | 4 | 🟡 prototype | high |  |
 | `CAP-ENV-012` | TTL reconciler and verified teardown for ephemeral environments<br/><sub>Reconciler in aetherd (SKIP LOCKED, safe on every replica) tears down expired environments in reverse dependency order; every removal is an independently verified change; policy R016 auto-approves only owned, dependency-free, non-production teardown. Resources without teardown are reported as retained.</sub> | native | 4 | 🟡 prototype | medium |  |
