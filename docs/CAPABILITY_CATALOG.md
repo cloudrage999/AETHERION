@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 562 |
-| ⚪ planned | 32 |
+| 🟡 prototype | 563 |
+| ⚪ planned | 31 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -40,7 +40,7 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [BDR — Backup & Disaster Recovery](#bdr-backup--disaster-recovery) (16, 16 started)
 - [FIN — FinOps & Capacity Intelligence](#fin-finops--capacity-intelligence) (14, 14 started)
 - [PMC — Project Management, Collaboration & ITSM](#pmc-project-management-collaboration--itsm) (11, 11 started)
-- [AIC — AI & Compute Factory](#aic-ai--compute-factory) (16, 8 started)
+- [AIC — AI & Compute Factory](#aic-ai--compute-factory) (16, 9 started)
 - [AIF — AI Engineering Fabric & Autopilot](#aif-ai-engineering-fabric--autopilot) (13, 12 started)
 - [EXT — Extensions & Marketplace](#ext-extensions--marketplace) (17, 17 started)
 - [ADM — Administration](#adm-administration) (6, 6 started)
@@ -714,7 +714,7 @@ _Source: v7 §4.8_
 | `CAP-AIC-013` | AI workload scheduling | native | 12 | ⚪ planned | medium |  |
 | `CAP-AIC-014` | Model cost management<br/><sub>Cost per request from token usage and per-version prices; usage reports by model, version, principal, endpoint, agent or day; daily token and cost budgets for people and agents.</sub> | native | 12 | 🟡 prototype | low |  |
 | `CAP-AIC-015` | Model access policies<br/><sub>Per-alias role restrictions and agent opt-in, endpoint data-classification ceilings and allowed regions, all enforced before any upstream call and recorded on refusal.</sub> | native | 12 | 🟡 prototype | high |  |
-| `CAP-AIC-016` | Deployment kinds: external hosted APIs, customer-hosted, AETHERION-managed, dedicated GPU, hybrid inference | native | 12 | ⚪ planned | medium |  |
+| `CAP-AIC-016` | Deployment kinds: external hosted APIs, customer-hosted, AETHERION-managed, dedicated GPU, hybrid inference<br/><sub>Endpoint deployment kinds external_api, customer_hosted, aetherion_managed (must reference a registered, non-retired inventory resource) and dedicated_gpu (declared GPU model and count); self-hosted kinds default to restricted data. Hybrid inference is an alias routing mode: self-hosted targets first, external APIs only as overflow for data up to external_max_classification. Attempts and usage are reported per kind. Limits: AETHERION does not deploy or scale model servers itself, and GPU capacity is declared, not measured; tests use local wire-format servers with no GPU.</sub> | native | 12 | 🟡 prototype | medium |  |
 
 ## AIF AI Engineering Fabric & Autopilot
 
