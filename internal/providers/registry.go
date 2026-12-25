@@ -66,6 +66,7 @@ import (
 	"github.com/aetherion/aetherion/providers/tempo"
 	"github.com/aetherion/aetherion/providers/vaultpki"
 	"github.com/aetherion/aetherion/providers/velero"
+	"github.com/aetherion/aetherion/providers/vsphere"
 	"github.com/aetherion/aetherion/providers/webdav"
 	"github.com/aetherion/aetherion/providers/woodpecker"
 	"github.com/aetherion/aetherion/providers/zabbix"
@@ -109,6 +110,7 @@ func Default() *Registry {
 	r.Register(minio.New())
 	r.Register(forgejo.New())
 	r.Register(proxmox.New())
+	r.Register(vsphere.New())
 	r.Register(velero.New())
 	r.Register(crossplane.New())
 	r.Register(tekton.New())

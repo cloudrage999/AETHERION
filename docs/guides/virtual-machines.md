@@ -111,3 +111,32 @@ Proxmox's own exit status when it fails. Guests are never deleted.
 form bodies, token header and tasks. No real Proxmox host has been used: Proxmox VE is a full
 operating system with no container image, so neither the development workspace nor GitHub's
 runners can host one.
+
+## VMware vSphere (`vsphere`, CAP-INT-008)
+
+The `vsphere` provider uses the vSphere Web Services API (through govmomi) against vCenter or a
+single ESXi host.
+
+```json
+{"provider": "vsphere", "config": {"url": "https://vcenter.example", "user": "aetherion@vsphere.local",
+ "ca_cert": "-----BEGIN CERTIFICATE-----…", "vm_prefix": "app-"}, "secret_ref": "secret://vcenter-password"}
+```
+
+Certificates are always verified. Give a private CA with `ca_cert`, and `tls_server_name` when
+the certificate names another host. `vm_prefix` (optional) limits changes to machines whose names
+start with it. Discovery covers the vCenter version, datacenters, clusters, hosts (connection,
+power and maintenance state), datastores, machines and templates, with host-to-machine and
+machine-to-datastore relationships.
+
+| Operation | What it does | Guards |
+|---|---|---|
+| `vsphere.set_power` | Powers on, suspends, or stops: guest shutdown through VMware Tools (default, waits up to `timeout_s`) or a power-off | Graceful shutdown is refused when Tools are not running; templates are refused |
+| `vsphere.create_snapshot` | Takes a named snapshot, optionally with memory or quiesced | A memory snapshot needs a running machine |
+| `vsphere.delete_snapshot` | Deletes one named snapshot and consolidates disks | Refused when several snapshots share the name |
+| `vsphere.clone_template` | Creates a powered-off machine from a template, in the template's folder and its host's resource pool, optionally on another datastore | Only templates; an existing machine with the name is a no-op |
+
+Machines are never deleted.
+
+**Tested against vcsim**, the vCenter simulator VMware publishes with govmomi, over HTTPS with
+its certificate pinned (`TestVCSim`). vcsim models the API, but it is not a real vCenter or ESXi.
+No real vSphere has been used.
