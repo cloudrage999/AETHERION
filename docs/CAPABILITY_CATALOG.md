@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 559 |
-| ⚪ planned | 35 |
+| 🟡 prototype | 560 |
+| ⚪ planned | 34 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -26,7 +26,7 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [PRJ — Products & Projects](#prj-products--projects) (4, 4 started)
 - [RPF — Resource & Product Factory](#rpf-resource--product-factory) (13, 13 started)
 - [S2P — Startup-to-Production Factory](#s2p-startup-to-production-factory) (17, 17 started)
-- [BRK — Cloud Resource Brokerage & Marketplace](#brk-cloud-resource-brokerage--marketplace) (12, 10 started)
+- [BRK — Cloud Resource Brokerage & Marketplace](#brk-cloud-resource-brokerage--marketplace) (12, 11 started)
 - [INF — Infrastructure & Cloud Orchestration](#inf-infrastructure--cloud-orchestration) (18, 16 started)
 - [ENV — Blueprint Engine & Environment Factory](#env-blueprint-engine--environment-factory) (15, 15 started)
 - [DEV — Developer Experience & Workspaces](#dev-developer-experience--workspaces) (20, 19 started)
@@ -390,10 +390,10 @@ _Source: v7 §4.4_
 | `CAP-BRK-005` | Provider comparison: data residency and security capabilities<br/><sub>Residency, certifications, encryption at rest, customer-managed keys and dedicated tenancy are hard requirements; violations make an offering ineligible with the reason shown.</sub> | native | 11 | 🟡 prototype | low |  |
 | `CAP-BRK-006` | Provider comparison: reliability, quotas and limits<br/><sub>Quotas, minimum SLA and 90-day reliability data are compared and explained; no measured data is called out as a warning rather than invented.</sub> | native | 11 | 🟡 prototype | low |  |
 | `CAP-BRK-007` | Provider comparison: contractual restrictions, portability and exit costs<br/><sub>Minimum term, notice period, commitment, egress per GB, export formats, open standards and free-text restrictions feed a portability score and an exit cost for the data to move out, with each penalty explained.</sub> | native | 11 | 🟡 prototype | low |  |
-| `CAP-BRK-008` | Resource acquisition through provider APIs | native | 11 | ⚪ planned | high |  |
+| `CAP-BRK-008` | Resource acquisition through provider APIs<br/><sub>provider_api offerings may name a provisioning operation of a connection (supported, non-destructive, not simulated) with fixed parameters and the parameters a requester supplies. After approval by someone other than the requester (two above the threshold), the request becomes a change on that connection that goes through policy, its own approvals, worker apply and independent verification; the request is fulfilled with the target reference and evidence only when the change succeeds, and marked failed otherwise. Tested end to end creating an NFS share directory on NFS-Ganesha. No public-cloud provider exists in this installation, so nothing is bought from a cloud vendor; offerings without provision stay comparison-only.</sub> | native | 11 | 🟡 prototype | high |  |
 | `CAP-BRK-009` | Resource acquisition through customer-owned accounts<br/><sub>Customer-account requests are approved by someone other than the requester (two approvers above a configurable monthly threshold); then the team creates the resource in its own account and records account reference, provider reference and evidence. AETHERION never creates or buys it.</sub> | native | 11 | 🟡 prototype | high |  |
 | `CAP-BRK-010` | Contracted services and manually approved procurement workflows<br/><sub>Contracted services: approvals, then procurement records the PO and vendor reference, then delivery with evidence; every step is in the request history and the audit log.</sub> | native | 11 | 🟡 prototype | high |  |
-| `CAP-BRK-011` | Truthful acquisition labeling (never imply automatic purchase)<br/><sub>Every request carries automatic=false, who acts next and what happens in plain words; provider-API purchasing is refused with a truthful message, and comparisons state that nothing is a purchase.</sub> | native | 11 | 🟡 prototype | medium |  |
+| `CAP-BRK-011` | Truthful acquisition labeling (never imply automatic purchase)<br/><sub>Every request carries automatic (true only for provider_api requests that provision through a connection's API after approval), who acts next and what happens in plain words; provider_api offerings without a provisioning operation are refused with a truthful message, and comparisons state that nothing is a purchase.</sub> | native | 11 | 🟡 prototype | medium |  |
 | `CAP-BRK-012` | Public resource-provider marketplace<br/><sub>Only after trust, SDK and lifecycle controls exist</sub> | native | 15 | ⚪ planned | low |  |
 
 ## INF Infrastructure & Cloud Orchestration
