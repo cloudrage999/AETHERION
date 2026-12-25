@@ -2493,10 +2493,14 @@ domains:
         title: "Optional 3D visualization of the digital twin"
         mode: native
         phase: 15
-        status: planned
+        status: prototype
         security: low
         airgap: full
-        notes: "Optional; model and evidence are essential, 3D is not"
+        evidence:
+          - "web/e2e/graph3d.spec.ts"
+          - "web/src/lib/layout3d.test.ts"
+          - "web/src/components/Graph3D.tsx"
+        notes: "Optional 2D/3D switch on the Resource Graph: three.js loaded on demand in its own chunk, deterministic 3D force layout, same colours, filters, time machine, selection and blast-radius highlight as 2D; reduced-motion and no-WebGL fallbacks. Checked in Chromium (SwiftShader WebGL) with axe; other browsers and GPUs untested; layout is slower above about 600 entities."
   - code: PRJ
     name: "Products & Projects"
     source: "v6 §4; v7 §4.1"
