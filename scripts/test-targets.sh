@@ -511,7 +511,7 @@ GROOVY
 # Developer workspaces: the OpenVSCode Server image, the helper image, and a forwarder image
 # built from the local aeth-worker binary (the published worker image works the same way).
 up_workspaces() {
-  for img in gitpod/openvscode-server:1.96.4 codercom/code-server:4.96.4 alpine:3.20 rancher/mirrored-library-busybox:1.36.1; do docker image inspect "$img" >/dev/null 2>&1 || docker pull -q "$img" >/dev/null; done
+  for img in gitpod/openvscode-server:1.96.4 codercom/code-server:4.96.4 theiacloud/theia-cloud-demo:latest alpine:3.20 rancher/mirrored-library-busybox:1.36.1; do docker image inspect "$img" >/dev/null 2>&1 || docker pull -q "$img" >/dev/null; done
   local d
   d=$(mktemp -d)
   (cd "$ROOT" && CGO_ENABLED=0 go build -trimpath -o "$d/aeth-worker" ./cmd/aeth-worker)
@@ -519,7 +519,7 @@ up_workspaces() {
   docker build -q -t aetherion/aeth-worker:ws-test "$d" >/dev/null
   rm -rf "$d"
   docker build -q -t aetherion/workspace-ssh:dev "$ROOT/deploy/images/workspace-ssh" >/dev/null
-  echo "export AETHER_TEST_DOCKER_HOST=unix:///var/run/docker.sock AETHER_TEST_WS_FORWARDER_IMAGE=aetherion/aeth-worker:ws-test AETHER_TEST_CODE_SERVER_IMAGE=codercom/code-server:4.96.4 AETHER_TEST_WS_SSH_IMAGE=aetherion/workspace-ssh:dev"
+  echo "export AETHER_TEST_DOCKER_HOST=unix:///var/run/docker.sock AETHER_TEST_WS_FORWARDER_IMAGE=aetherion/aeth-worker:ws-test AETHER_TEST_CODE_SERVER_IMAGE=codercom/code-server:4.96.4 AETHER_TEST_WS_SSH_IMAGE=aetherion/workspace-ssh:dev AETHER_TEST_THEIA_IMAGE=theiacloud/theia-cloud-demo:latest"
 }
 
 # Infrastructure, security and monitoring targets: the DMTF Redfish mockup server (a BMC
