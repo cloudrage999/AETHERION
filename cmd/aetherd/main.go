@@ -10,6 +10,7 @@ import (
 	"crypto/tls"
 	"errors"
 	"fmt"
+	"github.com/aetherion/aetherion/pkg/pqc"
 	"net/http"
 	"os"
 	"os/signal"
@@ -127,10 +128,18 @@ func main() {
 			log.Error("workload CA", "err", err)
 			os.Exit(1)
 		}
+		// Hybrid post-quantum key exchange (CAP-SEC-031): preferred by default, required on request.
+		mode, err := pqc.ParseMode(os.Getenv("AETHER_TLS_PQC"))
+		if err != nil {
+			log.Error("AETHER_TLS_PQC", "err", err)
+			os.Exit(1)
+		}
+		pqc.Configure(hs.TLSConfig, mode)
+		srv.TLSPQC = mode
 	}
 	go func() {
 		log.Info("aetherd listening", "addr", cfg.Listen, "version", api.Version, "cell", cfg.CellID, "ai_enabled", cfg.AIEnabled,
-			"tls", hs.TLSConfig != nil, "worker_auth", cfg.WorkerAuth)
+			"tls", hs.TLSConfig != nil, "tls_pqc", srv.TLSPQC, "worker_auth", cfg.WorkerAuth)
 		var err error
 		if hs.TLSConfig != nil {
 			err = hs.ListenAndServeTLS("", "")

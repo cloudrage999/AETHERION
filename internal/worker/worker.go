@@ -11,6 +11,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/aetherion/aetherion/pkg/pqc"
 	"github.com/aetherion/aetherion/pkg/provider/netguard"
 	"io"
 	"log/slog"
@@ -39,6 +40,7 @@ type Config struct {
 	Tracer       *tracing.Tracer // optional; spans per job when set
 	Identity     *Identity       // optional workload identity (mTLS); Token may then be empty
 	ServerCAs    *x509.CertPool  // optional roots for the control plane's TLS certificate (token auth)
+	TLSPQC       pqc.Mode        // post-quantum key exchange to the control plane; empty is Go's default (hybrid preferred)
 }
 
 // Worker runs jobs.
@@ -67,6 +69,17 @@ func New(cfg Config, reg *providers.Registry, log *slog.Logger) *Worker {
 		hc.Transport = cfg.Identity.Transport()
 	} else if cfg.ServerCAs != nil {
 		hc.Transport = &http.Transport{Proxy: http.ProxyFromEnvironment, TLSClientConfig: &tls.Config{MinVersion: tls.VersionTLS12, RootCAs: cfg.ServerCAs}}
+	}
+	if cfg.TLSPQC != "" {
+		tr, _ := hc.Transport.(*http.Transport)
+		if tr == nil {
+			tr = http.DefaultTransport.(*http.Transport).Clone()
+			hc.Transport = tr
+		}
+		if tr.TLSClientConfig == nil {
+			tr.TLSClientConfig = &tls.Config{}
+		}
+		pqc.Configure(tr.TLSClientConfig, cfg.TLSPQC)
 	}
 	return &Worker{Cfg: cfg, Registry: reg, Log: log, HTTP: hc, Breaker: NewBreaker(3, 30*time.Second)}
 }

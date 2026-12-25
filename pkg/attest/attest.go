@@ -15,6 +15,8 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+
+	"github.com/aetherion/aetherion/pkg/pqc"
 )
 
 // PayloadType is the DSSE payload type of an in-toto statement.
@@ -118,6 +120,56 @@ func Sign(st *Statement, sign SignFunc) (*Envelope, error) {
 		Signatures: []Signature{{KeyID: keyID, Sig: base64.StdEncoding.EncodeToString(sig)}}}, nil
 }
 
+// SignAll wraps a statement in a DSSE envelope with one signature per signer, for example an
+// Ed25519 and an ML-DSA-65 signature (CAP-SEC-031). DSSE verifiers accept an envelope when any
+// signature they trust verifies, so classical-only verifiers keep working.
+func SignAll(st *Statement, signers ...SignFunc) (*Envelope, error) {
+	if len(signers) == 0 {
+		return nil, errors.New("at least one signer is required")
+	}
+	env, err := Sign(st, signers[0])
+	if err != nil {
+		return nil, err
+	}
+	body, _ := base64.StdEncoding.DecodeString(env.Payload)
+	for _, sign := range signers[1:] {
+		keyID, sig, err := sign(PAE(PayloadType, body))
+		if err != nil {
+			return nil, err
+		}
+		env.Signatures = append(env.Signatures, Signature{KeyID: keyID, Sig: base64.StdEncoding.EncodeToString(sig)})
+	}
+	return env, nil
+}
+
+// VerifyAll checks every signature and returns the statement and the key ids whose
+// signatures verify. It fails when none does.
+func (e *Envelope) VerifyAll(verify VerifyFunc) (*Statement, []string, error) {
+	st, body, err := e.Decode()
+	if err != nil {
+		return nil, nil, err
+	}
+	msg := PAE(e.PayloadType, body)
+	var valid []string
+	for _, s := range e.Signatures {
+		sig, err := base64.StdEncoding.DecodeString(s.Sig)
+		if err != nil {
+			continue
+		}
+		ok, err := verify(s.KeyID, msg, sig)
+		if err != nil {
+			return nil, nil, err
+		}
+		if ok {
+			valid = append(valid, s.KeyID)
+		}
+	}
+	if len(valid) == 0 {
+		return nil, nil, errors.New("no valid signature")
+	}
+	return st, valid, nil
+}
+
 // Decode returns the statement inside an envelope without verifying it.
 func (e *Envelope) Decode() (*Statement, []byte, error) {
 	if e.PayloadType != PayloadType {
@@ -166,6 +218,12 @@ func (e *Envelope) Verify(verify VerifyFunc) (*Statement, string, error) {
 // VerifyWithKey verifies an envelope with one ed25519 public key (offline verification).
 func VerifyWithKey(e *Envelope, pub ed25519.PublicKey) (*Statement, error) {
 	st, _, err := e.Verify(func(_ string, msg, sig []byte) (bool, error) { return ed25519.Verify(pub, msg, sig), nil })
+	return st, err
+}
+
+// VerifyWithMLDSAKey verifies an envelope with one ML-DSA-65 public key (offline verification).
+func VerifyWithMLDSAKey(e *Envelope, pub []byte) (*Statement, error) {
+	st, _, err := e.Verify(func(_ string, msg, sig []byte) (bool, error) { return pqc.VerifyMLDSA(pub, msg, sig), nil })
 	return st, err
 }
 

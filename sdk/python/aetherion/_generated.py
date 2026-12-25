@@ -724,6 +724,10 @@ class _Operations:
         """Create a workspace (OpenVSCode Server, code-server, or SSH for desktop IDEs) within the quotas, optionally from a snapshot (POST /orgs/{org}/workspaces)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/workspaces", query, body)
 
+    def crypto_info(self, query=None):
+        """Cryptography in use - post-quantum TLS key exchange policy, this connection's negotiated group, signature algorithms (GET /crypto)"""
+        return self.request("GET", f"/crypto", query, None)
+
     def cutover_backup_migration(self, org, id, query=None, body=None):
         """Request cutover after a clean verification (POST /orgs/{org}/backup-migrations/{id}/cutover)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/backup-migrations/{_q(id, safe='')}/cutover", query, body)
