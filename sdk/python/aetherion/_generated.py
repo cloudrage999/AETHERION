@@ -248,6 +248,10 @@ class _Operations:
         """Cancel a change that has not started executing (POST /orgs/{org}/changes/{id}/cancel)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/changes/{_q(id, safe='')}/cancel", query, None)
 
+    def cancel_training_run(self, org, id, query=None):
+        """Cancel a queued training run (POST /orgs/{org}/ml/training-runs/{id}/cancel)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/ml/training-runs/{_q(id, safe='')}/cancel", query, None)
+
     def cancel_transfer(self, org, id, query=None):
         """Cancel a running transfer (POST /orgs/{org}/transfers/{id}/cancel)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/transfers/{_q(id, safe='')}/cancel", query, None)
@@ -1528,6 +1532,14 @@ class _Operations:
         """Supply-chain admission and license policy (GET /orgs/{org}/supply-chain/policy)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/supply-chain/policy", query, None)
 
+    def get_training_run(self, org, id, query=None):
+        """A training run with its metrics, gate result, model version, promotion change and queue position (GET /orgs/{org}/ml/training-runs/{id})"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/ml/training-runs/{_q(id, safe='')}", query, None)
+
+    def get_training_settings(self, org, query=None):
+        """The training queue policy (GET /orgs/{org}/ml/training-settings)"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/ml/training-settings", query, None)
+
     def get_transfer(self, org, id, query=None):
         """A transfer with progress, checksum, verification and evidence (GET /orgs/{org}/transfers/{id})"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/transfers/{_q(id, safe='')}", query, None)
@@ -2276,6 +2288,10 @@ class _Operations:
         """List API tokens (metadata only) (GET /orgs/{org}/tokens)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/tokens", query, None)
 
+    def list_training_runs(self, org, query=None):
+        """Training runs, newest first (filter by status) (GET /orgs/{org}/ml/training-runs)"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/ml/training-runs", query, None)
+
     def list_transfers(self, org, query=None):
         """Recent transfers with live progress and bytes moved in the last 24 hours (GET /orgs/{org}/transfers)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/transfers", query, None)
@@ -2643,6 +2659,10 @@ class _Operations:
     def put_supply_chain_policy(self, org, query=None, body=None):
         """Set the supply-chain admission and license policy (PUT /orgs/{org}/supply-chain/policy)"""
         return self.request("PUT", f"/orgs/{_q(org, safe='')}/supply-chain/policy", query, body)
+
+    def put_training_settings(self, org, query=None, body=None):
+        """Set how many training runs may run at once (PUT /orgs/{org}/ml/training-settings)"""
+        return self.request("PUT", f"/orgs/{_q(org, safe='')}/ml/training-settings", query, body)
 
     def put_transfer_settings(self, org, query=None, body=None):
         """Replace the transfer settings (PUT /orgs/{org}/transfer-settings)"""
@@ -3119,6 +3139,10 @@ class _Operations:
     def start_sprint(self, org, id, query=None):
         """Start a sprint (one active per project) (POST /orgs/{org}/work/sprints/{id}/start)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/work/sprints/{_q(id, safe='')}/start", query, None)
+
+    def start_training_run(self, org, query=None, body=None):
+        """Queue a training run: sandboxed training from a repository, recorded in MLflow, gated registration and optional alias promotion (POST /orgs/{org}/ml/training-runs)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/ml/training-runs", query, body)
 
     def start_transfer(self, org, query=None, body=None):
         """Start a worker-side transfer between two file-store connections (SFTP, SMB, WebDAV, S3) (POST /orgs/{org}/transfers)"""

@@ -6,7 +6,7 @@
     "MLflow 3.19 tracking server (SQLite backend, no authentication)"
   ],
   "test": "TestLiveMLflow",
-  "run_at": "2026-12-25T16:08:43.806873569Z",
+  "run_at": "2026-12-25T16:34:42.28499627Z",
   "results": [
     {
       "check": "declaration",
@@ -93,7 +93,7 @@
     {
       "check": "discovery",
       "passed": true,
-      "detail": "17 entities, 16 relationships"
+      "detail": "36 entities, 35 relationships"
     },
     {
       "check": "verified",

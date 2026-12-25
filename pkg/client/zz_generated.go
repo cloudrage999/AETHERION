@@ -429,6 +429,13 @@ func (c *Client) CancelChange(ctx context.Context, org string, id string, query 
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/changes/"+url.PathEscape(id)+"/cancel", query, nil)
 }
 
+// CancelTrainingRun: Cancel a queued training run
+//
+// POST /orgs/{org}/ml/training-runs/{id}/cancel
+func (c *Client) CancelTrainingRun(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/ml/training-runs/"+url.PathEscape(id)+"/cancel", query, nil)
+}
+
 // CancelTransfer: Cancel a running transfer
 //
 // POST /orgs/{org}/transfers/{id}/cancel
@@ -2669,6 +2676,20 @@ func (c *Client) GetSupplyChainPolicy(ctx context.Context, org string, query url
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/supply-chain/policy", query, nil)
 }
 
+// GetTrainingRun: A training run with its metrics, gate result, model version, promotion change and queue position
+//
+// GET /orgs/{org}/ml/training-runs/{id}
+func (c *Client) GetTrainingRun(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/ml/training-runs/"+url.PathEscape(id)+"", query, nil)
+}
+
+// GetTrainingSettings: The training queue policy
+//
+// GET /orgs/{org}/ml/training-settings
+func (c *Client) GetTrainingSettings(ctx context.Context, org string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/ml/training-settings", query, nil)
+}
+
 // GetTransfer: A transfer with progress, checksum, verification and evidence
 //
 // GET /orgs/{org}/transfers/{id}
@@ -3978,6 +3999,13 @@ func (c *Client) ListTokens(ctx context.Context, org string, query url.Values) (
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/tokens", query, nil)
 }
 
+// ListTrainingRuns: Training runs, newest first (filter by status)
+//
+// GET /orgs/{org}/ml/training-runs
+func (c *Client) ListTrainingRuns(ctx context.Context, org string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/ml/training-runs", query, nil)
+}
+
 // ListTransfers: Recent transfers with live progress and bytes moved in the last 24 hours
 //
 // GET /orgs/{org}/transfers
@@ -4620,6 +4648,13 @@ func (c *Client) PutStageTarget(ctx context.Context, org string, id string, stag
 // PUT /orgs/{org}/supply-chain/policy
 func (c *Client) PutSupplyChainPolicy(ctx context.Context, org string, query url.Values, body any) (*Response, error) {
 	return c.Do(ctx, "PUT", "/orgs/"+url.PathEscape(org)+"/supply-chain/policy", query, body)
+}
+
+// PutTrainingSettings: Set how many training runs may run at once
+//
+// PUT /orgs/{org}/ml/training-settings
+func (c *Client) PutTrainingSettings(ctx context.Context, org string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "PUT", "/orgs/"+url.PathEscape(org)+"/ml/training-settings", query, body)
 }
 
 // PutTransferSettings: Replace the transfer settings
@@ -5453,6 +5488,13 @@ func (c *Client) StartRemoteSession(ctx context.Context, org string, query url.V
 // POST /orgs/{org}/work/sprints/{id}/start
 func (c *Client) StartSprint(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/work/sprints/"+url.PathEscape(id)+"/start", query, nil)
+}
+
+// StartTrainingRun: Queue a training run: sandboxed training from a repository, recorded in MLflow, gated registration and optional alias promotion
+//
+// POST /orgs/{org}/ml/training-runs
+func (c *Client) StartTrainingRun(ctx context.Context, org string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/ml/training-runs", query, body)
 }
 
 // StartTransfer: Start a worker-side transfer between two file-store connections (SFTP, SMB, WebDAV, S3)
