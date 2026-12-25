@@ -48,7 +48,12 @@ access to * by dn.exact="cn=reader,ou=system,%[2]s" read by * none
 `, dir, ldapBase)
 	_ = os.WriteFile(filepath.Join(dir, "slapd.conf"), []byte(conf), 0o600)
 	if out, err := exec.Command(bin, "-f", filepath.Join(dir, "slapd.conf"), "-h", "ldap://"+addr+"/").CombinedOutput(); err != nil {
-		t.Fatalf("slapd: %v %s", err, out)
+		// slapd reports start-up errors to syslog; check the configuration in the foreground for a reason.
+		diag, _ := exec.Command(bin, "-T", "test", "-f", filepath.Join(dir, "slapd.conf"), "-d", "1").CombinedOutput()
+		if len(diag) > 2000 {
+			diag = diag[len(diag)-2000:]
+		}
+		t.Fatalf("slapd: %v %s\nconfiguration check: %s", err, out, diag)
 	}
 	t.Cleanup(func() {
 		if pid, err := os.ReadFile(filepath.Join(dir, "slapd.pid")); err == nil {

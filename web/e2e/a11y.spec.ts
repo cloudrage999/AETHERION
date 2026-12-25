@@ -13,6 +13,9 @@ test("console views have no WCAG 2.2 A/AA violations", async ({ page }) => {
     await page.goto(`/orgs/acme/${p}`);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await expect(page.locator(".animate-spin")).toHaveCount(0, { timeout: 20_000 });
+    // Live notifications from other tests' changes can slide over the page mid-scan; they are
+    // checked on their own, not as part of each view.
+    await page.addStyleTag({ content: "[data-sonner-toaster]{display:none!important}" });
     const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
     for (const v of r.violations) report.push(`/${p}: ${v.id} (${v.impact}) x${v.nodes.length}: ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(" | ")}`);
   }
