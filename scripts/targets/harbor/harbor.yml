@@ -1,0 +1,51 @@
+# Test-only Harbor configuration for scripts/test-targets.sh harbor. The passwords are
+# well-known test values for a server bound to 127.0.0.1; never reuse them.
+hostname: harbor.aeth.test
+http:
+  port: 8090
+harbor_admin_password: Harbor12345
+database:
+  password: root123
+  max_idle_conns: 100
+  max_open_conns: 900
+  conn_max_idle_time: 0
+data_volume: /tmp/aeth-harbor/data
+trivy:
+  ignore_unfixed: false
+  skip_update: true
+  skip_java_db_update: true
+  offline_scan: true
+  security_check: vuln
+  insecure: false
+  timeout: 5m0s
+jobservice:
+  max_job_workers: 4
+  job_loggers:
+    - STD_OUTPUT
+  logger_sweeper_duration: 1
+notification:
+  webhook_job_max_retry: 3
+  webhook_job_http_client_timeout: 3
+log:
+  level: info
+  local:
+    rotate_count: 5
+    rotate_size: 20M
+    location: /tmp/aeth-harbor/log
+_version: 2.12.0
+proxy:
+  http_proxy:
+  https_proxy:
+  no_proxy:
+  components:
+    - core
+    - jobservice
+    - trivy
+upload_purging:
+  enabled: true
+  age: 168h
+  interval: 24h
+  dryrun: false
+cache:
+  enabled: false
+  expire_hours: 24

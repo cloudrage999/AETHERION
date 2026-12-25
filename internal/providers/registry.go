@@ -18,6 +18,7 @@ import (
 	"github.com/aetherion/aetherion/providers/git"
 	"github.com/aetherion/aetherion/providers/grafana"
 	"github.com/aetherion/aetherion/providers/haproxy"
+	"github.com/aetherion/aetherion/providers/harbor"
 	"github.com/aetherion/aetherion/providers/helm"
 	"github.com/aetherion/aetherion/providers/ipmi"
 	"github.com/aetherion/aetherion/providers/jaeger"
@@ -93,6 +94,7 @@ func Default() *Registry {
 	r.Register(libvirt.New())
 	r.Register(nfs.New())
 	r.Register(pkgsource.New())
+	r.Register(harbor.New())
 	r.Register(woodpecker.New())
 	r.Register(ociregistry.New())
 	r.Register(rabbitmq.New())

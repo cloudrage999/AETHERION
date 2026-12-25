@@ -1506,10 +1506,15 @@ domains:
         title: "Harbor"
         mode: connected
         phase: 5
-        status: planned
+        status: prototype
         security: medium
         airgap: full
         providers: ["Harbor"]
+        evidence:
+          - "providers/harbor/harbor_test.go#TestLiveHarbor"
+          - "docs/conformance/harbor.TestLiveHarbor.json"
+          - "docs/guides/harbor.md"
+        notes: "Harbor REST API v2.0: discovery of the registry, projects (visibility, scan and vulnerable-pull policies, proxy cache, storage quota and usage), repositories with artifacts (digests, tags, sizes, scan severity when a scanner exists) and robot accounts (scopes and expiry, never secrets); verified changes create_project, set_project_policy (previous values recorded, warning when made public) and delete_project (empty only). Tested against Harbor 2.12.2 from its Docker Hub images with database auth and an image pushed through its registry; no scanner, OIDC or LDAP were tested; replication, retention, immutability, members and robot creation are not managed."
       - id: CAP-INT-031
         title: "OCI registries"
         mode: connected

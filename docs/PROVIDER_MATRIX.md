@@ -20,6 +20,7 @@ input is refused at plan time with a business error), **verified** (apply then v
 | `git` | delivery | 0.1.0 | Gitea 1.22 | supported | 1 | 1/1 |  |  |  |  |  | 2026-12-18 |
 | `grafana` | observability | 0.1.0 | Grafana 11.3 | supported | 2 | 1/1 | 1/1 | 1/1 | 4/4 | 4/4 | 1/1 | 2026-12-12 |
 | `haproxy` | network | 0.1.0 | HAProxy 3.0 | supported | 4 | 1/1 |  | 5/5 | 6/6 | 6/6 | 1/1 | 2026-12-18 |
+| `harbor` | artifacts | 0.1.0 | Harbor 2.12.2 (database auth, without Trivy) | supported | 3 | 1/1 |  | 3/3 | 3/3 | 3/3 | 1/1 | 2026-12-25 |
 | `helm` | compute | 0.1.0 | Helm SDK 3.22 on k3s 1.31 | supported | 3 | 1/1 |  | 3/3 | 4/4 | 2/2 | 1/1 | 2026-12-12 |
 | `ipmi` | infrastructure | 0.1.0 | OpenIPMI 2.0.33 ipmi_sim (IPMI 2.0 LAN, RMCP+ cipher suites 3 and 17) | supported | 2 | 1/1 |  | 3/3 | 6/6 | 1/2 ⚠ | 1/1 | 2026-12-18 |
 | `jaeger` | observability | 0.1.0 | Jaeger 1.62 (query API) | supported_with_limits | 0 | 1/1 |  |  |  |  | 1/1 | 2026-12-12 |
