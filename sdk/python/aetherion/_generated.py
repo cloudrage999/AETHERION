@@ -112,6 +112,10 @@ class _Operations:
         """Halt or resume all agent activity (PUT /orgs/{org}/ai/kill-switch)"""
         return self.request("PUT", f"/orgs/{_q(org, safe='')}/ai/kill-switch", query, body)
 
+    def ai_monitoring(self, org, query=None):
+        """Per-model health from gateway traces: errors, latency percentiles, tokens, cost, fallbacks, latest evaluation (GET /orgs/{org}/ai/monitoring)"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/ai/monitoring", query, None)
+
     def ai_scan(self, org, query=None, body=None):
         """Scan text for prompt-injection signals (POST /orgs/{org}/ai/scan)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/ai/scan", query, body)
@@ -531,6 +535,10 @@ class _Operations:
     def create_escalation_policy(self, org, query=None, body=None):
         """Create escalation policy (POST /orgs/{org}/escalation-policies)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/escalation-policies", query, body)
+
+    def create_eval_suite(self, org, query=None, body=None):
+        """Create a model evaluation suite of scored cases (POST /orgs/{org}/ai/eval-suites)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/ai/eval-suites", query, body)
 
     def create_evolution_path(self, org, query=None, body=None):
         """Create a staged evolution path (prepare, pilot, coexist, cutover, decommission) with criteria and rollback plans (POST /orgs/{org}/evolution/paths)"""
@@ -1236,6 +1244,14 @@ class _Operations:
         """Get escalation policy (GET /orgs/{org}/escalation-policies/{id})"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/escalation-policies/{_q(id, safe='')}", query, None)
 
+    def get_eval_run(self, org, id, query=None):
+        """Get an evaluation run with per-case results (GET /orgs/{org}/ai/evals/{id})"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/ai/evals/{_q(id, safe='')}", query, None)
+
+    def get_eval_suite(self, org, id, query=None):
+        """Get an evaluation suite (GET /orgs/{org}/ai/eval-suites/{id})"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/ai/eval-suites/{_q(id, safe='')}", query, None)
+
     def get_evidence(self, org, id, query=None):
         """Evidence bundle with server-side integrity verification (GET /orgs/{org}/evidence/{id})"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/evidence/{_q(id, safe='')}", query, None)
@@ -1911,6 +1927,14 @@ class _Operations:
     def list_escalation_policies(self, org, query=None):
         """List escalation policies (GET /orgs/{org}/escalation-policies)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/escalation-policies", query, None)
+
+    def list_eval_runs(self, org, query=None):
+        """List evaluation runs (GET /orgs/{org}/ai/evals)"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/ai/evals", query, None)
+
+    def list_eval_suites(self, org, query=None):
+        """List model evaluation suites (GET /orgs/{org}/ai/eval-suites)"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/ai/eval-suites", query, None)
 
     def list_event_types(self, query=None):
         """Registered domain event types with their versioned payload schemas (GET /event-types)"""
@@ -3019,6 +3043,10 @@ class _Operations:
     def start_doc_build(self, org, query=None, body=None):
         """Build documentation from a repository branch or tag with Sphinx, Doxygen, MkDocs, Graphviz or Structurizr (C4) in an isolated sandbox on a build host (no network, no credentials, unprivileged, limited) (POST /orgs/{org}/doc-builds)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/doc-builds", query, body)
+
+    def start_eval_run(self, org, query=None, body=None):
+        """Evaluate up to four model aliases through the gateway, optionally against a baseline run (POST /orgs/{org}/ai/evals)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/ai/evals", query, body)
 
     def start_evolution_path(self, org, id, query=None, body=None):
         """Start an evolution path (POST /orgs/{org}/evolution/paths/{id}/start)"""

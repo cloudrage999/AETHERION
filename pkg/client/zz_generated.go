@@ -191,6 +191,13 @@ func (c *Client) AiKillSwitch(ctx context.Context, org string, query url.Values,
 	return c.Do(ctx, "PUT", "/orgs/"+url.PathEscape(org)+"/ai/kill-switch", query, body)
 }
 
+// AiMonitoring: Per-model health from gateway traces: errors, latency percentiles, tokens, cost, fallbacks, latest evaluation
+//
+// GET /orgs/{org}/ai/monitoring
+func (c *Client) AiMonitoring(ctx context.Context, org string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/ai/monitoring", query, nil)
+}
+
 // AiScan: Scan text for prompt-injection signals
 //
 // POST /orgs/{org}/ai/scan
@@ -924,6 +931,13 @@ func (c *Client) CreateEnvironmentIdentity(ctx context.Context, org string, id s
 // POST /orgs/{org}/escalation-policies
 func (c *Client) CreateEscalationPolicy(ctx context.Context, org string, query url.Values, body any) (*Response, error) {
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/escalation-policies", query, body)
+}
+
+// CreateEvalSuite: Create a model evaluation suite of scored cases
+//
+// POST /orgs/{org}/ai/eval-suites
+func (c *Client) CreateEvalSuite(ctx context.Context, org string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/ai/eval-suites", query, body)
 }
 
 // CreateEvolutionPath: Create a staged evolution path (prepare, pilot, coexist, cutover, decommission) with criteria and rollback plans
@@ -2158,6 +2172,20 @@ func (c *Client) GetEscalationPolicy(ctx context.Context, org string, id string,
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/escalation-policies/"+url.PathEscape(id)+"", query, nil)
 }
 
+// GetEvalRun: Get an evaluation run with per-case results
+//
+// GET /orgs/{org}/ai/evals/{id}
+func (c *Client) GetEvalRun(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/ai/evals/"+url.PathEscape(id)+"", query, nil)
+}
+
+// GetEvalSuite: Get an evaluation suite
+//
+// GET /orgs/{org}/ai/eval-suites/{id}
+func (c *Client) GetEvalSuite(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/ai/eval-suites/"+url.PathEscape(id)+"", query, nil)
+}
+
 // GetEvidence: Evidence bundle with server-side integrity verification
 //
 // GET /orgs/{org}/evidence/{id}
@@ -3339,6 +3367,20 @@ func (c *Client) ListEnvironments(ctx context.Context, org string, query url.Val
 // GET /orgs/{org}/escalation-policies
 func (c *Client) ListEscalationPolicies(ctx context.Context, org string, query url.Values) (*Response, error) {
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/escalation-policies", query, nil)
+}
+
+// ListEvalRuns: List evaluation runs
+//
+// GET /orgs/{org}/ai/evals
+func (c *Client) ListEvalRuns(ctx context.Context, org string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/ai/evals", query, nil)
+}
+
+// ListEvalSuites: List model evaluation suites
+//
+// GET /orgs/{org}/ai/eval-suites
+func (c *Client) ListEvalSuites(ctx context.Context, org string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/ai/eval-suites", query, nil)
 }
 
 // ListEventTypes: Registered domain event types with their versioned payload schemas
@@ -5278,6 +5320,13 @@ func (c *Client) StartDRDrill(ctx context.Context, org string, id string, query 
 // POST /orgs/{org}/doc-builds
 func (c *Client) StartDocBuild(ctx context.Context, org string, query url.Values, body any) (*Response, error) {
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/doc-builds", query, body)
+}
+
+// StartEvalRun: Evaluate up to four model aliases through the gateway, optionally against a baseline run
+//
+// POST /orgs/{org}/ai/evals
+func (c *Client) StartEvalRun(ctx context.Context, org string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/ai/evals", query, body)
 }
 
 // StartEvolutionPath: Start an evolution path

@@ -21,6 +21,7 @@ import (
 	"github.com/aetherion/aetherion/internal/access"
 	"github.com/aetherion/aetherion/internal/agentrun"
 	"github.com/aetherion/aetherion/internal/ai"
+	"github.com/aetherion/aetherion/internal/aieval"
 	"github.com/aetherion/aetherion/internal/analysis"
 	"github.com/aetherion/aetherion/internal/artifactrepo"
 	"github.com/aetherion/aetherion/internal/audit"
@@ -135,6 +136,7 @@ type Server struct {
 	DNSMigrations    *dnsmig.Service
 	CIMigrations     *cimig.Service
 	AgentRuns        *agentrun.Service
+	AIEval           *aieval.Service
 	Coexistence      *coexist.Service
 	SupplyChain      *supplychain.Service
 	Delivery         *delivery.Service
@@ -754,6 +756,13 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET "+o+"/ai/requests", s.authn(s.listAIRequests))
 	mux.HandleFunc("GET "+o+"/ai/requests/{id}", s.authn(s.getAIRequest))
 	mux.HandleFunc("GET "+o+"/ai/usage", s.authn(s.aiUsage))
+	mux.HandleFunc("GET "+o+"/ai/monitoring", s.authn(s.aiMonitoring))
+	mux.HandleFunc("GET "+o+"/ai/eval-suites", s.authn(s.listEvalSuites))
+	mux.HandleFunc("POST "+o+"/ai/eval-suites", s.authn(s.createEvalSuite))
+	mux.HandleFunc("GET "+o+"/ai/eval-suites/{id}", s.authn(s.getEvalSuite))
+	mux.HandleFunc("GET "+o+"/ai/evals", s.authn(s.listEvalRuns))
+	mux.HandleFunc("POST "+o+"/ai/evals", s.authn(s.startEvalRun))
+	mux.HandleFunc("GET "+o+"/ai/evals/{id}", s.authn(s.getEvalRun))
 	mux.HandleFunc("GET "+o+"/ai/endpoints", s.authn(s.listAIEndpoints))
 	mux.HandleFunc("POST "+o+"/ai/endpoints", s.authn(s.createAIEndpoint))
 	mux.HandleFunc("POST "+o+"/ai/endpoints/{id}/enable", s.authn(s.setAIEndpoint(true)))
@@ -1214,6 +1223,7 @@ func mapErr(err error) error {
 	var dmerr *dnsmig.Error
 	var cimerr *cimig.Error
 	var agrerr *agentrun.Error
+	var aeverr *aieval.Error
 	var coxerr *coexist.Error
 	var interr *intent.Error
 	var arerr *artifactrepo.Error
@@ -1276,6 +1286,8 @@ func mapErr(err error) error {
 		return httpx.Errorf(cimerr.Code, errCode(cimerr.Code), "%s", cimerr.Msg)
 	case errors.As(err, &agrerr):
 		return httpx.Errorf(agrerr.Code, errCode(agrerr.Code), "%s", agrerr.Msg)
+	case errors.As(err, &aeverr):
+		return httpx.Errorf(aeverr.Code, errCode(aeverr.Code), "%s", aeverr.Msg)
 	case errors.As(err, &dmerr):
 		return httpx.Errorf(dmerr.Code, errCode(dmerr.Code), "%s", dmerr.Msg)
 	case errors.As(err, &coxerr):
