@@ -3517,9 +3517,15 @@ domains:
         title: "IDE integrations: VS Code, Visual Studio, JetBrains IDEs, CLion, Qt Creator, IntelliJ, terminal"
         mode: extension
         phase: 5
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "providers/docker/workspace_ssh_test.go#TestLiveSSHWorkspace"
+          - "internal/api/workspace_ssh_e2e_test.go#TestSSHWorkspaceIDEAccess"
+          - "deploy/images/workspace-ssh/Dockerfile"
+          - "docs/guides/workspaces.md"
+        notes: "SSH workspaces (ide ssh) for desktop IDEs and terminals: sshd as an unprivileged user with key-only login, a host key derived from the sealed workspace token so the API returns an exact known_hosts line, plus an ssh_config entry and VS Code Remote-SSH and JetBrains Gateway links (IntelliJ, CLion and other JetBrains IDEs; Visual Studio and Qt Creator use the same SSH entry). Tested: key login with the pinned host key through the forwarder, wrong keys and passwords refused, no egress, persistence across restart. Limits: the IDE clients themselves are not run in tests; without egress IDE backends must be uploaded from the client; the image is built by the organization from deploy/images/workspace-ssh."
       - id: CAP-DEV-010
         title: "Browser IDE providers (code-server, OpenVSCode Server, Eclipse Theia)"
         mode: managed

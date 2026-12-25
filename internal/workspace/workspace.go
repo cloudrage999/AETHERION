@@ -13,11 +13,14 @@ import (
 	"fmt"
 	"github.com/aetherion/aetherion/internal/quota"
 	"log/slog"
+	"net/url"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"golang.org/x/crypto/ssh"
 
 	"github.com/aetherion/aetherion/internal/audit"
 	"github.com/aetherion/aetherion/internal/discovery"
@@ -45,6 +48,10 @@ var nameRe = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{1,40}$`)
 
 // DefaultImages are used when the organization names none.
 var DefaultImages = map[string]string{"openvscode": "gitpod/openvscode-server:1.96.4", "code-server": "codercom/code-server:4.96.4"}
+
+// IDEs are the workspace kinds. "ssh" has no public default image: the organization builds
+// deploy/images/workspace-ssh and names it in images.ssh (CAP-DEV-009).
+var IDEs = []string{"openvscode", "code-server", "ssh"}
 
 // Service wires workspaces.
 type Service struct {
@@ -115,8 +122,8 @@ func (s *Service) PutSettings(ctx context.Context, tx pgx.Tx, tenantID, cellID, 
 		in.Images = map[string]string{}
 	}
 	for k, v := range in.Images {
-		if _, ok := DefaultImages[k]; !ok || v == "" || len(v) > 300 || strings.ContainsAny(v, " \n") {
-			return nil, bad("images maps openvscode or code-server to an image reference")
+		if !slices.Contains(IDEs, k) || v == "" || len(v) > 300 || strings.ContainsAny(v, " \n") {
+			return nil, bad("images maps openvscode, code-server or ssh to an image reference")
 		}
 	}
 	if in.ForwarderImage == "" || strings.ContainsAny(in.ForwarderImage, " \n") {
@@ -211,7 +218,9 @@ type Workspace struct {
 	DevContainer *provider.DevContainer `json:"devcontainer,omitempty"`
 	// DevContainerIgnored lists devcontainer.json keys that had no effect (on creation only).
 	DevContainerIgnored []string `json:"devcontainer_ignored,omitempty"`
-	lastTraffic         int64
+	// SSHKeys are the owner's public keys for an ssh workspace.
+	SSHKeys     []string `json:"ssh_keys,omitempty"`
+	lastTraffic int64
 }
 
 // Snapshot is a copy of a workspace's home volume.
@@ -227,12 +236,12 @@ type Snapshot struct {
 }
 
 const wsCols = `id::text, name, host_name, owner, connection_id::text, ide, image, cpus::float8, memory_mb, allow_egress, status, pending_action, stop_reason, host_port,
-	expires_at, last_activity_at, error, created_at, updated_at, last_traffic, devcontainer`
+	expires_at, last_activity_at, error, created_at, updated_at, last_traffic, devcontainer, ssh_keys`
 
 func scanWS(r pgx.Row) (*Workspace, error) {
 	var w Workspace
 	err := r.Scan(&w.ID, &w.Name, &w.HostName, &w.Owner, &w.ConnectionID, &w.IDE, &w.Image, &w.CPUs, &w.MemoryMB, &w.AllowEgress, &w.Status, &w.PendingAction,
-		&w.StopReason, &w.HostPort, &w.ExpiresAt, &w.LastActivityAt, &w.Error, &w.CreatedAt, &w.UpdatedAt, &w.lastTraffic, &w.DevContainer)
+		&w.StopReason, &w.HostPort, &w.ExpiresAt, &w.LastActivityAt, &w.Error, &w.CreatedAt, &w.UpdatedAt, &w.lastTraffic, &w.DevContainer, &w.SSHKeys)
 	return &w, err
 }
 
@@ -286,6 +295,8 @@ type Input struct {
 	FromSnapshot string  `json:"from_snapshot,omitempty"`
 	// DevContainer is a devcontainer.json, as a JSON object or as its text (comments allowed).
 	DevContainer json.RawMessage `json:"devcontainer,omitempty"`
+	// SSHKeys are OpenSSH public keys (authorized_keys lines) for ide "ssh".
+	SSHKeys []string `json:"ssh_keys,omitempty"`
 }
 
 func shortID() string {
@@ -313,8 +324,29 @@ func (s *Service) Create(ctx context.Context, tx pgx.Tx, tenantID, cellID, owner
 	if image == "" {
 		image = DefaultImages[in.IDE]
 	}
+	if in.IDE == "ssh" && image == "" {
+		return nil, bad("ssh workspaces need an image: build deploy/images/workspace-ssh and set images.ssh in the workspace settings")
+	}
 	if image == "" {
-		return nil, bad("ide must be openvscode or code-server")
+		return nil, bad("ide must be openvscode, code-server or ssh")
+	}
+	if in.IDE == "ssh" {
+		if len(in.SSHKeys) == 0 || len(in.SSHKeys) > 10 {
+			return nil, bad("an ssh workspace needs 1-10 public keys in ssh_keys")
+		}
+		for i, k := range in.SSHKeys {
+			k = strings.TrimSpace(k)
+			pk, _, _, rest, err := ssh.ParseAuthorizedKey([]byte(k))
+			if err != nil || len(rest) > 0 || strings.ContainsAny(k, "\r\n") {
+				return nil, bad("ssh_keys[%d] is not an OpenSSH public key", i)
+			}
+			if pk.Type() == ssh.KeyAlgoDSA {
+				return nil, bad("ssh_keys[%d]: DSA keys are not accepted", i)
+			}
+			in.SSHKeys[i] = k
+		}
+	} else if len(in.SSHKeys) > 0 {
+		return nil, bad("ssh_keys is only for ssh workspaces")
 	}
 	var dc *DevContainerResult
 	if len(in.DevContainer) > 0 && string(in.DevContainer) != "null" {
@@ -401,9 +433,9 @@ func (s *Service) Create(ctx context.Context, tx pgx.Tx, tenantID, cellID, owner
 	if dc != nil {
 		dcCfg = &dc.Config
 	}
-	if _, err := tx.Exec(ctx, `INSERT INTO workspaces (id,tenant_id,cell_id,name,host_name,owner,connection_id,ide,image,cpus,memory_mb,allow_egress,token_nonce,token_ct,expires_at,devcontainer)
-		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,now() + make_interval(hours => $15),$16)`,
-		id, tenantID, cellID, in.Name, host, owner, c.ID, in.IDE, image, in.CPUs, in.MemoryMB, in.AllowEgress, nonce, ct, in.TTLHours, dcCfg); err != nil {
+	if _, err := tx.Exec(ctx, `INSERT INTO workspaces (id,tenant_id,cell_id,name,host_name,owner,connection_id,ide,image,cpus,memory_mb,allow_egress,token_nonce,token_ct,expires_at,devcontainer,ssh_keys)
+		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,now() + make_interval(hours => $15),$16,$17)`,
+		id, tenantID, cellID, in.Name, host, owner, c.ID, in.IDE, image, in.CPUs, in.MemoryMB, in.AllowEgress, nonce, ct, in.TTLHours, dcCfg, in.SSHKeys); err != nil {
 		if db.IsUniqueViolation(err) {
 			return nil, conflict("a workspace named %s exists", in.Name)
 		}
@@ -414,7 +446,7 @@ func (s *Service) Create(ctx context.Context, tx pgx.Tx, tenantID, cellID, owner
 		return nil, err
 	}
 	if err := s.audit(ctx, tx, tenantID, cellID, owner, "workspace.created", w, map[string]any{"ide": in.IDE, "cpus": in.CPUs, "memory_mb": in.MemoryMB,
-		"ttl_hours": in.TTLHours, "allow_egress": in.AllowEgress, "from_snapshot": in.FromSnapshot, "devcontainer": dc}); err != nil {
+		"ttl_hours": in.TTLHours, "allow_egress": in.AllowEgress, "from_snapshot": in.FromSnapshot, "devcontainer": dc, "ssh_keys": len(in.SSHKeys)}); err != nil {
 		return nil, err
 	}
 	if err := s.enqueue(ctx, tx, tenantID, cellID, owner, w, st, provider.WSEnsure, from, "", "", corrID); err != nil {
@@ -446,7 +478,7 @@ func (s *Service) enqueue(ctx context.Context, tx pgx.Tx, tenantID, cellID, acto
 		return err
 	}
 	req := provider.WorkspaceRequest{Action: action, Name: w.HostName, IDE: w.IDE, Image: w.Image, CPUs: w.CPUs, MemoryMB: w.MemoryMB, AllowEgress: w.AllowEgress,
-		BindAddress: st.BindAddress, ForwarderImage: st.ForwarderImage, HelperImage: st.HelperImage, FromVolume: from, DevContainer: w.DevContainer}
+		BindAddress: st.BindAddress, ForwarderImage: st.ForwarderImage, HelperImage: st.HelperImage, FromVolume: from, DevContainer: w.DevContainer, SSHKeys: w.SSHKeys}
 	if snapID != "" {
 		req.Snapshot = "s" + strings.ReplaceAll(snapID, "-", "")[20:]
 	}
@@ -558,8 +590,53 @@ func (s *Service) TakeSnapshot(ctx context.Context, tx pgx.Tx, tenantID, cellID,
 // Access returns the owner's URL and token. Nobody else, admins included, can read the token.
 type Access struct {
 	URL      string `json:"url"`
-	Token    string `json:"token"`
+	Token    string `json:"token,omitempty"`
 	TokenUse string `json:"token_use"`
+	// SSH is set for ssh workspaces: how desktop IDEs and terminals connect (CAP-DEV-009).
+	SSH *SSHAccess `json:"ssh,omitempty"`
+}
+
+// SSHAccess is everything a desktop IDE needs to reach an ssh workspace. KnownHosts pins the
+// workspace's host key, so the first connection needs no trust-on-first-use.
+type SSHAccess struct {
+	Host       string            `json:"host"`
+	Port       int               `json:"port"`
+	User       string            `json:"user"`
+	Folder     string            `json:"folder"`
+	Command    string            `json:"command"`
+	KnownHosts string            `json:"known_hosts"`
+	SSHConfig  string            `json:"ssh_config"`
+	Links      map[string]string `json:"links"`
+	Notes      []string          `json:"notes"`
+}
+
+func sshAccess(name, host string, port int, token string) (*SSHAccess, error) {
+	_, pub, err := provider.WorkspaceSSHHostKey(token)
+	if err != nil {
+		return nil, err
+	}
+	alias := "aeth-" + name
+	hp := host
+	if port != 22 {
+		hp = fmt.Sprintf("[%s]:%d", host, port)
+	}
+	folder := "/home/workspace"
+	a := &SSHAccess{Host: host, Port: port, User: "workspace", Folder: folder,
+		Command:    fmt.Sprintf("ssh -p %d workspace@%s", port, host),
+		KnownHosts: hp + " " + pub,
+		SSHConfig: fmt.Sprintf("Host %s\n  HostName %s\n  Port %d\n  User workspace\n  StrictHostKeyChecking yes\n",
+			alias, host, port),
+		Links: map[string]string{
+			"vscode":            fmt.Sprintf("vscode://vscode-remote/ssh-remote+%s%s", alias, folder),
+			"jetbrains_gateway": fmt.Sprintf("jetbrains-gateway://connect#type=ssh&deploy=false&host=%s&port=%d&user=workspace&projectPath=%s", host, port, url.QueryEscape(folder)),
+		},
+		Notes: []string{
+			"Add the known_hosts line to ~/.ssh/known_hosts and the ssh_config entry to ~/.ssh/config; the host key is then checked on the first connection.",
+			"VS Code Remote-SSH, JetBrains Gateway (IntelliJ, CLion and the other JetBrains IDEs), Visual Studio's Linux targets and Qt Creator connect with the ssh_config entry.",
+			"Without egress the workspace cannot download IDE servers: set VS Code's remote.SSH.localServerDownload to always, and let JetBrains Gateway upload the backend from the client.",
+		},
+	}
+	return a, nil
 }
 
 // Access reveals the access URL and token to the owner and audits it.
@@ -584,8 +661,15 @@ func (s *Service) Access(ctx context.Context, tx pgx.Tx, tenantID, cellID, actor
 	}
 	base := fmt.Sprintf("http://%s:%d/", st.AccessHost, *w.HostPort)
 	a := &Access{URL: base, Token: tok, TokenUse: "password on the login page"}
-	if w.IDE == "openvscode" {
+	switch w.IDE {
+	case "openvscode":
 		a.URL, a.TokenUse = base+"?tkn="+tok, "included in the URL as tkn"
+	case "ssh":
+		sa, err := sshAccess(w.Name, st.AccessHost, *w.HostPort, tok)
+		if err != nil {
+			return nil, err
+		}
+		a.URL, a.Token, a.TokenUse, a.SSH = fmt.Sprintf("ssh://workspace@%s:%d", st.AccessHost, *w.HostPort), "", "not used: SSH key authentication with the keys given at creation", sa
 	}
 	if err := s.audit(ctx, tx, tenantID, cellID, actor, "workspace.accessed", w, nil); err != nil {
 		return nil, err

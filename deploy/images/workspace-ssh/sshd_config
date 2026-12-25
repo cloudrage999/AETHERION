@@ -1,0 +1,21 @@
+# sshd for one unprivileged user. Keys only: no passwords, no keyboard-interactive.
+Port 2222
+ListenAddress 0.0.0.0
+HostKey /tmp/aeth-ssh/host_key
+PidFile /tmp/aeth-ssh/sshd.pid
+AuthorizedKeysFile /tmp/aeth-ssh/authorized_keys
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+PubkeyAuthentication yes
+PermitRootLogin no
+UsePAM no
+StrictModes no
+AllowTcpForwarding local
+AllowStreamLocalForwarding no
+AllowAgentForwarding no
+GatewayPorts no
+X11Forwarding no
+PermitTunnel no
+PermitUserEnvironment no
+ClientAliveInterval 30
+Subsystem sftp internal-sftp

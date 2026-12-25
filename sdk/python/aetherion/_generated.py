@@ -717,7 +717,7 @@ class _Operations:
         return self.request("POST", f"/platform/workers/enrollments", query, body)
 
     def create_workspace(self, org, query=None, body=None):
-        """Create a browser-IDE workspace (OpenVSCode Server or code-server) within the quotas, optionally from a snapshot (POST /orgs/{org}/workspaces)"""
+        """Create a workspace (OpenVSCode Server, code-server, or SSH for desktop IDEs) within the quotas, optionally from a snapshot (POST /orgs/{org}/workspaces)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/workspaces", query, body)
 
     def cutover_backup_migration(self, org, id, query=None, body=None):
