@@ -5625,9 +5625,14 @@ domains:
         title: "Sandboxed agent execution with egress limits and secret broker"
         mode: native
         phase: 12
-        status: planned
+        status: prototype
         security: critical
         airgap: full
+        evidence:
+          - "pkg/egress/egress_test.go#TestGate"
+          - "providers/docker/agentrun_test.go#TestLiveAgentRun"
+          - "internal/api/agentrun_e2e_test.go#TestAgentSandboxRuns"
+        notes: "Agent runs on a Docker host in an internal network whose only exit is an aeth-worker egress gate: host-name allowlist (subset of the agent's egress rules, IP literals and loopback refused), secret broker serving granted secrets by name to the run token, decisions logged without values, kill switch and agent status re-checked at broker time; tested live with Docker Engine. Docker is the only sandbox host; granted secret values sit in the gate container's environment while the run is alive; TLS is tunnelled, not inspected."
       - id: CAP-AIF-010
         title: "Prompt-injection defenses (untrusted logs, issues, repos, web, tool output)"
         mode: native

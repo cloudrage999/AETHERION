@@ -4,9 +4,11 @@ package main
 import (
 	"context"
 	"crypto/x509"
+	"encoding/json"
 	"fmt"
 	"github.com/aetherion/aetherion/pkg/provider/netguard"
 	"net"
+	"net/http"
 	"os"
 	"os/signal"
 	"strconv"
@@ -19,6 +21,7 @@ import (
 	"github.com/aetherion/aetherion/internal/platform/logx"
 	"github.com/aetherion/aetherion/internal/providers"
 	"github.com/aetherion/aetherion/internal/worker"
+	"github.com/aetherion/aetherion/pkg/egress"
 	"github.com/aetherion/aetherion/pkg/forward"
 	"github.com/aetherion/aetherion/pkg/plugin"
 	"github.com/aetherion/aetherion/pkg/tracing"
@@ -41,6 +44,30 @@ func main() {
 			err = forward.Serve(ctx, ln, os.Args[3])
 		}
 		if err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		return
+	}
+	// aeth-worker egress-gate LISTEN: the egress gate and secret broker of a sandboxed agent
+	// run (CAP-AIF-009). Allowlist, broker token and granted secrets come from the
+	// environment the worker set for this container; secret values are never logged.
+	if len(os.Args) == 3 && os.Args[1] == "egress-gate" {
+		netguard.Install(&netguard.Policy{Deny: netguard.DefaultDeny})
+		var secrets map[string]string
+		if raw := os.Getenv("AETH_GATE_SECRETS"); raw != "" {
+			if err := json.Unmarshal([]byte(raw), &secrets); err != nil {
+				fmt.Fprintln(os.Stderr, "AETH_GATE_SECRETS:", err)
+				os.Exit(2)
+			}
+		}
+		var allow []string
+		if a := os.Getenv("AETH_GATE_ALLOW"); a != "" {
+			allow = strings.Split(a, ",")
+		}
+		g := egress.New(egress.Config{Allow: allow, Token: os.Getenv("AETH_GATE_TOKEN"), Secrets: secrets, Log: os.Stdout, Dial: egress.NoLoopback(netguard.DialContext)})
+		srv := &http.Server{Addr: os.Args[2], Handler: g, ReadHeaderTimeout: 10 * time.Second}
+		if err := srv.ListenAndServe(); err != nil {
 			fmt.Fprintln(os.Stderr, err)
 			os.Exit(1)
 		}

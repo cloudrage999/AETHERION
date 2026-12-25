@@ -19,6 +19,7 @@ import (
 	"github.com/prometheus/client_golang/prometheus/promhttp"
 
 	"github.com/aetherion/aetherion/internal/access"
+	"github.com/aetherion/aetherion/internal/agentrun"
 	"github.com/aetherion/aetherion/internal/ai"
 	"github.com/aetherion/aetherion/internal/analysis"
 	"github.com/aetherion/aetherion/internal/artifactrepo"
@@ -133,6 +134,7 @@ type Server struct {
 	ArtifactRepos    *artifactrepo.Service
 	DNSMigrations    *dnsmig.Service
 	CIMigrations     *cimig.Service
+	AgentRuns        *agentrun.Service
 	Coexistence      *coexist.Service
 	SupplyChain      *supplychain.Service
 	Delivery         *delivery.Service
@@ -772,6 +774,11 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET "+o+"/ai/agents/{id}", s.authn(s.getAIAgent))
 	mux.HandleFunc("POST "+o+"/ai/agents/{id}/revoke", s.authn(s.revokeAIAgent))
 	mux.HandleFunc("POST "+o+"/ai/agents/{id}/tokens", s.authn(s.issueAIAgentToken))
+	mux.HandleFunc("GET "+o+"/ai/agent-sandbox", s.authn(s.getAgentSandbox))
+	mux.HandleFunc("PUT "+o+"/ai/agent-sandbox", s.authn(s.putAgentSandbox))
+	mux.HandleFunc("GET "+o+"/ai/agents/{id}/runs", s.authn(s.listAgentRuns))
+	mux.HandleFunc("POST "+o+"/ai/agents/{id}/runs", s.authn(s.startAgentRun))
+	mux.HandleFunc("GET "+o+"/ai/agent-runs/{id}", s.authn(s.getAgentRun))
 	mux.HandleFunc("GET "+o+"/ai/tools", s.authn(s.listAITools))
 	mux.HandleFunc("POST "+o+"/ai/tools", s.authn(s.createAITool))
 	mux.HandleFunc("GET "+o+"/ai/tool-calls", s.authn(s.listAIToolCalls))
@@ -1201,6 +1208,7 @@ func mapErr(err error) error {
 	var egerr *envguard.Error
 	var dmerr *dnsmig.Error
 	var cimerr *cimig.Error
+	var agrerr *agentrun.Error
 	var coxerr *coexist.Error
 	var interr *intent.Error
 	var arerr *artifactrepo.Error
@@ -1261,6 +1269,8 @@ func mapErr(err error) error {
 		return httpx.Errorf(egerr.Code, errCode(egerr.Code), "%s", egerr.Msg)
 	case errors.As(err, &cimerr):
 		return httpx.Errorf(cimerr.Code, errCode(cimerr.Code), "%s", cimerr.Msg)
+	case errors.As(err, &agrerr):
+		return httpx.Errorf(agrerr.Code, errCode(agrerr.Code), "%s", agrerr.Msg)
 	case errors.As(err, &dmerr):
 		return httpx.Errorf(dmerr.Code, errCode(dmerr.Code), "%s", dmerr.Msg)
 	case errors.As(err, &coxerr):
