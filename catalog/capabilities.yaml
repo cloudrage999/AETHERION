@@ -3847,9 +3847,14 @@ domains:
         title: "Artifact repositories and container registries"
         mode: connected
         phase: 5
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/api/artifactrepo_e2e_test.go#TestArtifactRepositories"
+          - "providers/ociregistry/delete.go"
+          - "docs/guides/artifact-repositories.md"
+        notes: "Container repositories on OCI registry connections: per-digest view from discovery with releases, runtime use (inventory state naming the digest) and protected-tag patterns; tag import as a supply-chain artifact using the registry-reported digest; retention that keeps released, running and protected images and requests one oci_registry.delete_manifest change per remaining image through the change pipeline (live plan lists the tags removed, verification checks the manifest is gone). Tested on CNCF Distribution. Limits: OCI only, no age-based retention (no push times without reading configs), generic package repositories not managed."
       - id: CAP-DEL-006
         title: "Artifact lineage (commit → pipeline → tests → artifact → release → deployment → runtime)"
         mode: native

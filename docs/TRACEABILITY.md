@@ -314,6 +314,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-DEL-002` | CI/CD orchestration and pipeline templates | 🟡 prototype |  | `internal/delivery/lineage.go`<br/>`internal/api/delivery_e2e_test.go#TestDelivery` |
 | `CAP-DEL-003` | Build agents | 🟡 prototype |  | `internal/worker/docbuild.go`<br/>`internal/docbuild/docbuild.go`<br/>`internal/api/toolchain_e2e_test.go` |
 | `CAP-DEL-004` | Test reports and approvals | 🟡 prototype |  | `internal/delivery/junit.go`<br/>`internal/delivery/releases.go`<br/>`internal/api/delivery_e2e_test.go#TestDelivery` |
+| `CAP-DEL-005` | Artifact repositories and container registries | 🟡 prototype |  | `internal/api/artifactrepo_e2e_test.go#TestArtifactRepositories`<br/>`providers/ociregistry/delete.go`<br/>`docs/guides/artifact-repositories.md` |
 | `CAP-DEL-006` | Artifact lineage (commit → pipeline → tests → artifact → release → deployment → runtime) | 🟡 prototype |  | `internal/delivery/lineage.go`<br/>`internal/api/delivery_e2e_test.go#TestDelivery` |
 | `CAP-DEL-007` | Release management | 🟡 prototype |  | `internal/delivery/releases.go`<br/>`internal/api/delivery_e2e_test.go#TestDelivery` |
 | `CAP-DEL-008` | Environment promotion | 🟡 prototype |  | `internal/delivery/releases.go`<br/>`internal/api/delivery_e2e_test.go#TestDelivery` |
@@ -550,7 +551,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 - **Phase 0** (1): CAP-REL-009
 - **Phase 2** (1): CAP-INT-026
 - **Phase 4** (5): CAP-INT-007, CAP-INT-010, CAP-INF-003, CAP-ENV-008, CAP-ENV-009
-- **Phase 5** (9): CAP-INT-028, CAP-INT-029, CAP-INT-030, CAP-INT-076, CAP-INT-088, CAP-DEV-009, CAP-DEV-010, CAP-DEL-005, CAP-DPL-009
+- **Phase 5** (8): CAP-INT-028, CAP-INT-029, CAP-INT-030, CAP-INT-076, CAP-INT-088, CAP-DEV-009, CAP-DEV-010, CAP-DPL-009
 - **Phase 6** (4): CAP-INT-050, CAP-INT-059, CAP-INT-061, CAP-MIG-027
 - **Phase 7** (1): CAP-INT-043
 - **Phase 8** (1): CAP-INT-100
