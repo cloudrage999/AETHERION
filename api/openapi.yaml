@@ -7760,6 +7760,59 @@ paths:
       x-permission: environment:write
       responses:
         "204": { description: OK }
+  /orgs/{org}/provider-replacements:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    post:
+      operationId: createReplacement
+      tags: [migrations]
+      summary: "Plan replacing a connection: list dependents and check them against the replacement provider"
+      x-permission: migration:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "201": { description: OK }
+    get:
+      operationId: listReplacements
+      tags: [migrations]
+      summary: "List provider replacements"
+      x-permission: migration:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/provider-replacements/{id}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      operationId: getReplacement
+      tags: [migrations]
+      summary: "Get a provider replacement with its plan"
+      x-permission: migration:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/provider-replacements/{id}/approve:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      operationId: approveReplacement
+      tags: [migrations]
+      summary: "Approve a compatible replacement (someone other than the planner)"
+      x-permission: migration:approve
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/provider-replacements/{id}/apply:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      operationId: applyReplacement
+      tags: [migrations]
+      summary: "Rewrite every dependent reference in one transaction"
+      x-permission: migration:write
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/provider-replacements/{id}/rollback:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      operationId: rollbackReplacement
+      tags: [migrations]
+      summary: "Restore the recorded references"
+      x-permission: migration:write
+      responses:
+        "200": { description: OK }
 components:
   securitySchemes:
     bearer:

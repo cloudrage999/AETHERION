@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 544 |
-| ⚪ planned | 50 |
+| 🟡 prototype | 545 |
+| ⚪ planned | 49 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -35,7 +35,7 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [OBS — Operate & Observe](#obs-operate--observe) (15, 15 started)
 - [ROC — Remote Operations Center](#roc-remote-operations-center) (6, 6 started)
 - [DAT — Data Services, Messaging, API & Data Studio](#dat-data-services-messaging-api--data-studio) (17, 17 started)
-- [MIG — Migration & Consolidation Center](#mig-migration--consolidation-center) (34, 30 started)
+- [MIG — Migration & Consolidation Center](#mig-migration--consolidation-center) (34, 31 started)
 - [TRF — Universal Transfer & Knowledge Center](#trf-universal-transfer--knowledge-center) (6, 6 started)
 - [BDR — Backup & Disaster Recovery](#bdr-backup--disaster-recovery) (16, 16 started)
 - [FIN — FinOps & Capacity Intelligence](#fin-finops--capacity-intelligence) (14, 14 started)
@@ -616,7 +616,7 @@ _Source: v6 §16; v7 §4.7_
 | `CAP-MIG-031` | Type: projects, tasks, documentation and knowledge bases<br/><sub>Projects, tasks and knowledge bases migrate from Gitea/Forgejo (tested with Gitea 1.22): milestones, labelled issues with comments (original times, no notifications) and wiki pages become milestones, work items linked by external key and published knowledge-center documents. Type and priority from labels, assignees through an explicit user map, dry run, re-runs that update changed items and add only new comments and page versions, report with unmapped users, conflicts, truncations and warnings, evidence with the export digest. GitLab, GitHub, Jira and Confluence sources, pull requests, attachments and reactions are not imported.</sub> | native | 15 | 🟡 prototype | low |  |
 | `CAP-MIG-032` | Type: backup repositories<br/><sub>restic to restic: repeatable worker passes run restic copy (snapshots re-encrypted under the target's password; the target is created with the source's chunker parameters so trees keep their ids), verification matches every snapshot by tree and runs restic check on 10% of the target's pack data, and cutover needs a second person with evidence. Tested from a local repository to SeaweedFS S3 with restic 0.17.</sub> | native | 8 | 🟡 prototype | high |  |
 | `CAP-MIG-033` | Type: DNS, network, certificates and endpoints<br/><sub>DNS zone migration from any authoritative server by zone transfer (new read-only dnsxfr provider) or the PowerDNS API into PowerDNS: endpoint rewrites (addresses and names, unused rules reported), optional TTL override, dry-run mapping report, one dns.import_zone change (diff plan, approval, verification through the API and over DNS, idempotent re-runs), then certificates for the migrated names issued from Vault PKI as change requests, with evidence. Parent delegation, TSIG/IXFR, firewall rule import and endpoint reachability probes are not covered; network rules are handled by the nftables provider and environment network policies.</sub> | native | 15 | 🟡 prototype | critical |  |
-| `CAP-MIG-034` | Type: provider/extension replacement | native | 15 | ⚪ planned | high |  |
+| `CAP-MIG-034` | Type: provider/extension replacement<br/><sub>Connection (provider) replacement: plans list environment resources, environment bindings, self-service templates and backup policies on the old connection and check each operation against the replacement provider's declaration; second-person approval, one-transaction apply with recorded old values, and rollback. Tested on a real PostgreSQL (teardown ran on the new connection) and refused across providers. Extension replacement is not implemented.</sub> | native | 15 | 🟡 prototype | high |  |
 
 ## TRF Universal Transfer & Knowledge Center
 
