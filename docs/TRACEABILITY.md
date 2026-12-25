@@ -189,6 +189,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-INT-085` | Graphviz | 🟡 prototype |  | `internal/api/graph_export_e2e_test.go#TestGraphExport`<br/>`internal/inventory/dot_test.go#TestDOTEscapesAndRenders`<br/>`internal/inventory/dot.go` |
 | `CAP-INT-086` | code-server | 🟡 prototype |  | `providers/docker/workspace_test.go#TestLiveCodeServer` |
 | `CAP-INT-087` | OpenVSCode Server | 🟡 prototype |  | `providers/docker/workspace_test.go#TestLiveWorkspaces`<br/>`internal/api/workspace_e2e_test.go#TestWorkspaces` |
+| `CAP-INT-088` | Eclipse Theia | 🟡 prototype |  | `providers/docker/workspace_theia_test.go#TestLiveTheiaWorkspace`<br/>`pkg/forward/token_test.go#TestServeToken`<br/>`docs/guides/workspaces.md` |
 | `CAP-INT-089` | DuckDB | 🟡 prototype |  | `deploy/images/analytics/Dockerfile`<br/>`internal/jobs/analyze/analyze.py`<br/>`internal/worker/analysis.go`<br/>`internal/api/analysis_e2e_test.go`<br/>`docs/guides/data-analysis.md` |
 | `CAP-INT-090` | OpenAI | 🟡 prototype |  | `internal/ai/providers.go`<br/>`internal/api/ai_e2e_test.go#TestAIGateway` |
 | `CAP-INT-091` | Anthropic | 🟡 prototype |  | `internal/ai/providers.go`<br/>`internal/api/ai_e2e_test.go#TestAIGateway` |
@@ -583,7 +584,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 - **Phase 0** (1): CAP-REL-009
 - **Phase 2** (1): CAP-INT-026
 - **Phase 4** (1): CAP-INT-007
-- **Phase 5** (3): CAP-INT-028, CAP-INT-088, CAP-DPL-009
+- **Phase 5** (2): CAP-INT-028, CAP-DPL-009
 - **Phase 6** (1): CAP-INT-059
 - **Phase 7** (1): CAP-INT-043
 - **Phase 8** (1): CAP-INT-100
