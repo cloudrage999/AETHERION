@@ -53,6 +53,7 @@ input is refused at plan time with a business error), **verified** (apply then v
 | `postgresql` | database | 0.1.0 | 16 | supported | 9 |  |  |  |  |  |  | no report |
 | `powerdns` | network | 0.1.0 | PowerDNS Authoritative 4.9 (gsqlite3) | supported | 4 | 1/1 | 1/1 | 2/2 | 8/8 | 7/7 | 1/1 | 2026-12-12 |
 | `prometheus` | observability | 0.1.0 | Prometheus 3.0 | supported | 0 | 1/1 |  | 1/1 |  |  | 1/1 | 2026-12-18 |
+| `proxmox` | virtualization | 0.1.0 | SIMULATED Proxmox VE 8 API only; never run against a real Proxmox host | supported | 4 |  |  |  |  |  |  | no report |
 | `pulsar` | messaging | 0.1.0 | Apache Pulsar 4.0 (standalone) | supported | 4 | 1/1 |  | 2/2 | 4/4 | 3/3 | 1/1 | 2026-12-12 |
 | `rabbitmq` | messaging | 0.1.0 | RabbitMQ 3.13 | supported | 3 | 1/1 | 1/1 | 5/5 | 4/4 | 3/3 | 1/1 | 2026-12-12 |
 | `redfish` | infrastructure | 0.1.0 | DMTF Redfish Mockup Server 1.3 (public-rackmount1 mockup) | supported | 2 | 1/1 |  | 3/3 | 3/3 | 2/2 | 1/1 | 2026-12-12 |
