@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 579 |
-| ⚪ planned | 16 |
+| 🟡 prototype | 580 |
+| ⚪ planned | 15 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -20,7 +20,7 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [SEC — Security & Governance](#sec-security--governance) (31, 31 started)
 - [RES — Unified Resource Model & Inventory](#res-unified-resource-model--inventory) (13, 13 started)
 - [PRV — Provider Framework](#prv-provider-framework) (10, 10 started)
-- [INT — Integration Catalog](#int-integration-catalog) (104, 100 started)
+- [INT — Integration Catalog](#int-integration-catalog) (104, 101 started)
 - [CMD — Command Center](#cmd-command-center) (4, 4 started)
 - [UXW — Unified User Experience](#uxw-unified-user-experience) (6, 6 started)
 - [PRJ — Products & Projects](#prj-products--projects) (4, 4 started)
@@ -219,7 +219,7 @@ _Source: v6 §28; v7 §10_
 | `CAP-INT-023` | Flux CD<br/><sub>Flux Kustomizations and HelmReleases are discovered (source, last applied revision, Ready condition). Reconciliation is not triggered yet.</sub> | connected | 5 | 🟡 prototype | high | Flux CD |
 | `CAP-INT-024` | GitHub<br/><sub>GitHub Actions workflow_run webhooks with HMAC-SHA256 signature verification record pipeline runs; generated workflows report tests and artifacts. Repository discovery and checks API are not built.</sub> | connected | 2 | 🟡 prototype | medium | GitHub |
 | `CAP-INT-025` | GitLab<br/><sub>GitLab pipeline webhooks (X-Gitlab-Token) record runs with per-job stages; generated .gitlab-ci.yml reports tests and artifacts. Repository discovery is not built.</sub> | connected | 2 | 🟡 prototype | medium | GitLab |
-| `CAP-INT-026` | Forgejo | connected | 2 | ⚪ planned | medium | Forgejo |
+| `CAP-INT-026` | Forgejo<br/><sub>Forgejo/Gitea REST provider: organizations, repositories (created private with a first commit; archived, never deleted) and branch protection (approvals, signed commits, stale approvals, rejected reviews, required status checks, push policy; previous rule recorded), with discovery of server flavor and version, organizations, repositories and protected branches, and an organization allowlist. Flavor detection uses /api/forgejo/v1/version. Tested live against Gitea 1.22, which shares the API; the same test against Forgejo 11 runs in CI and has not been observed passing (codeberg.org is unreachable from the development workspace).</sub> | connected | 2 | 🟡 prototype | medium | Forgejo |
 | `CAP-INT-027` | Jenkins<br/><sub>Jenkins JSON API with user and API token: discovery of controller, agents, jobs and folders (two levels) with recent builds; builds with declared parameters only, followed from the queue to the result (non-SUCCESS fails the change); enable/disable jobs. Tested against the Jenkins LTS (JDK 21) image. Job definitions, plugins and credentials are read-only; concurrent builds of one job are not told apart in verification.</sub> | connected | 5 | 🟡 prototype | medium | Jenkins |
 | `CAP-INT-028` | Tekton<br/><sub>Tekton Pipelines provider through tekton.dev/v1: discovery of tasks, pipelines and recent runs; pipeline runs with parameter and workspace checks against the pipeline, cancellation and deletion of finished runs, verified by Tekton's Succeeded condition with failed tasks named. Tested against Tekton 1.0's real CRDs on a real API server (k3s) with the controller SIMULATED (this workspace cannot run pods); the CI kind job runs the same test with real Tekton and has not yet been observed passing. Triggers, Chains and Results are not managed.</sub> | connected | 5 | 🟡 prototype | medium | Tekton |
 | `CAP-INT-029` | Woodpecker CI<br/><sub>Woodpecker 3 REST provider tested live with a Gitea 1.22 forge and a Docker agent: discovery of server, agents, active repositories and recent pipelines; repository activation; manual pipelines with variables followed to success or failure. Pipeline definitions, secrets and cron are not managed; GitHub, GitLab and Forgejo forges are untested.</sub> | connected | 5 | 🟡 prototype | medium | Woodpecker |

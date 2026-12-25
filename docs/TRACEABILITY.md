@@ -133,6 +133,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-INT-023` | Flux CD | 🟡 prototype |  | `providers/kubernetes/kubernetes_test.go#TestLiveCluster`<br/>`internal/api/infra_e2e_test.go#TestLiveInfrastructure`<br/>`providers/kubernetes/kubernetes.go` |
 | `CAP-INT-024` | GitHub | 🟡 prototype |  | `internal/delivery/webhooks.go`<br/>`internal/delivery/junit_test.go`<br/>`internal/api/delivery_e2e_test.go#TestDelivery` |
 | `CAP-INT-025` | GitLab | 🟡 prototype |  | `internal/delivery/webhooks.go`<br/>`internal/delivery/junit_test.go` |
+| `CAP-INT-026` | Forgejo | 🟡 prototype |  | `providers/forgejo/forgejo_test.go#TestLiveGitea`<br/>`providers/forgejo/forgejo_test.go#TestLiveForgejo`<br/>`docs/guides/forgejo.md` |
 | `CAP-INT-027` | Jenkins | 🟡 prototype |  | `providers/jenkins/jenkins_test.go#TestLiveJenkins`<br/>`providers/jenkins/jenkins.go` |
 | `CAP-INT-028` | Tekton | 🟡 prototype |  | `providers/tekton/tekton_test.go#TestLiveTekton`<br/>`docs/guides/kubernetes-operators.md` |
 | `CAP-INT-029` | Woodpecker CI | 🟡 prototype |  | `providers/woodpecker/woodpecker_test.go#TestLiveWoodpecker` |
@@ -590,7 +591,6 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 
 ## Planned capabilities by phase
 
-- **Phase 2** (1): CAP-INT-026
 - **Phase 4** (1): CAP-INT-007
 - **Phase 5** (1): CAP-DPL-009
 - **Phase 12** (4): CAP-AIC-001, CAP-AIC-002, CAP-AIC-003, CAP-AIC-004
