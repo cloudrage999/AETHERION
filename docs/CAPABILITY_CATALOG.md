@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 568 |
-| ⚪ planned | 26 |
+| 🟡 prototype | 569 |
+| ⚪ planned | 25 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -26,7 +26,7 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [PRJ — Products & Projects](#prj-products--projects) (4, 4 started)
 - [RPF — Resource & Product Factory](#rpf-resource--product-factory) (13, 13 started)
 - [S2P — Startup-to-Production Factory](#s2p-startup-to-production-factory) (17, 17 started)
-- [BRK — Cloud Resource Brokerage & Marketplace](#brk-cloud-resource-brokerage--marketplace) (12, 11 started)
+- [BRK — Cloud Resource Brokerage & Marketplace](#brk-cloud-resource-brokerage--marketplace) (12, 12 started)
 - [INF — Infrastructure & Cloud Orchestration](#inf-infrastructure--cloud-orchestration) (18, 16 started)
 - [ENV — Blueprint Engine & Environment Factory](#env-blueprint-engine--environment-factory) (15, 15 started)
 - [DEV — Developer Experience & Workspaces](#dev-developer-experience--workspaces) (20, 20 started)
@@ -394,7 +394,7 @@ _Source: v7 §4.4_
 | `CAP-BRK-009` | Resource acquisition through customer-owned accounts<br/><sub>Customer-account requests are approved by someone other than the requester (two approvers above a configurable monthly threshold); then the team creates the resource in its own account and records account reference, provider reference and evidence. AETHERION never creates or buys it.</sub> | native | 11 | 🟡 prototype | high |  |
 | `CAP-BRK-010` | Contracted services and manually approved procurement workflows<br/><sub>Contracted services: approvals, then procurement records the PO and vendor reference, then delivery with evidence; every step is in the request history and the audit log.</sub> | native | 11 | 🟡 prototype | high |  |
 | `CAP-BRK-011` | Truthful acquisition labeling (never imply automatic purchase)<br/><sub>Every request carries automatic (true only for provider_api requests that provision through a connection's API after approval), who acts next and what happens in plain words; provider_api offerings without a provisioning operation are refused with a truthful message, and comparisons state that nothing is a purchase.</sub> | native | 11 | 🟡 prototype | medium |  |
-| `CAP-BRK-012` | Public resource-provider marketplace<br/><sub>Only after trust, SDK and lifecycle controls exist</sub> | native | 15 | ⚪ planned | low |  |
+| `CAP-BRK-012` | Public resource-provider marketplace<br/><sub>Providers publish Ed25519-signed offering feeds at their own URLs; organizations subscribe with the publisher's key. Refresh verifies signature and publisher, refuses replays (sequence must grow) and expired feeds, syncs offerings as source marketplace under the feed's name, retires withdrawn ones and strips provisioning and resource links; a rejected feed changes nothing. Fetches refuse private addresses and redirects by default. Limits: no hosted public marketplace or publisher directory; refreshes run on request, not on a schedule.</sub> | native | 15 | 🟡 prototype | low |  |
 
 ## INF Infrastructure & Cloud Orchestration
 

@@ -82,3 +82,35 @@ API needs a provider for that cloud, which this installation does not have.
 
 Permissions: `brokerage:read` (all roles), `brokerage:request` (developer, operator),
 `brokerage:write` (operator), `brokerage:approve` (approver); owners and admins have all.
+
+## Provider marketplace feeds
+
+A resource provider publishes its offerings as a signed feed at a URL of its own, and an
+organization subscribes to it with the publisher's Ed25519 public key (CAP-BRK-012):
+
+```json
+POST /api/v1/orgs/acme/brokerage/marketplace/feeds
+{"name": "northwind", "url": "https://market.northwind.example/feed.json",
+ "publisher": "Northwind Cloud", "public_key": "<base64 Ed25519 public key>"}
+```
+
+The feed is an envelope `{"payload": "<base64>", "signature": "<base64>"}`; the signature is
+Ed25519 over the payload bytes, and the payload is
+`{"publisher", "sequence", "issued_at", "expires_at", "offerings": [...]}` with offerings in
+the catalog's format. `POST …/feeds/{id}/refresh` fetches and verifies it:
+
+- the signature must verify with the subscribed key and the publisher must match;
+- the sequence must be higher than the last one accepted (no replays or rollbacks), the feed
+  must not have expired, and at most 1000 offerings are accepted;
+- offerings are saved as `northwind/<name>`, with source and price source `marketplace`, the
+  publisher as provider and the feed's issue time as the price date; `provision` and
+  `resource_id` are stripped, so a feed can never make a request provision automatically;
+- offerings missing from a newer feed are retired; unsubscribing retires them all.
+
+A feed that fails any check is marked `failed` with the reason, and the catalog stays as it
+was. Fetches refuse private addresses and redirects unless the control plane runs with
+`AETHER_BROKERAGE_ALLOW_PRIVATE_FEEDS=true`.
+
+Limits: there is no hosted public marketplace; publishers host their own feeds, and
+refreshes run when called (schedule them with your automation). Test:
+`internal/api/brkmarket_e2e_test.go#TestMarketplaceFeeds`.

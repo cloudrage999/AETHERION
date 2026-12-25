@@ -258,6 +258,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-BRK-009` | Resource acquisition through customer-owned accounts | 🟡 prototype |  | `internal/api/brokerage_e2e_test.go#TestBrokerage`<br/>`internal/brokerage/brokerage.go` |
 | `CAP-BRK-010` | Contracted services and manually approved procurement workflows | 🟡 prototype |  | `internal/api/brokerage_e2e_test.go#TestBrokerage`<br/>`internal/brokerage/brokerage.go` |
 | `CAP-BRK-011` | Truthful acquisition labeling (never imply automatic purchase) | 🟡 prototype |  | `internal/api/brokerage_e2e_test.go#TestBrokerage`<br/>`internal/brokerage/brokerage.go` |
+| `CAP-BRK-012` | Public resource-provider marketplace | 🟡 prototype |  | `internal/api/brkmarket_e2e_test.go#TestMarketplaceFeeds`<br/>`docs/guides/brokerage.md` |
 | `CAP-INF-001` | Bare-metal inventory and lifecycle | 🟡 prototype |  | `providers/ssh/ssh_test.go#TestLiveHost`<br/>`internal/api/infra_e2e_test.go#TestLiveInfrastructure`<br/>`providers/ssh/ssh.go` |
 | `CAP-INF-002` | BMC management via IPMI and Redfish where supported and safe | 🟡 prototype |  | `providers/ipmi/ipmi_test.go#TestLiveIPMI`<br/>`providers/redfish/redfish_test.go#TestLiveRedfish`<br/>`docs/guides/infrastructure-providers.md` |
 | `CAP-INF-003` | Virtual machine provisioning and lifecycle | 🟡 prototype |  | `internal/api/vm_e2e_test.go#TestVirtualMachineLifecycle`<br/>`providers/libvirt/libvirt_test.go#TestLiveLibvirt` |
@@ -589,4 +590,4 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 - **Phase 10** (1): CAP-INT-096
 - **Phase 12** (4): CAP-AIC-001, CAP-AIC-002, CAP-AIC-003, CAP-AIC-004
 - **Phase 14** (6): CAP-INF-005, CAP-DPL-003, CAP-DPL-004, CAP-DPL-005, CAP-DPL-007, CAP-DPL-008
-- **Phase 15** (6): CAP-INT-008, CAP-INT-009, CAP-INT-018, CAP-BRK-012, CAP-INF-004, CAP-MIG-024
+- **Phase 15** (5): CAP-INT-008, CAP-INT-009, CAP-INT-018, CAP-INF-004, CAP-MIG-024
