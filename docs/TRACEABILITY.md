@@ -577,6 +577,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-REL-006` | Workflow crash-resume fault tests | 🟡 prototype |  | `internal/workflow/workflow_test.go#TestCrashResumeNoDuplicateSideEffects` |
 | `CAP-REL-007` | Provider conformance tests against real systems | 🟡 prototype |  | `internal/api/e2e_test.go#TestVerticalSlice` |
 | `CAP-REL-008` | Honest release test disclosure (real vs simulated vs syntactic) | 🟡 prototype |  | `tools/testdisclosure/main.go`<br/>`docs/TEST_DISCLOSURE.md` |
+| `CAP-REL-009` | CI: build, lint, tests, SBOM, vulnerability scan, release signing | 🟡 prototype |  | `tools/sbomgen/sbomgen_test.go#TestSBOM`<br/>`.github/workflows/ci.yml`<br/>`.github/workflows/release.yml`<br/>`docs/guides/releases.md` |
 | `CAP-XPR-001` | Counterfactual engineering (actual vs alternative plans and baselines) | 🟡 prototype |  | `internal/api/costplanning_e2e_test.go#TestCounterfactual`<br/>`docs/guides/cost-planning.md` |
 | `CAP-XPR-002` | Architecture decision intelligence (ADR rationale linked to topology, incidents, costs) | 🟡 prototype |  | `internal/api/memory_e2e_test.go#TestEngineeringMemory`<br/>`internal/memory/memory.go` |
 | `CAP-XPR-003` | Change risk benchmarking from internal outcomes without false statistical confidence | 🟡 prototype |  | `internal/api/oracle_e2e_test.go#TestCapacityOracle`<br/>`internal/oracle/capacity.go` |
@@ -588,7 +589,6 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 
 ## Planned capabilities by phase
 
-- **Phase 0** (1): CAP-REL-009
 - **Phase 2** (1): CAP-INT-026
 - **Phase 4** (1): CAP-INT-007
 - **Phase 5** (1): CAP-DPL-009
