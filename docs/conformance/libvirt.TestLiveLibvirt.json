@@ -1,0 +1,99 @@
+{
+  "provider": "libvirt",
+  "version": "0.1.0",
+  "contract_version": "1.0",
+  "tested_versions": [
+    "libvirt 10.0 with QEMU 8.2 (TCG, Ubuntu 24.04 container)"
+  ],
+  "test": "TestLiveLibvirt",
+  "run_at": "2026-12-25T15:05:15.632955604Z",
+  "results": [
+    {
+      "check": "declaration",
+      "passed": true
+    },
+    {
+      "check": "refuses_invalid",
+      "operation": "libvirt.delete_vm",
+      "passed": true,
+      "detail": "class business, code conflict"
+    },
+    {
+      "check": "refuses_invalid",
+      "operation": "libvirt.set_power",
+      "passed": true,
+      "detail": "class business, code conflict"
+    },
+    {
+      "check": "refuses_invalid",
+      "operation": "libvirt.create_vm",
+      "passed": true,
+      "detail": "class business, code not_found"
+    },
+    {
+      "check": "refuses_invalid",
+      "operation": "libvirt.create_vm",
+      "passed": true,
+      "detail": "class business, code not_found"
+    },
+    {
+      "check": "refuses_invalid",
+      "operation": "libvirt.create_vm",
+      "passed": true,
+      "detail": "class business, code not_found"
+    },
+    {
+      "check": "verified",
+      "operation": "libvirt.create_vm",
+      "passed": true,
+      "detail": "outcome verified, expected verified"
+    },
+    {
+      "check": "idempotent",
+      "operation": "libvirt.create_vm",
+      "passed": true,
+      "detail": "re-plan noop=true, mutating changes=false"
+    },
+    {
+      "check": "discovery",
+      "passed": true,
+      "detail": "7 entities, 8 relationships"
+    },
+    {
+      "check": "verified",
+      "operation": "libvirt.set_power",
+      "passed": true,
+      "detail": "outcome verified, expected verified"
+    },
+    {
+      "check": "idempotent",
+      "operation": "libvirt.set_power",
+      "passed": true,
+      "detail": "re-plan noop=true, mutating changes=false"
+    },
+    {
+      "check": "verified",
+      "operation": "libvirt.set_power",
+      "passed": true,
+      "detail": "outcome verified, expected verified"
+    },
+    {
+      "check": "idempotent",
+      "operation": "libvirt.set_power",
+      "passed": true,
+      "detail": "re-plan noop=true, mutating changes=false"
+    },
+    {
+      "check": "verified",
+      "operation": "libvirt.delete_vm",
+      "passed": true,
+      "detail": "outcome verified, expected verified"
+    },
+    {
+      "check": "idempotent",
+      "operation": "libvirt.delete_vm",
+      "passed": true,
+      "detail": "re-plan noop=true, mutating changes=false"
+    }
+  ]
+}
