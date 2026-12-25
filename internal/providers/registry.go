@@ -51,6 +51,7 @@ import (
 	"github.com/aetherion/aetherion/providers/postgres"
 	"github.com/aetherion/aetherion/providers/powerdns"
 	"github.com/aetherion/aetherion/providers/prometheus"
+	"github.com/aetherion/aetherion/providers/proxmox"
 	"github.com/aetherion/aetherion/providers/pulsar"
 	"github.com/aetherion/aetherion/providers/rabbitmq"
 	"github.com/aetherion/aetherion/providers/redfish"
@@ -107,6 +108,7 @@ func Default() *Registry {
 	r.Register(meshcentral.New())
 	r.Register(minio.New())
 	r.Register(forgejo.New())
+	r.Register(proxmox.New())
 	r.Register(velero.New())
 	r.Register(crossplane.New())
 	r.Register(tekton.New())
