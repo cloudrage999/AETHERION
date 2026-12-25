@@ -80,6 +80,12 @@ func (p *Provider) AgentRun(ctx context.Context, cn provider.Connection, req pro
 	proxy := "http://aeth-gate:" + gatePort
 	env := []string{"HTTP_PROXY=" + proxy, "HTTPS_PROXY=" + proxy, "http_proxy=" + proxy, "https_proxy=" + proxy, "NO_PROXY=", "no_proxy=",
 		"AETH_BROKER_URL=http://aeth-broker", "AETH_BROKER_TOKEN=" + req.BrokerToken}
+	if req.Input != "" {
+		if len(req.Input) > 64<<10 {
+			return nil, provider.Business("input is larger than 64 KiB")
+		}
+		env = append(env, "AETH_INPUT="+req.Input)
+	}
 	for k, v := range req.Env {
 		if strings.HasPrefix(strings.ToUpper(k), "AETH_") || strings.Contains(strings.ToLower(k), "proxy") {
 			return nil, provider.Business("env %s is reserved", k)

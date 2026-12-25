@@ -5668,9 +5668,12 @@ domains:
         title: "Controlled multi-agent orchestration"
         mode: native
         phase: 12
-        status: planned
+        status: prototype
         security: critical
         airgap: full
+        evidence:
+          - "internal/api/agentwf_e2e_test.go#TestAgentWorkflows"
+        notes: "Fixed, platform-decided workflows of up to 8 sandboxed agent steps: each step held to its own agent's egress and sandbox limits, bounded untrusted handoff of the previous step's output, approval gates the starter cannot pass, stop on failure, re-validation (revocation, kill switch) at every step, cancel. Tested live on Docker. Sequential only (no parallel branches); agents do not negotiate or delegate; a started run is not killed by cancel."
       - id: CAP-AIF-013
         title: "Agents for project creation, architecture, coding, review, testing, build, infra planning, deployment, release, operations"
         mode: native

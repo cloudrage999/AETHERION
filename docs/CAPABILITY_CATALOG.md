@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 551 |
-| ⚪ planned | 43 |
+| 🟡 prototype | 552 |
+| ⚪ planned | 42 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -41,7 +41,7 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [FIN — FinOps & Capacity Intelligence](#fin-finops--capacity-intelligence) (14, 14 started)
 - [PMC — Project Management, Collaboration & ITSM](#pmc-project-management-collaboration--itsm) (11, 11 started)
 - [AIC — AI & Compute Factory](#aic-ai--compute-factory) (16, 6 started)
-- [AIF — AI Engineering Fabric & Autopilot](#aif-ai-engineering-fabric--autopilot) (13, 11 started)
+- [AIF — AI Engineering Fabric & Autopilot](#aif-ai-engineering-fabric--autopilot) (13, 12 started)
 - [EXT — Extensions & Marketplace](#ext-extensions--marketplace) (17, 16 started)
 - [ADM — Administration](#adm-administration) (6, 6 started)
 - [NEX — AETHERION NEXUS — Engineering Intelligence](#nex-aetherion-nexus--engineering-intelligence) (38, 38 started)
@@ -733,7 +733,7 @@ _Source: v6 §20; v7 §5.8_
 | `CAP-AIF-009` | Sandboxed agent execution with egress limits and secret broker<br/><sub>Agent runs on a Docker host in an internal network whose only exit is an aeth-worker egress gate: host-name allowlist (subset of the agent's egress rules, IP literals and loopback refused), secret broker serving granted secrets by name to the run token, decisions logged without values, kill switch and agent status re-checked at broker time; tested live with Docker Engine. Docker is the only sandbox host; granted secret values sit in the gate container's environment while the run is alive; TLS is tunnelled, not inspected.</sub> | native | 12 | 🟡 prototype | critical |  |
 | `CAP-AIF-010` | Prompt-injection defenses (untrusted logs, issues, repos, web, tool output)<br/><sub>Untrusted content is cleaned of hidden characters, scanned (override, role change, exfiltration, template tokens, tool directives, destructive commands, markdown exfiltration, encoded payloads), fenced with random ids under a guard instruction, and taints later tool calls that rely on it.</sub> | native | 12 | 🟡 prototype | critical |  |
 | `CAP-AIF-011` | Natural-language intent front end producing structured intents<br/><sub>Deterministic, pattern-based front end (no AI model required): sentences about environments, budgets, schemas and provider operations become a structured intent document, with connection names resolved and every clause reported as understood (with its steps) or unrecognised (with a reason). Parsing never executes; the document goes through the intent compiler. Limits: fixed English patterns only; free-form language is reported as unrecognised.</sub> | native | 12 | 🟡 prototype | high |  |
-| `CAP-AIF-012` | Controlled multi-agent orchestration | native | 12 | ⚪ planned | critical |  |
+| `CAP-AIF-012` | Controlled multi-agent orchestration<br/><sub>Fixed, platform-decided workflows of up to 8 sandboxed agent steps: each step held to its own agent's egress and sandbox limits, bounded untrusted handoff of the previous step's output, approval gates the starter cannot pass, stop on failure, re-validation (revocation, kill switch) at every step, cancel. Tested live on Docker. Sequential only (no parallel branches); agents do not negotiate or delegate; a started run is not killed by cancel.</sub> | native | 12 | 🟡 prototype | critical |  |
 | `CAP-AIF-013` | Agents for project creation, architecture, coding, review, testing, build, infra planning, deployment, release, operations | native | 12 | ⚪ planned | high |  |
 
 ## EXT Extensions & Marketplace

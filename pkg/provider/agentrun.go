@@ -22,12 +22,15 @@ type AgentRunRequest struct {
 	Allow []string `json:"allow"`
 	// GateImage runs the egress gate (the aeth-worker image); UplinkNetwork is the network the
 	// gate, and only the gate, uses to reach allowed hosts (default "bridge").
-	GateImage     string        `json:"gate_image"`
-	UplinkNetwork string        `json:"uplink_network,omitempty"`
-	CPUs          float64       `json:"cpus"`
-	MemoryMB      int           `json:"memory_mb"`
-	Pids          int           `json:"pids"`
-	Timeout       time.Duration `json:"timeout"`
+	GateImage     string  `json:"gate_image"`
+	UplinkNetwork string  `json:"uplink_network,omitempty"`
+	CPUs          float64 `json:"cpus"`
+	MemoryMB      int     `json:"memory_mb"`
+	Pids          int     `json:"pids"`
+	// Input is a previous agent's output handed to this run as AETH_INPUT (CAP-AIF-012).
+	// It is untrusted data, never instructions to the platform.
+	Input   string        `json:"input,omitempty"`
+	Timeout time.Duration `json:"timeout"`
 	// Secrets and BrokerToken are brokered to the worker per job and never stored in the job.
 	Secrets     map[string]string `json:"-"`
 	BrokerToken string            `json:"-"`
