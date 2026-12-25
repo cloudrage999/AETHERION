@@ -37,6 +37,11 @@
   }
 }
 
+/* People who ask for less motion get none: panels appear at once instead of fading in. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}
+
 @layer base {
   html { @apply bg-ink-950 text-ink-100 antialiased; font-feature-settings: "cv11", "ss01"; }
   body { @apply min-h-dvh font-sans text-[13.5px] leading-relaxed; }

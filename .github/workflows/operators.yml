@@ -43,7 +43,11 @@ jobs:
       - name: Install the operators
         run: scripts/kind-operators.sh | tee /tmp/kind.env >> "$GITHUB_ENV"
       - name: Provider tests against the real operators
-        run: go test -count=1 -v -timeout 30m ./providers/velero ./providers/crossplane ./providers/tekton ./providers/chaosmesh ./providers/litmus ./providers/kubernetes
+        run: |
+          set -o pipefail
+          go test -count=1 -v -timeout 30m ./providers/velero ./providers/crossplane ./providers/tekton ./providers/chaosmesh ./providers/litmus ./providers/kubernetes 2>&1 | tee /tmp/operators.log
+          # A skipped live test means a missing variable, not a pass.
+          if grep -E -- '--- SKIP: TestLive' /tmp/operators.log; then echo "::error::live tests were skipped"; exit 1; fi
       - name: Kubernetes workload migration end to end
         run: go test -count=1 -v -run TestK8sMigration ./internal/api
       - name: Cluster state on failure
@@ -51,3 +55,7 @@ jobs:
         run: |
           kubectl get pods -A -o wide || true
           kubectl get events -A --sort-by=.lastTimestamp | tail -100 || true
+          kubectl get chaosengines,chaosresults,podchaos,networkchaos,backups,restores,pipelineruns -A -o yaml || true
+          for p in $(kubectl get pods -A --no-headers | awk '/runner|pod-delete|velero|chaos-controller|litmus/ {print $1"/"$2}'); do
+            echo "== logs $p"; kubectl logs -n "${p%%/*}" "${p##*/}" --all-containers --tail=200 || true
+          done
