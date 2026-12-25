@@ -232,3 +232,6 @@ func (g *Gate) broker(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/plain")
 	_, _ = io.WriteString(w, v)
 }
+
+// ReadyLine is printed on stderr by the gate once it is listening.
+const ReadyLine = "aetherion egress gate listening"

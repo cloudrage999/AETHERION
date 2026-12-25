@@ -186,6 +186,11 @@ func (r *runner) run(ctx context.Context, args ...string) ([]byte, error) {
 	case 12:
 		return nil, provider.WithCode(provider.Permanent("wrong repository password", nil), provider.CodeAuth)
 	}
+	// Older restic and some S3 servers (a missing bucket) exit 1 instead of 10 for a missing
+	// repository; restic still prints its "Is there a repository" hint.
+	if strings.Contains(msg, "Is there a repository at the following location?") {
+		return nil, provider.WithCode(provider.Permanent("repository does not exist: "+msg, nil), provider.CodeNotFound)
+	}
 	if ctx.Err() != nil {
 		return nil, provider.WithCode(provider.Transient("restic timed out", ctx.Err()), provider.CodeTimeout)
 	}
