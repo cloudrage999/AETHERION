@@ -456,6 +456,8 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-PMC-011` | Incident and on-call tool integration | 🟡 prototype |  | `internal/api/pm_e2e_test.go#TestProjectManagement` |
 | `CAP-AIC-005` | LLM gateway (routing, fallback, quotas, cost, rate limits, redaction, residency, health, tracing) | 🟡 prototype |  | `internal/ai/gateway.go`<br/>`internal/ai/providers.go`<br/>`internal/ai/guard.go`<br/>`internal/api/ai_e2e_test.go#TestAIGateway` |
 | `CAP-AIC-006` | Model registry and versioning | 🟡 prototype |  | `internal/ai/gateway.go`<br/>`internal/api/ai_e2e_test.go#TestAIGateway` |
+| `CAP-AIC-007` | Model evaluation | 🟡 prototype |  | `internal/aieval/aieval_test.go#TestScore`<br/>`internal/api/aieval_e2e_test.go#TestModelEvaluationAndMonitoring` |
+| `CAP-AIC-008` | Model monitoring and AI observability | 🟡 prototype |  | `internal/api/aieval_e2e_test.go#TestModelEvaluationAndMonitoring` |
 | `CAP-AIC-009` | RAG infrastructure and vector databases | 🟡 prototype |  | `providers/postgres/vector_test.go#TestLiveVectorCollections` |
 | `CAP-AIC-010` | Dataset management | 🟡 prototype |  | `internal/api/dataset_e2e_test.go#TestDatasets` |
 | `CAP-AIC-014` | Model cost management | 🟡 prototype |  | `internal/ai/gateway.go`<br/>`internal/api/ai_e2e_test.go#TestAIGateway` |
@@ -572,7 +574,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 - **Phase 8** (1): CAP-INT-100
 - **Phase 10** (1): CAP-INT-096
 - **Phase 11** (1): CAP-BRK-008
-- **Phase 12** (12): CAP-INT-102, CAP-AIC-001, CAP-AIC-002, CAP-AIC-003, CAP-AIC-004, CAP-AIC-007, CAP-AIC-008, CAP-AIC-011, CAP-AIC-012, CAP-AIC-013, CAP-AIC-016, CAP-AIF-013
+- **Phase 12** (10): CAP-INT-102, CAP-AIC-001, CAP-AIC-002, CAP-AIC-003, CAP-AIC-004, CAP-AIC-011, CAP-AIC-012, CAP-AIC-013, CAP-AIC-016, CAP-AIF-013
 - **Phase 13** (1): CAP-EXT-014
 - **Phase 14** (7): CAP-INF-005, CAP-DPL-003, CAP-DPL-004, CAP-DPL-005, CAP-DPL-007, CAP-DPL-008, CAP-DPL-010
 - **Phase 15** (7): CAP-INT-008, CAP-INT-009, CAP-INT-018, CAP-BRK-012, CAP-INF-004, CAP-MIG-023, CAP-MIG-024
