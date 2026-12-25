@@ -57,6 +57,7 @@ import (
 	"github.com/aetherion/aetherion/providers/simulated"
 	"github.com/aetherion/aetherion/providers/smb"
 	sshprov "github.com/aetherion/aetherion/providers/ssh"
+	"github.com/aetherion/aetherion/providers/tekton"
 	"github.com/aetherion/aetherion/providers/tempo"
 	"github.com/aetherion/aetherion/providers/vaultpki"
 	"github.com/aetherion/aetherion/providers/velero"
@@ -102,6 +103,7 @@ func Default() *Registry {
 	r.Register(meshcentral.New())
 	r.Register(velero.New())
 	r.Register(crossplane.New())
+	r.Register(tekton.New())
 	r.Register(mlflow.New())
 	r.Register(woodpecker.New())
 	r.Register(ociregistry.New())
