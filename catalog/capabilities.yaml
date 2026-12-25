@@ -4619,9 +4619,14 @@ domains:
         title: "Coexistence and parallel operation where technically safe"
         mode: native
         phase: 6
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/api/coexist_e2e_test.go#TestCoexistence"
+          - "providers/postgres/coexist_test.go#TestLiveCoexistence"
+          - "docs/guides/coexistence.md"
+        notes: "PostgreSQL source and target run in parallel by logical replication, started only after a worker-side safety assessment (wal_level, slots, keys or replica identity per table, matching columns, empty target, privileges). A generated-on-worker replication role, publication and subscription; refresh reports lag, per-table sync state and row counts. Cutover is a separate decision by someone other than the requester: catch-up to the source's current LSN, row-count parity, sequence carry-over, removal of all replication objects, evidence; rollback removes them and leaves the source untouched. PostgreSQL only; writes are not stopped by AETHERION (still-arriving writes make the cutover refuse); parity is by row counts."
       - id: CAP-MIG-019
         title: "Type: PostgreSQL to PostgreSQL"
         mode: native

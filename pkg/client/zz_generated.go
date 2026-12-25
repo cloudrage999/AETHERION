@@ -758,6 +758,13 @@ func (c *Client) CreateChangePolicy(ctx context.Context, org string, query url.V
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/change-policies", query, body)
 }
 
+// CreateCoexistence: Run a target in parallel with its source by replication, once an assessment finds it safe
+//
+// POST /orgs/{org}/coexistence
+func (c *Client) CreateCoexistence(ctx context.Context, org string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/coexistence", query, body)
+}
+
 // CreateConnection: Create a connection (optionally start discovery)
 //
 // POST /orgs/{org}/connections
@@ -1148,6 +1155,13 @@ func (c *Client) CreateWorkspace(ctx context.Context, org string, query url.Valu
 // POST /orgs/{org}/backup-migrations/{id}/cutover
 func (c *Client) CutoverBackupMigration(ctx context.Context, org string, id string, query url.Values, body any) (*Response, error) {
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/backup-migrations/"+url.PathEscape(id)+"/cutover", query, body)
+}
+
+// CutoverCoexistence: Cut over (someone other than the requester, with a note): catch up, compare, carry sequences, remove replication
+//
+// POST /orgs/{org}/coexistence/{id}/cutover
+func (c *Client) CutoverCoexistence(ctx context.Context, org string, id string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/coexistence/"+url.PathEscape(id)+"/cutover", query, body)
 }
 
 // CutoverGitMigration: Request cutover after a clean verification
@@ -1869,6 +1883,13 @@ func (c *Client) GetChange(ctx context.Context, org string, id string, query url
 // GET /orgs/{org}/change-policies/{id}
 func (c *Client) GetChangePolicy(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/change-policies/"+url.PathEscape(id)+"", query, nil)
+}
+
+// GetCoexistence: Read a coexistence with its assessment and replication status
+//
+// GET /orgs/{org}/coexistence/{id}
+func (c *Client) GetCoexistence(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/coexistence/"+url.PathEscape(id)+"", query, nil)
 }
 
 // GetConnection: Get a connection
@@ -2919,6 +2940,13 @@ func (c *Client) ListChangePolicies(ctx context.Context, org string, query url.V
 // GET /orgs/{org}/changes
 func (c *Client) ListChanges(ctx context.Context, org string, query url.Values) (*Response, error) {
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/changes", query, nil)
+}
+
+// ListCoexistence: List source/target coexistences
+//
+// GET /orgs/{org}/coexistence
+func (c *Client) ListCoexistence(ctx context.Context, org string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/coexistence", query, nil)
 }
 
 // ListComments: Comments and decisions on an item
@@ -4244,6 +4272,13 @@ func (c *Client) ReadNotificationPost(ctx context.Context, org string, id string
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/notifications/"+url.PathEscape(id)+"/read", query, nil)
 }
 
+// ReassessCoexistence: Re-run the safety assessment
+//
+// POST /orgs/{org}/coexistence/{id}/assess
+func (c *Client) ReassessCoexistence(ctx context.Context, org string, id string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/coexistence/"+url.PathEscape(id)+"/assess", query, body)
+}
+
 // ReclaimAllocation: Reclaim an allocation; completes when the project's environments on the resource are gone
 //
 // POST /orgs/{org}/resource-allocations/{id}/reclaim
@@ -4291,6 +4326,13 @@ func (c *Client) RecoverBackupCopy(ctx context.Context, org string, id string, c
 // POST /orgs/{org}/migrations/{id}/waves/{wid}/redrive
 func (c *Client) RedriveWave(ctx context.Context, org string, id string, wid string, query url.Values) (*Response, error) {
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/migrations/"+url.PathEscape(id)+"/waves/"+url.PathEscape(wid)+"/redrive", query, nil)
+}
+
+// RefreshCoexistence: Read lag, per-table state and row counts
+//
+// POST /orgs/{org}/coexistence/{id}/refresh
+func (c *Client) RefreshCoexistence(ctx context.Context, org string, id string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/coexistence/"+url.PathEscape(id)+"/refresh", query, body)
 }
 
 // RefreshDataSnapshot: Queue a schema snapshot (worker introspection + auto classification)
@@ -4578,6 +4620,13 @@ func (c *Client) RevokeWorker(ctx context.Context, id string, query url.Values) 
 // POST /orgs/{org}/ai/aliases/{alias}/rollback
 func (c *Client) RollbackAIAlias(ctx context.Context, org string, alias string, query url.Values) (*Response, error) {
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/ai/aliases/"+url.PathEscape(alias)+"/rollback", query, nil)
+}
+
+// RollbackCoexistence: Remove the replication and leave the source as it was
+//
+// POST /orgs/{org}/coexistence/{id}/rollback
+func (c *Client) RollbackCoexistence(ctx context.Context, org string, id string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/coexistence/"+url.PathEscape(id)+"/rollback", query, body)
 }
 
 // RollbackDeployment: Roll a stage back to the previous release
@@ -4886,6 +4935,13 @@ func (c *Client) StartBlueprintTest(ctx context.Context, org string, id string, 
 // POST /orgs/{org}/builds
 func (c *Client) StartBuild(ctx context.Context, org string, query url.Values, body any) (*Response, error) {
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/builds", query, body)
+}
+
+// StartCoexistence: Start replication after a safe assessment
+//
+// POST /orgs/{org}/coexistence/{id}/start
+func (c *Client) StartCoexistence(ctx context.Context, org string, id string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/coexistence/"+url.PathEscape(id)+"/start", query, body)
 }
 
 // StartCorrelation: Correlate an incident window across Prometheus, Loki and Tempo connections (exemplars, trace spans, trace-linked logs, metric series); runs on a worker
