@@ -208,6 +208,21 @@ up_nfs() {
   echo "export AETHER_TEST_NFS=127.0.0.1"
 }
 
+up_harbor() {
+  # Harbor 2.12.2 from its Docker Hub images (CAP-INT-030): goharbor/prepare renders the
+  # Compose project from scripts/targets/harbor/harbor.yml, published on 127.0.0.1:8090.
+  local dir=/tmp/aeth-harbor
+  (cd "$dir/compose" 2>/dev/null && docker compose -p aeth-harbor down -v >/dev/null 2>&1) || true
+  mkdir -p "$dir/input" "$dir/data" "$dir/compose"
+  cp "$(dirname "$0")/targets/harbor/harbor.yml" "$dir/input/harbor.yml"
+  docker run --rm -v "$dir/input:/input" -v "$dir/data:/data" -v "$dir/compose:/compose_location" \
+    -v "$dir/compose/common/config:/config" -v /:/hostfs --privileged goharbor/prepare:v2.12.2 prepare >/dev/null
+  sed -i 's/- 8090:8080/- 127.0.0.1:8090:8080/' "$dir/compose/docker-compose.yml"
+  (cd "$dir/compose" && docker compose -p aeth-harbor up -d --quiet-pull >/dev/null)
+  for _ in $(seq 1 90); do curl -sf http://127.0.0.1:8090/api/v2.0/health | grep -q '"status":"healthy"}$' && break; sleep 2; done
+  echo "export AETHER_TEST_HARBOR=http://127.0.0.1:8090 AETHER_TEST_HARBOR_PASSWORD=Harbor12345"
+}
+
 up_temporal() {
   # Temporal development server (in-memory), for the Temporal dispatch adapter (CAP-KRN-005).
   docker rm -f aeth-temporal >/dev/null 2>&1 || true
@@ -225,7 +240,7 @@ up_woodpecker() {
   local app; app=$(curl -sf -X POST -H "Authorization: token $tok" -H 'Content-Type: application/json' "$gitea/api/v1/user/applications/oauth2" \
     -d '{"name":"woodpecker","redirect_uris":["http://127.0.0.1:8000/authorize"],"confidential_client":true}')
   local cid cs; cid=$(echo "$app" | python3 -c 'import json,sys;print(json.load(sys.stdin)["client_id"])'); cs=$(echo "$app" | python3 -c 'import json,sys;print(json.load(sys.stdin)["client_secret"])')
-  docker rm -f aeth-woodpecker aeth-woodpecker-agent aeth-libvirt aeth-libvirt-b aeth-nfs >/dev/null 2>&1 || true
+  docker rm -f aeth-woodpecker aeth-woodpecker-agent >/dev/null 2>&1 || true
   docker run -d --name aeth-woodpecker --network host -e WOODPECKER_HOST=http://127.0.0.1:8000 -e WOODPECKER_SERVER_ADDR=127.0.0.1:8000 \
     -e WOODPECKER_GRPC_ADDR=127.0.0.1:9010 -e WOODPECKER_GITEA=true -e WOODPECKER_GITEA_URL=$gitea -e WOODPECKER_GITEA_CLIENT="$cid" \
     -e WOODPECKER_GITEA_SECRET="$cs" -e WOODPECKER_AGENT_SECRET=aeth-agent-secret-0123456789 -e WOODPECKER_ADMIN=aeth -e WOODPECKER_OPEN=true \
@@ -576,6 +591,7 @@ case "${1:-up}" in
   libvirt) up_libvirt ;;
   perf) up_perf ;;
   nfs) up_nfs ;;
+  harbor) up_harbor ;;
   woodpecker) up_woodpecker ;;
   registry2) up_registry2 ;;
   git) up_git ;;
@@ -597,6 +613,7 @@ case "${1:-up}" in
   data) up_data ;;
   k3s) up_k3s ;;
   sshd) up_sshd ;;
-  down) docker rm -f aeth-k3s aeth-sshd aeth-mysql aeth-valkey aeth-mongo aeth-redpanda aeth-kafka aeth-rabbitmq aeth-clickhouse aeth-s3 aeth-mssql aeth-webdav aeth-smb aeth-nats aeth-registry aeth-jaeger aeth-grafana aeth-loki aeth-alertmanager aeth-tempo aeth-jenkins aeth-pulsar aeth-ansible-host aeth-pdns aeth-pdns-src aeth-pg-host aeth-redfish aeth-openfga aeth-zabbix-web aeth-zabbix aeth-zbx-db aeth-fw aeth-lb aeth-lb-s1 aeth-lb-s2 aeth-lb-s3 aeth-prometheus aeth-pg17 aeth-pgl-src aeth-pgl-dst aeth-registry2 aeth-gitea-a aeth-gitea-b aeth-grafana2 aeth-pg-primary aeth-pg-standby aeth-oracle aeth-temporal aeth-woodpecker aeth-woodpecker-agent >/dev/null 2>&1 || true ;;
-  *) echo "usage: $0 up|k3s|sshd|data|observability|delivery|ansible|dns|pgbackrest|workspaces|infra|chart-images|down" >&2; exit 2 ;;
+  down) docker rm -f aeth-k3s aeth-sshd aeth-mysql aeth-valkey aeth-mongo aeth-redpanda aeth-kafka aeth-rabbitmq aeth-clickhouse aeth-s3 aeth-mssql aeth-webdav aeth-smb aeth-nats aeth-registry aeth-jaeger aeth-grafana aeth-loki aeth-alertmanager aeth-tempo aeth-jenkins aeth-pulsar aeth-ansible-host aeth-pdns aeth-pdns-src aeth-pg-host aeth-redfish aeth-openfga aeth-zabbix-web aeth-zabbix aeth-zbx-db aeth-fw aeth-lb aeth-lb-s1 aeth-lb-s2 aeth-lb-s3 aeth-prometheus aeth-pg17 aeth-pgl-src aeth-pgl-dst aeth-registry2 aeth-gitea-a aeth-gitea-b aeth-grafana2 aeth-pg-primary aeth-pg-standby aeth-oracle aeth-temporal aeth-woodpecker aeth-woodpecker-agent aeth-libvirt aeth-libvirt-b aeth-nfs >/dev/null 2>&1 || true
+    (cd /tmp/aeth-harbor/compose 2>/dev/null && docker compose -p aeth-harbor down -v >/dev/null 2>&1) || true ;;
+  *) echo "usage: $0 up|k3s|sshd|data|observability|delivery|ansible|dns|pgbackrest|workspaces|infra|chart-images|libvirt|perf|nfs|harbor|down" >&2; exit 2 ;;
 esac
