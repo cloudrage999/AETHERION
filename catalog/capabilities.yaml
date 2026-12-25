@@ -1671,10 +1671,14 @@ domains:
         title: "MeshCentral"
         mode: connected
         phase: 7
-        status: planned
+        status: prototype
         security: critical
         airgap: full
         providers: ["MeshCentral"]
+        evidence:
+          - "providers/meshcentral/meshcentral_test.go#TestLiveMeshCentral"
+          - "docs/guides/infrastructure-providers.md"
+        notes: "MeshCentral provider over the control WebSocket with certificate verification (own root CA supported, skip-verify refused). Discovers server, device groups and devices; manages device groups (create, delete when empty) and agentless local devices (add, remove). Tested live against MeshCentral 1.3.3 from npm. Limits: no remote desktop, terminal, files, power or command actions (deliberately); no real agent or AMT device was connected, so their live connection and power fields are untested; accounts with two-factor sign-in cannot be used."
       - id: CAP-INT-044
         title: "SSH"
         mode: connected
