@@ -32,6 +32,10 @@ class _Operations:
         """Comment or record a decision; @email mentions notify members (POST /orgs/{org}/work/items/{key}/comments)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/work/items/{_q(key, safe='')}/comments", query, body)
 
+    def add_commitment(self, org, query=None, body=None):
+        """Record a capacity or spend commitment on a resource (POST /orgs/{org}/resource-commitments)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/resource-commitments", query, body)
+
     def add_ext_key(self, org, name, query=None, body=None):
         """Add an Ed25519 publisher key (POST /orgs/{org}/extensions/namespaces/{name}/keys)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/extensions/namespaces/{_q(name, safe='')}/keys", query, body)
@@ -1732,6 +1736,10 @@ class _Operations:
         """Comments and decisions on an item (GET /orgs/{org}/work/items/{key}/comments)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/work/items/{_q(key, safe='')}/comments", query, None)
 
+    def list_commitments(self, org, query=None):
+        """List resource commitments with how far each is met (GET /orgs/{org}/resource-commitments)"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/resource-commitments", query, None)
+
     def list_connections(self, org, query=None):
         """List connections (GET /orgs/{org}/connections)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/connections", query, None)
@@ -2347,6 +2355,10 @@ class _Operations:
     def provider_scorecards(self, query=None):
         """Conformance scorecard of every provider's capability declaration (GET /providers/scorecards)"""
         return self.request("GET", f"/providers/scorecards", query, None)
+
+    def provider_workspace(self, org, query=None):
+        """Provider and investor workspace: resources by owning party with capacity, allocations, commitments, costs and ownership record (GET /orgs/{org}/provider-workspace)"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/provider-workspace", query, None)
 
     def provision_idea_environment(self, org, id, query=None, body=None):
         """Provision an environment for an accepted idea in its project, limited to the accepted providers and the project's resource allocations; optionally bind it to a delivery stage (POST /orgs/{org}/product-ideas/{id}/environments)"""

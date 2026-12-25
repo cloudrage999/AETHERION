@@ -1,6 +1,6 @@
 import {
   Activity, ArrowRightLeft, Scale, Siren, BookOpenCheck, Boxes, ChevronDown, Container, DatabaseBackup, LifeBuoy, PackageSearch, Rocket, ScanSearch, TerminalSquare, LineChart, Lightbulb, BookMarked, Code2, FileCheck2, GitPullRequestArrow, LayoutDashboard, LogOut,
-  Network, Package, Plug, Puzzle, ScrollText, Search, Server, Settings, ShieldCheck, Wallet, Workflow,
+  Building2, Network, Package, Plug, Puzzle, ScrollText, Search, Server, Settings, ShieldCheck, Wallet, Workflow,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { NavLink, Navigate, Outlet, useNavigate } from "react-router";
@@ -34,6 +34,7 @@ const nav = [
   { section: "Build", items: [
     { to: "blueprints", label: "Blueprints", icon: Package , perm: "blueprint:read" },
     { to: "resources", label: "Resources", icon: Server , perm: "resource:read" },
+    { to: "provider-workspace", label: "Provider workspace", icon: Building2 , perm: "resource:read" },
     { to: "costs", label: "Costs & Budgets", icon: Wallet , perm: "cost:read" },
     { to: "backups", label: "Backups & Recovery", icon: DatabaseBackup , perm: "backup:read" },
     { to: "disaster-recovery", label: "Disaster Recovery", icon: LifeBuoy , perm: "backup:read" },

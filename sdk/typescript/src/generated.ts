@@ -87,6 +87,11 @@ export class AetherionClient {
     return this.request("POST", `/orgs/${enc(org)}/work/items/${enc(key)}/comments`, query, body);
   }
 
+  /** Record a capacity or spend commitment on a resource (POST /orgs/{org}/resource-commitments) */
+  addCommitment(org: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/resource-commitments`, query, body);
+  }
+
   /** Add an Ed25519 publisher key (POST /orgs/{org}/extensions/namespaces/{name}/keys) */
   addExtKey(org: string, name: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/extensions/namespaces/${enc(name)}/keys`, query, body);
@@ -2212,6 +2217,11 @@ export class AetherionClient {
     return this.request("GET", `/orgs/${enc(org)}/work/items/${enc(key)}/comments`, query, undefined);
   }
 
+  /** List resource commitments with how far each is met (GET /orgs/{org}/resource-commitments) */
+  listCommitments(org: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/resource-commitments`, query, undefined);
+  }
+
   /** List connections (GET /orgs/{org}/connections) */
   listConnections(org: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/connections`, query, undefined);
@@ -2980,6 +2990,11 @@ export class AetherionClient {
   /** Conformance scorecard of every provider's capability declaration (GET /providers/scorecards) */
   providerScorecards(query?: Query): Promise<any> {
     return this.request("GET", `/providers/scorecards`, query, undefined);
+  }
+
+  /** Provider and investor workspace: resources by owning party with capacity, allocations, commitments, costs and ownership record (GET /orgs/{org}/provider-workspace) */
+  providerWorkspace(org: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/provider-workspace`, query, undefined);
   }
 
   /** Provision an environment for an accepted idea in its project, limited to the accepted providers and the project's resource allocations; optionally bind it to a delivery stage (POST /orgs/{org}/product-ideas/{id}/environments) */
