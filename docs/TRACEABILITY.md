@@ -548,6 +548,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-DPL-001` | Local evaluation profile (single node / Compose, explicitly non-HA) | 🟡 prototype |  | `scripts/compose-smoke.sh`<br/>`deploy/compose/compose.yaml` |
 | `CAP-DPL-002` | Small self-hosted profile | 🟡 prototype |  | `scripts/small-smoke.sh`<br/>`deploy/small/compose.yaml`<br/>`internal/platform/config/config_test.go#TestFileSecrets`<br/>`docs/guides/small-profile.md` |
 | `CAP-DPL-006` | Air-gapped and restricted profile with signed offline bundles and local registries | 🟡 prototype |  | `pkg/offline/offline_test.go#TestLiveImagePush`<br/>`deploy/helm/chart_test.go#TestChartRenders`<br/>`docs/guides/offline-updates.md` |
+| `CAP-DPL-010` | Per-profile sizing, ports, backup/restore, upgrade, HA claims, failure modes, runbooks | 🟡 prototype |  | `deploy/profiles_test.go#TestProfileReference`<br/>`docs/guides/deployment-profiles.md` |
 | `CAP-REL-001` | Circuit breakers, bulkheads, load shedding, timeouts and retry budgets | 🟡 prototype |  | `internal/worker/breaker.go`<br/>`internal/worker/breaker_test.go#TestBreaker`<br/>`internal/platform/httpx/shed_test.go#TestLoadShedder`<br/>`internal/workflow/workflow.go` |
 | `CAP-REL-002` | SPOF register with failure modes, detection, degraded behavior and recovery | 🟡 prototype |  | `internal/api/memory_e2e_test.go#TestEngineeringMemory`<br/>`internal/memory/detect.go` |
 | `CAP-REL-003` | Reproducible benchmark reports (hardware, versions, workload, p50/p95/p99, errors, resources) | 🟡 prototype |  | `internal/api/benchmark_e2e_test.go#TestBenchmarks` |
@@ -578,5 +579,5 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 - **Phase 11** (1): CAP-BRK-008
 - **Phase 12** (10): CAP-INT-102, CAP-AIC-001, CAP-AIC-002, CAP-AIC-003, CAP-AIC-004, CAP-AIC-011, CAP-AIC-012, CAP-AIC-013, CAP-AIC-016, CAP-AIF-013
 - **Phase 13** (1): CAP-EXT-014
-- **Phase 14** (7): CAP-INF-005, CAP-DPL-003, CAP-DPL-004, CAP-DPL-005, CAP-DPL-007, CAP-DPL-008, CAP-DPL-010
+- **Phase 14** (6): CAP-INF-005, CAP-DPL-003, CAP-DPL-004, CAP-DPL-005, CAP-DPL-007, CAP-DPL-008
 - **Phase 15** (7): CAP-INT-008, CAP-INT-009, CAP-INT-018, CAP-BRK-012, CAP-INF-004, CAP-MIG-023, CAP-MIG-024
