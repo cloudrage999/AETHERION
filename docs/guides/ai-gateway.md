@@ -135,3 +135,30 @@ results are scanned when they are reported.
 | Revoke an agent | Its account is disabled, its tokens are revoked and its pending calls are rejected, in one transaction. |
 | Kill switch | `PUT /ai/kill-switch {engaged: true, reason}` halts all agents in the organization: model calls get 423, tool calls are denied and pending calls are rejected. People are not affected. |
 | Housekeeping | Runs every minute. Expires agents past their expiry and deletes their traces past retention. |
+
+## Lifecycle agent templates
+
+`GET …/ai/agent-templates` lists ten templates, one for each stage of delivery (CAP-AIF-013).
+Create an agent with `{"name": "…", "template": "deployment"}` and it gets the template's
+role, scopes, mode and tool-risk ceiling. You may narrow any of them (a lower mode, fewer
+scopes, the viewer role, a lower `max_risk`); widening is refused.
+
+| Template | Role | Scopes | At most | People decide |
+|---|---|---|---|---|
+| `project-creation` | developer | read, work:write, blueprint:write, devportal:write | supervised, write | publishing blueprints, creating environments |
+| `architecture` | developer | read, memory:write, devportal:write | supervised, write | accepting decisions |
+| `coding` | developer | read, devportal:write, work:write | supervised, write | merging, releasing |
+| `review` | viewer | read | assisted, read | every decision |
+| `testing` | developer | read, quality:write | supervised, write | waivers and quality-gate exceptions |
+| `build` | developer | read, quality:write, supplychain:write | supervised, write | signing policy and exceptions |
+| `infra-planning` | viewer | read, policy:simulate | assisted, read | creating and approving changes |
+| `deployment` | developer | read, delivery:write, change:create | supervised, write | approving deployments and changes |
+| `release` | developer | read, delivery:write, supplychain:write | supervised, write | approving and promoting releases |
+| `operations` | developer | read, ops:respond, change:create | supervised, write | approving remediation changes |
+
+No template grants an approval permission or the autonomous mode, so whatever a lifecycle
+agent proposes waits for a person. The templates bound what an agent may do; the agent's
+reasoning is your model behind this gateway, and AETHERION ships no coding or review logic of
+its own. Test: `internal/api/agenttemplates_e2e_test.go#TestLifecycleAgentTemplates` (each
+agent's own token, in-scope calls allowed, out-of-scope calls and approvals refused) and
+`internal/ai/templates_test.go#TestAgentTemplates`.

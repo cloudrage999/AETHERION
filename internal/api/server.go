@@ -785,6 +785,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("PUT "+o+"/ai/policy", s.authn(s.putAIPolicy))
 	mux.HandleFunc("PUT "+o+"/ai/kill-switch", s.authn(s.aiKillSwitch))
 	mux.HandleFunc("GET "+o+"/ai/agents", s.authn(s.listAIAgents))
+	mux.HandleFunc("GET "+o+"/ai/agent-templates", s.authn(s.listAgentTemplates))
 	mux.HandleFunc("POST "+o+"/ai/agents", s.authn(s.createAIAgent))
 	mux.HandleFunc("GET "+o+"/ai/agents/{id}", s.authn(s.getAIAgent))
 	mux.HandleFunc("POST "+o+"/ai/agents/{id}/revoke", s.authn(s.revokeAIAgent))

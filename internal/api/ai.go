@@ -380,3 +380,10 @@ func (s *Server) reportAIToolResult(w http.ResponseWriter, r *http.Request) {
 		return s.AI.ReportToolResult(r.Context(), tx, t.Org.ID, t.Org.CellID, t.P.UserID, r.PathValue("id"), in.OK, in.Result)
 	})
 }
+
+// listAgentTemplates lists the lifecycle agent templates (CAP-AIF-013).
+func (s *Server) listAgentTemplates(w http.ResponseWriter, r *http.Request) {
+	s.aiRead(w, r, func(t *tenantCtx, tx pgx.Tx) (any, error) {
+		return map[string]any{"items": ai.AgentTemplates}, nil
+	})
+}
