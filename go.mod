@@ -26,6 +26,7 @@ require (
 	github.com/tetratelabs/wazero v1.12.0
 	github.com/twmb/franz-go v1.22.4
 	github.com/twmb/franz-go/pkg/kadm v1.20.1
+	github.com/vmware/govmomi v0.56.2
 	github.com/willscott/go-nfs-client v0.0.1
 	go.mongodb.org/mongo-driver/v2 v2.11.0
 	go.temporal.io/api v1.64.4
