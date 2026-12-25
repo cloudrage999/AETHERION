@@ -31,6 +31,7 @@ import (
 	"github.com/aetherion/aetherion/internal/change"
 	"github.com/aetherion/aetherion/internal/chaos"
 	"github.com/aetherion/aetherion/internal/coexist"
+	"github.com/aetherion/aetherion/internal/intent"
 	"github.com/aetherion/aetherion/internal/compliance"
 	"github.com/aetherion/aetherion/internal/dataexp"
 	"github.com/aetherion/aetherion/internal/dataset"
@@ -126,6 +127,7 @@ type Server struct {
 	SelfService      *selfservice.Service
 	Evolution        *evolution.Service
 	EnvGuard         *envguard.Service
+	Intents          *intent.Service
 	DNSMigrations    *dnsmig.Service
 	Coexistence      *coexist.Service
 	SupplyChain      *supplychain.Service
@@ -625,6 +627,11 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST "+o+"/coexistence/{id}/refresh", s.authn(s.refreshCoexistence))
 	mux.HandleFunc("POST "+o+"/coexistence/{id}/cutover", s.authn(s.cutoverCoexistence))
 	mux.HandleFunc("POST "+o+"/coexistence/{id}/rollback", s.authn(s.rollbackCoexistence))
+	mux.HandleFunc("POST "+o+"/intents/parse", s.authn(s.parseIntent))
+	mux.HandleFunc("GET "+o+"/intents", s.authn(s.listIntents))
+	mux.HandleFunc("POST "+o+"/intents", s.authn(s.createIntent))
+	mux.HandleFunc("GET "+o+"/intents/{id}", s.authn(s.getIntent))
+	mux.HandleFunc("POST "+o+"/intents/{id}/execute", s.authn(s.executeIntent))
 	mux.HandleFunc("GET "+o+"/evolution/paths", s.authn(s.listEvolutionPaths))
 	mux.HandleFunc("POST "+o+"/evolution/paths", s.authn(s.createEvolutionPath))
 	mux.HandleFunc("GET "+o+"/evolution/paths/{id}", s.authn(s.getEvolutionPath))
@@ -1163,6 +1170,7 @@ func mapErr(err error) error {
 	var egerr *envguard.Error
 	var dmerr *dnsmig.Error
 	var coxerr *coexist.Error
+	var interr *intent.Error
 	var bmerr *benchmark.Error
 	var wserr *workspace.Error
 	var polerr *policy.Error
@@ -1222,6 +1230,8 @@ func mapErr(err error) error {
 		return httpx.Errorf(dmerr.Code, errCode(dmerr.Code), "%s", dmerr.Msg)
 	case errors.As(err, &coxerr):
 		return httpx.Errorf(coxerr.Code, errCode(coxerr.Code), "%s", coxerr.Msg)
+	case errors.As(err, &interr):
+		return httpx.Errorf(interr.Code, errCode(interr.Code), "%s", interr.Msg)
 	case errors.As(err, &okerr):
 		return httpx.Errorf(okerr.Code, errCode(okerr.Code), "%s", okerr.Msg)
 	case errors.As(err, &anerr):

@@ -912,6 +912,13 @@ func (c *Client) CreateIncident(ctx context.Context, org string, query url.Value
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/incidents", query, body)
 }
 
+// CreateIntent: Compile a structured intent against the platform into an ordered, permission-annotated plan
+//
+// POST /orgs/{org}/intents
+func (c *Client) CreateIntent(ctx context.Context, org string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/intents", query, body)
+}
+
 // CreateItem: Create a work item (epic, story, task, bug, issue, change)
 //
 // POST /orgs/{org}/work/items
@@ -1633,6 +1640,13 @@ func (c *Client) EventStream(ctx context.Context, org string, query url.Values) 
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/events/stream", query, nil)
 }
 
+// ExecuteIntent: Execute a compiled intent as the caller, who must hold every permission the plan lists
+//
+// POST /orgs/{org}/intents/{id}/execute
+func (c *Client) ExecuteIntent(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/intents/"+url.PathEscape(id)+"/execute", query, nil)
+}
+
 // ExploreAPI: Explore an API version: operations, schemas and the document (by id or name; ?version=)
 //
 // GET /orgs/{org}/apis/{api}
@@ -2149,6 +2163,13 @@ func (c *Client) GetIdeaDataOpenAPI(ctx context.Context, org string, id string, 
 // GET /orgs/{org}/incidents/{id}
 func (c *Client) GetIncident(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/incidents/"+url.PathEscape(id)+"", query, nil)
+}
+
+// GetIntent: Read an intent with its plan, step states and evidence
+//
+// GET /orgs/{org}/intents/{id}
+func (c *Client) GetIntent(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/intents/"+url.PathEscape(id)+"", query, nil)
 }
 
 // GetItem: Get a work item by key or id
@@ -3250,6 +3271,13 @@ func (c *Client) ListIncidents(ctx context.Context, org string, query url.Values
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/incidents", query, nil)
 }
 
+// ListIntents: List intents with their plans and step states
+//
+// GET /orgs/{org}/intents
+func (c *Client) ListIntents(ctx context.Context, org string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/intents", query, nil)
+}
+
 // ListItemApprovals: Approvals on an item
 //
 // GET /orgs/{org}/work/items/{key}/approvals
@@ -3920,6 +3948,13 @@ func (c *Client) OrderBrkRequest(ctx context.Context, org string, id string, que
 // GET /orgs/{org}/quotas
 func (c *Client) OrgQuotas(ctx context.Context, org string, query url.Values) (*Response, error) {
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/quotas", query, nil)
+}
+
+// ParseIntent: Turn plain sentences into a structured intent by fixed patterns, reporting understood and unrecognised clauses (runs nothing)
+//
+// POST /orgs/{org}/intents/parse
+func (c *Client) ParseIntent(ctx context.Context, org string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/intents/parse", query, body)
 }
 
 // PauseMigrationRun: Pause a run; chunks already handed to workers finish

@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 533 |
-| ⚪ planned | 61 |
+| 🟡 prototype | 535 |
+| ⚪ planned | 59 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -41,10 +41,10 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [FIN — FinOps & Capacity Intelligence](#fin-finops--capacity-intelligence) (14, 14 started)
 - [PMC — Project Management, Collaboration & ITSM](#pmc-project-management-collaboration--itsm) (11, 11 started)
 - [AIC — AI & Compute Factory](#aic-ai--compute-factory) (16, 6 started)
-- [AIF — AI Engineering Fabric & Autopilot](#aif-ai-engineering-fabric--autopilot) (13, 9 started)
+- [AIF — AI Engineering Fabric & Autopilot](#aif-ai-engineering-fabric--autopilot) (13, 10 started)
 - [EXT — Extensions & Marketplace](#ext-extensions--marketplace) (17, 15 started)
 - [ADM — Administration](#adm-administration) (6, 6 started)
-- [NEX — AETHERION NEXUS — Engineering Intelligence](#nex-aetherion-nexus--engineering-intelligence) (38, 37 started)
+- [NEX — AETHERION NEXUS — Engineering Intelligence](#nex-aetherion-nexus--engineering-intelligence) (38, 38 started)
 - [CHG — Change Pipeline](#chg-change-pipeline) (9, 9 started)
 - [DPL — Deployment Profiles](#dpl-deployment-profiles) (10, 3 started)
 - [REL — Reliability, Performance & Quality Engineering](#rel-reliability-performance--quality-engineering) (9, 8 started)
@@ -732,7 +732,7 @@ _Source: v6 §20; v7 §5.8_
 | `CAP-AIF-008` | Per-call tool authorization, policy evaluation and audit<br/><sub>Every tool call is evaluated (kill switch, status, grant, permission, risk, egress, schema, rate, mode, taint), recorded with argument hash and reasons, audited, approved by people only, and its result reported back.</sub> | native | 12 | 🟡 prototype | critical |  |
 | `CAP-AIF-009` | Sandboxed agent execution with egress limits and secret broker | native | 12 | ⚪ planned | critical |  |
 | `CAP-AIF-010` | Prompt-injection defenses (untrusted logs, issues, repos, web, tool output)<br/><sub>Untrusted content is cleaned of hidden characters, scanned (override, role change, exfiltration, template tokens, tool directives, destructive commands, markdown exfiltration, encoded payloads), fenced with random ids under a guard instruction, and taints later tool calls that rely on it.</sub> | native | 12 | 🟡 prototype | critical |  |
-| `CAP-AIF-011` | Natural-language intent front end producing structured intents | native | 12 | ⚪ planned | high |  |
+| `CAP-AIF-011` | Natural-language intent front end producing structured intents<br/><sub>Deterministic, pattern-based front end (no AI model required): sentences about environments, budgets, schemas and provider operations become a structured intent document, with connection names resolved and every clause reported as understood (with its steps) or unrecognised (with a reason). Parsing never executes; the document goes through the intent compiler. Limits: fixed English patterns only; free-form language is reported as unrecognised.</sub> | native | 12 | 🟡 prototype | high |  |
 | `CAP-AIF-012` | Controlled multi-agent orchestration | native | 12 | ⚪ planned | critical |  |
 | `CAP-AIF-013` | Agents for project creation, architecture, coding, review, testing, build, infra planning, deployment, release, operations | native | 12 | ⚪ planned | high |  |
 
@@ -794,7 +794,7 @@ _Source: v6 §22; v7 §5_
 | `CAP-NEX-013` | Change Rehearsal: rehearsed vs actual outcome comparison<br/><sub>Every verified change records predicted vs actual: plan against the verifier outcome and checks, the downtime estimate against the observed apply time, and the declared recovery (not exercised). Stored on the change and in its evidence bundle. Rehearsal in ephemeral environments (CAP-NEX-012) is separate and not done.</sub> | native | 9 | 🟡 prototype | medium |  |
 | `CAP-NEX-014` | What-if simulation (host failure, DB migration, 5x traffic, Kubernetes removal, provider replacement)<br/><sub>Read-only scenarios on the live graph: entity failure (hosts, databases, services; redundancy marks degraded), connection removal or replacement (e.g. a Kubernetes cluster), traffic multiplier (linear replicas and attributed cost along the dependency chain), database migration (clients at risk). Failover behaviour is not executed or tested.</sub> | native | 9 | 🟡 prototype | medium |  |
 | `CAP-NEX-015` | Output levels on every analysis (deterministic, graph-derived, estimate, prediction, unknown)<br/><sub>Impact and risk carry output level, evidence, assumptions, freshness and unknowns.</sub> | native | 2 | 🟡 prototype | medium |  |
-| `CAP-NEX-016` | Intent-to-Execution Compiler (structured) | native | 9 | ⚪ planned | high |  |
+| `CAP-NEX-016` | Intent-to-Execution Compiler (structured)<br/><sub>Structured intents (environment, budget and change steps with ${step.field} references and explicit dependencies) compile against the live platform: published blueprints, existing connections, provider operations with required and known parameters, reference validity, cycle detection, levelled order, per-step and whole-plan permissions, document digest. Execution re-compiles, requires every listed permission, and runs each step through its normal path (environment install, budget guardrail, change pipeline); a failure skips the remaining steps; evidence ties digest to step outcomes. Limits: three step kinds; no compensation of succeeded steps.</sub> | native | 9 | 🟡 prototype | high |  |
 | `CAP-NEX-017` | Continuous Reconciliation: desired vs observed with remediation proposals<br/><sub>Each drift item carries a remediation proposal; POST /entities/{id}/remediate opens an ordinary change (origin drift_remediation, idempotent per observation) so policy, approval and verification apply. Automated for PostgreSQL schema/table lifecycle only; other drift is reported as manual.</sub> | native | 4 | 🟡 prototype | high |  |
 | `CAP-NEX-018` | Verified Operations: plan, approval, execution, evidence, outcome<br/><sub>Plan, policy, approval, execution, independent verification, evidence and outcome.</sub> | native | 3 | 🟡 prototype | critical |  |
 | `CAP-NEX-019` | Engineering Memory: source-backed, time-aware decisions and lessons<br/><sub>Decisions and lessons are recorded with author and time, linked to the services, entities, incidents and changes they concern; accepted decisions are immutable and change only by supersession; lessons are imported from published postmortems; review dates flag decisions due for review.</sub> | native | 9 | 🟡 prototype | low |  |
