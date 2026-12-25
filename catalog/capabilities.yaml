@@ -1890,10 +1890,16 @@ domains:
         title: "MinIO"
         mode: connected
         phase: 6
-        status: planned
+        status: prototype
         security: medium
         airgap: full
         providers: ["MinIO"]
+        evidence:
+          - "providers/minio/minio_test.go#TestSimulatedMinIO"
+          - "providers/minio/minio_test.go#TestCryptMatchesMadmin"
+          - "providers/minio/minio_test.go#TestLiveMinIO"
+          - "docs/guides/minio.md"
+        notes: "MinIO admin API provider: create/update/delete policies (built-ins refused, attached policies not deleted, admin policies flagged), attach and detach policies for users and groups, enable or disable users (own account refused), hard bucket quotas with an over-usage warning; discovery of deployment, policies, users, groups and their relationships. Never creates users or keys. SigV4 signing is shared with the s3 provider; the admin API's body encryption is implemented in-tree and checked against a sample from madmin-go v4.11.1. Tested against a SIMULATED admin API that checks signatures and decrypts bodies; the live test against MinIO RELEASE.2025-04-22T22-12-26Z runs in CI and has not been observed passing (the image cannot be pulled in the development workspace)."
       - id: CAP-INT-060
         title: "Amazon S3 and S3-compatible storage"
         mode: connected

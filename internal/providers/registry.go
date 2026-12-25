@@ -32,6 +32,7 @@ import (
 	"github.com/aetherion/aetherion/providers/litmus"
 	"github.com/aetherion/aetherion/providers/loki"
 	"github.com/aetherion/aetherion/providers/meshcentral"
+	"github.com/aetherion/aetherion/providers/minio"
 	"github.com/aetherion/aetherion/providers/mlflow"
 	"github.com/aetherion/aetherion/providers/mongodb"
 	"github.com/aetherion/aetherion/providers/mssql"
@@ -103,6 +104,7 @@ func Default() *Registry {
 	r.Register(pkgsource.New())
 	r.Register(harbor.New())
 	r.Register(meshcentral.New())
+	r.Register(minio.New())
 	r.Register(velero.New())
 	r.Register(crossplane.New())
 	r.Register(tekton.New())
