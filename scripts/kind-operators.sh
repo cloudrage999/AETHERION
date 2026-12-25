@@ -94,8 +94,12 @@ curl -sSfL -o "$DIR/litmus-rbac.yaml" "https://raw.githubusercontent.com/litmusc
 curl -sSfL -o "$DIR/litmus-operator.yaml" "https://raw.githubusercontent.com/litmuschaos/chaos-operator/$LITMUS_VERSION/deploy/operator.yaml"
 kubectl apply --server-side -f "$DIR/litmus-crds.yaml" >/dev/null
 kubectl create namespace litmus --dry-run=client -o yaml | kubectl apply -f - >/dev/null
+# The release manifests point at the moving :ci images; pin the operator and the runner it starts
+# to the release the CRDs come from.
+sed -i "s#litmuschaos/chaos-operator:ci#litmuschaos/chaos-operator:$LITMUS_VERSION#; s#litmuschaos/chaos-runner:ci#litmuschaos/chaos-runner:$LITMUS_VERSION#" "$DIR/litmus-operator.yaml"
 kubectl apply -f "$DIR/litmus-rbac.yaml" -f "$DIR/litmus-operator.yaml" >/dev/null
-kubectl -n litmus rollout status deploy/chaos-operator-ce --timeout=300s >&2 || kubectl get deploy -A | grep -i chaos >&2
+kubectl -n litmus set env deploy/litmus CHAOS_RUNNER_IMAGE="litmuschaos/chaos-runner:$LITMUS_VERSION" >/dev/null
+kubectl -n litmus rollout status deploy/litmus --timeout=300s >&2
 curl -sSfL -o "$DIR/pod-delete.yaml" "https://raw.githubusercontent.com/litmuschaos/chaos-charts/$LITMUS_VERSION/faults/kubernetes/pod-delete/fault.yaml"
 
 cat <<ENV
@@ -103,6 +107,9 @@ AETHER_TEST_K8S_SERVER=$server
 AETHER_TEST_K8S_TOKEN=$DIR/token
 AETHER_TEST_K8S_CA=$DIR/ca.crt
 AETHER_TEST_CHAOS_CRDS=1
+AETHER_TEST_VELERO_CRDS=1
+AETHER_TEST_CROSSPLANE_CRDS=1
+AETHER_TEST_TEKTON_CRDS=1
 AETHER_TEST_LITMUS_POD_DELETE=$DIR/pod-delete.yaml
 AETHER_TEST_VELERO_LIVE=1
 AETHER_TEST_CROSSPLANE_LIVE=1

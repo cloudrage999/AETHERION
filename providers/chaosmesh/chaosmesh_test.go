@@ -79,6 +79,22 @@ func TestLiveChaosMesh(t *testing.T) {
 	}
 	mkDep("web", true)
 	mkDep("other", false)
+	// A disconnect needs pods in the peer namespace to partition from.
+	if _, err := p.InjectFault(ctx, conn, provider.Fault{Kind: "disconnect", Target: ns + ".web", Network: peer}); err == nil {
+		t.Fatal("a disconnect from an empty namespace was accepted")
+	}
+	podSpec := map[string]any{"containers": []any{map[string]any{"name": "peer", "image": "docker.io/library/busybox:1.36", "command": []any{"sleep", "3600"}}}}
+	if !live {
+		podSpec["nodeName"] = "aeth-simulated-node" // no kubelet owns it, so the simulated status stays
+	}
+	if _, err := c.Create(ctx, "/api/v1/namespaces/"+peer+"/pods", map[string]any{"apiVersion": "v1", "kind": "Pod", "metadata": map[string]any{"name": "peer"}, "spec": podSpec}, false); err != nil {
+		t.Fatal(err)
+	}
+	if !live { // no pod starts in the simulated cluster: report the peer running
+		if _, err := c.MergePatch(ctx, "/api/v1/namespaces/"+peer+"/pods/peer/status", map[string]any{"status": map[string]any{"phase": "Running"}}); err != nil {
+			t.Fatal(err)
+		}
+	}
 	if !live {
 		go simulate(ctx, c, ns)
 	} else {
