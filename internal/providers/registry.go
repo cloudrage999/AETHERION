@@ -12,12 +12,15 @@ import (
 	"github.com/aetherion/aetherion/pkg/provider"
 	"github.com/aetherion/aetherion/providers/alertmanager"
 	"github.com/aetherion/aetherion/providers/ansible"
+	"github.com/aetherion/aetherion/providers/aws"
+	"github.com/aetherion/aetherion/providers/azure"
 	"github.com/aetherion/aetherion/providers/chaosmesh"
 	"github.com/aetherion/aetherion/providers/clickhouse"
 	"github.com/aetherion/aetherion/providers/crossplane"
 	"github.com/aetherion/aetherion/providers/dnsxfr"
 	"github.com/aetherion/aetherion/providers/docker"
 	"github.com/aetherion/aetherion/providers/forgejo"
+	"github.com/aetherion/aetherion/providers/gcp"
 	"github.com/aetherion/aetherion/providers/git"
 	"github.com/aetherion/aetherion/providers/grafana"
 	"github.com/aetherion/aetherion/providers/haproxy"
@@ -113,6 +116,9 @@ func Default() *Registry {
 	r.Register(proxmox.New())
 	r.Register(vsphere.New())
 	r.Register(openstack.New())
+	r.Register(aws.New())
+	r.Register(azure.New())
+	r.Register(gcp.New())
 	r.Register(velero.New())
 	r.Register(crossplane.New())
 	r.Register(tekton.New())
