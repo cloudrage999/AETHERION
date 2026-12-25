@@ -115,10 +115,10 @@ resources:
 		map[string]any{"id": "a", "kind": "change", "after": []any{"b"}, "with": map[string]any{"connection_id": pg, "operation": "postgres.create_schema", "params": map[string]any{"database": dbname, "schema": "a"}}},
 		map[string]any{"id": "b", "kind": "change", "after": []any{"a"}, "with": map[string]any{"connection_id": pg, "operation": "postgres.create_schema", "params": map[string]any{"database": dbname, "schema": "b"}}}}}
 	compile(cyc, 400)
-	compile(map[string]any{"name": "x", "steps": []any{map[string]any{"id": "a", "kind": "change", "with": map[string]any{"connection_id": pg, "operation": "postgres.create_schema", "params": map[string]any{"schema": "a"}}}}}, 400)  // database missing
-	compile(map[string]any{"name": "x", "steps": []any{map[string]any{"id": "a", "kind": "change", "with": map[string]any{"connection_id": pg, "operation": "postgres.nuke", "params": map[string]any{}}}}}, 400)              // unknown op
-	compile(map[string]any{"name": "x", "steps": []any{map[string]any{"id": "a", "kind": "budget", "with": map[string]any{"environment": "${b.id}", "amount": 1, "currency": "EUR"}}}}, 400)                                    // unknown ref
-	compile(map[string]any{"name": "x", "steps": []any{map[string]any{"id": "a", "kind": "environment", "with": map[string]any{"name": "q", "type": "test", "blueprint": "missing", "bindings": map[string]any{}}}}}, 400) // no blueprint
+	compile(map[string]any{"name": "x", "steps": []any{map[string]any{"id": "a", "kind": "change", "with": map[string]any{"connection_id": pg, "operation": "postgres.create_schema", "params": map[string]any{"schema": "a"}}}}}, 400) // database missing
+	compile(map[string]any{"name": "x", "steps": []any{map[string]any{"id": "a", "kind": "change", "with": map[string]any{"connection_id": pg, "operation": "postgres.nuke", "params": map[string]any{}}}}}, 400)                       // unknown op
+	compile(map[string]any{"name": "x", "steps": []any{map[string]any{"id": "a", "kind": "budget", "with": map[string]any{"environment": "${b.id}", "amount": 1, "currency": "EUR"}}}}, 400)                                            // unknown ref
+	compile(map[string]any{"name": "x", "steps": []any{map[string]any{"id": "a", "kind": "environment", "with": map[string]any{"name": "q", "type": "test", "blueprint": "missing", "bindings": map[string]any{}}}}}, 400)              // no blueprint
 	e.do("POST", o+"/intents", viewer, map[string]any{"document": doc}, 403)
 	x := e.do("POST", o+"/intents", tok, map[string]any{"document": doc, "source_text": text}, 201)
 	plan := m(x["plan"])
