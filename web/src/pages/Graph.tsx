@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Background, BackgroundVariant, Controls, Handle, MarkerType, MiniMap, Position, ReactFlow, type Edge as FlowEdge, type Node, type NodeProps } from "@xyflow/react";
 import { Graph as DGraph, layout } from "@dagrejs/dagre";
 import { ExternalLink, History, Network, X } from "lucide-react";
-import { memo, useMemo, useState } from "react";
+import { lazy, memo, Suspense, useMemo, useState } from "react";
 import { Link } from "react-router";
 import { api, qs } from "@/lib/api";
 import { entityStyle } from "@/lib/entityStyle";
@@ -40,6 +40,8 @@ const EntityNode = memo(function EntityNode({ data, selected }: NodeProps<Node<N
   );
 });
 const nodeTypes = { entity: EntityNode };
+// The 3D view is optional and loaded only when asked for (CAP-UXW-006).
+const Graph3D = lazy(() => import("@/components/Graph3D"));
 
 function layoutGraph(g: Graph): { nodes: Node<NodeData>[]; edges: FlowEdge[] } {
   const d = new DGraph();
@@ -75,6 +77,7 @@ export default function GraphPage() {
   const [hours, setHours] = useState(0);
   const [typeFilter, setTypeFilter] = useState("");
   const [selected, setSelected] = useState<string | null>(null);
+  const [view, setView] = useState<"2d" | "3d">("2d");
 
   const g = useQuery({
     queryKey: [slug, "graph", asOf, typeFilter],
@@ -95,6 +98,7 @@ export default function GraphPage() {
   }, [laid.nodes, impact.data, selected]);
   const types = useMemo(() => [...new Set(g.data?.nodes.map((n) => n.type) ?? [])].sort(), [g.data]);
   const selNode = g.data?.nodes.find((n) => n.id === selected);
+  const impactedSet = useMemo(() => (impact.data && selected ? new Set(impact.data.impacted.map((n) => n.id)) : null), [impact.data, selected]);
 
   const applyHours = (h: number) => {
     setHours(h);
@@ -108,15 +112,27 @@ export default function GraphPage() {
         title="Resource Graph"
         subtitle="Entities and evidence-backed relationships. Select a node to see its blast radius."
         actions={
+          <div className="flex items-center gap-2">
+          <div role="group" aria-label="Graph view" className="flex rounded-lg border border-white/10 p-0.5 text-xs">
+            {(["2d", "3d"] as const).map((v) => (
+              <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)}
+                className={cx("rounded-md px-2.5 py-1 font-medium", view === v ? "bg-white/10 text-white" : "text-ink-400 hover:text-white")}>{v.toUpperCase()}</button>
+            ))}
+          </div>
           <select aria-label="Entity type" className="input h-8 w-48 text-xs" value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)}>
             <option value="">All types</option>
             {types.map((t) => <option key={t}>{t}</option>)}
           </select>
+          </div>
         }
       />
       <div className="panel relative flex-1 overflow-hidden">
         {g.isPending ? <Spinner label="Loading graph…" /> : g.error ? <div className="p-4"><ErrorBox error={g.error} /></div> : g.data.nodes.length === 0 ? (
           <Empty icon={<Network className="size-5" />} title={asOf ? "Nothing existed at that time" : "The graph is empty"}>Connect a system and run discovery to populate the graph.</Empty>
+        ) : view === "3d" ? (
+          <Suspense fallback={<Spinner label="Loading 3D view…" />}>
+            <Graph3D graph={g.data} selected={selected} impacted={impactedSet} onSelect={setSelected} />
+          </Suspense>
         ) : (
           <ReactFlow dir="ltr"
             nodes={nodes}
