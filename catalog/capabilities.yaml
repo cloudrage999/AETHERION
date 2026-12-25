@@ -6791,10 +6791,15 @@ domains:
         title: "CI: build, lint, tests, SBOM, vulnerability scan, release signing"
         mode: native
         phase: 0
-        status: planned
+        status: prototype
         security: high
         airgap: full
-        notes: "CI builds, lints and tests (Go with race detector, web) and builds images. SBOM, vulnerability scan and signing not yet."
+        evidence:
+          - "tools/sbomgen/sbomgen_test.go#TestSBOM"
+          - ".github/workflows/ci.yml"
+          - ".github/workflows/release.yml"
+          - "docs/guides/releases.md"
+        notes: "CI builds, lints and tests (Go with race detector, web, browser tests, live targets), scans for vulnerabilities on every push (govulncheck for reachable Go vulnerabilities, npm audit of the console's runtime packages, either failing the build) and writes a CycloneDX 1.6 SBOM of the shipped Go modules and npm packages with hashes (tools/sbomgen; parsed by AETHERION's own SBOM reader in its test). Tagged releases pass the same gate, then build multi-platform binaries and the console, sign SHA256SUMS keylessly with Sigstore cosign (verified in the workflow), attest SLSA provenance and the SBOM, and push signed, attested multi-arch images to GHCR. The release workflow has not run yet (no tag pushed) and govulncheck could not run in the development environment (database host blocked), so the first CI run is the first scan."
   - code: XPR
     name: "Expert Recommendations"
     source: "v6 §33"

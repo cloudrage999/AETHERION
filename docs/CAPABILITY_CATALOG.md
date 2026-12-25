@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 577 |
-| ⚪ planned | 18 |
+| 🟡 prototype | 578 |
+| ⚪ planned | 17 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -47,7 +47,7 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [NEX — AETHERION NEXUS — Engineering Intelligence](#nex-aetherion-nexus--engineering-intelligence) (38, 38 started)
 - [CHG — Change Pipeline](#chg-change-pipeline) (9, 9 started)
 - [DPL — Deployment Profiles](#dpl-deployment-profiles) (10, 4 started)
-- [REL — Reliability, Performance & Quality Engineering](#rel-reliability-performance--quality-engineering) (9, 8 started)
+- [REL — Reliability, Performance & Quality Engineering](#rel-reliability-performance--quality-engineering) (9, 9 started)
 - [XPR — Expert Recommendations](#xpr-expert-recommendations) (8, 8 started)
 
 ## KRN Platform Kernel
@@ -866,7 +866,7 @@ _Source: v6 §29; Blueprint ch.17_
 | `CAP-REL-006` | Workflow crash-resume fault tests<br/><sub>Lease expiry and reclaim without duplicate side effects.</sub> | native | 1 | 🟡 prototype | high |  |
 | `CAP-REL-007` | Provider conformance tests against real systems<br/><sub>PostgreSQL provider exercised against a real PostgreSQL in CI.</sub> | native | 2 | 🟡 prototype | medium |  |
 | `CAP-REL-008` | Honest release test disclosure (real vs simulated vs syntactic)<br/><sub>Every Go test is classified (real-target, real-platform, simulated-target, unit, syntactic) by a source heuristic; CI fails when docs/TEST_DISCLOSURE.md is stale.</sub> | native | 3 | 🟡 prototype | low |  |
-| `CAP-REL-009` | CI: build, lint, tests, SBOM, vulnerability scan, release signing<br/><sub>CI builds, lints and tests (Go with race detector, web) and builds images. SBOM, vulnerability scan and signing not yet.</sub> | native | 0 | ⚪ planned | high |  |
+| `CAP-REL-009` | CI: build, lint, tests, SBOM, vulnerability scan, release signing<br/><sub>CI builds, lints and tests (Go with race detector, web, browser tests, live targets), scans for vulnerabilities on every push (govulncheck for reachable Go vulnerabilities, npm audit of the console's runtime packages, either failing the build) and writes a CycloneDX 1.6 SBOM of the shipped Go modules and npm packages with hashes (tools/sbomgen; parsed by AETHERION's own SBOM reader in its test). Tagged releases pass the same gate, then build multi-platform binaries and the console, sign SHA256SUMS keylessly with Sigstore cosign (verified in the workflow), attest SLSA provenance and the SBOM, and push signed, attested multi-arch images to GHCR. The release workflow has not run yet (no tag pushed) and govulncheck could not run in the development environment (database host blocked), so the first CI run is the first scan.</sub> | native | 0 | 🟡 prototype | high |  |
 
 ## XPR Expert Recommendations
 

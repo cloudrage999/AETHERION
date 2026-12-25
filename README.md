@@ -221,7 +221,7 @@ control plane. See the [SDK guide](docs/guides/sdks.md).
 
 AETHERION is **pre-alpha**. The [vision](docs/PRODUCT_VISION.md) is very large: it runs from idea to production
 and continuous evolution. This repository implements a deep, tested vertical slice of it, and tracks everything
-else in the [capability catalog](docs/CAPABILITY_CATALOG.md). **577 of 595** capabilities are at `prototype`, and
+else in the [capability catalog](docs/CAPABILITY_CATALOG.md). **578 of 595** capabilities are at `prototype`, and
 each one cites the tests that prove it. The rest are `planned`, and none are hidden.
 
 ### Implemented and tested
@@ -286,8 +286,7 @@ each one cites the tests that prove it. The rest are `planned`, and none are hid
 
 Live Helm install (blocked in this sandbox's Kubernetes) · VMware, OpenStack, Proxmox and public cloud accounts ·
 GPU discovery, scheduling and model hosting · MinIO and Forgejo ·
-multi-node, enterprise, bare-metal, managed-cell and hybrid deployment profiles ·
-CI release signing and vulnerability gating for AETHERION itself.
+multi-node, enterprise, bare-metal, managed-cell and hybrid deployment profiles.
 See the [roadmap](ROADMAP.md) for the order.
 
 ## Architecture
@@ -479,6 +478,7 @@ docs/           vision, ADRs, architecture, security, guides, generated catalog
 - [Data migrations](docs/guides/data-migrations.md)
 - [Compliance evidence](docs/guides/compliance.md)
 - [Supply chain: SBOMs, advisories, signatures](docs/guides/supply-chain.md)
+- [Releases of AETHERION: SBOM, vulnerability gate, signing](docs/guides/releases.md)
 - [Post-quantum cryptography: hybrid ML-KEM TLS and ML-DSA signatures](docs/guides/post-quantum.md)
 
 ## Development
