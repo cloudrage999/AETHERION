@@ -41,6 +41,7 @@ const (
 	KindPipelineExport = "ci.pipeline_export"
 	KindCoexist        = "migration.coexist"
 	KindDataModel      = "product.data_model"
+	KindAgentRun       = "ai.agent_run"
 
 	PoolDiscovery = "discovery"
 	PoolChanges   = "changes"
@@ -185,6 +186,14 @@ type WorkspaceInput struct {
 	Reason      string                    `json:"reason,omitempty"`
 	Connection  ConnectionRef             `json:"connection"`
 	Request     provider.WorkspaceRequest `json:"request"`
+}
+
+// AgentRunInput is the input of ai.agent_run (CAP-AIF-009). The run token and the granted
+// secret values are brokered to the worker at run time and are never in the job.
+type AgentRunInput struct {
+	AgentRunID string                   `json:"agent_run_id"`
+	Connection ConnectionRef            `json:"connection"`
+	Request    provider.AgentRunRequest `json:"request"`
 }
 
 // ExtensionInput is the input of extension.invoke. The module itself is fetched from the

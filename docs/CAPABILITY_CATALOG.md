@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 548 |
-| ⚪ planned | 46 |
+| 🟡 prototype | 549 |
+| ⚪ planned | 45 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -41,7 +41,7 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [FIN — FinOps & Capacity Intelligence](#fin-finops--capacity-intelligence) (14, 14 started)
 - [PMC — Project Management, Collaboration & ITSM](#pmc-project-management-collaboration--itsm) (11, 11 started)
 - [AIC — AI & Compute Factory](#aic-ai--compute-factory) (16, 6 started)
-- [AIF — AI Engineering Fabric & Autopilot](#aif-ai-engineering-fabric--autopilot) (13, 10 started)
+- [AIF — AI Engineering Fabric & Autopilot](#aif-ai-engineering-fabric--autopilot) (13, 11 started)
 - [EXT — Extensions & Marketplace](#ext-extensions--marketplace) (17, 16 started)
 - [ADM — Administration](#adm-administration) (6, 6 started)
 - [NEX — AETHERION NEXUS — Engineering Intelligence](#nex-aetherion-nexus--engineering-intelligence) (38, 38 started)
@@ -730,7 +730,7 @@ _Source: v6 §20; v7 §5.8_
 | `CAP-AIF-006` | Agent revocation and kill switch<br/><sub>Per-agent revocation (account disabled, tokens revoked, pending calls rejected atomically) and an organization kill switch that halts agent model and tool calls without affecting people.</sub> | native | 12 | 🟡 prototype | critical |  |
 | `CAP-AIF-007` | Agent tool registry (MCP, OpenAPI, SDK, CLI, events, webhooks)<br/><sub>Tool registry for MCP, OpenAPI, SDK, CLI, event and webhook tools with risk, required platform permission, target URL and an enforced input-schema subset.</sub> | native | 12 | 🟡 prototype | critical |  |
 | `CAP-AIF-008` | Per-call tool authorization, policy evaluation and audit<br/><sub>Every tool call is evaluated (kill switch, status, grant, permission, risk, egress, schema, rate, mode, taint), recorded with argument hash and reasons, audited, approved by people only, and its result reported back.</sub> | native | 12 | 🟡 prototype | critical |  |
-| `CAP-AIF-009` | Sandboxed agent execution with egress limits and secret broker | native | 12 | ⚪ planned | critical |  |
+| `CAP-AIF-009` | Sandboxed agent execution with egress limits and secret broker<br/><sub>Agent runs on a Docker host in an internal network whose only exit is an aeth-worker egress gate: host-name allowlist (subset of the agent's egress rules, IP literals and loopback refused), secret broker serving granted secrets by name to the run token, decisions logged without values, kill switch and agent status re-checked at broker time; tested live with Docker Engine. Docker is the only sandbox host; granted secret values sit in the gate container's environment while the run is alive; TLS is tunnelled, not inspected.</sub> | native | 12 | 🟡 prototype | critical |  |
 | `CAP-AIF-010` | Prompt-injection defenses (untrusted logs, issues, repos, web, tool output)<br/><sub>Untrusted content is cleaned of hidden characters, scanned (override, role change, exfiltration, template tokens, tool directives, destructive commands, markdown exfiltration, encoded payloads), fenced with random ids under a guard instruction, and taints later tool calls that rely on it.</sub> | native | 12 | 🟡 prototype | critical |  |
 | `CAP-AIF-011` | Natural-language intent front end producing structured intents<br/><sub>Deterministic, pattern-based front end (no AI model required): sentences about environments, budgets, schemas and provider operations become a structured intent document, with connection names resolved and every clause reported as understood (with its steps) or unrecognised (with a reason). Parsing never executes; the document goes through the intent compiler. Limits: fixed English patterns only; free-form language is reported as unrecognised.</sub> | native | 12 | 🟡 prototype | high |  |
 | `CAP-AIF-012` | Controlled multi-agent orchestration | native | 12 | ⚪ planned | critical |  |
