@@ -83,6 +83,10 @@ type Endpoint struct {
 	BaseURL             string     `json:"base_url"`
 	HasSecret           bool       `json:"has_secret"`
 	DeploymentKind      string     `json:"deployment_kind"`
+	SelfHosted          bool       `json:"self_hosted"`
+	WorkloadRef         *string    `json:"workload_ref,omitempty"`
+	GPUModel            *string    `json:"gpu_model,omitempty"`
+	GPUCount            int        `json:"gpu_count,omitempty"`
 	Region              string     `json:"region"`
 	MaxClassification   string     `json:"max_classification"`
 	Enabled             bool       `json:"enabled"`
@@ -104,20 +108,24 @@ type EndpointInput struct {
 	BaseURL           string `json:"base_url"`
 	SecretRef         string `json:"secret_ref"`
 	DeploymentKind    string `json:"deployment_kind"`
+	WorkloadRef       string `json:"workload_ref"`
+	GPUModel          string `json:"gpu_model"`
+	GPUCount          int    `json:"gpu_count"`
 	Region            string `json:"region"`
 	MaxClassification string `json:"max_classification"`
 }
 
-const endpointSelect = `SELECT id::text, name, provider, base_url, secret_ref, deployment_kind, region, max_classification, enabled, consecutive_failures, open_until,
+const endpointSelect = `SELECT id::text, name, provider, base_url, secret_ref, deployment_kind, workload_ref::text, gpu_model, gpu_count, region, max_classification, enabled, consecutive_failures, open_until,
 	last_check_at, last_check_ok, last_error, created_by, created_at FROM ai_endpoints`
 
 func (s *Service) scanEndpoint(r pgx.Row) (*Endpoint, error) {
 	var e Endpoint
-	if err := r.Scan(&e.ID, &e.Name, &e.Provider, &e.BaseURL, &e.secretRef, &e.DeploymentKind, &e.Region, &e.MaxClassification, &e.Enabled,
+	if err := r.Scan(&e.ID, &e.Name, &e.Provider, &e.BaseURL, &e.secretRef, &e.DeploymentKind, &e.WorkloadRef, &e.GPUModel, &e.GPUCount, &e.Region, &e.MaxClassification, &e.Enabled,
 		&e.ConsecutiveFailures, &e.OpenUntil, &e.LastCheckAt, &e.LastCheckOK, &e.LastError, &e.CreatedBy, &e.CreatedAt); err != nil {
 		return nil, err
 	}
 	e.HasSecret = e.secretRef != nil
+	e.SelfHosted = e.DeploymentKind != "external_api"
 	e.Healthy = e.Enabled && (e.OpenUntil == nil || !e.OpenUntil.After(s.now()))
 	return &e, nil
 }
@@ -141,12 +149,39 @@ func (s *Service) CreateEndpoint(ctx context.Context, tx pgx.Tx, tenantID, cellI
 			in.DeploymentKind = "customer_hosted"
 		}
 	}
-	if in.DeploymentKind != "external_api" && in.DeploymentKind != "customer_hosted" {
-		return nil, bad("deployment_kind must be external_api or customer_hosted")
+	if !slices.Contains(DeploymentKinds, in.DeploymentKind) {
+		return nil, bad("deployment_kind must be one of %s", strings.Join(DeploymentKinds, ", "))
+	}
+	var workload, gpuModel *string
+	switch in.DeploymentKind {
+	case "aetherion_managed":
+		// The model server is a workload this installation manages: it must be in the inventory.
+		var n int
+		if !ids.Valid(in.WorkloadRef) {
+			return nil, bad("an aetherion_managed endpoint names the inventory resource that runs the model server (workload_ref)")
+		}
+		if err := tx.QueryRow(ctx, `SELECT count(*) FROM resources WHERE id=$1 AND status <> 'retired'`, in.WorkloadRef).Scan(&n); err != nil {
+			return nil, err
+		}
+		if n == 0 {
+			return nil, notFound("resource " + in.WorkloadRef)
+		}
+		workload = &in.WorkloadRef
+	case "dedicated_gpu":
+		if strings.TrimSpace(in.GPUModel) == "" || len(in.GPUModel) > 100 || in.GPUCount < 1 || in.GPUCount > 64 {
+			return nil, bad("a dedicated_gpu endpoint declares gpu_model and gpu_count (1-64)")
+		}
+		gpuModel = &in.GPUModel
+	}
+	if in.DeploymentKind != "aetherion_managed" && in.WorkloadRef != "" {
+		return nil, bad("workload_ref is only for aetherion_managed endpoints")
+	}
+	if in.DeploymentKind != "dedicated_gpu" && (in.GPUModel != "" || in.GPUCount != 0) {
+		return nil, bad("gpu_model and gpu_count are only for dedicated_gpu endpoints")
 	}
 	if in.MaxClassification == "" {
 		in.MaxClassification = "internal"
-		if in.DeploymentKind == "customer_hosted" {
+		if in.DeploymentKind != "external_api" {
 			in.MaxClassification = "restricted"
 		}
 	}
@@ -165,16 +200,18 @@ func (s *Service) CreateEndpoint(ctx context.Context, tx pgx.Tx, tenantID, cellI
 	if in.SecretRef != "" {
 		ref = &in.SecretRef
 	}
-	if _, err := tx.Exec(ctx, `INSERT INTO ai_endpoints (id, tenant_id, cell_id, name, provider, base_url, secret_ref, deployment_kind, region, max_classification, created_by)
-		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`, id, tenantID, cellID, in.Name, in.Provider, strings.TrimRight(in.BaseURL, "/"), ref, in.DeploymentKind,
-		strings.ToLower(in.Region), in.MaxClassification, actor); err != nil {
+	if _, err := tx.Exec(ctx, `INSERT INTO ai_endpoints (id, tenant_id, cell_id, name, provider, base_url, secret_ref, deployment_kind, region, max_classification, created_by,
+		workload_ref, gpu_model, gpu_count)
+		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)`, id, tenantID, cellID, in.Name, in.Provider, strings.TrimRight(in.BaseURL, "/"), ref, in.DeploymentKind,
+		strings.ToLower(in.Region), in.MaxClassification, actor, workload, gpuModel, in.GPUCount); err != nil {
 		if strings.Contains(err.Error(), "ai_endpoints_tenant_id_name_key") {
 			return nil, conflict("endpoint %s exists", in.Name)
 		}
 		return nil, err
 	}
 	if err := s.audit(ctx, tx, tenantID, cellID, actor, "ai.endpoint.created", "ai_endpoint:"+id, "success", map[string]any{"name": in.Name, "provider": in.Provider,
-		"deployment_kind": in.DeploymentKind, "region": in.Region, "max_classification": in.MaxClassification}); err != nil {
+		"deployment_kind": in.DeploymentKind, "region": in.Region, "max_classification": in.MaxClassification, "workload_ref": workload,
+		"gpu_model": gpuModel, "gpu_count": in.GPUCount}); err != nil {
 		return nil, err
 	}
 	return s.Endpoint(ctx, tx, id)
@@ -377,20 +414,26 @@ func (s *Service) DeprecateModel(ctx context.Context, tx pgx.Tx, tenantID, cellI
 // Alias names an ordered list of model versions: the first healthy one serves, the rest are
 // fallbacks. Access rules live on the alias (CAP-AIC-015).
 type Alias struct {
-	Alias         string    `json:"alias"`
-	Targets       []string  `json:"targets"`
-	Models        []Model   `json:"models"`
-	AllowedRoles  []string  `json:"allowed_roles"`
-	AgentsAllowed bool      `json:"agents_allowed"`
-	UpdatedBy     string    `json:"updated_by"`
-	UpdatedAt     time.Time `json:"updated_at"`
+	Alias         string   `json:"alias"`
+	Targets       []string `json:"targets"`
+	Models        []Model  `json:"models"`
+	AllowedRoles  []string `json:"allowed_roles"`
+	AgentsAllowed bool     `json:"agents_allowed"`
+	// Routing is "ordered" (targets in the given order) or "hybrid": self-hosted endpoints first,
+	// and external hosted APIs only as overflow for data up to ExternalMaxClassification.
+	Routing                   string    `json:"routing"`
+	ExternalMaxClassification string    `json:"external_max_classification"`
+	UpdatedBy                 string    `json:"updated_by"`
+	UpdatedAt                 time.Time `json:"updated_at"`
 }
 
 // AliasInput sets an alias.
 type AliasInput struct {
-	Targets       []string `json:"targets"`
-	AllowedRoles  []string `json:"allowed_roles"`
-	AgentsAllowed bool     `json:"agents_allowed"`
+	Targets                   []string `json:"targets"`
+	AllowedRoles              []string `json:"allowed_roles"`
+	AgentsAllowed             bool     `json:"agents_allowed"`
+	Routing                   string   `json:"routing"`
+	ExternalMaxClassification string   `json:"external_max_classification"`
 }
 
 // PutAlias points an alias at model versions and records the change.
@@ -413,9 +456,39 @@ func (s *Service) PutAlias(ctx context.Context, tx pgx.Tx, tenantID, cellID, act
 	if in.AllowedRoles == nil {
 		in.AllowedRoles = []string{}
 	}
-	if _, err := tx.Exec(ctx, `INSERT INTO ai_aliases (tenant_id, cell_id, alias, targets, allowed_roles, agents_allowed, updated_by) VALUES ($1,$2,$3,$4,$5,$6,$7)
+	if in.Routing == "" {
+		in.Routing = "ordered"
+	}
+	if in.Routing != "ordered" && in.Routing != "hybrid" {
+		return nil, bad("routing must be ordered or hybrid")
+	}
+	if in.ExternalMaxClassification == "" {
+		in.ExternalMaxClassification = "internal"
+	}
+	if !slices.Contains(classes, in.ExternalMaxClassification) {
+		return nil, bad("external_max_classification must be public, internal, confidential or restricted")
+	}
+	if in.Routing == "hybrid" {
+		self := 0
+		for _, t := range in.Targets {
+			var kind string
+			if err := tx.QueryRow(ctx, `SELECT e.deployment_kind FROM ai_models m JOIN ai_endpoints e ON e.id=m.endpoint_id WHERE m.id=$1`, t).Scan(&kind); err != nil {
+				return nil, err
+			}
+			if kind != "external_api" {
+				self++
+			}
+		}
+		if self == 0 {
+			return nil, bad("hybrid routing needs at least one self-hosted target (customer_hosted, aetherion_managed or dedicated_gpu)")
+		}
+	}
+	if _, err := tx.Exec(ctx, `INSERT INTO ai_aliases (tenant_id, cell_id, alias, targets, allowed_roles, agents_allowed, updated_by, routing, external_max_classification)
+		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
 		ON CONFLICT (tenant_id, alias) DO UPDATE SET targets=EXCLUDED.targets, allowed_roles=EXCLUDED.allowed_roles, agents_allowed=EXCLUDED.agents_allowed,
-		updated_by=EXCLUDED.updated_by, updated_at=now()`, tenantID, cellID, alias, in.Targets, in.AllowedRoles, in.AgentsAllowed, actor); err != nil {
+		routing=EXCLUDED.routing, external_max_classification=EXCLUDED.external_max_classification,
+		updated_by=EXCLUDED.updated_by, updated_at=now()`, tenantID, cellID, alias, in.Targets, in.AllowedRoles, in.AgentsAllowed, actor,
+		in.Routing, in.ExternalMaxClassification); err != nil {
 		return nil, err
 	}
 	if _, err := tx.Exec(ctx, `INSERT INTO ai_alias_history (id, tenant_id, cell_id, alias, targets, changed_by) VALUES ($1,$2,$3,$4,$5,$6)`,
@@ -423,7 +496,8 @@ func (s *Service) PutAlias(ctx context.Context, tx pgx.Tx, tenantID, cellID, act
 		return nil, err
 	}
 	if err := s.audit(ctx, tx, tenantID, cellID, actor, "ai.alias.updated", "ai_alias:"+alias, "success", map[string]any{"targets": in.Targets,
-		"allowed_roles": in.AllowedRoles, "agents_allowed": in.AgentsAllowed}); err != nil {
+		"allowed_roles": in.AllowedRoles, "agents_allowed": in.AgentsAllowed, "routing": in.Routing,
+		"external_max_classification": in.ExternalMaxClassification}); err != nil {
 		return nil, err
 	}
 	return s.GetAlias(ctx, tx, alias)
@@ -432,8 +506,9 @@ func (s *Service) PutAlias(ctx context.Context, tx pgx.Tx, tenantID, cellID, act
 // GetAlias loads an alias with its models.
 func (s *Service) GetAlias(ctx context.Context, tx pgx.Tx, alias string) (*Alias, error) {
 	var a Alias
-	if err := tx.QueryRow(ctx, `SELECT alias, targets::text[], allowed_roles, agents_allowed, updated_by, updated_at FROM ai_aliases WHERE alias=$1`, alias).
-		Scan(&a.Alias, &a.Targets, &a.AllowedRoles, &a.AgentsAllowed, &a.UpdatedBy, &a.UpdatedAt); err != nil {
+	if err := tx.QueryRow(ctx, `SELECT alias, targets::text[], allowed_roles, agents_allowed, routing, external_max_classification, updated_by, updated_at
+		FROM ai_aliases WHERE alias=$1`, alias).
+		Scan(&a.Alias, &a.Targets, &a.AllowedRoles, &a.AgentsAllowed, &a.Routing, &a.ExternalMaxClassification, &a.UpdatedBy, &a.UpdatedAt); err != nil {
 		if err == pgx.ErrNoRows {
 			return nil, notFound("model alias " + alias)
 		}
@@ -624,6 +699,7 @@ type Attempt struct {
 	ModelID    string  `json:"model_id"`
 	Model      string  `json:"model"`
 	Endpoint   string  `json:"endpoint"`
+	Deployment string  `json:"deployment_kind,omitempty"`
 	Outcome    string  `json:"outcome"` // succeeded | failed | skipped
 	Reason     string  `json:"reason,omitempty"`
 	LatencyMS  float64 `json:"latency_ms"`
@@ -776,8 +852,16 @@ func (s *Service) Chat(ctx context.Context, tenantID, cellID string, c Caller, i
 				t.skip = fmt.Sprintf("endpoint region %q is outside the allowed regions", e.Region)
 			case !e.Healthy:
 				t.skip = "circuit open after repeated failures"
+			case a.Routing == "hybrid" && !e.SelfHosted && classIdx[res.Classification] > classIdx[a.ExternalMaxClassification]:
+				t.skip = fmt.Sprintf("hybrid routing keeps %s data on self-hosted endpoints", res.Classification)
 			}
 			plan = append(plan, t)
+		}
+		if a.Routing == "hybrid" {
+			// Self-hosted capacity first; external hosted APIs are overflow.
+			slices.SortStableFunc(plan, func(x, y routeTarget) int {
+				return boolRank(!x.endpoint.SelfHosted) - boolRank(!y.endpoint.SelfHosted)
+			})
 		}
 		return nil
 	})
@@ -813,7 +897,7 @@ func (s *Service) Chat(ctx context.Context, tenantID, cellID string, c Caller, i
 	if refusal == nil {
 		served := false
 		for _, t := range plan {
-			at := Attempt{ModelID: t.model.ID, Model: t.model.Name + "@" + t.model.Version, Endpoint: t.endpoint.Name}
+			at := Attempt{ModelID: t.model.ID, Model: t.model.Name + "@" + t.model.Version, Endpoint: t.endpoint.Name, Deployment: t.endpoint.DeploymentKind}
 			if t.skip != "" {
 				at.Outcome, at.Reason = "skipped", t.skip
 				res.Attempts = append(res.Attempts, at)
@@ -1008,10 +1092,11 @@ type UsageRow struct {
 // agent or day since a time (CAP-AIC-014).
 func (s *Service) Usage(ctx context.Context, tx pgx.Tx, group string, since time.Time) ([]UsageRow, error) {
 	keys := map[string]string{"principal": "r.principal", "model": "r.alias", "endpoint": "COALESCE(e.name,'(none)')", "agent": "COALESCE(a.name,'(people)')",
-		"day": "to_char(date_trunc('day', r.created_at), 'YYYY-MM-DD')", "model_version": "COALESCE(m.name||'@'||m.version,'(none)')"}
+		"day": "to_char(date_trunc('day', r.created_at), 'YYYY-MM-DD')", "model_version": "COALESCE(m.name||'@'||m.version,'(none)')",
+		"deployment_kind": "COALESCE(e.deployment_kind,'(none)')"}
 	k, ok := keys[group]
 	if !ok {
-		return nil, bad("group must be principal, model, model_version, endpoint, agent or day")
+		return nil, bad("group must be principal, model, model_version, endpoint, deployment_kind, agent or day")
 	}
 	rows, err := tx.Query(ctx, `SELECT `+k+`, count(*), count(*) FILTER (WHERE r.status='refused'), count(*) FILTER (WHERE r.status='failed'),
 		COALESCE(sum(r.input_tokens),0), COALESCE(sum(r.output_tokens),0), COALESCE(sum(r.cost),0)::float8
@@ -1027,3 +1112,16 @@ func (s *Service) Usage(ctx context.Context, tx pgx.Tx, group string, since time
 		return u, err
 	})
 }
+
+func boolRank(b bool) int {
+	if b {
+		return 1
+	}
+	return 0
+}
+
+// DeploymentKinds are where a model endpoint runs. Everything but external_api is self-hosted:
+// customer_hosted is a server the organization runs itself, aetherion_managed is a model server
+// that runs as a workload in this installation's inventory, and dedicated_gpu is reserved GPU
+// capacity declared with its accelerator model and count.
+var DeploymentKinds = []string{"external_api", "customer_hosted", "aetherion_managed", "dedicated_gpu"}
