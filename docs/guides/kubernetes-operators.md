@@ -11,9 +11,10 @@ and does nothing.
 API server (k3s) but cannot start pods. Each provider's tests therefore run against the tool's
 real CRDs on that real API server (so every object AETHERION writes is validated by the real
 schema), with the tool's controller *simulated* by the test: it writes only the status fields
-the real controller documents. The CI workflow's `kind` job installs the real tools on a kind
-cluster on GitHub's runners and runs the same tests with the real controllers
-(`AETHER_TEST_*_LIVE=1`). Until that job has passed, treat these integrations as built against
+the real controller documents. The `Kubernetes operators` workflow
+(`.github/workflows/operators.yml`, script `scripts/kind-operators.sh`) installs the real tools on
+a kind cluster on GitHub's runners (Velero with SeaweedFS as S3 storage) and runs the same tests
+with the real controllers (`AETHER_TEST_*_LIVE=1`). Until that job has passed, treat these integrations as built against
 the documented APIs, not proven against the running tools.
 
 ## Velero (`velero`, CAP-INT-100)
