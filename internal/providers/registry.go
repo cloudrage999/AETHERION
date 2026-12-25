@@ -34,6 +34,7 @@ import (
 	"github.com/aetherion/aetherion/providers/ociregistry"
 	"github.com/aetherion/aetherion/providers/openfga"
 	"github.com/aetherion/aetherion/providers/opentofu"
+	"github.com/aetherion/aetherion/providers/libvirt"
 	"github.com/aetherion/aetherion/providers/oracle"
 	"github.com/aetherion/aetherion/providers/packer"
 	"github.com/aetherion/aetherion/providers/pgbackrest"
@@ -87,6 +88,7 @@ func Default() *Registry {
 	r.Register(loki.New())
 	r.Register(mssql.New())
 	r.Register(oracle.New())
+	r.Register(libvirt.New())
 	r.Register(woodpecker.New())
 	r.Register(ociregistry.New())
 	r.Register(rabbitmq.New())

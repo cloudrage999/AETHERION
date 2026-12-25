@@ -1273,10 +1273,13 @@ domains:
         title: "libvirt / KVM"
         mode: connected
         phase: 4
-        status: planned
+        status: prototype
         security: high
         airgap: full
         providers: ["libvirt"]
+        evidence:
+          - "providers/libvirt/libvirt_test.go#TestLiveLibvirt"
+        notes: "Pure-Go libvirt RPC provider tested live against libvirt 10 with QEMU 8.2 (TCG, no /dev/kvm): discovery of host, domains, pools, volumes and networks with relationships; create VM (qcow2 overlay on a base volume, NIC on a NAT network, guest CPU observed running), power off/on, delete with its own volume only; domains not created by AETHERION refused. TCP transport only; TLS/SSH, snapshots, migration and graceful shutdown untested or unsupported."
       - id: CAP-INT-011
         title: "Bare-metal inventory"
         mode: connected
@@ -3053,9 +3056,13 @@ domains:
         title: "Virtual machine provisioning and lifecycle"
         mode: connected
         phase: 4
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/api/vm_e2e_test.go#TestVirtualMachineLifecycle"
+          - "providers/libvirt/libvirt_test.go#TestLiveLibvirt"
+        notes: "Virtual machine provisioning and lifecycle through the change pipeline (policy, second-admin approval for the high-risk delete, worker apply, independent verification, inventory discovery) on libvirt/KVM. Only libvirt is a VM provider so far; Proxmox VE, vSphere and OpenStack remain planned; guest OS installation is out of scope."
       - id: CAP-INF-004
         title: "Public cloud account integration"
         mode: connected
