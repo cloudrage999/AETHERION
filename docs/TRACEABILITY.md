@@ -134,6 +134,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-INT-024` | GitHub | 🟡 prototype |  | `internal/delivery/webhooks.go`<br/>`internal/delivery/junit_test.go`<br/>`internal/api/delivery_e2e_test.go#TestDelivery` |
 | `CAP-INT-025` | GitLab | 🟡 prototype |  | `internal/delivery/webhooks.go`<br/>`internal/delivery/junit_test.go` |
 | `CAP-INT-027` | Jenkins | 🟡 prototype |  | `providers/jenkins/jenkins_test.go#TestLiveJenkins`<br/>`providers/jenkins/jenkins.go` |
+| `CAP-INT-028` | Tekton | 🟡 prototype |  | `providers/tekton/tekton_test.go#TestLiveTekton`<br/>`docs/guides/kubernetes-operators.md` |
 | `CAP-INT-029` | Woodpecker CI | 🟡 prototype |  | `providers/woodpecker/woodpecker_test.go#TestLiveWoodpecker` |
 | `CAP-INT-030` | Harbor | 🟡 prototype |  | `providers/harbor/harbor_test.go#TestLiveHarbor`<br/>`docs/conformance/harbor.TestLiveHarbor.json`<br/>`docs/guides/harbor.md` |
 | `CAP-INT-031` | OCI registries | 🟡 prototype |  | `providers/ociregistry/ociregistry_test.go#TestLiveRegistry`<br/>`internal/api/observability_e2e_test.go#TestLiveObservability`<br/>`providers/ociregistry/ociregistry.go` |
@@ -588,7 +589,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 - **Phase 0** (1): CAP-REL-009
 - **Phase 2** (1): CAP-INT-026
 - **Phase 4** (1): CAP-INT-007
-- **Phase 5** (2): CAP-INT-028, CAP-DPL-009
+- **Phase 5** (1): CAP-DPL-009
 - **Phase 6** (1): CAP-INT-059
 - **Phase 10** (1): CAP-INT-096
 - **Phase 12** (4): CAP-AIC-001, CAP-AIC-002, CAP-AIC-003, CAP-AIC-004
