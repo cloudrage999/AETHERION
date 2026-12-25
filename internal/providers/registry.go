@@ -17,6 +17,7 @@ import (
 	"github.com/aetherion/aetherion/providers/crossplane"
 	"github.com/aetherion/aetherion/providers/dnsxfr"
 	"github.com/aetherion/aetherion/providers/docker"
+	"github.com/aetherion/aetherion/providers/forgejo"
 	"github.com/aetherion/aetherion/providers/git"
 	"github.com/aetherion/aetherion/providers/grafana"
 	"github.com/aetherion/aetherion/providers/haproxy"
@@ -105,6 +106,7 @@ func Default() *Registry {
 	r.Register(harbor.New())
 	r.Register(meshcentral.New())
 	r.Register(minio.New())
+	r.Register(forgejo.New())
 	r.Register(velero.New())
 	r.Register(crossplane.New())
 	r.Register(tekton.New())
