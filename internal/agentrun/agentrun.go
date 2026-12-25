@@ -162,6 +162,8 @@ type Input struct {
 type Run struct {
 	ID         string          `json:"id"`
 	AgentID    string          `json:"agent_id"`
+	WorkflowID *string         `json:"workflow_id,omitempty"`
+	Step       int             `json:"step"`
 	Image      string          `json:"image"`
 	Command    []string        `json:"command"`
 	Egress     []string        `json:"egress"`
@@ -177,12 +179,12 @@ type Run struct {
 	FinishedAt *time.Time      `json:"finished_at,omitempty"`
 }
 
-const runCols = `id::text, agent_id::text, image, command, egress, secret_refs, cpus::float8, memory_mb, timeout_s, status, result, error, created_by, created_at, finished_at`
+const runCols = `id::text, agent_id::text, workflow_id::text, step, image, command, egress, secret_refs, cpus::float8, memory_mb, timeout_s, status, result, error, created_by, created_at, finished_at`
 
 func scanRun(r pgx.Row) (*Run, error) {
 	var x Run
 	var refs map[string]string
-	if err := r.Scan(&x.ID, &x.AgentID, &x.Image, &x.Command, &x.Egress, &refs, &x.CPUs, &x.MemoryMB, &x.TimeoutS, &x.Status, &x.Result, &x.Error,
+	if err := r.Scan(&x.ID, &x.AgentID, &x.WorkflowID, &x.Step, &x.Image, &x.Command, &x.Egress, &refs, &x.CPUs, &x.MemoryMB, &x.TimeoutS, &x.Status, &x.Result, &x.Error,
 		&x.CreatedBy, &x.CreatedAt, &x.FinishedAt); err != nil {
 		return nil, err
 	}
@@ -260,8 +262,16 @@ func allowedBy(entry string, rules []string) bool {
 	return false
 }
 
-// Start validates and queues a run of the agent.
-func (s *Service) Start(ctx context.Context, tx pgx.Tx, tenantID, cellID, actor, agentID string, in Input, corrID string) (*Run, error) {
+// prepared is a validated run, ready to queue.
+type prepared struct {
+	agent *ai.Agent
+	st    *Settings
+	conn  *discovery.Connection
+	in    Input
+}
+
+// prepare validates a run of the agent against the agent, the kill switch and the sandbox.
+func (s *Service) prepare(ctx context.Context, tx pgx.Tx, agentID string, in Input) (*prepared, error) {
 	a, err := s.AI.GetAgent(ctx, tx, agentID)
 	if err != nil {
 		return nil, err
@@ -329,6 +339,24 @@ func (s *Service) Start(ctx context.Context, tx pgx.Tx, tenantID, cellID, actor,
 	if in.CPUs < 0 || in.CPUs > st.MaxCPUs || in.MemoryMB < 32 || in.MemoryMB > st.MaxMemoryMB || in.TimeoutS < 1 || in.TimeoutS > st.MaxTimeoutS {
 		return nil, bad("cpus, memory_mb and timeout_s must be within the sandbox's limits (%.2g CPUs, %d MB, %d s)", st.MaxCPUs, st.MaxMemoryMB, st.MaxTimeoutS)
 	}
+	if in.Command == nil {
+		in.Command = []string{}
+	}
+	return &prepared{agent: a, st: st, conn: c, in: in}, nil
+}
+
+// Start validates and queues a run of the agent.
+func (s *Service) Start(ctx context.Context, tx pgx.Tx, tenantID, cellID, actor, agentID string, in Input, corrID string) (*Run, error) {
+	p, err := s.prepare(ctx, tx, agentID, in)
+	if err != nil {
+		return nil, err
+	}
+	return s.launch(ctx, tx, tenantID, cellID, actor, p, "", "", 0, corrID)
+}
+
+// launch queues a prepared run; workflowID and step place it in an agent workflow.
+func (s *Service) launch(ctx context.Context, tx pgx.Tx, tenantID, cellID, actor string, p *prepared, input, workflowID string, step int, corrID string) (*Run, error) {
+	a, st, c, in := p.agent, p.st, p.conn, p.in
 	tok := make([]byte, 32)
 	if _, err := rand.Read(tok); err != nil {
 		return nil, err
@@ -342,16 +370,13 @@ func (s *Service) Start(ctx context.Context, tx pgx.Tx, tenantID, cellID, actor,
 	if err != nil {
 		return nil, err
 	}
-	if in.Command == nil {
-		in.Command = []string{}
-	}
-	if _, err := tx.Exec(ctx, `INSERT INTO agent_runs (id, tenant_id, cell_id, agent_id, image, command, egress, secret_refs, cpus, memory_mb, timeout_s, token_nonce, token_ct, run_id, created_by)
-		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)`, id, tenantID, cellID, a.ID, in.Image, in.Command, in.Egress, in.Secrets, in.CPUs, in.MemoryMB, in.TimeoutS,
-		nonce, ct, runID, actor); err != nil {
+	if _, err := tx.Exec(ctx, `INSERT INTO agent_runs (id, tenant_id, cell_id, agent_id, image, command, egress, secret_refs, cpus, memory_mb, timeout_s, token_nonce, token_ct, run_id, created_by, workflow_id, step)
+		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,NULLIF($16,'')::uuid,$17)`, id, tenantID, cellID, a.ID, in.Image, in.Command, in.Egress, in.Secrets, in.CPUs, in.MemoryMB, in.TimeoutS,
+		nonce, ct, runID, actor, workflowID, step); err != nil {
 		return nil, err
 	}
 	req := provider.AgentRunRequest{Name: "r" + strings.ReplaceAll(id, "-", "")[:20], Image: in.Image, Command: in.Command, Env: in.Env, Allow: in.Egress,
-		GateImage: st.GateImage, UplinkNetwork: st.UplinkNetwork, CPUs: in.CPUs, MemoryMB: in.MemoryMB, Pids: 256, Timeout: time.Duration(in.TimeoutS) * time.Second}
+		GateImage: st.GateImage, UplinkNetwork: st.UplinkNetwork, CPUs: in.CPUs, MemoryMB: in.MemoryMB, Pids: 256, Timeout: time.Duration(in.TimeoutS) * time.Second, Input: input}
 	if _, err := s.Engine.Enqueue(ctx, tx, workflow.Spec{TenantID: tenantID, CellID: cellID, RunID: runID, Pool: jobs.PoolData, Kind: jobs.KindAgentRun,
 		Key: "agent_run:" + id, Input: jobs.AgentRunInput{AgentRunID: id, Connection: c.Ref(), Request: req}, MaxAttempts: 1}); err != nil {
 		return nil, err
@@ -361,8 +386,11 @@ func (s *Service) Start(ctx context.Context, tx pgx.Tx, tenantID, cellID, actor,
 		names = append(names, k)
 	}
 	slices.Sort(names)
-	if err := s.audit(ctx, tx, tenantID, cellID, actor, "user", "ai.agent_run.started", "agent_run:"+id, map[string]any{"agent_id": a.ID, "agent": a.Name,
-		"image": in.Image, "egress": in.Egress, "secrets": names}); err != nil {
+	payload := map[string]any{"agent_id": a.ID, "agent": a.Name, "image": in.Image, "egress": in.Egress, "secrets": names}
+	if workflowID != "" {
+		payload["workflow_id"], payload["step"], payload["input_bytes"] = workflowID, step, len(input)
+	}
+	if err := s.audit(ctx, tx, tenantID, cellID, actor, "user", "ai.agent_run.started", "agent_run:"+id, payload); err != nil {
 		return nil, err
 	}
 	return s.Get(ctx, tx, id)
@@ -464,7 +492,10 @@ func (s *Service) onDone(ctx context.Context, tx pgx.Tx, job *workflow.Job, resu
 	if status != "succeeded" {
 		runStatus = "failed"
 	}
-	return s.Engine.FinishRun(ctx, tx, job.RunID, runStatus, "")
+	if err := s.Engine.FinishRun(ctx, tx, job.RunID, runStatus, ""); err != nil {
+		return err
+	}
+	return s.stepFinished(ctx, tx, job.TenantID, job.CellID, in.AgentRunID)
 }
 
 func (s *Service) onFailed(ctx context.Context, tx pgx.Tx, job *workflow.Job, class, msg string) error {
@@ -473,7 +504,10 @@ func (s *Service) onFailed(ctx context.Context, tx pgx.Tx, job *workflow.Job, cl
 	if _, err := tx.Exec(ctx, `UPDATE agent_runs SET status='error', error=$2, finished_at=now() WHERE id=$1 AND status='queued'`, in.AgentRunID, msg); err != nil {
 		return err
 	}
-	return s.Engine.FinishRun(ctx, tx, job.RunID, "failed", msg)
+	if err := s.Engine.FinishRun(ctx, tx, job.RunID, "failed", msg); err != nil {
+		return err
+	}
+	return s.stepFinished(ctx, tx, job.TenantID, job.CellID, in.AgentRunID)
 }
 
 func (s *Service) audit(ctx context.Context, tx pgx.Tx, tenantID, cellID, actor, kind, action, target string, payload map[string]any) error {

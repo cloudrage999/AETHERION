@@ -337,6 +337,11 @@ export class AetherionClient {
     return this.request("GET", `/orgs/${enc(org)}/benchmarks/workloads`, query, undefined);
   }
 
+  /** Cancel a multi-agent workflow (POST /orgs/{org}/ai/agent-workflows/{id}/cancel) */
+  cancelAgentWorkflow(org: string, id: string, query?: Query): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/ai/agent-workflows/${enc(id)}/cancel`, query, undefined);
+  }
+
   /** Cancel an unfinished request (POST /orgs/{org}/brokerage/requests/{id}/cancel) */
   cancelBrkRequest(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/brokerage/requests/${enc(id)}/cancel`, query, body);
@@ -977,6 +982,11 @@ export class AetherionClient {
     return this.request("POST", `/orgs/${enc(org)}/access-reviews/${enc(id)}/items/${enc(itemId)}/decide`, query, body);
   }
 
+  /** Approve or reject the step a workflow waits on (not by its starter) (POST /orgs/{org}/ai/agent-workflows/{id}/decide) */
+  decideAgentWorkflow(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/ai/agent-workflows/${enc(id)}/decide`, query, body);
+  }
+
   /** Approve or reject cutover (a second person; approval writes an evidence bundle) (POST /orgs/{org}/backup-migrations/{id}/cutover/decision) */
   decideBackupCutover(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/backup-migrations/${enc(id)}/cutover/decision`, query, body);
@@ -1370,6 +1380,11 @@ export class AetherionClient {
   /** Get the agent sandbox settings (host, gate image, uplink, ceilings) (GET /orgs/{org}/ai/agent-sandbox) */
   getAgentSandbox(org: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/ai/agent-sandbox`, query, undefined);
+  }
+
+  /** Get a multi-agent workflow with its runs and decisions (GET /orgs/{org}/ai/agent-workflows/{id}) */
+  getAgentWorkflow(org: string, id: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/ai/agent-workflows/${enc(id)}`, query, undefined);
   }
 
   /** Get alert (GET /orgs/{org}/alerts/{id}) */
@@ -2135,6 +2150,11 @@ export class AetherionClient {
   /** List an agent's sandboxed runs (GET /orgs/{org}/ai/agents/{id}/runs) */
   listAgentRuns(org: string, id: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/ai/agents/${enc(id)}/runs`, query, undefined);
+  }
+
+  /** List multi-agent workflows (GET /orgs/{org}/ai/agent-workflows) */
+  listAgentWorkflows(org: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/ai/agent-workflows`, query, undefined);
   }
 
   /** List alert rules (GET /orgs/{org}/alert-rules) */
@@ -3750,6 +3770,11 @@ export class AetherionClient {
   /** Run the agent in the sandbox with an egress allowlist and brokered secrets (POST /orgs/{org}/ai/agents/{id}/runs) */
   startAgentRun(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/ai/agents/${enc(id)}/runs`, query, body);
+  }
+
+  /** Start a multi-agent workflow (fixed steps, handoffs, approval gates) (POST /orgs/{org}/ai/agent-workflows) */
+  startAgentWorkflow(org: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/ai/agent-workflows`, query, body);
   }
 
   /** Analyze CSV, TSV, JSON, JSONL, Parquet, Arrow, XLSX or XML files from a file store or object storage with one read-only DuckDB query, in the isolated build sandbox (no network; file access off during the query) (POST /orgs/{org}/analyses) */

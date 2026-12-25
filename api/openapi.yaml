@@ -7882,6 +7882,51 @@ paths:
       x-permission: ai:read
       responses:
         "200": { description: OK }
+  /orgs/{org}/ai/agent-workflows:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      operationId: listAgentWorkflows
+      tags: [ai]
+      summary: "List multi-agent workflows"
+      x-permission: ai:read
+      responses:
+        "200": { description: OK }
+    post:
+      operationId: startAgentWorkflow
+      tags: [ai]
+      summary: "Start a multi-agent workflow (fixed steps, handoffs, approval gates)"
+      x-permission: ai:agents
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "202": { description: OK }
+  /orgs/{org}/ai/agent-workflows/{id}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      operationId: getAgentWorkflow
+      tags: [ai]
+      summary: "Get a multi-agent workflow with its runs and decisions"
+      x-permission: ai:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/ai/agent-workflows/{id}/decide:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      operationId: decideAgentWorkflow
+      tags: [ai]
+      summary: "Approve or reject the step a workflow waits on (not by its starter)"
+      x-permission: ai:approve
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/ai/agent-workflows/{id}/cancel:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      operationId: cancelAgentWorkflow
+      tags: [ai]
+      summary: "Cancel a multi-agent workflow"
+      x-permission: ai:agents
+      responses:
+        "200": { description: OK }
 components:
   securitySchemes:
     bearer:

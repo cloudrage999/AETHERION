@@ -46,3 +46,45 @@ func (s *Server) startAgentRun(w http.ResponseWriter, r *http.Request) {
 func (s *Server) getAgentRun(w http.ResponseWriter, r *http.Request) {
 	s.aiRead(w, r, func(t *tenantCtx, tx pgx.Tx) (any, error) { return s.AgentRuns.Get(r.Context(), tx, r.PathValue("id")) })
 }
+
+// ---- multi-agent workflows (CAP-AIF-012) ----
+
+func (s *Server) listAgentWorkflows(w http.ResponseWriter, r *http.Request) {
+	s.aiRead(w, r, func(t *tenantCtx, tx pgx.Tx) (any, error) {
+		items, err := s.AgentRuns.Workflows(r.Context(), tx)
+		return map[string]any{"items": items}, err
+	})
+}
+
+func (s *Server) startAgentWorkflow(w http.ResponseWriter, r *http.Request) {
+	in, ok := decodeInto[agentrun.WorkflowInput](w, r)
+	if !ok {
+		return
+	}
+	s.opsTx(w, r, authz.AIAgents, 202, func(t *tenantCtx, tx pgx.Tx) (any, error) {
+		return s.AgentRuns.StartWorkflow(r.Context(), tx, t.Org.ID, t.Org.CellID, t.actor(), in, logx.RequestID(r.Context()))
+	})
+}
+
+func (s *Server) getAgentWorkflow(w http.ResponseWriter, r *http.Request) {
+	s.aiRead(w, r, func(t *tenantCtx, tx pgx.Tx) (any, error) { return s.AgentRuns.GetWorkflow(r.Context(), tx, r.PathValue("id")) })
+}
+
+func (s *Server) decideAgentWorkflow(w http.ResponseWriter, r *http.Request) {
+	in, ok := decodeInto[struct {
+		Approve bool   `json:"approve"`
+		Comment string `json:"comment"`
+	}](w, r)
+	if !ok {
+		return
+	}
+	s.opsTx(w, r, authz.AIApprove, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
+		return s.AgentRuns.Decide(r.Context(), tx, t.Org.ID, t.Org.CellID, t.actor(), r.PathValue("id"), in.Approve, in.Comment)
+	})
+}
+
+func (s *Server) cancelAgentWorkflow(w http.ResponseWriter, r *http.Request) {
+	s.opsTx(w, r, authz.AIAgents, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
+		return s.AgentRuns.Cancel(r.Context(), tx, t.Org.ID, t.Org.CellID, t.actor(), r.PathValue("id"))
+	})
+}
