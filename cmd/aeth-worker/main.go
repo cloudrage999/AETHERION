@@ -83,7 +83,15 @@ func main() {
 		}
 		g := egress.New(egress.Config{Allow: allow, Token: os.Getenv("AETH_GATE_TOKEN"), Secrets: secrets, Log: os.Stdout, Dial: egress.NoLoopback(netguard.DialContext)})
 		srv := &http.Server{Addr: os.Args[2], Handler: g, ReadHeaderTimeout: 10 * time.Second}
-		if err := srv.ListenAndServe(); err != nil {
+		ln, err := net.Listen("tcp", os.Args[2])
+		if err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		// The worker waits for this line (stderr, so the decision log stays JSON) before it
+		// starts the agent.
+		fmt.Fprintln(os.Stderr, egress.ReadyLine)
+		if err := srv.Serve(ln); err != nil {
 			fmt.Fprintln(os.Stderr, err)
 			os.Exit(1)
 		}
