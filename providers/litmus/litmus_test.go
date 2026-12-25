@@ -36,6 +36,10 @@ func simulate(ctx context.Context, c *kubeapi.Client, ns string) {
 				c.MergePatch(ctx, path, map[string]any{"status": map[string]any{"engineStatus": "initialized"}})
 				continue
 			}
+			if strings.HasPrefix(n, "norunner-") { // the runner gave up: completed, no ChaosResult
+				c.MergePatch(ctx, path, map[string]any{"status": map[string]any{"engineStatus": "completed"}})
+				continue
+			}
 			verdict := "Pass"
 			if strings.HasPrefix(n, "fail-") {
 				verdict = "Fail"
@@ -154,6 +158,12 @@ func TestLiveLitmus(t *testing.T) {
 	}
 	if !live {
 		providertest.Cycle(t, p, conn, "litmus.run_experiment", run("fail-1", "web"), provider.VerifyFailed)
+		completedGrace = time.Second
+		start := time.Now()
+		providertest.Cycle(t, p, conn, "litmus.run_experiment", run("norunner-1", "web"), provider.VerifyFailed)
+		if time.Since(start) > time.Minute {
+			t.Fatal("a completed engine without a verdict waited the whole wait")
+		}
 		if _, err := p.Apply(ctx, conn, provider.ChangeRequest{Operation: "litmus.run_experiment", Params: run("slow-1", "web")}); err != nil {
 			t.Fatal(err)
 		}
