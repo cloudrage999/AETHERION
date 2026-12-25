@@ -1220,6 +1220,14 @@ class _Operations:
         """One idea with its answers, status and accepted decision (GET /orgs/{org}/product-ideas/{id})"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/product-ideas/{_q(id, safe='')}", query, None)
 
+    def get_idea_data(self, org, id, mid, query=None):
+        """Read a data model with its DDL, setup result and differences found (GET /orgs/{org}/product-ideas/{id}/data-models/{mid})"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/product-ideas/{_q(id, safe='')}/data-models/{_q(mid, safe='')}", query, None)
+
+    def get_idea_data_open_a_p_i(self, org, id, mid, query=None):
+        """Download the generated OpenAPI 3.1 contract of a data model (GET /orgs/{org}/product-ideas/{id}/data-models/{mid}/openapi)"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/product-ideas/{_q(id, safe='')}/data-models/{_q(mid, safe='')}/openapi", query, None)
+
     def get_incident(self, org, id, query=None):
         """Get incident (GET /orgs/{org}/incidents/{id})"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/incidents/{_q(id, safe='')}", query, None)
@@ -1835,6 +1843,10 @@ class _Operations:
     def list_git_migrations(self, org, query=None):
         """List source-control migrations (GET /orgs/{org}/git-migrations)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/git-migrations", query, None)
+
+    def list_idea_data(self, org, id, query=None):
+        """List the data models of a product with their setup status (GET /orgs/{org}/product-ideas/{id}/data-models)"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/product-ideas/{_q(id, safe='')}/data-models", query, None)
 
     def list_idea_specs(self, org, id, query=None):
         """Specification versions, newest first (GET /orgs/{org}/product-ideas/{id}/specs)"""
@@ -2783,6 +2795,10 @@ class _Operations:
     def set_unknown_status(self, org, id, query=None, body=None):
         """Acknowledge, reopen or resolve an unknown (POST /orgs/{org}/unknowns/{id}/status)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/unknowns/{_q(id, safe='')}/status", query, body)
+
+    def setup_idea_data(self, org, id, query=None, body=None):
+        """Declare a product's data model: render its tables and OpenAPI contract and (unless dry run) create the tables in PostgreSQL and verify them (POST /orgs/{org}/product-ideas/{id}/data-models)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/product-ideas/{_q(id, safe='')}/data-models", query, body)
 
     def sign_artifact(self, org, id, query=None):
         """Sign the artifact with the organization key (POST /orgs/{org}/artifacts/{id}/signatures)"""

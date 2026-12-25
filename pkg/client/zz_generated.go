@@ -2130,6 +2130,20 @@ func (c *Client) GetIdea(ctx context.Context, org string, id string, query url.V
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/product-ideas/"+url.PathEscape(id)+"", query, nil)
 }
 
+// GetIdeaData: Read a data model with its DDL, setup result and differences found
+//
+// GET /orgs/{org}/product-ideas/{id}/data-models/{mid}
+func (c *Client) GetIdeaData(ctx context.Context, org string, id string, mid string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/product-ideas/"+url.PathEscape(id)+"/data-models/"+url.PathEscape(mid)+"", query, nil)
+}
+
+// GetIdeaDataOpenAPI: Download the generated OpenAPI 3.1 contract of a data model
+//
+// GET /orgs/{org}/product-ideas/{id}/data-models/{mid}/openapi
+func (c *Client) GetIdeaDataOpenAPI(ctx context.Context, org string, id string, mid string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/product-ideas/"+url.PathEscape(id)+"/data-models/"+url.PathEscape(mid)+"/openapi", query, nil)
+}
+
 // GetIncident: Get incident
 //
 // GET /orgs/{org}/incidents/{id}
@@ -3206,6 +3220,13 @@ func (c *Client) ListGateways(ctx context.Context, org string, query url.Values)
 // GET /orgs/{org}/git-migrations
 func (c *Client) ListGitMigrations(ctx context.Context, org string, query url.Values) (*Response, error) {
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/git-migrations", query, nil)
+}
+
+// ListIdeaData: List the data models of a product with their setup status
+//
+// GET /orgs/{org}/product-ideas/{id}/data-models
+func (c *Client) ListIdeaData(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/product-ideas/"+url.PathEscape(id)+"/data-models", query, nil)
 }
 
 // ListIdeaSpecs: Specification versions, newest first
@@ -4865,6 +4886,13 @@ func (c *Client) SetResourceCost(ctx context.Context, org string, id string, que
 // POST /orgs/{org}/unknowns/{id}/status
 func (c *Client) SetUnknownStatus(ctx context.Context, org string, id string, query url.Values, body any) (*Response, error) {
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/unknowns/"+url.PathEscape(id)+"/status", query, body)
+}
+
+// SetupIdeaData: Declare a product's data model: render its tables and OpenAPI contract and (unless dry run) create the tables in PostgreSQL and verify them
+//
+// POST /orgs/{org}/product-ideas/{id}/data-models
+func (c *Client) SetupIdeaData(ctx context.Context, org string, id string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/product-ideas/"+url.PathEscape(id)+"/data-models", query, body)
 }
 
 // SignArtifact: Sign the artifact with the organization key
