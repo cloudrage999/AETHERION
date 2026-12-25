@@ -33,7 +33,9 @@ func TestVirtualMachineLifecycle(t *testing.T) {
 	appr := e.login("appr-vm@example.test", "long-enough-password")
 	conn := m(e.do("POST", o+"/connections", tok, map[string]any{"name": "kvm-1", "provider": "libvirt", "discover": true,
 		"config": map[string]any{"host": host, "port": pn}}, 201)["connection"])["id"].(string)
-	e.drive(func() bool { return m(e.do("GET", o+"/connections/"+conn, tok, nil, 200)["connection"])["status"] == "connected" })
+	e.drive(func() bool {
+		return m(e.do("GET", o+"/connections/"+conn, tok, nil, 200)["connection"])["status"] == "connected"
+	})
 	change := func(op string, params map[string]any) map[string]any {
 		t.Helper()
 		c := e.do("POST", o+"/changes", tok, map[string]any{"connection_id": conn, "operation": op, "params": params}, 201)

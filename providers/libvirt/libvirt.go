@@ -109,7 +109,7 @@ func (p *Provider) ValidateConfig(m map[string]any) error {
 
 type dialer struct{ addr string }
 
-func (d dialer) Dial() (net.Conn, error) { return netguard.Dialer(10 * time.Second).Dial("tcp", d.addr) }
+func (d dialer) Dial() (net.Conn, error) { return netguard.Dialer(10*time.Second).Dial("tcp", d.addr) }
 
 func open(ctx context.Context, conn provider.Connection) (*golibvirt.Libvirt, config, error) {
 	c, err := parseConfig(conn.Config)
@@ -170,9 +170,9 @@ func version(v uint64) string { return fmt.Sprintf("%d.%d.%d", v/1000000, (v/100
 
 // domainXML is the part of a domain definition that discovery and verification read.
 type domainXML struct {
-	Name     string `xml:"name"`
-	UUID     string `xml:"uuid"`
-	Memory   struct {
+	Name   string `xml:"name"`
+	UUID   string `xml:"uuid"`
+	Memory struct {
 		Unit  string `xml:"unit,attr"`
 		Value uint64 `xml:",chardata"`
 	} `xml:"memory"`
