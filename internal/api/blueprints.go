@@ -647,3 +647,114 @@ func (s *Server) listBlueprintTests(w http.ResponseWriter, r *http.Request) {
 	}
 	httpx.JSON(w, 200, map[string]any{"items": out})
 }
+
+// createCustomEnvironment installs an environment from a custom architecture (CAP-ENV-008).
+// The composition becomes a signed blueprint version, so the caller needs the rights to
+// write and publish blueprints as well as to install environments.
+func (s *Server) createCustomEnvironment(w http.ResponseWriter, r *http.Request) {
+	t := s.org(w, r, authz.EnvironmentWrite)
+	if t == nil {
+		return
+	}
+	for _, p := range []string{authz.ChangeCreate, authz.BlueprintWrite, authz.BlueprintPublish} {
+		if !t.can(p) {
+			httpx.Fail(w, r, httpx.Errorf(403, "forbidden", "a custom architecture needs %s", p))
+			return
+		}
+	}
+	var in environment.CustomRequest
+	if err := httpx.Decode(r, &in); err != nil {
+		httpx.Fail(w, r, err)
+		return
+	}
+	in.DefaultTTL = s.settings(r, t).DefaultEnvironmentTTLHours
+	var e *environment.Environment
+	var bp *blueprint.Blueprint
+	if err := s.tx(r, t, func(tx pgx.Tx) error {
+		if in.ProjectID != "" && ids.Valid(in.ProjectID) {
+			if err := tenancy.CanUseProject(r.Context(), tx, in.ProjectID, t.P.UserID, t.Role); err != nil {
+				return err
+			}
+		}
+		var err error
+		e, bp, err = s.Environments.CreateCustom(r.Context(), tx, t.Org.ID, t.Org.CellID, t.P.UserID, t.actor(), in, logx.RequestID(r.Context()))
+		return err
+	}); err != nil {
+		httpx.Fail(w, r, mapErr(err))
+		return
+	}
+	httpx.JSON(w, 201, map[string]any{"environment": e, "blueprint": bp})
+}
+
+// Hybrid environment members (CAP-ENV-009).
+func (s *Server) listEnvironmentMembers(w http.ResponseWriter, r *http.Request) {
+	t := s.org(w, r, authz.EnvironmentRead)
+	if t == nil {
+		return
+	}
+	id, ok := s.entityID(w, r)
+	if !ok {
+		return
+	}
+	var out []environment.Member
+	if err := s.tx(r, t, func(tx pgx.Tx) error {
+		if _, err := s.Environments.Get(r.Context(), tx, id); err != nil {
+			return err
+		}
+		var err error
+		out, err = s.Environments.Members(r.Context(), tx, id)
+		return err
+	}); err != nil {
+		httpx.Fail(w, r, mapErr(err))
+		return
+	}
+	httpx.JSON(w, 200, map[string]any{"items": out})
+}
+
+func (s *Server) addEnvironmentMember(w http.ResponseWriter, r *http.Request) {
+	in, ok := decodeInto[environment.MemberInput](w, r)
+	if !ok {
+		return
+	}
+	t := s.org(w, r, authz.EnvironmentWrite)
+	if t == nil {
+		return
+	}
+	// Bringing an entity under or out of management changes its governance.
+	if (in.Mode == "imported" || in.Mode == "customer_managed") && !t.can(authz.InventoryWrite) {
+		httpx.Fail(w, r, httpx.Errorf(403, "forbidden", "%s members change the entity's management mode: needs %s", in.Mode, authz.InventoryWrite))
+		return
+	}
+	id, ok := s.entityID(w, r)
+	if !ok {
+		return
+	}
+	var m *environment.Member
+	if err := s.tx(r, t, func(tx pgx.Tx) error {
+		var err error
+		m, err = s.Environments.AddMember(r.Context(), tx, t.Org.ID, t.Org.CellID, t.actor(), id, in)
+		return err
+	}); err != nil {
+		httpx.Fail(w, r, mapErr(err))
+		return
+	}
+	httpx.JSON(w, 201, m)
+}
+
+func (s *Server) removeEnvironmentMember(w http.ResponseWriter, r *http.Request) {
+	t := s.org(w, r, authz.EnvironmentWrite)
+	if t == nil {
+		return
+	}
+	id, ok := s.entityID(w, r)
+	if !ok {
+		return
+	}
+	if err := s.tx(r, t, func(tx pgx.Tx) error {
+		return s.Environments.RemoveMember(r.Context(), tx, t.Org.ID, t.Org.CellID, t.actor(), id, r.PathValue("mid"))
+	}); err != nil {
+		httpx.Fail(w, r, mapErr(err))
+		return
+	}
+	w.WriteHeader(204)
+}

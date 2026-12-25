@@ -3294,16 +3294,22 @@ domains:
         title: "Configuration mode: Custom architecture"
         mode: native
         phase: 4
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/api/hybridenv_e2e_test.go#TestCustomAndHybridEnvironments"
+        notes: "POST /environments/custom takes bindings, inputs and resources in blueprint form, validates them against installed providers, signs them as blueprint custom-<name> (tagged custom, new patch version per composition) and installs through the normal pipeline; needs blueprint:write and blueprint:publish. Tested on a real PostgreSQL with install and teardown. API only."
       - id: CAP-ENV-009
         title: "Configuration mode: Hybrid (managed, observed, external, imported, customer-managed)"
         mode: native
         phase: 4
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/api/hybridenv_e2e_test.go#TestCustomAndHybridEnvironments"
+        notes: "Environment members beside blueprint resources: observed (watched, freshness shown), imported (management mode imported), customer_managed (management mode external with operator; change policy denies changes to external entities), external (http(s) or host:port endpoint only). Managed resources are the blueprint's own. Teardown leaves members alone. API only."
       - id: CAP-ENV-010
         title: "Environment types: development, test/QA, staging, production, DR, preview, agent sandbox, performance"
         mode: native

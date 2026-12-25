@@ -342,6 +342,20 @@ func (s *Service) onPlanned(ctx context.Context, tx pgx.Tx, job *workflow.Job, r
 		Destructive: op.Destructive, RiskLevel: risk.Level, Environment: env, PlanExact: plan.Exact, ImpactCount: impactCount,
 		ImpactUnknown: !impactKnown, Simulated: caps.Simulated, RestrictedTargets: restricted, EnvironmentOwnedTeardown: origin == "environment_teardown"})
 
+	// Customer-managed resources (management mode external, CAP-ENV-009) are operated by
+	// someone else: AETHERION records them but never changes them.
+	if targetID != nil {
+		var mode, owner string
+		if err := tx.QueryRow(ctx, `SELECT management_mode, coalesce(owner_ref,'') FROM entities WHERE id=$1`, *targetID).Scan(&mode, &owner); err == nil && mode == "external" {
+			msg := "target is customer-managed (management mode external)"
+			if owner != "" {
+				msg += "; operated by " + owner
+			}
+			decision.Effect = authz.EffectDeny
+			decision.Reasons = append(decision.Reasons, authz.Reason{Rule: "external_management", Effect: authz.EffectDeny, Message: msg})
+		}
+	}
+
 	tid := ""
 	if targetID != nil {
 		tid = *targetID
