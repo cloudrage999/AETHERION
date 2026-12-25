@@ -190,6 +190,17 @@ up_perf() {
   echo "export AETHER_TEST_PERF_IMAGE=aetherion/perf-host:test"
 }
 
+up_nfs() {
+  # NFS-Ganesha 4.3 (NFSv3 + MOUNT over TCP) exporting a tmpfs at /export/data, for TestLiveNFS
+  # (CAP-INT-061). The VFS backend needs file handles, which overlayfs lacks; tmpfs has them.
+  docker rm -f aeth-nfs >/dev/null 2>&1 || true
+  docker build -q -t aetherion/nfs-ganesha:test "$(dirname "$0")/targets/nfs-ganesha" >/dev/null
+  docker run -d --privileged --name aeth-nfs --tmpfs /export/data:rw,mode=0755 \
+    -p 127.0.0.1:2049:2049 -p 127.0.0.1:20048:20048 -p 127.0.0.1:111:111 aetherion/nfs-ganesha:test >/dev/null
+  for _ in $(seq 1 30); do docker exec aeth-nfs rpcinfo -p 2>/dev/null | grep -q mountd && break; sleep 1; done
+  echo "export AETHER_TEST_NFS=127.0.0.1"
+}
+
 up_temporal() {
   # Temporal development server (in-memory), for the Temporal dispatch adapter (CAP-KRN-005).
   docker rm -f aeth-temporal >/dev/null 2>&1 || true
@@ -207,7 +218,7 @@ up_woodpecker() {
   local app; app=$(curl -sf -X POST -H "Authorization: token $tok" -H 'Content-Type: application/json' "$gitea/api/v1/user/applications/oauth2" \
     -d '{"name":"woodpecker","redirect_uris":["http://127.0.0.1:8000/authorize"],"confidential_client":true}')
   local cid cs; cid=$(echo "$app" | python3 -c 'import json,sys;print(json.load(sys.stdin)["client_id"])'); cs=$(echo "$app" | python3 -c 'import json,sys;print(json.load(sys.stdin)["client_secret"])')
-  docker rm -f aeth-woodpecker aeth-woodpecker-agent aeth-libvirt >/dev/null 2>&1 || true
+  docker rm -f aeth-woodpecker aeth-woodpecker-agent aeth-libvirt aeth-nfs >/dev/null 2>&1 || true
   docker run -d --name aeth-woodpecker --network host -e WOODPECKER_HOST=http://127.0.0.1:8000 -e WOODPECKER_SERVER_ADDR=127.0.0.1:8000 \
     -e WOODPECKER_GRPC_ADDR=127.0.0.1:9010 -e WOODPECKER_GITEA=true -e WOODPECKER_GITEA_URL=$gitea -e WOODPECKER_GITEA_CLIENT="$cid" \
     -e WOODPECKER_GITEA_SECRET="$cs" -e WOODPECKER_AGENT_SECRET=aeth-agent-secret-0123456789 -e WOODPECKER_ADMIN=aeth -e WOODPECKER_OPEN=true \
@@ -557,6 +568,7 @@ case "${1:-up}" in
   temporal) up_temporal ;;
   libvirt) up_libvirt ;;
   perf) up_perf ;;
+  nfs) up_nfs ;;
   woodpecker) up_woodpecker ;;
   registry2) up_registry2 ;;
   git) up_git ;;

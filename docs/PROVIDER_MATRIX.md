@@ -33,6 +33,7 @@ input is refused at plan time with a business error), **verified** (apply then v
 | `mssql` | database | 0.1.0 | SQL Server 2022 (Developer edition, Linux container) | supported | 3 | 1/1 | 1/1 | 3/3 | 3/3 | 3/3 | 1/1 | 2026-12-12 |
 | `mysql` | database | 0.1.0 | MySQL 8.4 | supported | 2 | 1/1 | 1/1 | 3/3 | 2/2 | 2/2 | 1/1 | 2026-12-12 |
 | `nagios` | observability | 0.1.0 | Nagios Core 4.5 | supported | 3 | 1/1 | 1/1 | 4/4 | 6/6 | 6/6 | 1/1 | 2026-12-12 |
+| `nfs` | storage | 0.1.0 | NFS-Ganesha 4.3 (NFSv3, VFS backend, Ubuntu 24.04 container) | supported | 3 | 1/1 |  | 4/4 | 4/4 | 4/4 | 1/1 | 2026-12-25 |
 | `nftables` | network | 0.1.0 | nftables 1.0.9 on Ubuntu 24.04 | supported | 2 | 1/1 |  | 1/1 | 4/4 | 4/4 | 1/1 | 2026-12-18 |
 | `oci_registry` | registry | 0.1.0 | CNCF Distribution (registry:2) | supported_with_limits | 2 | 1/1 |  | 2/2 | 2/2 | 2/2 | 1/1 | 2026-12-12 |
 | `openfga` | security | 0.1.0 | OpenFGA 1.23 | supported | 3 | 1/1 | 1/1 | 2/2 | 5/5 | 5/5 | 1/1 | 2026-12-12 |
