@@ -2342,6 +2342,11 @@ export class AetherionClient {
     return this.request("GET", `/orgs/${enc(org)}/extensions/namespaces`, query, undefined);
   }
 
+  /** List the console pages declared by active extension installs (GET /orgs/{org}/extensions/ui) */
+  listExtensionUI(org: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/extensions/ui`, query, undefined);
+  }
+
   /** List failover plans (GET /orgs/{org}/failover/plans) */
   listFailoverPlans(org: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/failover/plans`, query, undefined);
@@ -3710,6 +3715,11 @@ export class AetherionClient {
   /** Submit a statement: reads and explains run read-only; writes wait for a second person's approval (POST /orgs/{org}/data/profiles/{id}/queries) */
   submitDataQuery(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/data/profiles/${enc(id)}/queries`, query, body);
+  }
+
+  /** Submit a declared console page's form: values are checked against the declaration, then the extension runs in its sandbox (POST /orgs/{org}/extensions/installs/{id}/ui/{page}/submit) */
+  submitExtensionUI(org: string, id: string, page: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/extensions/installs/${enc(id)}/ui/${enc(page)}/submit`, query, body);
   }
 
   /** Submit postmortem (POST /orgs/{org}/incidents/{id}/postmortem/submit) */

@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 535 |
-| ⚪ planned | 59 |
+| 🟡 prototype | 536 |
+| ⚪ planned | 58 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -42,7 +42,7 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [PMC — Project Management, Collaboration & ITSM](#pmc-project-management-collaboration--itsm) (11, 11 started)
 - [AIC — AI & Compute Factory](#aic-ai--compute-factory) (16, 6 started)
 - [AIF — AI Engineering Fabric & Autopilot](#aif-ai-engineering-fabric--autopilot) (13, 10 started)
-- [EXT — Extensions & Marketplace](#ext-extensions--marketplace) (17, 15 started)
+- [EXT — Extensions & Marketplace](#ext-extensions--marketplace) (17, 16 started)
 - [ADM — Administration](#adm-administration) (6, 6 started)
 - [NEX — AETHERION NEXUS — Engineering Intelligence](#nex-aetherion-nexus--engineering-intelligence) (38, 38 started)
 - [CHG — Change Pipeline](#chg-change-pipeline) (9, 9 started)
@@ -750,7 +750,7 @@ _Source: v6 §21; v7 §6_
 | `CAP-EXT-006` | Isolated build and packaging service<br/><sub>Isolated build and packaging service: network none, uid 65534, read-only root, cap drop ALL, no-new-privileges, memory/cpu/pids/nofile limits, deadline kill; produces jars, wheels, npm packages, binaries and doc sites with SHA-256. Hostile build code tested (no network/secrets/rootfs).</sub> | native | 13 | 🟡 prototype | critical |  |
 | `CAP-EXT-007` | Extension runtime (out-of-process, constrained WASM)<br/><sub>wazero WASI runtime in the worker (out of the control plane): digest check, per-extension memory page limit, deadline that closes the module, stdout/stderr caps, no FS/network/env, compiled-module cache; tests prove timeouts, memory caps and denied host access.</sub> | native | 13 | 🟡 prototype | critical |  |
 | `CAP-EXT-008` | Integration gateway<br/><sub>Integration gateway for extensions: platform events (exact or prefix) fan out to subscribed installs once per event, and HMAC-signed webhooks with delivery de-duplication invoke an install.</sub> | native | 13 | 🟡 prototype | high |  |
-| `CAP-EXT-009` | UI extension framework (declarative or sandboxed) | native | 13 | ⚪ planned | critical |  |
+| `CAP-EXT-009` | UI extension framework (declarative or sandboxed)<br/><sub>Declarative only: extension manifests declare console pages (navigation pages or entity panels for listed entity types) made of text, one form (string, number, boolean, select fields), results (list, key-value, table, JSON at a path of the output) and https links. Declarations are validated at publish (no markup in labels, https links only, bounded sizes). The console renders them with its own components; extensions never ship HTML, scripts or styles. Form values are checked server-side against the declaration before the extension runs in its WebAssembly sandbox (trigger ui); entity panels get only the entity's identity. Sandboxed (iframe/script) UI extensions are not offered.</sub> | native | 13 | 🟡 prototype | critical |  |
 | `CAP-EXT-010` | Trust and verification (signatures, digests, SBOM, provenance, license and vuln scan)<br/><sub>Signatures and digests at publish, module hash re-checked by the worker, admission through the organization's supply-chain policy (SBOM requirement, license policy for the extension and its components, advisory severity) with the module registered as an artifact.</sub> | native | 13 | 🟡 prototype | critical |  |
 | `CAP-EXT-011` | Extension lifecycle manager (staged rollout, health, update policy, rollback, quarantine, uninstall)<br/><sub>Canary rollout by stable percentage, promote, rollback, automatic canary rollback after repeated failures, quarantine after consecutive failures, disable/enable, update policy field, uninstall with dependency protection.</sub> | native | 13 | 🟡 prototype | high |  |
 | `CAP-EXT-012` | Private enterprise registry<br/><sub>Private packages visible only to the owning organization (hidden from search and lookup elsewhere).</sub> | native | 13 | 🟡 prototype | high |  |

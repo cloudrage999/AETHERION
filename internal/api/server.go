@@ -717,6 +717,8 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST "+o+"/extensions/installs/{id}/invoke", s.authn(s.invokeExtension))
 	mux.HandleFunc("GET "+o+"/extensions/installs/{id}/invocations", s.authn(s.listExtInvocations))
 	mux.HandleFunc("GET "+o+"/extensions/invocations/{id}", s.authn(s.getExtInvocation))
+	mux.HandleFunc("GET "+o+"/extensions/ui", s.authn(s.listExtensionUI))
+	mux.HandleFunc("POST "+o+"/extensions/installs/{id}/ui/{page}/submit", s.authn(s.submitExtensionUI))
 	mux.HandleFunc("POST "+o+"/ai/chat", s.authn(s.aiChat))
 	mux.HandleFunc("POST "+o+"/ai/scan", s.authn(s.aiScan))
 	mux.HandleFunc("GET "+o+"/ai/requests", s.authn(s.listAIRequests))

@@ -464,6 +464,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-EXT-006` | Isolated build and packaging service | 🟡 prototype |  | `providers/docker/build.go`<br/>`pkg/provider/build.go`<br/>`internal/docbuild/docbuild.go`<br/>`internal/api/toolchain_e2e_test.go`<br/>`internal/api/docbuild_e2e_test.go` |
 | `CAP-EXT-007` | Extension runtime (out-of-process, constrained WASM) | 🟡 prototype |  | `internal/sandbox/wasm.go`<br/>`internal/sandbox/wasm_test.go#TestRun`<br/>`internal/sandbox/wasm_test.go#TestNoHostAccess`<br/>`internal/worker/extension.go` |
 | `CAP-EXT-008` | Integration gateway | 🟡 prototype |  | `internal/extensions/lifecycle.go`<br/>`internal/extensions/installs.go`<br/>`internal/api/extensions_e2e_test.go#TestExtensions` |
+| `CAP-EXT-009` | UI extension framework (declarative or sandboxed) | 🟡 prototype |  | `internal/api/extui_e2e_test.go#TestExtensionUI`<br/>`internal/extensions/ui_test.go#TestExampleManifestUI`<br/>`web/src/components/ExtensionPage.tsx`<br/>`docs/guides/extensions.md` |
 | `CAP-EXT-010` | Trust and verification (signatures, digests, SBOM, provenance, license and vuln scan) | 🟡 prototype |  | `internal/extensions/installs.go`<br/>`internal/extensions/manifest.go`<br/>`internal/api/extensions_e2e_test.go#TestExtensions` |
 | `CAP-EXT-011` | Extension lifecycle manager (staged rollout, health, update policy, rollback, quarantine, uninstall) | 🟡 prototype |  | `internal/extensions/installs.go`<br/>`internal/extensions/lifecycle.go`<br/>`internal/api/extensions_e2e_test.go#TestExtensions` |
 | `CAP-EXT-012` | Private enterprise registry | 🟡 prototype |  | `internal/extensions/registry.go`<br/>`internal/api/extensions_e2e_test.go#TestExtensions` |
@@ -556,6 +557,6 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 - **Phase 10** (1): CAP-INT-096
 - **Phase 11** (2): CAP-UXW-003, CAP-BRK-008
 - **Phase 12** (14): CAP-INT-102, CAP-AIC-001, CAP-AIC-002, CAP-AIC-003, CAP-AIC-004, CAP-AIC-007, CAP-AIC-008, CAP-AIC-011, CAP-AIC-012, CAP-AIC-013, CAP-AIC-016, CAP-AIF-009, CAP-AIF-012, CAP-AIF-013
-- **Phase 13** (2): CAP-EXT-009, CAP-EXT-014
+- **Phase 13** (1): CAP-EXT-014
 - **Phase 14** (8): CAP-KRN-005, CAP-INF-005, CAP-DPL-003, CAP-DPL-004, CAP-DPL-005, CAP-DPL-007, CAP-DPL-008, CAP-DPL-010
 - **Phase 15** (10): CAP-RES-013, CAP-INT-008, CAP-INT-009, CAP-INT-018, CAP-UXW-006, CAP-BRK-012, CAP-INF-004, CAP-MIG-023, CAP-MIG-024, CAP-MIG-034
