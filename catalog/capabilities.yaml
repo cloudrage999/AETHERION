@@ -6277,9 +6277,13 @@ domains:
         title: "EVOLUTION ENGINE: staged evolution paths with validation, pilots and decommissioning decisions"
         mode: native
         phase: 15
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/api/evolution_e2e_test.go#TestEvolutionPaths"
+          - "docs/guides/evolution-paths.md"
+        notes: "Staged evolution paths linked to evolution findings and services: prepare, pilot, coexist, cutover and decommission stages with criteria validated against records (succeeded change, no open sev1/sev2 incidents, ready readiness evaluation) or attested by someone other than the owner; stages advance only when every criterion is met; decommissioning is a separate decision by an approver that resolves the finding or keeps both. The path references the changes that do the work; it does not run them or shift traffic itself."
   - code: CHG
     name: "Change Pipeline"
     source: "Blueprint ch.8; v6 §22.6"
@@ -6607,10 +6611,13 @@ domains:
         title: "Architecture evolution paths with coexistence and rollback"
         mode: native
         phase: 15
-        status: planned
+        status: prototype
         security: low
         airgap: full
-        notes: "EXPERT RECOMMENDATION"
+        evidence:
+          - "internal/api/evolution_e2e_test.go#TestEvolutionPaths"
+          - "docs/guides/evolution-paths.md"
+        notes: "Evolution paths require rollback plans for pilot, coexistence and cutover stages and a pilot or coexistence stage before any cutover; any of those stages can be rolled back to the previous one, which must be validated again; the path reports since when both states coexist, rollback counts and full audited history. Traffic shifting itself is done by referenced changes."
       - id: CAP-XPR-005
         title: "Capability maturity scoring and connector conformance scorecards"
         mode: native
