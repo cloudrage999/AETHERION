@@ -1,0 +1,68 @@
+{
+  "provider": "woodpecker",
+  "version": "0.1.0",
+  "contract_version": "1.0",
+  "tested_versions": [
+    "Woodpecker 3.21 with the Gitea 1.22 forge and the Docker backend"
+  ],
+  "test": "TestLiveWoodpecker",
+  "run_at": "2026-12-25T14:12:42.155197673Z",
+  "results": [
+    {
+      "check": "declaration",
+      "passed": true
+    },
+    {
+      "check": "auth_failure",
+      "passed": true,
+      "detail": "error the API refused the credentials, code auth_failed"
+    },
+    {
+      "check": "refuses_invalid",
+      "operation": "woodpecker.activate_repo",
+      "passed": true,
+      "detail": "class business, code conflict"
+    },
+    {
+      "check": "refuses_invalid",
+      "operation": "woodpecker.run_pipeline",
+      "passed": true,
+      "detail": "class business, code not_found"
+    },
+    {
+      "check": "verified",
+      "operation": "woodpecker.activate_repo",
+      "passed": true,
+      "detail": "outcome verified, expected verified"
+    },
+    {
+      "check": "idempotent",
+      "operation": "woodpecker.activate_repo",
+      "passed": true,
+      "detail": "re-plan noop=true, mutating changes=false"
+    },
+    {
+      "check": "refuses_invalid",
+      "operation": "woodpecker.run_pipeline",
+      "passed": true,
+      "detail": "class business, code conflict"
+    },
+    {
+      "check": "refuses_invalid",
+      "operation": "woodpecker.run_pipeline",
+      "passed": true,
+      "detail": "class business, code conflict"
+    },
+    {
+      "check": "verified",
+      "operation": "woodpecker.run_pipeline",
+      "passed": true,
+      "detail": "outcome verified, expected verified"
+    },
+    {
+      "check": "discovery",
+      "passed": true,
+      "detail": "8 entities, 7 relationships"
+    }
+  ]
+}

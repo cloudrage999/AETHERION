@@ -1492,10 +1492,13 @@ domains:
         title: "Woodpecker CI"
         mode: connected
         phase: 5
-        status: planned
+        status: prototype
         security: medium
         airgap: full
         providers: ["Woodpecker"]
+        evidence:
+          - "providers/woodpecker/woodpecker_test.go#TestLiveWoodpecker"
+        notes: "Woodpecker 3 REST provider tested live with a Gitea 1.22 forge and a Docker agent: discovery of server, agents, active repositories and recent pipelines; repository activation; manual pipelines with variables followed to success or failure. Pipeline definitions, secrets and cron are not managed; GitHub, GitLab and Forgejo forges are untested."
       - id: CAP-INT-030
         title: "Harbor"
         mode: connected

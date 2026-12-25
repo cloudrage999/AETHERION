@@ -53,6 +53,7 @@ import (
 	"github.com/aetherion/aetherion/providers/tempo"
 	"github.com/aetherion/aetherion/providers/vaultpki"
 	"github.com/aetherion/aetherion/providers/webdav"
+	"github.com/aetherion/aetherion/providers/woodpecker"
 	"github.com/aetherion/aetherion/providers/zabbix"
 )
 
@@ -86,6 +87,7 @@ func Default() *Registry {
 	r.Register(loki.New())
 	r.Register(mssql.New())
 	r.Register(oracle.New())
+	r.Register(woodpecker.New())
 	r.Register(ociregistry.New())
 	r.Register(rabbitmq.New())
 	r.Register(redis.New())

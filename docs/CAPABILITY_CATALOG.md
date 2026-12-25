@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 545 |
-| ⚪ planned | 49 |
+| 🟡 prototype | 546 |
+| ⚪ planned | 48 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -20,7 +20,7 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [SEC — Security & Governance](#sec-security--governance) (30, 30 started)
 - [RES — Unified Resource Model & Inventory](#res-unified-resource-model--inventory) (13, 13 started)
 - [PRV — Provider Framework](#prv-provider-framework) (10, 10 started)
-- [INT — Integration Catalog](#int-integration-catalog) (104, 87 started)
+- [INT — Integration Catalog](#int-integration-catalog) (104, 88 started)
 - [CMD — Command Center](#cmd-command-center) (4, 4 started)
 - [UXW — Unified User Experience](#uxw-unified-user-experience) (6, 5 started)
 - [PRJ — Products & Projects](#prj-products--projects) (4, 4 started)
@@ -221,7 +221,7 @@ _Source: v6 §28; v7 §10_
 | `CAP-INT-026` | Forgejo | connected | 2 | ⚪ planned | medium | Forgejo |
 | `CAP-INT-027` | Jenkins<br/><sub>Jenkins JSON API with user and API token: discovery of controller, agents, jobs and folders (two levels) with recent builds; builds with declared parameters only, followed from the queue to the result (non-SUCCESS fails the change); enable/disable jobs. Tested against the Jenkins LTS (JDK 21) image. Job definitions, plugins and credentials are read-only; concurrent builds of one job are not told apart in verification.</sub> | connected | 5 | 🟡 prototype | medium | Jenkins |
 | `CAP-INT-028` | Tekton | connected | 5 | ⚪ planned | medium | Tekton |
-| `CAP-INT-029` | Woodpecker CI | connected | 5 | ⚪ planned | medium | Woodpecker |
+| `CAP-INT-029` | Woodpecker CI<br/><sub>Woodpecker 3 REST provider tested live with a Gitea 1.22 forge and a Docker agent: discovery of server, agents, active repositories and recent pipelines; repository activation; manual pipelines with variables followed to success or failure. Pipeline definitions, secrets and cron are not managed; GitHub, GitLab and Forgejo forges are untested.</sub> | connected | 5 | 🟡 prototype | medium | Woodpecker |
 | `CAP-INT-030` | Harbor | connected | 5 | ⚪ planned | medium | Harbor |
 | `CAP-INT-031` | OCI registries<br/><sub>OCI Distribution API: discovery of repositories, tags and digests; promotion of an image by digest to a tag (manifest bytes copied unchanged) verified by resolving the tag. Tested against CNCF Distribution (registry:2). Harbor and token-service registries are implemented through the Bearer challenge flow but not tested.</sub> | connected | 5 | 🟡 prototype | medium | OCI |
 | `CAP-INT-032` | OpenTelemetry<br/><sub>aetherd and aeth-worker export their own spans over OTLP/HTTP JSON (own exporter, no SDK): route-template server spans, W3C traceparent continued, job spans. Tested by reading the traces back from a real Jaeger OTLP receiver. Worker job spans do not yet continue the API trace; metrics and logs are not exported over OTLP.</sub> | connected | 7 | 🟡 prototype | low | OpenTelemetry |
