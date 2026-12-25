@@ -7288,6 +7288,92 @@ paths:
       requestBody: { content: { application/json: { schema: { type: object } } } }
       responses:
         "200": { description: OK }
+  /orgs/{org}/evolution/paths:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      operationId: listEvolutionPaths
+      tags: [nexus]
+      summary: "List staged evolution paths"
+      x-permission: memory:read
+      responses:
+        "200": { description: OK }
+    post:
+      operationId: createEvolutionPath
+      tags: [nexus]
+      summary: "Create a staged evolution path (prepare, pilot, coexist, cutover, decommission) with criteria and rollback plans"
+      x-permission: memory:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "201": { description: OK }
+  /orgs/{org}/evolution/paths/{id}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      operationId: getEvolutionPath
+      tags: [nexus]
+      summary: "Read an evolution path with stage results and history"
+      x-permission: memory:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/evolution/paths/{id}/start:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      operationId: startEvolutionPath
+      tags: [nexus]
+      summary: "Start an evolution path"
+      x-permission: memory:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/evolution/paths/{id}/attest:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      operationId: attestEvolutionCriterion
+      tags: [nexus]
+      summary: "Attest a manual criterion of the current stage (not the path's owner)"
+      x-permission: memory:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/evolution/paths/{id}/advance:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      operationId: advanceEvolutionPath
+      tags: [nexus]
+      summary: "Validate the current stage against records and move on when every criterion is met"
+      x-permission: memory:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/evolution/paths/{id}/rollback:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      operationId: rollbackEvolutionStage
+      tags: [nexus]
+      summary: "Roll a pilot, coexistence or cutover stage back to the stage before it"
+      x-permission: memory:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/evolution/paths/{id}/decision:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      operationId: decideDecommission
+      tags: [nexus]
+      summary: "Decide decommissioning: retire the old state or keep both (an approver other than the owner)"
+      x-permission: memory:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/evolution/paths/{id}/abandon:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      operationId: abandonEvolutionPath
+      tags: [nexus]
+      summary: "Abandon an evolution path"
+      x-permission: memory:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
 components:
   securitySchemes:
     bearer:

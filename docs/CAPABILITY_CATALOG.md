@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 527 |
-| ⚪ planned | 67 |
+| 🟡 prototype | 529 |
+| ⚪ planned | 65 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -44,11 +44,11 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [AIF — AI Engineering Fabric & Autopilot](#aif-ai-engineering-fabric--autopilot) (13, 9 started)
 - [EXT — Extensions & Marketplace](#ext-extensions--marketplace) (17, 15 started)
 - [ADM — Administration](#adm-administration) (6, 6 started)
-- [NEX — AETHERION NEXUS — Engineering Intelligence](#nex-aetherion-nexus--engineering-intelligence) (38, 36 started)
+- [NEX — AETHERION NEXUS — Engineering Intelligence](#nex-aetherion-nexus--engineering-intelligence) (38, 37 started)
 - [CHG — Change Pipeline](#chg-change-pipeline) (9, 9 started)
 - [DPL — Deployment Profiles](#dpl-deployment-profiles) (10, 3 started)
 - [REL — Reliability, Performance & Quality Engineering](#rel-reliability-performance--quality-engineering) (9, 8 started)
-- [XPR — Expert Recommendations](#xpr-expert-recommendations) (8, 7 started)
+- [XPR — Expert Recommendations](#xpr-expert-recommendations) (8, 8 started)
 
 ## KRN Platform Kernel
 
@@ -816,7 +816,7 @@ _Source: v6 §22; v7 §5_
 | `CAP-NEX-035` | COST INTELLIGENCE: architecture choices linked to actual and projected costs<br/><sub>Decided plans tied to a project compare the fixed projection with the project's actual cost records over the last 30 days (no_data / within_10pct / over / under, delta and percentage).</sub> | native | 11 | 🟡 prototype | low |  |
 | `CAP-NEX-036` | ENGINEERING KNOWLEDGE GRAPH: decisions, rationale, incidents, lessons, constraints, outcomes<br/><sub>Typed links between decisions, lessons, incidents, services, entities, changes, deployments, projects, findings and unknowns, plus topology and operations facts, explored as a neighbourhood graph up to 3 hops.</sub> | native | 9 | 🟡 prototype | low |  |
 | `CAP-NEX-037` | EVOLUTION ENGINE: detectors for SPOFs, duplicate tools, overprovisioning, legacy, security weaknesses, cost, deployment complexity<br/><sub>Hourly detectors for single points of failure, unowned tier 1-2 services, overprovisioned capacity, versions past end of life (built-in, dated table for PostgreSQL, Kubernetes and MySQL) and duplicate CI, metric or scanning tools; findings resolve when no longer detected and can be accepted with a reason.</sub> | native | 15 | 🟡 prototype | medium |  |
-| `CAP-NEX-038` | EVOLUTION ENGINE: staged evolution paths with validation, pilots and decommissioning decisions | native | 15 | ⚪ planned | high |  |
+| `CAP-NEX-038` | EVOLUTION ENGINE: staged evolution paths with validation, pilots and decommissioning decisions<br/><sub>Staged evolution paths linked to evolution findings and services: prepare, pilot, coexist, cutover and decommission stages with criteria validated against records (succeeded change, no open sev1/sev2 incidents, ready readiness evaluation) or attested by someone other than the owner; stages advance only when every criterion is met; decommissioning is a separate decision by an approver that resolves the finding or keeps both. The path references the changes that do the work; it does not run them or shift traffic itself.</sub> | native | 15 | 🟡 prototype | high |  |
 
 ## CHG Change Pipeline
 
@@ -876,7 +876,7 @@ _Source: v6 §33_
 | `CAP-XPR-001` | Counterfactual engineering (actual vs alternative plans and baselines)<br/><sub>Counterfactual analysis of decided architecture plans: observed project cost since the decision against an equal pre-decision baseline, calibration of the chosen projection, every alternative re-priced on the decision's rate card with calibrated estimates and the monthly difference to actual (labelled estimate; the chosen one observed), change counts and failure rates before and after, confidence from data volume and listed assumptions. Cost and change outcomes only; reliability and performance counterfactuals are not modelled.</sub> | native | 9 | 🟡 prototype | low |  |
 | `CAP-XPR-002` | Architecture decision intelligence (ADR rationale linked to topology, incidents, costs)<br/><sub>ADRs link to services, projects and entities; the decision view shows incidents, deployment failures and actual costs of linked subjects in the 90 days before and after, labelled as correlation.</sub> | native | 9 | 🟡 prototype | low |  |
 | `CAP-XPR-003` | Change risk benchmarking from internal outcomes without false statistical confidence<br/><sub>Benchmarks a service against the rest of the organization from internal outcomes only; says 'no meaningful difference' when Wilson intervals overlap and 'unknown' below 10 deployments.</sub> | native | 9 | 🟡 prototype | low |  |
-| `CAP-XPR-004` | Architecture evolution paths with coexistence and rollback<br/><sub>EXPERT RECOMMENDATION</sub> | native | 15 | ⚪ planned | low |  |
+| `CAP-XPR-004` | Architecture evolution paths with coexistence and rollback<br/><sub>Evolution paths require rollback plans for pilot, coexistence and cutover stages and a pilot or coexistence stage before any cutover; any of those stages can be rolled back to the previous one, which must be validated again; the path reports since when both states coexist, rollback counts and full audited history. Traffic shifting itself is done by referenced changes.</sub> | native | 15 | 🟡 prototype | low |  |
 | `CAP-XPR-005` | Capability maturity scoring and connector conformance scorecards<br/><sub>Maturity score per catalog domain (planned 0, prototype 1, beta 2, ga 3; share of all-ga) with evidence coverage; connector scorecards check each provider declaration for contract version, tested versions, discovery, rollback and risk declarations, documented limits, catalog mapping, backup and configuration.</sub> | native | 3 | 🟡 prototype | low |  |
 | `CAP-XPR-006` | Integration health and freshness score<br/><sub>Every connection, metric source and pipeline is scored on freshness against its expected interval (60%) and error-free operation (40%), capped at fair until it produces data.</sub> | native | 2 | 🟡 prototype | low |  |
 | `CAP-XPR-007` | Tenant portability and export formats to reduce lock-in<br/><sub>Organization export as documented JSON (aetherion-export/v1), table by table with a SHA-256 per table; secret values, sessions, token hashes, CA and signing keys are excluded; tenant and cell identifiers are stripped. Import is not provided yet.</sub> | native | 14 | 🟡 prototype | low |  |
