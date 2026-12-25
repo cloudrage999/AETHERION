@@ -46,3 +46,30 @@ Tested by `providers/velero/velero_test.go#TestLiveVelero` (CRDs from Velero 1.1
 via `scripts/test-targets.sh velero-crds`; simulated controller here, real Velero with S3-compatible
 storage in the CI kind job, which also checks that a restored ConfigMap appears in the mapped
 namespace).
+
+## Crossplane (`crossplane`, CAP-INT-018)
+
+- **Configuration:** the shared settings plus `wait_seconds` (default 900).
+- **Health:** `pkg.crossplane.io/v1` is served and every installed package reports `Healthy`.
+- **Discovery:** providers, functions and configurations (package reference, current revision,
+  Installed and Healthy), compositions (composite type, mode), composite resource definitions
+  (group, kind, referenceable version, scope, Established) and every composite resource of an
+  established XRD with its Ready and Synced conditions and the resources it composed.
+- **`crossplane.install_package`:** a provider, function or configuration from an OCI package
+  that must be pinned by a version tag or digest (`:latest` and untagged references are refused).
+  An existing package created by AETHERION with another reference is updated in place. Verified
+  when Crossplane reports Installed and Healthy with the requested reference.
+- **`crossplane.remove_package`:** refused for a provider while managed resources of its kinds
+  exist (found through the provider revision's CRDs).
+- **`crossplane.create_resource`:** a composite resource of an established XRD at its
+  referenceable version; namespaced XRDs (Crossplane v2) need a namespace within the connection's
+  allowlist, cluster-scoped ones refuse one. `spec.crossplane` is Crossplane's and refused.
+  The plan warns that what is provisioned depends on the composition. Verified Synced and Ready.
+- **`crossplane.delete_resource`:** the plan counts the composed resources and warns that
+  Crossplane deletes them unless their deletion policy is Orphan; verified when the composite is gone.
+
+Tested by `providers/crossplane/crossplane_test.go#TestLiveCrossplane` (Crossplane 2.0's CRDs from
+its image via `scripts/test-targets.sh crossplane-crds`, a namespaced XRD; package, XRD and
+composite controllers simulated here). The CI kind job runs real Crossplane for the package
+install, health and removal; composite resources against real cloud providers are not exercised
+anywhere, because that needs cloud credentials.

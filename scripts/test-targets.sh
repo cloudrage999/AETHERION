@@ -257,6 +257,17 @@ up_velero_crds() {
   echo "export AETHER_TEST_VELERO_CRDS=1"
 }
 
+up_crossplane_crds() {
+  # Crossplane 2.0's CRDs (CAP-INT-018), copied from the crossplane image (which ships them in
+  # /crds), applied to the k3s target. API only, like up_velero_crds.
+  local dir cid; dir=$(mktemp -d)
+  cid=$(docker create crossplane/crossplane:v2.0.2)
+  docker cp "$cid:/crds" "$dir/" >/dev/null && docker rm "$cid" >/dev/null
+  for f in "$dir"/crds/*.yaml; do docker cp "$f" aeth-k3s:/tmp/xp-crd.yaml && docker exec aeth-k3s kubectl apply --server-side -f /tmp/xp-crd.yaml >/dev/null; done
+  rm -rf "$dir"
+  echo "export AETHER_TEST_CROSSPLANE_CRDS=1"
+}
+
 up_meshcentral() {
   # MeshCentral 1.3.3 (CAP-INT-043) from npm on this host, on https://127.0.0.1:4434 with its own
   # root CA (certificate name mesh.aeth.test), local accounts and no agents. One admin account.
@@ -647,6 +658,7 @@ case "${1:-up}" in
   mlflow) up_mlflow ;;
   meshcentral) up_meshcentral ;;
   velero-crds) up_velero_crds ;;
+  crossplane-crds) up_crossplane_crds ;;
   woodpecker) up_woodpecker ;;
   registry2) up_registry2 ;;
   git) up_git ;;
@@ -670,5 +682,5 @@ case "${1:-up}" in
   sshd) up_sshd ;;
   down) docker rm -f aeth-k3s aeth-sshd aeth-mysql aeth-valkey aeth-mongo aeth-redpanda aeth-kafka aeth-rabbitmq aeth-clickhouse aeth-s3 aeth-mssql aeth-webdav aeth-smb aeth-nats aeth-registry aeth-jaeger aeth-grafana aeth-loki aeth-alertmanager aeth-tempo aeth-jenkins aeth-pulsar aeth-ansible-host aeth-pdns aeth-pdns-src aeth-pg-host aeth-redfish aeth-openfga aeth-zabbix-web aeth-zabbix aeth-zbx-db aeth-fw aeth-lb aeth-lb-s1 aeth-lb-s2 aeth-lb-s3 aeth-prometheus aeth-pg17 aeth-pgl-src aeth-pgl-dst aeth-registry2 aeth-gitea-a aeth-gitea-b aeth-grafana2 aeth-pg-primary aeth-pg-standby aeth-oracle aeth-temporal aeth-woodpecker aeth-woodpecker-agent aeth-libvirt aeth-libvirt-b aeth-nfs >/dev/null 2>&1 || true
     (cd /tmp/aeth-harbor/compose 2>/dev/null && docker compose -p aeth-harbor down -v >/dev/null 2>&1) || true ;;
-  *) echo "usage: $0 up|k3s|sshd|data|observability|delivery|ansible|dns|pgbackrest|workspaces|infra|chart-images|libvirt|perf|nfs|harbor|mlflow|meshcentral|velero-crds|down" >&2; exit 2 ;;
+  *) echo "usage: $0 up|k3s|sshd|data|observability|delivery|ansible|dns|pgbackrest|workspaces|infra|chart-images|libvirt|perf|nfs|harbor|mlflow|meshcentral|velero-crds|crossplane-crds|down" >&2; exit 2 ;;
 esac

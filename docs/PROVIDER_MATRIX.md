@@ -15,6 +15,7 @@ input is refused at plan time with a business error), **verified** (apply then v
 | `alertmanager` | observability | 0.1.0 | Alertmanager 0.27 | supported | 2 | 1/1 |  | 2/2 | 2/2 | 2/2 | 1/1 | 2026-12-12 |
 | `ansible` | configuration | 0.1.0 | ansible-core 2.17 against Ubuntu 24.04 over OpenSSH | supported | 1 | 1/1 |  | 1/1 | 1/1 |  | 1/1 | 2026-12-12 |
 | `clickhouse` | database | 0.1.0 | ClickHouse 24.8 | supported | 2 | 1/1 | 1/1 | 2/2 | 2/2 | 2/2 | 1/1 | 2026-12-12 |
+| `crossplane` | infrastructure_as_code | 0.1.0 | Crossplane 2.0 CRDs on k3s 1.31 (controller simulated in this repository's tests; real Crossplane in the CI kind job) | supported | 4 |  |  |  |  |  |  | no report |
 | `dnsxfr` | network | 0.1.0 | PowerDNS Authoritative 4.9 as transfer source | supported | 0 |  |  |  |  |  |  | no report |
 | `docker` | compute | 0.1.0 | Docker Engine 29 (API 1.44 requested) | supported | 11 | 1/1 |  | 9/9 | 17/17 | 16/16 | 2/2 | 2026-12-18 |
 | `git` | delivery | 0.1.0 | Gitea 1.22 | supported | 1 | 1/1 |  |  |  |  |  | 2026-12-18 |
