@@ -1836,6 +1836,10 @@ class _Operations:
         """Publisher namespaces (GET /orgs/{org}/extensions/namespaces)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/extensions/namespaces", query, None)
 
+    def list_extension_u_i(self, org, query=None):
+        """List the console pages declared by active extension installs (GET /orgs/{org}/extensions/ui)"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/extensions/ui", query, None)
+
     def list_failover_plans(self, org, query=None):
         """List failover plans (GET /orgs/{org}/failover/plans)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/failover/plans", query, None)
@@ -2931,6 +2935,10 @@ class _Operations:
     def submit_data_query(self, org, id, query=None, body=None):
         """Submit a statement: reads and explains run read-only; writes wait for a second person's approval (POST /orgs/{org}/data/profiles/{id}/queries)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/data/profiles/{_q(id, safe='')}/queries", query, body)
+
+    def submit_extension_u_i(self, org, id, page, query=None, body=None):
+        """Submit a declared console page's form: values are checked against the declaration, then the extension runs in its sandbox (POST /orgs/{org}/extensions/installs/{id}/ui/{page}/submit)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/extensions/installs/{_q(id, safe='')}/ui/{_q(page, safe='')}/submit", query, body)
 
     def submit_postmortem(self, org, id, query=None):
         """Submit postmortem (POST /orgs/{org}/incidents/{id}/postmortem/submit)"""
