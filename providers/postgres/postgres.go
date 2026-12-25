@@ -92,10 +92,10 @@ func (p *Provider) Describe() provider.Capabilities {
 		Limitations: []string{
 			"Discovery reads system catalogs only; it does not sample table data.",
 			"Row counts are planner estimates (pg_class.reltuples), labeled as estimates.",
-			"Logical replication, publications and foreign servers are not yet discovered.",
+			"Logical replication, publications and foreign servers are not yet discovered (coexistence creates and removes its own).",
 			"Only PostgreSQL 16 is tested in CI; other versions are unverified.",
 		},
-		CatalogIDs: []string{"CAP-INT-048", "CAP-DAT-015", "CAP-DAT-002", "CAP-BDR-014", "CAP-AIC-009"},
+		CatalogIDs: []string{"CAP-INT-048", "CAP-DAT-015", "CAP-DAT-002", "CAP-BDR-014", "CAP-AIC-009", "CAP-MIG-018"},
 	}
 }
 

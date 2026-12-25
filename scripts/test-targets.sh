@@ -172,6 +172,21 @@ up_pg17() {
   echo "export AETHER_TEST_PG17=127.0.0.1:5433 AETHER_TEST_PG17_PASSWORD=aeth-test-pw"
 }
 
+up_pglogical() {
+  # Two PostgreSQL 17 servers for coexistence by logical replication: the source (wal_level=logical)
+  # on 127.0.0.1:5446 and the target on 127.0.0.1:5447. The target reaches the source at the
+  # source container's address, which is exported as AETHER_TEST_PGL_SRC_INTERNAL.
+  docker rm -f aeth-pgl-src aeth-pgl-dst >/dev/null 2>&1 || true
+  docker run -d --name aeth-pgl-src -p 127.0.0.1:5446:5432 -e POSTGRES_PASSWORD=aeth-test-pw postgres:17-alpine \
+    -c wal_level=logical -c max_replication_slots=10 -c max_wal_senders=10 >/dev/null
+  docker run -d --name aeth-pgl-dst -p 127.0.0.1:5447:5432 -e POSTGRES_PASSWORD=aeth-test-pw postgres:17-alpine >/dev/null
+  for c in aeth-pgl-src aeth-pgl-dst; do
+    for _ in $(seq 1 30); do docker exec "$c" pg_isready -U postgres -h 127.0.0.1 >/dev/null 2>&1 && break; sleep 1; done
+  done
+  local ip; ip=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' aeth-pgl-src)
+  echo "export AETHER_TEST_PGL_SRC=127.0.0.1:5446 AETHER_TEST_PGL_DST=127.0.0.1:5447 AETHER_TEST_PGL_PASSWORD=aeth-test-pw AETHER_TEST_PGL_SRC_INTERNAL=$ip:5432"
+}
+
 up_registry2() {
   # A second, empty registry on 127.0.0.1:5001 as the target of artifact repository migrations.
   docker rm -f aeth-registry2 >/dev/null 2>&1 || true
@@ -479,6 +494,7 @@ case "${1:-up}" in
   lb) up_lb ;;
   prometheus) up_prometheus ;;
   pg17) up_pg17 ;;
+  pglogical) up_pglogical ;;
   pgvector) up_pgvector ;;
   registry2) up_registry2 ;;
   git) up_git ;;
@@ -500,6 +516,6 @@ case "${1:-up}" in
   data) up_data ;;
   k3s) up_k3s ;;
   sshd) up_sshd ;;
-  down) docker rm -f aeth-k3s aeth-sshd aeth-mysql aeth-valkey aeth-mongo aeth-redpanda aeth-kafka aeth-rabbitmq aeth-clickhouse aeth-s3 aeth-mssql aeth-webdav aeth-smb aeth-nats aeth-registry aeth-jaeger aeth-grafana aeth-loki aeth-alertmanager aeth-tempo aeth-jenkins aeth-pulsar aeth-ansible-host aeth-pdns aeth-pdns-src aeth-pg-host aeth-redfish aeth-openfga aeth-zabbix-web aeth-zabbix aeth-zbx-db aeth-fw aeth-lb aeth-lb-s1 aeth-lb-s2 aeth-lb-s3 aeth-prometheus aeth-pg17 aeth-registry2 aeth-gitea-a aeth-gitea-b aeth-grafana2 aeth-pg-primary aeth-pg-standby >/dev/null 2>&1 || true ;;
+  down) docker rm -f aeth-k3s aeth-sshd aeth-mysql aeth-valkey aeth-mongo aeth-redpanda aeth-kafka aeth-rabbitmq aeth-clickhouse aeth-s3 aeth-mssql aeth-webdav aeth-smb aeth-nats aeth-registry aeth-jaeger aeth-grafana aeth-loki aeth-alertmanager aeth-tempo aeth-jenkins aeth-pulsar aeth-ansible-host aeth-pdns aeth-pdns-src aeth-pg-host aeth-redfish aeth-openfga aeth-zabbix-web aeth-zabbix aeth-zbx-db aeth-fw aeth-lb aeth-lb-s1 aeth-lb-s2 aeth-lb-s3 aeth-prometheus aeth-pg17 aeth-pgl-src aeth-pgl-dst aeth-registry2 aeth-gitea-a aeth-gitea-b aeth-grafana2 aeth-pg-primary aeth-pg-standby >/dev/null 2>&1 || true ;;
   *) echo "usage: $0 up|k3s|sshd|data|observability|delivery|ansible|dns|pgbackrest|workspaces|infra|chart-images|down" >&2; exit 2 ;;
 esac

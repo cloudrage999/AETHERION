@@ -27,6 +27,7 @@ import (
 	"github.com/aetherion/aetherion/internal/catalog"
 	"github.com/aetherion/aetherion/internal/change"
 	"github.com/aetherion/aetherion/internal/chaos"
+	"github.com/aetherion/aetherion/internal/coexist"
 	"github.com/aetherion/aetherion/internal/compliance"
 	"github.com/aetherion/aetherion/internal/dataexp"
 	"github.com/aetherion/aetherion/internal/dataset"
@@ -192,9 +193,11 @@ func Build(cfg *config.Config, d *db.DB, log *slog.Logger) (*api.Server, error) 
 	eg.Register()
 	dmig := &dnsmig.Service{Engine: eng, Registry: reg, Discovery: disc, Changes: chg, Evidence: ev}
 	dmig.Register()
+	coex := &coexist.Service{Engine: eng, Registry: reg, Discovery: disc, Evidence: ev}
+	coex.Register()
 	return &api.Server{Cfg: cfg, DB: d, Log: log, Identity: idn, Engine: eng, Registry: reg, Evidence: ev,
 		Secrets: sec, Discovery: disc, Changes: chg, Blueprints: bps, Environments: envs, Resources: res,
-		Dispatcher: disp, Catalog: cat, Access: &access.Service{Evidence: ev}, FinOps: fin, Backups: bk, Migrations: mig, Ops: opsSvc, Compliance: comp, DR: drSvc, OpsKit: &opskit.Service{Ops: opsSvc, Backups: bk, DR: drSvc, Changes: chg}, Products: &product.Service{Evidence: ev, Ops: opsSvc, Blueprints: bps, Environments: envs, Delivery: dlv, Workspaces: wsp}, SupplyChain: sc, Quality: qs, Federation: &federation.Service{DB: d, Identity: idn, Secrets: sec, SessionTTL: cfg.SessionTTL, Log: log}, Oracle: &oracle.Service{DB: d, Secrets: sec, Log: log}, Memory: &memory.Service{DB: d}, DevPortal: dp, Data: dx, PM: pmSvc, Extensions: ext, AI: &ai.Service{DB: d, Identity: idn, Secrets: sec}, Brokerage: &brokerage.Service{DB: d, Resources: res}, Transfers: trf, Benchmarks: bm, Workspaces: wsp, Workload: &workload.Service{DB: d, Sealer: sec, CellID: cfg.CellID, CertTTL: cfg.WorkerCertTTL}, Policies: pol, Remote: &remote.Service{DB: d, Evidence: ev, Secrets: sec, Log: log}, Delivery: dlv, License: lic, Observe: obs, DocBuilds: docs, Failover: fo, Analyses: an, Chaos: cx, Readiness: &readiness.Service{Evidence: ev, SupplyChain: sc}, SecretMigrations: smig, Previews: &preview.Service{Environments: envs}, EvidenceVault: vault, RelAuthz: &relauthz.Service{DB: d, Secrets: sec}, Lineage: &lineage.Service{}, RepoInits: repoInits, Datasets: dsets, WorkImports: wimp, SelfService: &selfservice.Service{Changes: chg, Environments: envs}, Evolution: &evolution.Service{}, EnvGuard: eg, DNSMigrations: dmig, StartedAt: time.Now().UTC()}, nil
+		Dispatcher: disp, Catalog: cat, Access: &access.Service{Evidence: ev}, FinOps: fin, Backups: bk, Migrations: mig, Ops: opsSvc, Compliance: comp, DR: drSvc, OpsKit: &opskit.Service{Ops: opsSvc, Backups: bk, DR: drSvc, Changes: chg}, Products: &product.Service{Evidence: ev, Ops: opsSvc, Blueprints: bps, Environments: envs, Delivery: dlv, Workspaces: wsp}, SupplyChain: sc, Quality: qs, Federation: &federation.Service{DB: d, Identity: idn, Secrets: sec, SessionTTL: cfg.SessionTTL, Log: log}, Oracle: &oracle.Service{DB: d, Secrets: sec, Log: log}, Memory: &memory.Service{DB: d}, DevPortal: dp, Data: dx, PM: pmSvc, Extensions: ext, AI: &ai.Service{DB: d, Identity: idn, Secrets: sec}, Brokerage: &brokerage.Service{DB: d, Resources: res}, Transfers: trf, Benchmarks: bm, Workspaces: wsp, Workload: &workload.Service{DB: d, Sealer: sec, CellID: cfg.CellID, CertTTL: cfg.WorkerCertTTL}, Policies: pol, Remote: &remote.Service{DB: d, Evidence: ev, Secrets: sec, Log: log}, Delivery: dlv, License: lic, Observe: obs, DocBuilds: docs, Failover: fo, Analyses: an, Chaos: cx, Readiness: &readiness.Service{Evidence: ev, SupplyChain: sc}, SecretMigrations: smig, Previews: &preview.Service{Environments: envs}, EvidenceVault: vault, RelAuthz: &relauthz.Service{DB: d, Secrets: sec}, Lineage: &lineage.Service{}, RepoInits: repoInits, Datasets: dsets, WorkImports: wimp, SelfService: &selfservice.Service{Changes: chg, Environments: envs}, Evolution: &evolution.Service{}, EnvGuard: eg, DNSMigrations: dmig, Coexistence: coex, StartedAt: time.Now().UTC()}, nil
 }
 
 // Bootstrap registers the local cell and, when configured, the bootstrap admin and org.

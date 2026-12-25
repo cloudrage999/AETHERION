@@ -129,7 +129,7 @@ MySQL cannot be a migration target, and no other engine is supported yet.
 | `offline` | supported | Writes to the source stop during the run, and you confirm that when you start each copy. Validation detects drift. |
 | `snapshot` | not supported | One snapshot across parallel, resumable chunks needs a long-lived exported snapshot. |
 | `full_load_cdc` | not supported | Needs logical decoding. |
-| `replication` | not supported | Continuous replication is not implemented. |
+| `replication` | not supported in runs | Runs do not replicate. For PostgreSQL, use [coexistence](coexistence.md) (logical replication, cutover and rollback). |
 | `dual_write` | not supported | Coordinated by the application. |
 
 ## Limitations
