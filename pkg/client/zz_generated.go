@@ -51,6 +51,13 @@ func (c *Client) AddComment(ctx context.Context, org string, key string, query u
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/work/items/"+url.PathEscape(key)+"/comments", query, body)
 }
 
+// AddCommitment: Record a capacity or spend commitment on a resource
+//
+// POST /orgs/{org}/resource-commitments
+func (c *Client) AddCommitment(ctx context.Context, org string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/resource-commitments", query, body)
+}
+
 // AddExtKey: Add an Ed25519 publisher key
 //
 // POST /orgs/{org}/extensions/namespaces/{name}/keys
@@ -3026,6 +3033,13 @@ func (c *Client) ListComments(ctx context.Context, org string, key string, query
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/work/items/"+url.PathEscape(key)+"/comments", query, nil)
 }
 
+// ListCommitments: List resource commitments with how far each is met
+//
+// GET /orgs/{org}/resource-commitments
+func (c *Client) ListCommitments(ctx context.Context, org string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/resource-commitments", query, nil)
+}
+
 // ListConnections: List connections
 //
 // GET /orgs/{org}/connections
@@ -4102,6 +4116,13 @@ func (c *Client) ProposeRemediationPolicy(ctx context.Context, org string, query
 // GET /providers/scorecards
 func (c *Client) ProviderScorecards(ctx context.Context, query url.Values) (*Response, error) {
 	return c.Do(ctx, "GET", "/providers/scorecards", query, nil)
+}
+
+// ProviderWorkspace: Provider and investor workspace: resources by owning party with capacity, allocations, commitments, costs and ownership record
+//
+// GET /orgs/{org}/provider-workspace
+func (c *Client) ProviderWorkspace(ctx context.Context, org string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/provider-workspace", query, nil)
 }
 
 // ProvisionIdeaEnvironment: Provision an environment for an accepted idea in its project, limited to the accepted providers and the project's resource allocations; optionally bind it to a delivery stage

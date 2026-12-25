@@ -2443,9 +2443,15 @@ domains:
         title: "Investor & resource-provider workspace (catalog, capacity, allocations, commitments, utilization, ownership records)"
         mode: native
         phase: 11
-        status: planned
+        status: prototype
         security: low
         airgap: full
+        evidence:
+          - "internal/api/providerws_e2e_test.go#TestProviderWorkspace"
+          - "web/e2e/provider.spec.ts"
+          - "web/src/pages/ProviderWorkspace.tsx"
+          - "docs/guides/provider-workspace.md"
+        notes: "Console page and API grouping onboarded resources by owning party: catalog, capacity (maximum allocations), active and requested allocations, utilization, 30-day actual costs by connection, capacity and spend commitments measured against allocations and cost records (recorded, not enforced), rights and an ownership history from the audit log. Browser test with automated WCAG 2.2 AA check. Limits: utilization is allocation-based, not telemetry; no investor-specific financial reporting beyond costs and commitments."
       - id: CAP-UXW-004
         title: "Localization and right-to-left (Persian) support"
         mode: native

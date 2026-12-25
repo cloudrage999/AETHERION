@@ -173,3 +173,28 @@ func (s *Server) reclaimAllocation(w http.ResponseWriter, r *http.Request) {
 		return s.Resources.Reclaim(r.Context(), tx, t.Org.ID, t.Org.CellID, t.actor(), id, in.Reason, logx.RequestID(r.Context()))
 	})
 }
+
+// ---- investor and resource-provider workspace (CAP-UXW-003) ----
+
+func (s *Server) providerWorkspace(w http.ResponseWriter, r *http.Request) {
+	s.opsTx(w, r, authz.ResourceRead, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
+		return s.Resources.ProviderWorkspace(r.Context(), tx, r.URL.Query().Get("party"))
+	})
+}
+
+func (s *Server) listCommitments(w http.ResponseWriter, r *http.Request) {
+	s.opsTx(w, r, authz.ResourceRead, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
+		cs, err := s.Resources.Commitments(r.Context(), tx, "")
+		return map[string]any{"items": cs}, err
+	})
+}
+
+func (s *Server) addCommitment(w http.ResponseWriter, r *http.Request) {
+	in, ok := decodeInto[resource.CommitmentInput](w, r)
+	if !ok {
+		return
+	}
+	s.opsTx(w, r, authz.ResourceWrite, 201, func(t *tenantCtx, tx pgx.Tx) (any, error) {
+		return s.Resources.AddCommitment(r.Context(), tx, t.Org.ID, t.Org.CellID, t.actor(), in)
+	})
+}
