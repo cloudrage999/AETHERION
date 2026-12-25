@@ -480,6 +480,10 @@ class _Operations:
         """Install a published, signature-verified blueprint as an environment (POST /orgs/{org}/environments)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/environments", query, body)
 
+    def create_environment_identity(self, org, id, query=None, body=None):
+        """Create the environment's workload identity: a service account whose token is kept only in the secret store (needs members:manage) (POST /orgs/{org}/environments/{id}/guardrails/identity)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/environments/{_q(id, safe='')}/guardrails/identity", query, body)
+
     def create_escalation_policy(self, org, query=None, body=None):
         """Create escalation policy (POST /orgs/{org}/escalation-policies)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/escalation-policies", query, body)
@@ -1131,6 +1135,10 @@ class _Operations:
     def get_environment(self, org, id, query=None):
         """Environment with resources and their change status (GET /orgs/{org}/environments/{id})"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/environments/{_q(id, safe='')}", query, None)
+
+    def get_environment_guardrails(self, org, id, query=None):
+        """Read an environment's guardrails: owner, TTL, estimate, budget, network policy and identity (GET /orgs/{org}/environments/{id}/guardrails)"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/environments/{_q(id, safe='')}/guardrails", query, None)
 
     def get_escalation_policy(self, org, id, query=None):
         """Get escalation policy (GET /orgs/{org}/escalation-policies/{id})"""
@@ -2460,6 +2468,10 @@ class _Operations:
         """Open a change request that brings a drifted entity back to its desired state (idempotent per observation) (POST /orgs/{org}/entities/{id}/remediate)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/entities/{_q(id, safe='')}/remediate", query, body)
 
+    def remove_environment_network(self, org, id, query=None):
+        """Request removal of the environment's network policy (DELETE /orgs/{org}/environments/{id}/guardrails/network)"""
+        return self.request("DELETE", f"/orgs/{_q(org, safe='')}/environments/{_q(id, safe='')}/guardrails/network", query, None)
+
     def remove_item_dependency(self, org, key, dep, query=None):
         """Remove a dependency (DELETE /orgs/{org}/work/items/{key}/dependencies/{dep})"""
         return self.request("DELETE", f"/orgs/{_q(org, safe='')}/work/items/{_q(key, safe='')}/dependencies/{_q(dep, safe='')}", query, None)
@@ -2547,6 +2559,10 @@ class _Operations:
     def revoke_edge_agent(self, org, id, query=None):
         """Revoke one of the organization's edge agents (POST /orgs/{org}/edge-agents/{id}/revoke)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/edge-agents/{_q(id, safe='')}/revoke", query, None)
+
+    def revoke_environment_identity(self, org, id, query=None):
+        """Revoke the environment's identity and disable its service account (needs members:manage) (DELETE /orgs/{org}/environments/{id}/guardrails/identity)"""
+        return self.request("DELETE", f"/orgs/{_q(org, safe='')}/environments/{_q(id, safe='')}/guardrails/identity", query, None)
 
     def revoke_extension(self, org, ns, name, version, query=None, body=None):
         """Revoke a version; every install in every organization is revoked (POST /orgs/{org}/extensions/registry/{ns}/{name}/versions/{version}/revoke)"""
@@ -2695,6 +2711,14 @@ class _Operations:
     def set_data_classification(self, org, id, query=None, body=None):
         """Set a manual column classification (class none clears) (PUT /orgs/{org}/data/profiles/{id}/classifications)"""
         return self.request("PUT", f"/orgs/{_q(org, safe='')}/data/profiles/{_q(id, safe='')}/classifications", query, body)
+
+    def set_environment_budget(self, org, id, query=None, body=None):
+        """Set the environment's budget (needs cost:write); an enforcing budget below the provisioning estimate is refused and a spent one blocks extensions (PUT /orgs/{org}/environments/{id}/guardrails/budget)"""
+        return self.request("PUT", f"/orgs/{_q(org, safe='')}/environments/{_q(id, safe='')}/guardrails/budget", query, body)
+
+    def set_environment_network(self, org, id, query=None, body=None):
+        """Set the environment's ingress and egress policy, applied to a bound nftables or Kubernetes connection as a change request (PUT /orgs/{org}/environments/{id}/guardrails/network)"""
+        return self.request("PUT", f"/orgs/{_q(org, safe='')}/environments/{_q(id, safe='')}/guardrails/network", query, body)
 
     def set_ext_status(self, org, id, query=None, body=None):
         """Enable (also releases a quarantine) (POST /orgs/{org}/extensions/installs/{id}/enable)"""

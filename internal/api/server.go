@@ -38,6 +38,7 @@ import (
 	"github.com/aetherion/aetherion/internal/discovery"
 	"github.com/aetherion/aetherion/internal/docbuild"
 	"github.com/aetherion/aetherion/internal/dr"
+	"github.com/aetherion/aetherion/internal/envguard"
 	"github.com/aetherion/aetherion/internal/environment"
 	"github.com/aetherion/aetherion/internal/events"
 	"github.com/aetherion/aetherion/internal/evidence"
@@ -122,6 +123,7 @@ type Server struct {
 	WorkImports      *workimport.Service
 	SelfService      *selfservice.Service
 	Evolution        *evolution.Service
+	EnvGuard         *envguard.Service
 	SupplyChain      *supplychain.Service
 	Delivery         *delivery.Service
 	Quality          *quality.Service
@@ -598,6 +600,12 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST "+o+"/evolution/detect", s.authn(s.runDetectors))
 	mux.HandleFunc("GET "+o+"/evolution/findings", s.authn(s.listFindings))
 	mux.HandleFunc("PATCH "+o+"/evolution/findings/{id}", s.authn(s.updateFinding))
+	mux.HandleFunc("GET "+o+"/environments/{id}/guardrails", s.authn(s.getEnvironmentGuardrails))
+	mux.HandleFunc("PUT "+o+"/environments/{id}/guardrails/budget", s.authn(s.setEnvironmentBudget))
+	mux.HandleFunc("PUT "+o+"/environments/{id}/guardrails/network", s.authn(s.setEnvironmentNetwork))
+	mux.HandleFunc("DELETE "+o+"/environments/{id}/guardrails/network", s.authn(s.removeEnvironmentNetwork))
+	mux.HandleFunc("POST "+o+"/environments/{id}/guardrails/identity", s.authn(s.createEnvironmentIdentity))
+	mux.HandleFunc("DELETE "+o+"/environments/{id}/guardrails/identity", s.authn(s.revokeEnvironmentIdentity))
 	mux.HandleFunc("GET "+o+"/evolution/paths", s.authn(s.listEvolutionPaths))
 	mux.HandleFunc("POST "+o+"/evolution/paths", s.authn(s.createEvolutionPath))
 	mux.HandleFunc("GET "+o+"/evolution/paths/{id}", s.authn(s.getEvolutionPath))
@@ -1133,6 +1141,7 @@ func mapErr(err error) error {
 	var wierr *workimport.Error
 	var sserr *selfservice.Error
 	var evoerr *evolution.Error
+	var egerr *envguard.Error
 	var bmerr *benchmark.Error
 	var wserr *workspace.Error
 	var polerr *policy.Error
@@ -1186,6 +1195,8 @@ func mapErr(err error) error {
 		return httpx.Errorf(sserr.Code, errCode(sserr.Code), "%s", sserr.Msg)
 	case errors.As(err, &evoerr):
 		return httpx.Errorf(evoerr.Code, errCode(evoerr.Code), "%s", evoerr.Msg)
+	case errors.As(err, &egerr):
+		return httpx.Errorf(egerr.Code, errCode(egerr.Code), "%s", egerr.Msg)
 	case errors.As(err, &okerr):
 		return httpx.Errorf(okerr.Code, errCode(okerr.Code), "%s", okerr.Msg)
 	case errors.As(err, &anerr):

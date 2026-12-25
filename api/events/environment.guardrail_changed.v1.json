@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "environment_id",
+    "guardrail"
+  ],
+  "properties": {
+    "environment_id": {
+      "type": "string"
+    },
+    "guardrail": {
+      "type": "string",
+      "enum": ["budget", "network", "identity"]
+    },
+    "actor": {
+      "type": "string"
+    },
+    "amount": {
+      "type": "number"
+    },
+    "currency": {
+      "type": "string"
+    },
+    "enforce": {
+      "type": "boolean"
+    },
+    "change_id": {
+      "type": "string"
+    },
+    "provider": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string"
+    },
+    "account_id": {
+      "type": "string"
+    },
+    "role": {
+      "type": "string"
+    },
+    "secret_ref": {
+      "type": "string",
+      "description": "A secret reference; the token itself is never in an event"
+    },
+    "revoked": {
+      "type": "boolean"
+    }
+  },
+  "title": "environment.guardrail_changed",
+  "description": "Payload of the environment.guardrail_changed event (schema version 1): an environment's budget, network policy or identity changed."
+}

@@ -835,6 +835,13 @@ func (c *Client) CreateEnvironment(ctx context.Context, org string, query url.Va
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/environments", query, body)
 }
 
+// CreateEnvironmentIdentity: Create the environment's workload identity: a service account whose token is kept only in the secret store (needs members:manage)
+//
+// POST /orgs/{org}/environments/{id}/guardrails/identity
+func (c *Client) CreateEnvironmentIdentity(ctx context.Context, org string, id string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/environments/"+url.PathEscape(id)+"/guardrails/identity", query, body)
+}
+
 // CreateEscalationPolicy: Create escalation policy
 //
 // POST /orgs/{org}/escalation-policies
@@ -1974,6 +1981,13 @@ func (c *Client) GetEntity(ctx context.Context, org string, id string, query url
 // GET /orgs/{org}/environments/{id}
 func (c *Client) GetEnvironment(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/environments/"+url.PathEscape(id)+"", query, nil)
+}
+
+// GetEnvironmentGuardrails: Read an environment's guardrails: owner, TTL, estimate, budget, network policy and identity
+//
+// GET /orgs/{org}/environments/{id}/guardrails
+func (c *Client) GetEnvironmentGuardrails(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/environments/"+url.PathEscape(id)+"/guardrails", query, nil)
 }
 
 // GetEscalationPolicy: Get escalation policy
@@ -4300,6 +4314,13 @@ func (c *Client) RemediateEntity(ctx context.Context, org string, id string, que
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/entities/"+url.PathEscape(id)+"/remediate", query, body)
 }
 
+// RemoveEnvironmentNetwork: Request removal of the environment's network policy
+//
+// DELETE /orgs/{org}/environments/{id}/guardrails/network
+func (c *Client) RemoveEnvironmentNetwork(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "DELETE", "/orgs/"+url.PathEscape(org)+"/environments/"+url.PathEscape(id)+"/guardrails/network", query, nil)
+}
+
 // RemoveItemDependency: Remove a dependency
 //
 // DELETE /orgs/{org}/work/items/{key}/dependencies/{dep}
@@ -4452,6 +4473,13 @@ func (c *Client) RevokeAccess(ctx context.Context, org string, id string, query 
 // POST /orgs/{org}/edge-agents/{id}/revoke
 func (c *Client) RevokeEdgeAgent(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/edge-agents/"+url.PathEscape(id)+"/revoke", query, nil)
+}
+
+// RevokeEnvironmentIdentity: Revoke the environment's identity and disable its service account (needs members:manage)
+//
+// DELETE /orgs/{org}/environments/{id}/guardrails/identity
+func (c *Client) RevokeEnvironmentIdentity(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "DELETE", "/orgs/"+url.PathEscape(org)+"/environments/"+url.PathEscape(id)+"/guardrails/identity", query, nil)
 }
 
 // RevokeExtension: Revoke a version; every install in every organization is revoked
@@ -4711,6 +4739,20 @@ func (c *Client) SetAIEndpointPost(ctx context.Context, org string, id string, q
 // PUT /orgs/{org}/data/profiles/{id}/classifications
 func (c *Client) SetDataClassification(ctx context.Context, org string, id string, query url.Values, body any) (*Response, error) {
 	return c.Do(ctx, "PUT", "/orgs/"+url.PathEscape(org)+"/data/profiles/"+url.PathEscape(id)+"/classifications", query, body)
+}
+
+// SetEnvironmentBudget: Set the environment's budget (needs cost:write); an enforcing budget below the provisioning estimate is refused and a spent one blocks extensions
+//
+// PUT /orgs/{org}/environments/{id}/guardrails/budget
+func (c *Client) SetEnvironmentBudget(ctx context.Context, org string, id string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "PUT", "/orgs/"+url.PathEscape(org)+"/environments/"+url.PathEscape(id)+"/guardrails/budget", query, body)
+}
+
+// SetEnvironmentNetwork: Set the environment's ingress and egress policy, applied to a bound nftables or Kubernetes connection as a change request
+//
+// PUT /orgs/{org}/environments/{id}/guardrails/network
+func (c *Client) SetEnvironmentNetwork(ctx context.Context, org string, id string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "PUT", "/orgs/"+url.PathEscape(org)+"/environments/"+url.PathEscape(id)+"/guardrails/network", query, body)
 }
 
 // SetExtStatus: Enable (also releases a quarantine)

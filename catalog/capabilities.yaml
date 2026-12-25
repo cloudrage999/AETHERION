@@ -3302,10 +3302,14 @@ domains:
         title: "Environments: desired state, owner, quota/budget, isolation, network policy, identity, TTL"
         mode: native
         phase: 4
-        status: planned
+        status: prototype
         security: high
         airgap: full
-        notes: "Owner, bindings, inputs, TTL with extend, connection-tier isolation (only production/DR environments may bind production connections) and quotas (live environments, per owner, resources, max TTL; org-wide or per type; enforced on create, promote, upgrade and extend; see internal/api/quota_e2e_test.go) are implemented. Budget, network policy and identity not started."
+        evidence:
+          - "internal/api/envguard_e2e_test.go#TestEnvironmentGuardrails"
+          - "internal/api/quota_e2e_test.go"
+          - "docs/guides/environment-guardrails.md"
+        notes: "Owner, bindings, inputs, TTL with extend, connection-tier isolation and quotas as before. Guardrails add an environment-scoped budget (an enforcing budget below the provisioning estimate is refused, a spent one blocks TTL extensions, alerts as for any budget, archived on teardown), a network policy with ingress/egress defaults and exceptions rendered for a bound nftables host (observed enforced: a port denied then allowed) or a Kubernetes NetworkPolicy (applied and read back; enforcement not observed because the sandbox cluster runs no pods) and applied as ordinary change requests, removed on teardown, and a workload identity (service account with a token kept only in the secret store, revoked on teardown). The identity's permissions are role-wide unless relationship authorization grants are added."
       - id: CAP-ENV-012
         title: "TTL reconciler and verified teardown for ephemeral environments"
         mode: native
