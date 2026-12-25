@@ -194,6 +194,7 @@ func (p *Provider) Verify(ctx context.Context, cn provider.Connection, r provide
 		poll = 3 * time.Second
 	}
 	deadline := time.Now().Add(k.wait)
+	var completedAt time.Time // when the engine first read completed with no verdict yet
 	for {
 		var ch []provider.Check
 		done := false
@@ -210,6 +211,18 @@ func (p *Provider) Verify(ctx context.Context, cn provider.Connection, r provide
 			phase, verdict := kubeapi.Str(res, "status", "experimentStatus", "phase"), kubeapi.Str(res, "status", "experimentStatus", "verdict")
 			done = phase == "Completed" || verdict == "Fail" || verdict == "Stopped" || verdict == "Error"
 			ch = []provider.Check{{Name: "Litmus verdict is Pass", Passed: verdict == "Pass", Detail: fmt.Sprintf("phase %s, verdict %s %s", phase, verdict, kubeapi.Str(res, "status", "experimentStatus", "failStep"))}}
+			// The operator marks an engine completed when its runner gives up (for example, the
+			// runner's service account may not read the ChaosEngine). A short grace lets the
+			// result land; after it the run fails at once instead of waiting the whole wait.
+			if !done && kubeapi.Str(cur, "status", "engineStatus") == "completed" {
+				if completedAt.IsZero() {
+					completedAt = time.Now()
+				} else if time.Since(completedAt) > completedGrace {
+					done = true
+					ch = append(ch, provider.Check{Name: "engine completed with a verdict", Passed: false,
+						Detail: "the ChaosEngine completed without a verdict" + k.engineEvents(ctx, q.ns, q.name)})
+				}
+			}
 		} else {
 			st := kubeapi.Str(cur, "status", "engineStatus")
 			done = st == "stopped" || st == "completed"
@@ -236,4 +249,20 @@ func (p *Provider) Verify(ctx context.Context, cn provider.Connection, r provide
 			return nil, kubeapi.Classify(err)
 		}
 	}
+}
+
+// completedGrace is how long a completed engine may go without a verdict before the run fails.
+var completedGrace = 30 * time.Second
+
+// engineEvents quotes the last warning-like events recorded for the engine, for the failure.
+func (k *conn) engineEvents(ctx context.Context, ns, name string) string {
+	evs, err := k.c.List(ctx, "/api/v1/namespaces/"+ns+"/events?fieldSelector=involvedObject.name%3D"+name)
+	if err != nil || len(evs) == 0 {
+		return ""
+	}
+	var out []string
+	for _, e := range evs[max(0, len(evs)-3):] {
+		out = append(out, kubeapi.Str(e, "reason")+": "+kubeapi.Str(e, "message"))
+	}
+	return "; events: " + strings.Join(out, " | ")
 }
