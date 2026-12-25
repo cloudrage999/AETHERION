@@ -1277,10 +1277,15 @@ domains:
         title: "VMware vSphere"
         mode: connected
         phase: 15
-        status: planned
+        status: prototype
         security: high
         airgap: full
         providers: ["VMware"]
+        evidence:
+          - "providers/vsphere/vsphere_test.go#TestVCSim"
+          - "providers/vsphere/vsphere.go"
+          - "docs/guides/virtual-machines.md"
+        notes: "vSphere Web Services provider (govmomi): discovery of vCenter version, datacenters, clusters, hosts, datastores, machines and templates with relationships; power on, suspend, guest shutdown through VMware Tools (refused without Tools) or power-off; named snapshots with memory or quiesce; snapshot deletion with consolidation; clones from templates into the template's folder and resource pool; every change followed as a vSphere task; machine-name prefix allowlist; certificates always verified (private CA supported). Tested against vcsim, VMware's vCenter simulator from govmomi v0.56.2, over HTTPS; never run against a real vCenter or ESXi."
       - id: CAP-INT-009
         title: "OpenStack"
         mode: connected
