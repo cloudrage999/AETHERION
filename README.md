@@ -221,7 +221,7 @@ control plane. See the [SDK guide](docs/guides/sdks.md).
 
 AETHERION is **pre-alpha**. The [vision](docs/PRODUCT_VISION.md) is very large: it runs from idea to production
 and continuous evolution. This repository implements a deep, tested vertical slice of it, and tracks everything
-else in the [capability catalog](docs/CAPABILITY_CATALOG.md). **554 of 594** capabilities are at `prototype`, and
+else in the [capability catalog](docs/CAPABILITY_CATALOG.md). **555 of 594** capabilities are at `prototype`, and
 each one cites the tests that prove it. The rest are `planned`, and none are hidden.
 
 ### Implemented and tested
@@ -251,7 +251,7 @@ each one cites the tests that prove it. The rest are `planned`, and none are hid
 | Compliance | Signed audit export verifiable offline, ed25519 audit anchors, retention behind checkpoints with legal hold, 20 live control checks, evidence-backed assessments, mappings to ISO 27001, SOC 2, NIST CSF, NIST 800-53, CIS, SLSA and SAMM (supporting evidence, not certification); every evidence bundle copied to your own S3 bucket under Object Lock and re-verified by version; product and production readiness evaluations with evidence | `TestCompliance`, `pkg/auditexport` tests, `TestEvidenceVault`, `TestReadiness` |
 | Software supply chain | Artifacts by digest, CycloneDX/SPDX SBOM ingest and diff, OSV advisory matching with CVSS v3 scoring and time-boxed exceptions, org-key signatures (cosign payload), in-toto/DSSE attestations with SLSA provenance verifiable offline, SPDX license policy, one admission decision | `TestSupplyChain`, `pkg/attest` tests |
 | Delivery | CI pipelines and runs from GitHub/GitLab webhooks, JUnit reports from pytest, GoogleTest, Catch2 and Playwright, releases approved by a second person, deployments gated on tests, supply chain, quality and database backups, canary and blue-green rollouts with automatic rollback, verification probes run by a worker outside the cluster that can fail a step and roll back, commit-to-deployment lineage; preview environments per pull or merge request; new repositories initialized with a service skeleton, passing tests and CI, from an explained stack recommendation | `TestDelivery`, `TestDeploymentVerification`, `TestPreviewEnvironments`, `TestRepositoryInit` against Gitea, `TestStackRecommendation` |
-| Code quality | Reports from Semgrep, SonarQube, Clang-Tidy, Cppcheck, Clang Static Analyzer, Gitleaks, Trivy, Grype, OSV-Scanner, Checkov, sanitizers, Valgrind and formatters in one findings list; new-vs-baseline per tool; expiring suppressions; coverage trends; k6 load test results with p95 regression against the baseline; load tests run as changes; a quality gate that blocks deployments | `TestQuality`, `TestLoadTests` |
+| Code quality | Reports from Semgrep, SonarQube, Clang-Tidy, Cppcheck, Clang Static Analyzer, Gitleaks, Trivy, Grype, OSV-Scanner, Checkov, sanitizers, Valgrind and formatters in one findings list; new-vs-baseline per tool; expiring suppressions; coverage trends; k6 load test results with p95 regression against the baseline; Linux perf CPU profiles (hottest functions, flame-graph stacks, shifts against the baseline); load tests run as changes; a quality gate that blocks deployments | `TestQuality`, `TestLoadTests`, `TestCPUProfiles`, `TestLivePerf` |
 | Remote access | SSH, RDP and VNC targets; time-boxed access approved by a second person for production; SSH certificates for your own key, or Guacamole sessions whose credentials the browser never sees; revocation, expiry, recording and evidence; OpenBao secret references | `TestRemoteOps` with a real SSH server |
 | Forecasts | Capacity exhaustion with earliest/expected/latest dates, rightsizing, cost growth, regression detection and deployment risk from Prometheus/VictoriaMetrics series, costs and recorded deployments; every forecast has a 90% range, a model version and limits, and is backtested | `TestCapacityOracle` with a fake Prometheus |
 | Engineering memory | Architecture decisions and lessons linked to services, incidents, entities and costs with before/after outcomes; knowledge graph; time machine with field-level diffs; incident reconstruction with candidate causes; permission-aware global search; SPOF register, evolution findings, known unknowns and integration health | `TestEngineeringMemory` |
@@ -391,7 +391,7 @@ docs/           vision, ADRs, architecture, security, guides, generated catalog
 - [External event bus (Kafka, NATS)](docs/guides/event-bus.md)
 - [SDKs (Go, Python, TypeScript)](docs/guides/sdks.md)
 - [Change policies in Rego (OPA)](docs/guides/change-policies.md)
-- [Load testing with k6](docs/guides/load-testing.md)
+- [Load testing with k6 and CPU profiles from perf](docs/guides/load-testing.md)
 - [API contract testing](docs/guides/contract-testing.md)
 - [Git hooks](docs/guides/git-hooks.md)
 - [Documentation builds and the build sandbox](docs/guides/documentation-builds.md)

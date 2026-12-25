@@ -2056,10 +2056,15 @@ domains:
         title: "perf"
         mode: connected
         phase: 5
-        status: planned
+        status: prototype
         security: low
         airgap: full
         providers: ["perf"]
+        evidence:
+          - "pkg/profile/profile_test.go#TestPerfScript"
+          - "pkg/profile/profile_test.go#TestLivePerf"
+          - "internal/api/profile_e2e_test.go#TestCPUProfiles"
+        notes: "Linux perf `perf script` text (with or without call graphs) and folded stacks imported per repository commit: hottest functions by self/total share, heaviest stacks for flame graphs, self-share shifts against the previous profile, raw upload as evidence. Tested with perf 6.8 recording in a privileged container. perf is not run by AETHERION; pprof and perf.data binary files are not read; no quality-gate condition on profiles yet."
       - id: CAP-INT-077
         title: "GoogleTest"
         mode: connected

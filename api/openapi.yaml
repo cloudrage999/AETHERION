@@ -7988,6 +7988,32 @@ paths:
       x-permission: ai:read
       responses:
         "200": { description: OK }
+  /orgs/{org}/quality/profiles:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    post:
+      operationId: uploadProfile
+      tags: [quality]
+      summary: "Upload a CPU profile (perf script text or folded stacks) for a repository commit"
+      x-permission: quality:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "201": { description: OK }
+    get:
+      operationId: listProfiles
+      tags: [quality]
+      summary: "List a repository's CPU profiles with their hottest functions"
+      x-permission: quality:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/quality/profiles/{id}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      operationId: getProfile
+      tags: [quality]
+      summary: "Get a CPU profile with its stacks for a flame graph"
+      x-permission: quality:read
+      responses:
+        "200": { description: OK }
 components:
   securitySchemes:
     bearer:

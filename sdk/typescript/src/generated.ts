@@ -1792,6 +1792,11 @@ export class AetherionClient {
     return this.request("GET", `/orgs/${enc(org)}/pipelines/${enc(id)}/preview-settings`, query, undefined);
   }
 
+  /** Get a CPU profile with its stacks for a flame graph (GET /orgs/{org}/quality/profiles/{id}) */
+  getProfile(org: string, id: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/quality/profiles/${enc(id)}`, query, undefined);
+  }
+
   /** Project or product with members (GET /orgs/{org}/projects/{id}) */
   getProject(org: string, id: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/projects/${enc(id)}`, query, undefined);
@@ -2650,6 +2655,11 @@ export class AetherionClient {
   /** Preview environments of a pipeline's pull or merge requests (?number= for one) (GET /orgs/{org}/pipelines/{id}/previews) */
   listPreviews(org: string, id: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/pipelines/${enc(id)}/previews`, query, undefined);
+  }
+
+  /** List a repository's CPU profiles with their hottest functions (GET /orgs/{org}/quality/profiles) */
+  listProfiles(org: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/quality/profiles`, query, undefined);
   }
 
   /** List projects (GET /orgs/{org}/projects) */
@@ -4120,6 +4130,11 @@ export class AetherionClient {
   /** Upload a k6 --summary-export for a repository, commit and test name; compared with the previous run of the same test (POST /orgs/{org}/quality/load-tests) */
   uploadLoadTest(org: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/quality/load-tests`, query, body);
+  }
+
+  /** Upload a CPU profile (perf script text or folded stacks) for a repository commit (POST /orgs/{org}/quality/profiles) */
+  uploadProfile(org: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/quality/profiles`, query, body);
   }
 
   /** Upload a scan report (SARIF, SonarQube, clang-tidy, sanitizer, Valgrind or formatter list) for a repo and commit or a pipeline run (POST /orgs/{org}/quality/scans) */

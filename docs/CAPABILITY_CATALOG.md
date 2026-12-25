@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 554 |
-| ⚪ planned | 40 |
+| 🟡 prototype | 555 |
+| ⚪ planned | 39 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -20,7 +20,7 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [SEC — Security & Governance](#sec-security--governance) (30, 30 started)
 - [RES — Unified Resource Model & Inventory](#res-unified-resource-model--inventory) (13, 13 started)
 - [PRV — Provider Framework](#prv-provider-framework) (10, 10 started)
-- [INT — Integration Catalog](#int-integration-catalog) (104, 89 started)
+- [INT — Integration Catalog](#int-integration-catalog) (104, 90 started)
 - [CMD — Command Center](#cmd-command-center) (4, 4 started)
 - [UXW — Unified User Experience](#uxw-unified-user-experience) (6, 6 started)
 - [PRJ — Products & Projects](#prj-products--projects) (4, 4 started)
@@ -268,7 +268,7 @@ _Source: v6 §28; v7 §10_
 | `CAP-INT-073` | Syft<br/><sub>Syft CycloneDX and SPDX JSON SBOMs imported for artifacts (file components skipped, deb/golang/etc. ecosystems mapped for vulnerability matching).</sub> | connected | 5 | 🟡 prototype | low | Syft |
 | `CAP-INT-074` | OSV-Scanner<br/><sub>OSV-Scanner SARIF import.</sub> | connected | 5 | 🟡 prototype | low | OSV-Scanner |
 | `CAP-INT-075` | Valgrind<br/><sub>Valgrind memcheck XML import.</sub> | connected | 5 | 🟡 prototype | low | Valgrind |
-| `CAP-INT-076` | perf | connected | 5 | ⚪ planned | low | perf |
+| `CAP-INT-076` | perf<br/><sub>Linux perf `perf script` text (with or without call graphs) and folded stacks imported per repository commit: hottest functions by self/total share, heaviest stacks for flame graphs, self-share shifts against the previous profile, raw upload as evidence. Tested with perf 6.8 recording in a privileged container. perf is not run by AETHERION; pprof and perf.data binary files are not read; no quality-gate condition on profiles yet.</sub> | connected | 5 | 🟡 prototype | low | perf |
 | `CAP-INT-077` | GoogleTest<br/><sub>GoogleTest --gtest_output=xml reports ingested (status/result attributes, disabled tests counted as skipped).</sub> | connected | 5 | 🟡 prototype | low | GoogleTest |
 | `CAP-INT-078` | Catch2<br/><sub>Catch2 JUnit reporter output ingested and detected.</sub> | connected | 5 | 🟡 prototype | low | Catch2 |
 | `CAP-INT-079` | pytest<br/><sub>pytest --junitxml reports ingested, including setup errors and skips.</sub> | connected | 5 | 🟡 prototype | low | pytest |

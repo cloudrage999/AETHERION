@@ -1396,6 +1396,10 @@ class _Operations:
         """Preview environment settings of a pipeline (GET /orgs/{org}/pipelines/{id}/preview-settings)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/pipelines/{_q(id, safe='')}/preview-settings", query, None)
 
+    def get_profile(self, org, id, query=None):
+        """Get a CPU profile with its stacks for a flame graph (GET /orgs/{org}/quality/profiles/{id})"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/quality/profiles/{_q(id, safe='')}", query, None)
+
     def get_project(self, org, id, query=None):
         """Project or product with members (GET /orgs/{org}/projects/{id})"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/projects/{_q(id, safe='')}", query, None)
@@ -2083,6 +2087,10 @@ class _Operations:
     def list_previews(self, org, id, query=None):
         """Preview environments of a pipeline's pull or merge requests (?number= for one) (GET /orgs/{org}/pipelines/{id}/previews)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/pipelines/{_q(id, safe='')}/previews", query, None)
+
+    def list_profiles(self, org, query=None):
+        """List a repository's CPU profiles with their hottest functions (GET /orgs/{org}/quality/profiles)"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/quality/profiles", query, None)
 
     def list_projects(self, org, query=None):
         """List projects (GET /orgs/{org}/projects)"""
@@ -3259,6 +3267,10 @@ class _Operations:
     def upload_load_test(self, org, query=None, body=None):
         """Upload a k6 --summary-export for a repository, commit and test name; compared with the previous run of the same test (POST /orgs/{org}/quality/load-tests)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/quality/load-tests", query, body)
+
+    def upload_profile(self, org, query=None, body=None):
+        """Upload a CPU profile (perf script text or folded stacks) for a repository commit (POST /orgs/{org}/quality/profiles)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/quality/profiles", query, body)
 
     def upload_quality_scan(self, org, query=None, body=None):
         """Upload a scan report (SARIF, SonarQube, clang-tidy, sanitizer, Valgrind or formatter list) for a repo and commit or a pipeline run (POST /orgs/{org}/quality/scans)"""

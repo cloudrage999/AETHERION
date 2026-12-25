@@ -2438,6 +2438,13 @@ func (c *Client) GetPreviewSettings(ctx context.Context, org string, id string, 
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/pipelines/"+url.PathEscape(id)+"/preview-settings", query, nil)
 }
 
+// GetProfile: Get a CPU profile with its stacks for a flame graph
+//
+// GET /orgs/{org}/quality/profiles/{id}
+func (c *Client) GetProfile(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/quality/profiles/"+url.PathEscape(id)+"", query, nil)
+}
+
 // GetProject: Project or product with members
 //
 // GET /orgs/{org}/projects/{id}
@@ -3640,6 +3647,13 @@ func (c *Client) ListPipelines(ctx context.Context, org string, query url.Values
 // GET /orgs/{org}/pipelines/{id}/previews
 func (c *Client) ListPreviews(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/pipelines/"+url.PathEscape(id)+"/previews", query, nil)
+}
+
+// ListProfiles: List a repository's CPU profiles with their hottest functions
+//
+// GET /orgs/{org}/quality/profiles
+func (c *Client) ListProfiles(ctx context.Context, org string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/quality/profiles", query, nil)
 }
 
 // ListProjects: List projects
@@ -5698,6 +5712,13 @@ func (c *Client) UploadCoverage(ctx context.Context, org string, query url.Value
 // POST /orgs/{org}/quality/load-tests
 func (c *Client) UploadLoadTest(ctx context.Context, org string, query url.Values, body any) (*Response, error) {
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/quality/load-tests", query, body)
+}
+
+// UploadProfile: Upload a CPU profile (perf script text or folded stacks) for a repository commit
+//
+// POST /orgs/{org}/quality/profiles
+func (c *Client) UploadProfile(ctx context.Context, org string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/quality/profiles", query, body)
 }
 
 // UploadQualityScan: Upload a scan report (SARIF, SonarQube, clang-tidy, sanitizer, Valgrind or formatter list) for a repo and commit or a pipeline run
