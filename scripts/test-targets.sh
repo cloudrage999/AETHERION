@@ -236,6 +236,23 @@ up_mlflow() {
   echo "export AETHER_TEST_MLFLOW=http://127.0.0.1:5055"
 }
 
+up_meshcentral() {
+  # MeshCentral 1.3.3 (CAP-INT-043) from npm on this host, on https://127.0.0.1:4434 with its own
+  # root CA (certificate name mesh.aeth.test), local accounts and no agents. One admin account.
+  local dir=/tmp/aeth-meshcentral
+  pkill -f "node node_modules/meshcentral" 2>/dev/null || true
+  mkdir -p "$dir/meshcentral-data"
+  [ -f "$dir/node_modules/meshcentral/package.json" ] || (cd "$dir" && npm install --no-audit --no-fund -s meshcentral@1.3.3)
+  cat >"$dir/meshcentral-data/config.json" <<'JSON'
+{"settings": {"cert": "mesh.aeth.test", "port": 4433, "redirPort": 0, "aliasPort": 4433, "selfUpdate": false, "noAgentUpdate": true, "plugins": {"enabled": false}},
+ "domains": {"": {"title": "AETHERION test", "newAccounts": false}}}
+JSON
+  (cd "$dir" && node node_modules/meshcentral --createaccount aeth --pass 'Aeth-Mesh-Test-1' --email aeth@example.test --admin >/dev/null 2>&1 || true)
+  (cd "$dir" && nohup node node_modules/meshcentral >"$dir/server.log" 2>&1 &)
+  for _ in $(seq 1 60); do curl -sfk https://127.0.0.1:4434/ >/dev/null && break; sleep 1; done
+  echo "export AETHER_TEST_MESHCENTRAL=https://127.0.0.1:4434 AETHER_TEST_MESHCENTRAL_CA=$dir/meshcentral-data/root-cert-public.crt AETHER_TEST_MESHCENTRAL_NAME=mesh.aeth.test AETHER_TEST_MESHCENTRAL_USER=aeth AETHER_TEST_MESHCENTRAL_PASSWORD=Aeth-Mesh-Test-1"
+}
+
 up_temporal() {
   # Temporal development server (in-memory), for the Temporal dispatch adapter (CAP-KRN-005).
   docker rm -f aeth-temporal >/dev/null 2>&1 || true
@@ -607,6 +624,7 @@ case "${1:-up}" in
   nfs) up_nfs ;;
   harbor) up_harbor ;;
   mlflow) up_mlflow ;;
+  meshcentral) up_meshcentral ;;
   woodpecker) up_woodpecker ;;
   registry2) up_registry2 ;;
   git) up_git ;;
@@ -630,5 +648,5 @@ case "${1:-up}" in
   sshd) up_sshd ;;
   down) docker rm -f aeth-k3s aeth-sshd aeth-mysql aeth-valkey aeth-mongo aeth-redpanda aeth-kafka aeth-rabbitmq aeth-clickhouse aeth-s3 aeth-mssql aeth-webdav aeth-smb aeth-nats aeth-registry aeth-jaeger aeth-grafana aeth-loki aeth-alertmanager aeth-tempo aeth-jenkins aeth-pulsar aeth-ansible-host aeth-pdns aeth-pdns-src aeth-pg-host aeth-redfish aeth-openfga aeth-zabbix-web aeth-zabbix aeth-zbx-db aeth-fw aeth-lb aeth-lb-s1 aeth-lb-s2 aeth-lb-s3 aeth-prometheus aeth-pg17 aeth-pgl-src aeth-pgl-dst aeth-registry2 aeth-gitea-a aeth-gitea-b aeth-grafana2 aeth-pg-primary aeth-pg-standby aeth-oracle aeth-temporal aeth-woodpecker aeth-woodpecker-agent aeth-libvirt aeth-libvirt-b aeth-nfs >/dev/null 2>&1 || true
     (cd /tmp/aeth-harbor/compose 2>/dev/null && docker compose -p aeth-harbor down -v >/dev/null 2>&1) || true ;;
-  *) echo "usage: $0 up|k3s|sshd|data|observability|delivery|ansible|dns|pgbackrest|workspaces|infra|chart-images|libvirt|perf|nfs|harbor|mlflow|down" >&2; exit 2 ;;
+  *) echo "usage: $0 up|k3s|sshd|data|observability|delivery|ansible|dns|pgbackrest|workspaces|infra|chart-images|libvirt|perf|nfs|harbor|mlflow|meshcentral|down" >&2; exit 2 ;;
 esac
