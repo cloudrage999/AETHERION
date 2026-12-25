@@ -727,6 +727,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET "+o+"/knowledge-export/mkdocs", s.authn(s.exportMkDocs))
 	mux.HandleFunc("POST "+o+"/knowledge-import", s.authn(s.importDocs))
 	mux.HandleFunc("GET "+o+"/extensions/registry", s.authn(s.searchExtensions))
+	mux.HandleFunc("GET "+o+"/extensions/discovered", s.authn(s.discoveredExtensions))
 	mux.HandleFunc("GET "+o+"/extensions/registry/{ns}/{name}", s.authn(s.getExtension))
 	mux.HandleFunc("GET "+o+"/extensions/registry/{ns}/{name}/versions/{version}", s.authn(s.getExtensionVersion))
 	mux.HandleFunc("GET "+o+"/extensions/registry/{ns}/{name}/versions/{version}/trust", s.authn(s.extensionTrust))
