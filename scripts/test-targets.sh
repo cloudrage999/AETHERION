@@ -163,6 +163,14 @@ up_pgvector() {
   echo "export AETHER_TEST_PGVECTOR=127.0.0.1:5461 AETHER_TEST_PGVECTOR_PASSWORD=aeth-test-pw"
 }
 
+up_oracle() {
+  # Oracle Database 23ai Free (about 6.5 GB image; not part of "up"), for CAP-INT-050.
+  docker rm -f aeth-oracle >/dev/null 2>&1 || true
+  docker run -d --name aeth-oracle -p 127.0.0.1:1522:1521 -e ORACLE_PASSWORD=AethOra-Test-2026 gvenzl/oracle-free:23-slim-faststart >/dev/null
+  for _ in $(seq 1 180); do docker logs aeth-oracle 2>&1 | grep -q "DATABASE IS READY TO USE" && break; sleep 2; done
+  echo "export AETHER_TEST_ORACLE=127.0.0.1:1522 AETHER_TEST_ORACLE_PASSWORD=AethOra-Test-2026"
+}
+
 up_pg17() {
   # A PostgreSQL 17 server on 127.0.0.1:5433 as the target of version-upgrade migrations
   # (the CI database is PostgreSQL 16).
@@ -496,6 +504,7 @@ case "${1:-up}" in
   pg17) up_pg17 ;;
   pglogical) up_pglogical ;;
   pgvector) up_pgvector ;;
+  oracle) up_oracle ;;
   registry2) up_registry2 ;;
   git) up_git ;;
   grafana2) up_grafana2 ;;
@@ -516,6 +525,6 @@ case "${1:-up}" in
   data) up_data ;;
   k3s) up_k3s ;;
   sshd) up_sshd ;;
-  down) docker rm -f aeth-k3s aeth-sshd aeth-mysql aeth-valkey aeth-mongo aeth-redpanda aeth-kafka aeth-rabbitmq aeth-clickhouse aeth-s3 aeth-mssql aeth-webdav aeth-smb aeth-nats aeth-registry aeth-jaeger aeth-grafana aeth-loki aeth-alertmanager aeth-tempo aeth-jenkins aeth-pulsar aeth-ansible-host aeth-pdns aeth-pdns-src aeth-pg-host aeth-redfish aeth-openfga aeth-zabbix-web aeth-zabbix aeth-zbx-db aeth-fw aeth-lb aeth-lb-s1 aeth-lb-s2 aeth-lb-s3 aeth-prometheus aeth-pg17 aeth-pgl-src aeth-pgl-dst aeth-registry2 aeth-gitea-a aeth-gitea-b aeth-grafana2 aeth-pg-primary aeth-pg-standby >/dev/null 2>&1 || true ;;
+  down) docker rm -f aeth-k3s aeth-sshd aeth-mysql aeth-valkey aeth-mongo aeth-redpanda aeth-kafka aeth-rabbitmq aeth-clickhouse aeth-s3 aeth-mssql aeth-webdav aeth-smb aeth-nats aeth-registry aeth-jaeger aeth-grafana aeth-loki aeth-alertmanager aeth-tempo aeth-jenkins aeth-pulsar aeth-ansible-host aeth-pdns aeth-pdns-src aeth-pg-host aeth-redfish aeth-openfga aeth-zabbix-web aeth-zabbix aeth-zbx-db aeth-fw aeth-lb aeth-lb-s1 aeth-lb-s2 aeth-lb-s3 aeth-prometheus aeth-pg17 aeth-pgl-src aeth-pgl-dst aeth-registry2 aeth-gitea-a aeth-gitea-b aeth-grafana2 aeth-pg-primary aeth-pg-standby aeth-oracle >/dev/null 2>&1 || true ;;
   *) echo "usage: $0 up|k3s|sshd|data|observability|delivery|ansible|dns|pgbackrest|workspaces|infra|chart-images|down" >&2; exit 2 ;;
 esac
