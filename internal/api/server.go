@@ -30,6 +30,7 @@ import (
 	"github.com/aetherion/aetherion/internal/catalog"
 	"github.com/aetherion/aetherion/internal/change"
 	"github.com/aetherion/aetherion/internal/chaos"
+	"github.com/aetherion/aetherion/internal/coexist"
 	"github.com/aetherion/aetherion/internal/compliance"
 	"github.com/aetherion/aetherion/internal/dataexp"
 	"github.com/aetherion/aetherion/internal/dataset"
@@ -126,6 +127,7 @@ type Server struct {
 	Evolution        *evolution.Service
 	EnvGuard         *envguard.Service
 	DNSMigrations    *dnsmig.Service
+	Coexistence      *coexist.Service
 	SupplyChain      *supplychain.Service
 	Delivery         *delivery.Service
 	Quality          *quality.Service
@@ -611,6 +613,14 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET "+o+"/dns-migrations", s.authn(s.listDNSMigrations))
 	mux.HandleFunc("POST "+o+"/dns-migrations", s.authn(s.startDNSMigration))
 	mux.HandleFunc("GET "+o+"/dns-migrations/{id}", s.authn(s.getDNSMigration))
+	mux.HandleFunc("GET "+o+"/coexistence", s.authn(s.listCoexistence))
+	mux.HandleFunc("POST "+o+"/coexistence", s.authn(s.createCoexistence))
+	mux.HandleFunc("GET "+o+"/coexistence/{id}", s.authn(s.getCoexistence))
+	mux.HandleFunc("POST "+o+"/coexistence/{id}/assess", s.authn(s.reassessCoexistence))
+	mux.HandleFunc("POST "+o+"/coexistence/{id}/start", s.authn(s.startCoexistence))
+	mux.HandleFunc("POST "+o+"/coexistence/{id}/refresh", s.authn(s.refreshCoexistence))
+	mux.HandleFunc("POST "+o+"/coexistence/{id}/cutover", s.authn(s.cutoverCoexistence))
+	mux.HandleFunc("POST "+o+"/coexistence/{id}/rollback", s.authn(s.rollbackCoexistence))
 	mux.HandleFunc("GET "+o+"/evolution/paths", s.authn(s.listEvolutionPaths))
 	mux.HandleFunc("POST "+o+"/evolution/paths", s.authn(s.createEvolutionPath))
 	mux.HandleFunc("GET "+o+"/evolution/paths/{id}", s.authn(s.getEvolutionPath))
@@ -1148,6 +1158,7 @@ func mapErr(err error) error {
 	var evoerr *evolution.Error
 	var egerr *envguard.Error
 	var dmerr *dnsmig.Error
+	var coxerr *coexist.Error
 	var bmerr *benchmark.Error
 	var wserr *workspace.Error
 	var polerr *policy.Error
@@ -1205,6 +1216,8 @@ func mapErr(err error) error {
 		return httpx.Errorf(egerr.Code, errCode(egerr.Code), "%s", egerr.Msg)
 	case errors.As(err, &dmerr):
 		return httpx.Errorf(dmerr.Code, errCode(dmerr.Code), "%s", dmerr.Msg)
+	case errors.As(err, &coxerr):
+		return httpx.Errorf(coxerr.Code, errCode(coxerr.Code), "%s", coxerr.Msg)
 	case errors.As(err, &okerr):
 		return httpx.Errorf(okerr.Code, errCode(okerr.Code), "%s", okerr.Msg)
 	case errors.As(err, &anerr):

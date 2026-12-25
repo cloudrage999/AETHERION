@@ -7453,6 +7453,82 @@ paths:
       x-permission: migration:read
       responses:
         "200": { description: OK }
+  /orgs/{org}/coexistence:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      operationId: listCoexistence
+      tags: [migrations]
+      summary: "List source/target coexistences"
+      x-permission: migration:read
+      responses:
+        "200": { description: OK }
+    post:
+      operationId: createCoexistence
+      tags: [migrations]
+      summary: "Run a target in parallel with its source by replication, once an assessment finds it safe"
+      x-permission: migration:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "202": { description: OK }
+  /orgs/{org}/coexistence/{id}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      operationId: getCoexistence
+      tags: [migrations]
+      summary: "Read a coexistence with its assessment and replication status"
+      x-permission: migration:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/coexistence/{id}/assess:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      operationId: reassessCoexistence
+      tags: [migrations]
+      summary: "Re-run the safety assessment"
+      x-permission: migration:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "202": { description: OK }
+  /orgs/{org}/coexistence/{id}/start:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      operationId: startCoexistence
+      tags: [migrations]
+      summary: "Start replication after a safe assessment"
+      x-permission: migration:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "202": { description: OK }
+  /orgs/{org}/coexistence/{id}/refresh:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      operationId: refreshCoexistence
+      tags: [migrations]
+      summary: "Read lag, per-table state and row counts"
+      x-permission: migration:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "202": { description: OK }
+  /orgs/{org}/coexistence/{id}/cutover:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      operationId: cutoverCoexistence
+      tags: [migrations]
+      summary: "Cut over (someone other than the requester, with a note): catch up, compare, carry sequences, remove replication"
+      x-permission: migration:approve
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "202": { description: OK }
+  /orgs/{org}/coexistence/{id}/rollback:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      operationId: rollbackCoexistence
+      tags: [migrations]
+      summary: "Remove the replication and leave the source as it was"
+      x-permission: migration:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "202": { description: OK }
 components:
   securitySchemes:
     bearer:

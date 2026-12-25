@@ -294,7 +294,7 @@ var MigrationModes = []struct {
 	{"offline", Supported, "Source writes are stopped for the run. Each chunk is copied, checksummed and re-read from the target; validation re-reads the source and reports any drift as a failure."},
 	{"snapshot", Unsupported, "A single source snapshot across parallel, resumable chunks needs a long-lived exported snapshot; not implemented."},
 	{"full_load_cdc", Unsupported, "Change data capture after the full load needs logical decoding; not implemented."},
-	{"replication", Unsupported, "Continuous replication is not implemented."},
+	{"replication", Unsupported, "Migration runs do not replicate. For PostgreSQL, run the target in parallel with the source by logical replication through coexistence (CAP-MIG-018), then cut over."},
 	{"dual_write", Unsupported, "Application-supported dual read/write is coordinated by the application, not by AETHERION."},
 }
 

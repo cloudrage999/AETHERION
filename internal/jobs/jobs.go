@@ -38,6 +38,7 @@ const (
 	KindExtInvoke     = "extension.invoke"
 	KindWorkImport    = "work.import"
 	KindZoneExport    = "dns.zone_export"
+	KindCoexist       = "migration.coexist"
 
 	PoolDiscovery = "discovery"
 	PoolChanges   = "changes"
@@ -740,4 +741,20 @@ type ZoneExportInput struct {
 	MigrationID string        `json:"migration_id"`
 	Connection  ConnectionRef `json:"connection"`
 	Zone        string        `json:"zone"`
+}
+
+// CoexistInput is the input of migration.coexist (CAP-MIG-018). Action is assess, start,
+// status, cutover or rollback.
+type CoexistInput struct {
+	CoexistenceID string                  `json:"coexistence_id"`
+	Action        string                  `json:"action"`
+	Source        ConnectionRef           `json:"connection"` // the broker's default role
+	Target        ConnectionRef           `json:"target"`
+	Request       provider.CoexistRequest `json:"request"`
+}
+
+// CoexistResult is the result of migration.coexist.
+type CoexistResult struct {
+	Assessment *provider.CoexistAssessment `json:"assessment,omitempty"`
+	Status     *provider.CoexistStatus     `json:"status,omitempty"`
 }

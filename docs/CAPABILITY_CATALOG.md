@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 531 |
-| ⚪ planned | 63 |
+| 🟡 prototype | 532 |
+| ⚪ planned | 62 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -35,7 +35,7 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [OBS — Operate & Observe](#obs-operate--observe) (15, 15 started)
 - [ROC — Remote Operations Center](#roc-remote-operations-center) (6, 6 started)
 - [DAT — Data Services, Messaging, API & Data Studio](#dat-data-services-messaging-api--data-studio) (17, 17 started)
-- [MIG — Migration & Consolidation Center](#mig-migration--consolidation-center) (34, 29 started)
+- [MIG — Migration & Consolidation Center](#mig-migration--consolidation-center) (34, 30 started)
 - [TRF — Universal Transfer & Knowledge Center](#trf-universal-transfer--knowledge-center) (6, 6 started)
 - [BDR — Backup & Disaster Recovery](#bdr-backup--disaster-recovery) (16, 16 started)
 - [FIN — FinOps & Capacity Intelligence](#fin-finops--capacity-intelligence) (14, 14 started)
@@ -600,7 +600,7 @@ _Source: v6 §16; v7 §4.7_
 | `CAP-MIG-015` | Rollback and compensation planning with honest feasibility<br/><sub>Rollback plans state feasibility (full/partial/none) with caveats: pre-existing target rows are not restorable, writes after cutover are not copied back; partial rollbacks after cutover need acknowledgement; executed rollback clears the target.</sub> | native | 6 | 🟡 prototype | critical |  |
 | `CAP-MIG-016` | Approved decommissioning as a separate approval<br/><sub>Decommissioning is a separate approval after cutover, decided by someone other than the requester; AETHERION never drops the source itself.</sub> | native | 6 | 🟡 prototype | critical |  |
 | `CAP-MIG-017` | Migration evidence bundle and reporting<br/><sub>Evidence bundles per validated run (validation, chunk ledger with checksums, mapping version and approver) and at cutover (full report); GET /report summarises waves, runs, totals, approvals and evidence ids.</sub> | native | 6 | 🟡 prototype | high |  |
-| `CAP-MIG-018` | Coexistence and parallel operation where technically safe | native | 6 | ⚪ planned | high |  |
+| `CAP-MIG-018` | Coexistence and parallel operation where technically safe<br/><sub>PostgreSQL source and target run in parallel by logical replication, started only after a worker-side safety assessment (wal_level, slots, keys or replica identity per table, matching columns, empty target, privileges). A generated-on-worker replication role, publication and subscription; refresh reports lag, per-table sync state and row counts. Cutover is a separate decision by someone other than the requester: catch-up to the source's current LSN, row-count parity, sequence carry-over, removal of all replication objects, evidence; rollback removes them and leaves the source untouched. PostgreSQL only; writes are not stopped by AETHERION (still-arriving writes make the cutover refuse); parity is by row counts.</sub> | native | 6 | 🟡 prototype | high |  |
 | `CAP-MIG-019` | Type: PostgreSQL to PostgreSQL<br/><sub>PostgreSQL to PostgreSQL schema-to-schema table data migration across databases or servers, via API, CLI (aeth migrations) and the Data Migrations page; documented in docs/guides/data-migrations.md.</sub> | native | 6 | 🟡 prototype | high |  |
 | `CAP-MIG-020` | Type: heterogeneous database-to-database (Oracle, MySQL, SQL Server, MongoDB)<br/><sub>MySQL to PostgreSQL through the full migration lifecycle: translated-schema assessment with every lossy translation listed, target provisioning (types, keys, foreign keys, indexes, defaults, identity), reviewed mapping, chunked copy staged and checksummed on the target, per-row dead letters for values PostgreSQL cannot hold, and validation against a full re-read of the source. Tested on MySQL 8.4 to PostgreSQL 17 with value-by-value comparison (booleans, decimals, enums, datetimes, UTC timestamps, escaped text, blobs). Oracle, SQL Server and MongoDB sources are not implemented.</sub> | native | 6 | 🟡 prototype | high |  |
 | `CAP-MIG-021` | Type: database version, schema and data upgrade<br/><sub>Logical PostgreSQL major-version upgrades: the assessment compares server versions, refuses downgrades, flags removed types and extensions, unavailable extensions, encoding and collation changes; the target schema (columns, keys, checks, foreign keys, indexes) is provisioned from the source in one transaction without touching existing tables; data is copied and validated by the chunked engine. Tested from PostgreSQL 16 to a real PostgreSQL 17 server.</sub> | native | 6 | 🟡 prototype | high |  |
