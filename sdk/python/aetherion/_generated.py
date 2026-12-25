@@ -136,6 +136,10 @@ class _Operations:
         """Set up on-call, runbook, alerting, SLOs, a restore-verified backup policy with DR plan and a Grafana dashboard for a service; keeps what exists; dry_run previews (POST /orgs/{org}/ops/services/{id}/operations-kit)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/ops/services/{_q(id, safe='')}/operations-kit", query, body)
 
+    def apply_replacement(self, org, id, query=None):
+        """Rewrite every dependent reference in one transaction (POST /orgs/{org}/provider-replacements/{id}/apply)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/provider-replacements/{_q(id, safe='')}/apply", query, None)
+
     def apply_retention(self, org, query=None):
         """Prune closed observation history older than each policy (audited) (POST /orgs/{org}/retention-policies/apply)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/retention-policies/apply", query, None)
@@ -159,6 +163,10 @@ class _Operations:
     def approve_release(self, org, id, query=None):
         """Approve a release (not by its creator) (POST /orgs/{org}/releases/{id}/approve)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/releases/{_q(id, safe='')}/approve", query, None)
+
+    def approve_replacement(self, org, id, query=None):
+        """Approve a compatible replacement (someone other than the planner) (POST /orgs/{org}/provider-replacements/{id}/approve)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/provider-replacements/{_q(id, safe='')}/approve", query, None)
 
     def architecture(self, org, query=None):
         """Layered architecture view of services, their dependencies, entities and APIs (GET /orgs/{org}/architecture)"""
@@ -631,6 +639,10 @@ class _Operations:
     def create_remote_target(self, org, query=None, body=None):
         """Add an SSH, RDP or VNC target (POST /orgs/{org}/remote/targets)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/remote/targets", query, body)
+
+    def create_replacement(self, org, query=None, body=None):
+        """Plan replacing a connection: list dependents and check them against the replacement provider (POST /orgs/{org}/provider-replacements)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/provider-replacements", query, body)
 
     def create_repo_init(self, org, query=None, body=None):
         """Initialize an empty repository on a Git connection with a generated first commit (worker push, refuses existing history) (POST /orgs/{org}/repository-inits)"""
@@ -1388,6 +1400,10 @@ class _Operations:
         """Get a remote target (GET /orgs/{org}/remote/targets/{id})"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/remote/targets/{_q(id, safe='')}", query, None)
 
+    def get_replacement(self, org, id, query=None):
+        """Get a provider replacement with its plan (GET /orgs/{org}/provider-replacements/{id})"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/provider-replacements/{_q(id, safe='')}", query, None)
+
     def get_repo_init(self, org, id, query=None):
         """One repository initialization: status, pushed commit and files (GET /orgs/{org}/repository-inits/{id})"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/repository-inits/{_q(id, safe='')}", query, None)
@@ -2080,6 +2096,10 @@ class _Operations:
         """List remote targets (filter by protocol, tier, q) (GET /orgs/{org}/remote/targets)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/remote/targets", query, None)
 
+    def list_replacements(self, org, query=None):
+        """List provider replacements (GET /orgs/{org}/provider-replacements)"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/provider-replacements", query, None)
+
     def list_repo_inits(self, org, query=None):
         """Repository initializations (GET /orgs/{org}/repository-inits)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/repository-inits", query, None)
@@ -2763,6 +2783,10 @@ class _Operations:
     def rollback_migration(self, org, id, query=None, body=None):
         """Clear the migrated target tables (partial rollbacks need acknowledge_partial) (POST /orgs/{org}/migrations/{id}/rollback)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/migrations/{_q(id, safe='')}/rollback", query, body)
+
+    def rollback_replacement(self, org, id, query=None):
+        """Restore the recorded references (POST /orgs/{org}/provider-replacements/{id}/rollback)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/provider-replacements/{_q(id, safe='')}/rollback", query, None)
 
     def rotate_k_m_s(self, org, query=None):
         """Rewrap the org's data key under the newest version of the customer key (POST /orgs/{org}/kms/rotate)"""

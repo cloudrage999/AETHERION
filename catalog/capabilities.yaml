@@ -4836,9 +4836,12 @@ domains:
         title: "Type: provider/extension replacement"
         mode: native
         phase: 15
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/api/replacement_e2e_test.go#TestProviderReplacement"
+        notes: "Connection (provider) replacement: plans list environment resources, environment bindings, self-service templates and backup policies on the old connection and check each operation against the replacement provider's declaration; second-person approval, one-transaction apply with recorded old values, and rollback. Tested on a real PostgreSQL (teardown ran on the new connection) and refused across providers. Extension replacement is not implemented."
   - code: TRF
     name: "Universal Transfer & Knowledge Center"
     source: "v6 §14"
