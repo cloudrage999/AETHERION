@@ -7427,6 +7427,32 @@ paths:
       x-permission: environment:write
       responses:
         "200": { description: OK }
+  /orgs/{org}/dns-migrations:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      operationId: listDNSMigrations
+      tags: [migrations]
+      summary: "List DNS zone migrations"
+      x-permission: migration:read
+      responses:
+        "200": { description: OK }
+    post:
+      operationId: startDNSMigration
+      tags: [migrations]
+      summary: "Migrate a DNS zone (zone transfer or PowerDNS API source) to PowerDNS with endpoint rewrites, optionally issuing certificates for the migrated names"
+      x-permission: migration:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "202": { description: OK }
+  /orgs/{org}/dns-migrations/{id}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      operationId: getDNSMigration
+      tags: [migrations]
+      summary: "Read a DNS migration with its mapping report, import and certificate changes"
+      x-permission: migration:read
+      responses:
+        "200": { description: OK }
 components:
   securitySchemes:
     bearer:

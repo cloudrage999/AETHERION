@@ -390,6 +390,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-MIG-030` | Type: secrets by secure re-issuance (never plaintext export) | 🟡 prototype |  | `internal/api/secretmig_e2e_test.go#TestSecretMigration` |
 | `CAP-MIG-031` | Type: projects, tasks, documentation and knowledge bases | 🟡 prototype |  | `internal/api/workimport_e2e_test.go#TestWorkImport`<br/>`docs/guides/work-and-knowledge.md` |
 | `CAP-MIG-032` | Type: backup repositories | 🟡 prototype |  | `internal/api/backupmig_e2e_test.go#TestBackupRepoMigration`<br/>`providers/restic/copy_test.go#TestLiveResticCopy`<br/>`providers/restic/copy.go`<br/>`docs/guides/transfers.md` |
+| `CAP-MIG-033` | Type: DNS, network, certificates and endpoints | 🟡 prototype |  | `internal/api/dnsmig_e2e_test.go#TestDNSMigration`<br/>`providers/dnsxfr/dnsxfr_test.go#TestLiveAXFR`<br/>`docs/guides/dns-migration.md` |
 | `CAP-TRF-001` | Worker-side server-to-server transfer (never through the browser) | 🟡 prototype |  | `internal/api/transfer_e2e_test.go#TestLiveTransfers`<br/>`internal/worker/transfer.go`<br/>`internal/transfer/transfer.go` |
 | `CAP-TRF-002` | Transfer resume, retry, checksum and progress | 🟡 prototype |  | `internal/worker/transfer_test.go#TestTransferResumeVerifyAndLimits`<br/>`internal/api/transfer_e2e_test.go#TestLiveTransfers`<br/>`internal/worker/transfer.go` |
 | `CAP-TRF-003` | Transfer audit, encryption, quotas and bandwidth controls | 🟡 prototype |  | `internal/api/transfer_e2e_test.go#TestLiveTransfers`<br/>`internal/worker/transfer_test.go#TestTransferResumeVerifyAndLimits`<br/>`internal/transfer/transfer.go` |
@@ -554,4 +555,4 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 - **Phase 12** (15): CAP-INT-102, CAP-AIC-001, CAP-AIC-002, CAP-AIC-003, CAP-AIC-004, CAP-AIC-007, CAP-AIC-008, CAP-AIC-011, CAP-AIC-012, CAP-AIC-013, CAP-AIC-016, CAP-AIF-009, CAP-AIF-011, CAP-AIF-012, CAP-AIF-013
 - **Phase 13** (2): CAP-EXT-009, CAP-EXT-014
 - **Phase 14** (8): CAP-KRN-005, CAP-INF-005, CAP-DPL-003, CAP-DPL-004, CAP-DPL-005, CAP-DPL-007, CAP-DPL-008, CAP-DPL-010
-- **Phase 15** (11): CAP-RES-013, CAP-INT-008, CAP-INT-009, CAP-INT-018, CAP-UXW-006, CAP-BRK-012, CAP-INF-004, CAP-MIG-023, CAP-MIG-024, CAP-MIG-033, CAP-MIG-034
+- **Phase 15** (10): CAP-RES-013, CAP-INT-008, CAP-INT-009, CAP-INT-018, CAP-UXW-006, CAP-BRK-012, CAP-INF-004, CAP-MIG-023, CAP-MIG-024, CAP-MIG-034

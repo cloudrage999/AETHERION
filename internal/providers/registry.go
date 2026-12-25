@@ -13,6 +13,7 @@ import (
 	"github.com/aetherion/aetherion/providers/alertmanager"
 	"github.com/aetherion/aetherion/providers/ansible"
 	"github.com/aetherion/aetherion/providers/clickhouse"
+	"github.com/aetherion/aetherion/providers/dnsxfr"
 	"github.com/aetherion/aetherion/providers/docker"
 	"github.com/aetherion/aetherion/providers/git"
 	"github.com/aetherion/aetherion/providers/grafana"
@@ -65,6 +66,7 @@ func Default() *Registry {
 	r := &Registry{m: map[string]provider.Provider{}}
 	r.Register(ansible.New())
 	r.Register(powerdns.New())
+	r.Register(dnsxfr.New())
 	r.Register(nftables.New())
 	r.Register(pgbackrest.New())
 	r.Register(clickhouse.New())

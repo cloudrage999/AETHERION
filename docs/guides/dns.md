@@ -18,6 +18,8 @@ server through its HTTP API.
 - **Discovery** lists zones (kind, DNSSEC, serial) and, for the managed zones, every record set
   with its TTL and records.
 
+Zones can also be migrated in from other servers: see [DNS, endpoint and certificate migration](dns-migration.md).
+
 Limitations: PowerDNS only for now; secondaries and public resolvers are not checked; TXT records
 made of several strings are compared joined. Tested against PowerDNS Authoritative 4.9 with the
 SQLite backend (`scripts/test-targets.sh dns`, `providers/powerdns/powerdns_test.go#TestLivePowerDNS`).
