@@ -2990,9 +2990,13 @@ domains:
         title: "Resource acquisition through provider APIs"
         mode: native
         phase: 11
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/api/brkapi_e2e_test.go#TestProviderAPIAcquisition"
+          - "docs/guides/brokerage.md"
+        notes: "provider_api offerings may name a provisioning operation of a connection (supported, non-destructive, not simulated) with fixed parameters and the parameters a requester supplies. After approval by someone other than the requester (two above the threshold), the request becomes a change on that connection that goes through policy, its own approvals, worker apply and independent verification; the request is fulfilled with the target reference and evidence only when the change succeeds, and marked failed otherwise. Tested end to end creating an NFS share directory on NFS-Ganesha. No public-cloud provider exists in this installation, so nothing is bought from a cloud vendor; offerings without provision stay comparison-only."
       - id: CAP-BRK-009
         title: "Resource acquisition through customer-owned accounts"
         mode: native
@@ -3025,7 +3029,7 @@ domains:
         evidence:
           - "internal/api/brokerage_e2e_test.go#TestBrokerage"
           - "internal/brokerage/brokerage.go"
-        notes: "Every request carries automatic=false, who acts next and what happens in plain words; provider-API purchasing is refused with a truthful message, and comparisons state that nothing is a purchase."
+        notes: "Every request carries automatic (true only for provider_api requests that provision through a connection's API after approval), who acts next and what happens in plain words; provider_api offerings without a provisioning operation are refused with a truthful message, and comparisons state that nothing is a purchase."
       - id: CAP-BRK-012
         title: "Public resource-provider marketplace"
         mode: native

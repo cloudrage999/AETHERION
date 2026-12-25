@@ -252,6 +252,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-BRK-005` | Provider comparison: data residency and security capabilities | 🟡 prototype |  | `internal/api/brokerage_e2e_test.go#TestBrokerage`<br/>`internal/brokerage/brokerage.go`<br/>`internal/brokerage/compare_test.go#TestCompare`<br/>`internal/brokerage/compare.go` |
 | `CAP-BRK-006` | Provider comparison: reliability, quotas and limits | 🟡 prototype |  | `internal/api/brokerage_e2e_test.go#TestBrokerage`<br/>`internal/brokerage/brokerage.go`<br/>`internal/brokerage/compare_test.go#TestCompare`<br/>`internal/brokerage/compare.go` |
 | `CAP-BRK-007` | Provider comparison: contractual restrictions, portability and exit costs | 🟡 prototype |  | `internal/api/brokerage_e2e_test.go#TestBrokerage`<br/>`internal/brokerage/brokerage.go`<br/>`internal/brokerage/compare_test.go#TestCompare`<br/>`internal/brokerage/compare.go` |
+| `CAP-BRK-008` | Resource acquisition through provider APIs | 🟡 prototype |  | `internal/api/brkapi_e2e_test.go#TestProviderAPIAcquisition`<br/>`docs/guides/brokerage.md` |
 | `CAP-BRK-009` | Resource acquisition through customer-owned accounts | 🟡 prototype |  | `internal/api/brokerage_e2e_test.go#TestBrokerage`<br/>`internal/brokerage/brokerage.go` |
 | `CAP-BRK-010` | Contracted services and manually approved procurement workflows | 🟡 prototype |  | `internal/api/brokerage_e2e_test.go#TestBrokerage`<br/>`internal/brokerage/brokerage.go` |
 | `CAP-BRK-011` | Truthful acquisition labeling (never imply automatic purchase) | 🟡 prototype |  | `internal/api/brokerage_e2e_test.go#TestBrokerage`<br/>`internal/brokerage/brokerage.go` |
@@ -578,7 +579,6 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 - **Phase 7** (1): CAP-INT-043
 - **Phase 8** (1): CAP-INT-100
 - **Phase 10** (1): CAP-INT-096
-- **Phase 11** (1): CAP-BRK-008
 - **Phase 12** (10): CAP-INT-102, CAP-AIC-001, CAP-AIC-002, CAP-AIC-003, CAP-AIC-004, CAP-AIC-011, CAP-AIC-012, CAP-AIC-013, CAP-AIC-016, CAP-AIF-013
 - **Phase 14** (6): CAP-INF-005, CAP-DPL-003, CAP-DPL-004, CAP-DPL-005, CAP-DPL-007, CAP-DPL-008
 - **Phase 15** (6): CAP-INT-008, CAP-INT-009, CAP-INT-018, CAP-BRK-012, CAP-INF-004, CAP-MIG-024

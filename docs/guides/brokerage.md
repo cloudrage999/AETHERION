@@ -4,9 +4,10 @@ The brokerage lets an organization keep one catalog of what it can get (its own 
 resources, offerings in accounts it owns, and contracted services), compare offerings against
 requirements, and run acquisition requests through approvals.
 
-**AETHERION never buys anything.** People act and record what they did. Purchasing through
-provider APIs is not available in this installation and requests for such offerings are
-refused with that reason.
+**AETHERION never buys anything from a vendor.** People act and record what they did, except
+for `provider_api` offerings that name a provisioning operation of one of your connections:
+those provision through that provider's API after approval, as a change (below). Whatever the
+provider bills goes to the account behind the connection.
 
 ## Catalog
 
@@ -48,11 +49,36 @@ never converted: offerings in another currency are not comparable and are marked
 | `internal` | An allocation request to the resource's owner | the resource owner |
 | `customer_account` | Approval, then your team creates it in your own account and records account reference, provider reference and evidence | approvers, then your team |
 | `contract` | Approval, then procurement records PO and vendor reference, then delivery with evidence | approvers, procurement, vendor |
-| `provider_api` | Refused | nobody |
+| `provider_api` with `provision` | Approval, then a change runs the offering's operation on its connection through the change pipeline; fulfilled only when that change succeeds and verifies | approvers, then the change pipeline |
+| `provider_api` without `provision` | Refused (comparison only) | nobody |
 
 The requester can never approve their own request; each approver decides once. Above the
 `second_approval_over` monthly estimate (default 1000) two approvals are required. Every
-response carries `automatic: false`, `who_acts` and `what_happens`.
+response carries `automatic` (true only for provisioning `provider_api` requests), `who_acts`
+and `what_happens`.
+
+### Acquisition through provider APIs (CAP-BRK-008)
+
+A `provider_api` offering may carry:
+
+```json
+"provision": {"connection_id": "...", "operation": "nfs.create_dir",
+              "params": {"mode": "2770", "gid": 3000}, "request_params": ["path"]}
+```
+
+When the offering is saved, the operation must be a supported, non-destructive operation of
+the connection's provider (simulated connections are refused), every key in `params` and
+`request_params` must be one of its parameters, and a key cannot be both fixed and requested.
+A request supplies exactly the `request_params` (`"params": {"path": "teams/payments"}`),
+quantity 1. After approval the request moves to `provisioning` with a `change_id`: the change
+is requested by the requester and goes through policy, its own approvals, apply in a worker
+and independent verification. A succeeded change fulfils the request with the target
+reference and the change's evidence; any other outcome marks it `failed`, recording nothing as
+acquired. A provisioning request is cancelled by cancelling its change.
+
+Tested end to end with an NFS share directory on NFS-Ganesha (`TestProviderAPIAcquisition`).
+Any provider operation that passes the checks above can be used; buying from a public cloud's
+API needs a provider for that cloud, which this installation does not have.
 
 Permissions: `brokerage:read` (all roles), `brokerage:request` (developer, operator),
 `brokerage:write` (operator), `brokerage:approve` (approver); owners and admins have all.
