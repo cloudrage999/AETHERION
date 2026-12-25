@@ -140,3 +140,31 @@ Machines are never deleted.
 **Tested against vcsim**, the vCenter simulator VMware publishes with govmomi, over HTTPS with
 its certificate pinned (`TestVCSim`). vcsim models the API, but it is not a real vCenter or ESXi.
 No real vSphere has been used.
+
+## OpenStack (`openstack`, CAP-INT-009)
+
+The `openstack` provider signs in to Keystone v3 and uses the service catalog to reach Nova,
+Glance, Neutron and Cinder.
+
+```json
+{"provider": "openstack", "config": {"auth_url": "https://keystone.example:5000/v3", "region": "RegionOne"},
+ "secret_ref": "secret://openstack-appcred"}
+```
+
+The preferred secret is an application credential
+(`{"application_credential_id": …, "application_credential_secret": …}`), which is scoped to one
+project and can be revoked. A password works too, with `username`, `project` and `domain` in the
+config. `interface` picks public (default), internal or admin endpoints.
+
+| Operation | What it does | Guards |
+|---|---|---|
+| `openstack.set_power` | Starts a SHUTOFF server or stops an ACTIVE one, then waits for the new status | Servers in other states (ERROR, BUILD, RESIZE…) are refused |
+| `openstack.create_image` | Snapshots a server to a Glance image and waits until it is active | An image with the name is a no-op; a running server is flagged as crash-consistent |
+| `openstack.create_server` | Boots a server from an image and flavor on a network, then waits for ACTIVE | The flavor, image and network must exist and the image must be active. A build that fails reports Nova's fault. An existing server with the name is a no-op |
+
+Discovery covers the project's servers (status, flavor, addresses), flavors, images, networks and
+volumes, with volume attachments. Nothing is ever deleted.
+
+**Tested only against a simulated cloud.** `TestSimulatedOpenStack` reproduces Keystone tokens
+and the catalog, plus the Nova, Glance, Neutron and Cinder calls used. No real OpenStack has been
+used.
