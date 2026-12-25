@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 537 |
-| ⚪ planned | 57 |
+| 🟡 prototype | 538 |
+| ⚪ planned | 56 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -22,7 +22,7 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [PRV — Provider Framework](#prv-provider-framework) (10, 10 started)
 - [INT — Integration Catalog](#int-integration-catalog) (104, 86 started)
 - [CMD — Command Center](#cmd-command-center) (4, 4 started)
-- [UXW — Unified User Experience](#uxw-unified-user-experience) (6, 4 started)
+- [UXW — Unified User Experience](#uxw-unified-user-experience) (6, 5 started)
 - [PRJ — Products & Projects](#prj-products--projects) (4, 4 started)
 - [RPF — Resource & Product Factory](#rpf-resource--product-factory) (13, 13 started)
 - [S2P — Startup-to-Production Factory](#s2p-startup-to-production-factory) (17, 17 started)
@@ -317,7 +317,7 @@ _Source: v7 §7_
 |---|---|---|---|---|---|---|
 | `CAP-UXW-001` | Enterprise workspace (dashboard, inventory, discovery, graph, migration, governance, cost, change intelligence)<br/><sub>The enterprise workspace (command center, inventory, graph, connections, changes, migrations, governance, costs, evidence, audit, compliance, environments, blueprints, resources, catalog, providers, settings) loads in a real browser without page errors, console errors or error boxes. The browser test found and fixed a Providers page crash on providers without operations.</sub> | native | 3 | 🟡 prototype | low |  |
 | `CAP-UXW-002` | Startup workspace (idea intake, requirements, architecture wizard, blueprints, budget, CI/CD, deployment, readiness)<br/><sub>Console workspace from idea intake through discovery, requirements, specification, proposals and acceptance to a launch view (pipelines, delivery stages, readiness, budget). Browser-tested with Playwright against a real control plane.</sub> | native | 12 | 🟡 prototype | low |  |
-| `CAP-UXW-003` | Investor & resource-provider workspace (catalog, capacity, allocations, commitments, utilization, ownership records) | native | 11 | ⚪ planned | low |  |
+| `CAP-UXW-003` | Investor & resource-provider workspace (catalog, capacity, allocations, commitments, utilization, ownership records)<br/><sub>Console page and API grouping onboarded resources by owning party: catalog, capacity (maximum allocations), active and requested allocations, utilization, 30-day actual costs by connection, capacity and spend commitments measured against allocations and cost records (recorded, not enforced), rights and an ownership history from the audit log. Browser test with automated WCAG 2.2 AA check. Limits: utilization is allocation-based, not telemetry; no investor-specific financial reporting beyond costs and commitments.</sub> | native | 11 | 🟡 prototype | low |  |
 | `CAP-UXW-004` | Localization and right-to-left (Persian) support<br/><sub>Locale switch (English, Persian) on the login page and console header, remembered per browser; Persian sets lang=fa and dir=rtl, uses Vazirmatn and Persian digits, and the layout mirrors through logical start/end utilities (graphs keep left-to-right geometry). Browser-tested, including WCAG checks in Persian. Translated so far: navigation, header, login and Command Center; other views fall back to English.</sub> | native | 15 | 🟡 prototype | low |  |
 | `CAP-UXW-005` | Accessibility audit (WCAG 2.2 AA)<br/><sub>Automated WCAG 2.2 A/AA audit with axe-core on 15 console views and the login page: no violations (fixed contrast of secondary text, unlabeled selects and icon buttons, a focusable scroll region and list semantics). Automated checks only: no manual screen-reader or keyboard-only audit yet.</sub> | native | 15 | 🟡 prototype | low |  |
 | `CAP-UXW-006` | Optional 3D visualization of the digital twin<br/><sub>Optional; model and evidence are essential, 3D is not</sub> | native | 15 | ⚪ planned | low |  |

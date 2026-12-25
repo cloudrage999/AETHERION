@@ -200,6 +200,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-CMD-004` | Global search across resources, changes and documentation | 🟡 prototype |  | `internal/api/memory_e2e_test.go#TestEngineeringMemory`<br/>`internal/memory/search.go` |
 | `CAP-UXW-001` | Enterprise workspace (dashboard, inventory, discovery, graph, migration, governance, cost, change intelligence) | 🟡 prototype |  | `web/e2e/workspace.spec.ts` |
 | `CAP-UXW-002` | Startup workspace (idea intake, requirements, architecture wizard, blueprints, budget, CI/CD, deployment, readiness) | 🟡 prototype |  | `web/src/pages/Startup.tsx`<br/>`web/e2e/startup.spec.ts`<br/>`docs/guides/idea-to-architecture.md` |
+| `CAP-UXW-003` | Investor & resource-provider workspace (catalog, capacity, allocations, commitments, utilization, ownership records) | 🟡 prototype |  | `internal/api/providerws_e2e_test.go#TestProviderWorkspace`<br/>`web/e2e/provider.spec.ts`<br/>`web/src/pages/ProviderWorkspace.tsx`<br/>`docs/guides/provider-workspace.md` |
 | `CAP-UXW-004` | Localization and right-to-left (Persian) support | 🟡 prototype |  | `web/e2e/rtl.spec.ts`<br/>`web/src/lib/i18n.tsx` |
 | `CAP-UXW-005` | Accessibility audit (WCAG 2.2 AA) | 🟡 prototype |  | `web/e2e/a11y.spec.ts` |
 | `CAP-PRJ-001` | Projects and products with ownership | 🟡 prototype |  | `internal/api/identity_e2e_test.go#TestIdentityAdmin`<br/>`internal/tenancy/admin.go` |
@@ -556,7 +557,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 - **Phase 7** (1): CAP-INT-043
 - **Phase 8** (1): CAP-INT-100
 - **Phase 10** (1): CAP-INT-096
-- **Phase 11** (2): CAP-UXW-003, CAP-BRK-008
+- **Phase 11** (1): CAP-BRK-008
 - **Phase 12** (14): CAP-INT-102, CAP-AIC-001, CAP-AIC-002, CAP-AIC-003, CAP-AIC-004, CAP-AIC-007, CAP-AIC-008, CAP-AIC-011, CAP-AIC-012, CAP-AIC-013, CAP-AIC-016, CAP-AIF-009, CAP-AIF-012, CAP-AIF-013
 - **Phase 13** (1): CAP-EXT-014
 - **Phase 14** (8): CAP-KRN-005, CAP-INF-005, CAP-DPL-003, CAP-DPL-004, CAP-DPL-005, CAP-DPL-007, CAP-DPL-008, CAP-DPL-010
