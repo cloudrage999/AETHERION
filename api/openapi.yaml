@@ -70,6 +70,14 @@ paths:
       security: []
       responses:
         "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Meta" } } } }
+  /crypto:
+    get:
+      operationId: cryptoInfo
+      tags: [meta]
+      summary: Cryptography in use - post-quantum TLS key exchange policy, this connection's negotiated group, signature algorithms
+      security: []
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: object } } } }
   /auth/login:
     post:
       operationId: login

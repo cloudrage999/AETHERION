@@ -114,7 +114,7 @@ temporary environments really are temporary.
 | Audit logs you have to trust | A **SHA-256 hash chain** per organisation, append-only in the database, verifiable on demand. |
 | "AI-powered" everything | **AI is optional.** Every feature and the whole test suite run with AI disabled. |
 | Demo data dressed up as real | **Simulated providers are labelled** in the API, UI, audit and evidence. |
-| A feature list in the marketing site | An **honest capability catalog**: 594 capabilities, each with a status; moving past `planned` requires test evidence. |
+| A feature list in the marketing site | An **honest capability catalog**: 595 capabilities, each with a status; moving past `planned` requires test evidence. |
 
 ## A tour of the console
 
@@ -221,7 +221,7 @@ control plane. See the [SDK guide](docs/guides/sdks.md).
 
 AETHERION is **pre-alpha**. The [vision](docs/PRODUCT_VISION.md) is very large: it runs from idea to production
 and continuous evolution. This repository implements a deep, tested vertical slice of it, and tracks everything
-else in the [capability catalog](docs/CAPABILITY_CATALOG.md). **571 of 594** capabilities are at `prototype`, and
+else in the [capability catalog](docs/CAPABILITY_CATALOG.md). **572 of 595** capabilities are at `prototype`, and
 each one cites the tests that prove it. The rest are `planned`, and none are hidden.
 
 ### Implemented and tested
@@ -369,7 +369,7 @@ docs/           vision, ADRs, architecture, security, guides, generated catalog
 | Control plane, worker, CLI | Go 1.26, `net/http` routing, pgx v5, slog, Prometheus client |
 | Data | PostgreSQL 16/17 (RLS, recursive CTEs, advisory locks, `SKIP LOCKED`) |
 | Console | React 19, Vite 8, TypeScript 7, Tailwind CSS 4, TanStack Query, React Router, React Flow + dagre |
-| Security | Argon2id, AES-256-GCM secret store, Ed25519 blueprint signing, SHA-256 hash chains, CSP |
+| Security | Argon2id, AES-256-GCM secret store, Ed25519 blueprint signing, hybrid post-quantum TLS (X25519MLKEM768) and ML-DSA-65 attestation signatures, SHA-256 hash chains, CSP |
 | Delivery | Multi-stage distroless images (non-root), Docker Compose, GitHub Actions, Dependabot |
 
 ## Guides
@@ -476,6 +476,7 @@ docs/           vision, ADRs, architecture, security, guides, generated catalog
 - [Data migrations](docs/guides/data-migrations.md)
 - [Compliance evidence](docs/guides/compliance.md)
 - [Supply chain: SBOMs, advisories, signatures](docs/guides/supply-chain.md)
+- [Post-quantum cryptography: hybrid ML-KEM TLS and ML-DSA signatures](docs/guides/post-quantum.md)
 
 ## Development
 

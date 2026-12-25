@@ -30,6 +30,7 @@ Control plane (`aetherd`):
 | Variable | Meaning |
 |---|---|
 | `AETHER_TLS_CERT_FILE`, `AETHER_TLS_KEY_FILE` | Serve HTTPS directly. Needed for mTLS, because the TLS handshake carries the client certificate. Client certificates are requested, never required, so browsers are unaffected. |
+| `AETHER_TLS_PQC` | Post-quantum key exchange: `preferred` (default), `required` or `off`. Read by aetherd and the worker; see [post-quantum cryptography](post-quantum.md). |
 | `AETHER_WORKER_AUTH` | `token` (default, shared `AETHER_WORKER_TOKEN`), `mtls+token` (certificates preferred, the token still works during migration), or `mtls` (certificates only; the shared token is refused and need not be set). |
 | `AETHER_WORKER_CERT_TTL` | Certificate lifetime, default `24h`. |
 

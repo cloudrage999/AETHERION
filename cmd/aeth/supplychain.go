@@ -5,6 +5,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"github.com/aetherion/aetherion/pkg/pqc"
 	"os"
 
 	"github.com/aetherion/aetherion/pkg/attest"
@@ -146,10 +147,15 @@ func cmdArtifact(args []string) {
 		var env attest.Envelope
 		check(json.Unmarshal(readJSONFile(args[1]), &env))
 		pub, err := base64.StdEncoding.DecodeString(args[2])
-		if err != nil || len(pub) != ed25519.PublicKeySize {
-			check(fmt.Errorf("PUBKEY must be the base64 ed25519 public key from `aeth` signing keys"))
+		var st *attest.Statement
+		switch {
+		case err == nil && len(pub) == ed25519.PublicKeySize:
+			st, err = attest.VerifyWithKey(&env, ed25519.PublicKey(pub))
+		case err == nil && len(pub) == pqc.MLDSAPublicKeySize:
+			st, err = attest.VerifyWithMLDSAKey(&env, pub) // post-quantum (CAP-SEC-031)
+		default:
+			err = fmt.Errorf("PUBKEY must be a base64 Ed25519 or ML-DSA-65 public key from the organization's signing keys")
 		}
-		st, err := attest.VerifyWithKey(&env, ed25519.PublicKey(pub))
 		check(err)
 		for _, sub := range st.Subject {
 			fmt.Printf("verified: %s %v (%s)\n", sub.Name, sub.Digest, st.PredicateType)
