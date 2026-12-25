@@ -446,7 +446,7 @@ GROOVY
 # Developer workspaces: the OpenVSCode Server image, the helper image, and a forwarder image
 # built from the local aeth-worker binary (the published worker image works the same way).
 up_workspaces() {
-  for img in gitpod/openvscode-server:1.96.4 codercom/code-server:4.96.4 alpine:3.20; do docker image inspect "$img" >/dev/null 2>&1 || docker pull -q "$img" >/dev/null; done
+  for img in gitpod/openvscode-server:1.96.4 codercom/code-server:4.96.4 alpine:3.20 rancher/mirrored-library-busybox:1.36.1; do docker image inspect "$img" >/dev/null 2>&1 || docker pull -q "$img" >/dev/null; done
   local d
   d=$(mktemp -d)
   (cd "$ROOT" && CGO_ENABLED=0 go build -trimpath -o "$d/aeth-worker" ./cmd/aeth-worker)

@@ -1836,6 +1836,20 @@ func (c *Client) GetAccessReview(ctx context.Context, org string, id string, que
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/access-reviews/"+url.PathEscape(id)+"", query, nil)
 }
 
+// GetAgentRun: Get a sandboxed agent run with its egress and secret decisions
+//
+// GET /orgs/{org}/ai/agent-runs/{id}
+func (c *Client) GetAgentRun(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/ai/agent-runs/"+url.PathEscape(id)+"", query, nil)
+}
+
+// GetAgentSandbox: Get the agent sandbox settings (host, gate image, uplink, ceilings)
+//
+// GET /orgs/{org}/ai/agent-sandbox
+func (c *Client) GetAgentSandbox(ctx context.Context, org string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/ai/agent-sandbox", query, nil)
+}
+
 // GetAlert: Get alert
 //
 // GET /orgs/{org}/alerts/{id}
@@ -2898,6 +2912,13 @@ func (c *Client) ListAccessReviews(ctx context.Context, org string, query url.Va
 // GET /orgs/{org}/advisories
 func (c *Client) ListAdvisories(ctx context.Context, org string, query url.Values) (*Response, error) {
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/advisories", query, nil)
+}
+
+// ListAgentRuns: List an agent's sandboxed runs
+//
+// GET /orgs/{org}/ai/agents/{id}/runs
+func (c *Client) ListAgentRuns(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/ai/agents/"+url.PathEscape(id)+"/runs", query, nil)
 }
 
 // ListAlertRules: List alert rules
@@ -4279,6 +4300,13 @@ func (c *Client) PutAIPolicy(ctx context.Context, org string, query url.Values, 
 	return c.Do(ctx, "PUT", "/orgs/"+url.PathEscape(org)+"/ai/policy", query, body)
 }
 
+// PutAgentSandbox: Set the agent sandbox settings
+//
+// PUT /orgs/{org}/ai/agent-sandbox
+func (c *Client) PutAgentSandbox(ctx context.Context, org string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "PUT", "/orgs/"+url.PathEscape(org)+"/ai/agent-sandbox", query, body)
+}
+
 // PutBrkOffering: Create or replace an offering by name
 //
 // PUT /orgs/{org}/brokerage/offerings
@@ -5145,6 +5173,13 @@ func (c *Client) SshRevokedKeys(ctx context.Context, org string, query url.Value
 // POST /orgs/{org}/access-reviews
 func (c *Client) StartAccessReview(ctx context.Context, org string, query url.Values, body any) (*Response, error) {
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/access-reviews", query, body)
+}
+
+// StartAgentRun: Run the agent in the sandbox with an egress allowlist and brokered secrets
+//
+// POST /orgs/{org}/ai/agents/{id}/runs
+func (c *Client) StartAgentRun(ctx context.Context, org string, id string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/ai/agents/"+url.PathEscape(id)+"/runs", query, body)
 }
 
 // StartAnalysis: Analyze CSV, TSV, JSON, JSONL, Parquet, Arrow, XLSX or XML files from a file store or object storage with one read-only DuckDB query, in the isolated build sandbox (no network; file access off during the query)

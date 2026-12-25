@@ -342,6 +342,8 @@ func (w *Worker) executeJob(ctx context.Context, job *jobs.Job) (any, error) {
 		return w.runBench(ctx, job)
 	case jobs.KindWorkspace:
 		return w.runWorkspace(ctx, job)
+	case jobs.KindAgentRun:
+		return w.runAgent(ctx, job)
 	case jobs.KindDatasetSnap:
 		return w.runDatasetSnapshot(ctx, job)
 	case jobs.KindWorkImport:
@@ -406,6 +408,33 @@ func (w *Worker) runWorkspace(ctx context.Context, job *jobs.Job) (any, error) {
 		in.Request.Token = cred.Secret
 	}
 	return wh.Workspace(ctx, conn, in.Request)
+}
+
+// runAgent runs an AI agent in the provider's sandbox (CAP-AIF-009). The run token and the
+// granted secrets come from the credential broker for this job only and go to the egress
+// gate, never into the job result.
+func (w *Worker) runAgent(ctx context.Context, job *jobs.Job) (any, error) {
+	var in jobs.AgentRunInput
+	if err := json.Unmarshal(job.Input, &in); err != nil {
+		return nil, provider.Permanent("bad input", err)
+	}
+	p, conn, err := w.connection(ctx, job, in.Connection)
+	if err != nil {
+		return nil, err
+	}
+	ar, ok := p.(provider.AgentRunner)
+	if !ok {
+		return nil, provider.Permanent("provider "+in.Connection.Provider+" cannot run sandboxed agents", nil)
+	}
+	var cred struct {
+		Secret  string            `json:"secret"`
+		Secrets map[string]string `json:"secrets"`
+	}
+	if err := w.call(ctx, "/worker/v1/jobs/"+job.ID+"/credentials", map[string]any{"role": "agent_run"}, &cred); err != nil {
+		return nil, provider.Permanent("credential broker refused the run", err)
+	}
+	in.Request.BrokerToken, in.Request.Secrets = cred.Secret, cred.Secrets
+	return ar.AgentRun(ctx, conn, in.Request)
 }
 
 // runBench runs a benchmark against a connection, or of the worker host itself.

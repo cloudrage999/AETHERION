@@ -7839,6 +7839,49 @@ paths:
       x-permission: migration:read
       responses:
         "200": { description: OK }
+  /orgs/{org}/ai/agent-sandbox:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      operationId: getAgentSandbox
+      tags: [ai]
+      summary: "Get the agent sandbox settings (host, gate image, uplink, ceilings)"
+      x-permission: ai:read
+      responses:
+        "200": { description: OK }
+    put:
+      operationId: putAgentSandbox
+      tags: [ai]
+      summary: "Set the agent sandbox settings"
+      x-permission: ai:manage
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/ai/agents/{id}/runs:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      operationId: listAgentRuns
+      tags: [ai]
+      summary: "List an agent's sandboxed runs"
+      x-permission: ai:read
+      responses:
+        "200": { description: OK }
+    post:
+      operationId: startAgentRun
+      tags: [ai]
+      summary: "Run the agent in the sandbox with an egress allowlist and brokered secrets"
+      x-permission: ai:agents
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "202": { description: OK }
+  /orgs/{org}/ai/agent-runs/{id}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      operationId: getAgentRun
+      tags: [ai]
+      summary: "Get a sandboxed agent run with its egress and secret decisions"
+      x-permission: ai:read
+      responses:
+        "200": { description: OK }
 components:
   securitySchemes:
     bearer:

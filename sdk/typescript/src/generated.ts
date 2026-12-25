@@ -1362,6 +1362,16 @@ export class AetherionClient {
     return this.request("GET", `/orgs/${enc(org)}/access-reviews/${enc(id)}`, query, undefined);
   }
 
+  /** Get a sandboxed agent run with its egress and secret decisions (GET /orgs/{org}/ai/agent-runs/{id}) */
+  getAgentRun(org: string, id: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/ai/agent-runs/${enc(id)}`, query, undefined);
+  }
+
+  /** Get the agent sandbox settings (host, gate image, uplink, ceilings) (GET /orgs/{org}/ai/agent-sandbox) */
+  getAgentSandbox(org: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/ai/agent-sandbox`, query, undefined);
+  }
+
   /** Get alert (GET /orgs/{org}/alerts/{id}) */
   getAlert(org: string, id: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/alerts/${enc(id)}`, query, undefined);
@@ -2120,6 +2130,11 @@ export class AetherionClient {
   /** Imported vulnerability advisories (GET /orgs/{org}/advisories) */
   listAdvisories(org: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/advisories`, query, undefined);
+  }
+
+  /** List an agent's sandboxed runs (GET /orgs/{org}/ai/agents/{id}/runs) */
+  listAgentRuns(org: string, id: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/ai/agents/${enc(id)}/runs`, query, undefined);
   }
 
   /** List alert rules (GET /orgs/{org}/alert-rules) */
@@ -3107,6 +3122,11 @@ export class AetherionClient {
     return this.request("PUT", `/orgs/${enc(org)}/ai/policy`, query, body);
   }
 
+  /** Set the agent sandbox settings (PUT /orgs/{org}/ai/agent-sandbox) */
+  putAgentSandbox(org: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("PUT", `/orgs/${enc(org)}/ai/agent-sandbox`, query, body);
+  }
+
   /** Create or replace an offering by name (PUT /orgs/{org}/brokerage/offerings) */
   putBrkOffering(org: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("PUT", `/orgs/${enc(org)}/brokerage/offerings`, query, body);
@@ -3725,6 +3745,11 @@ export class AetherionClient {
   /** Start a review: snapshot members, service accounts and tokens (POST /orgs/{org}/access-reviews) */
   startAccessReview(org: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/access-reviews`, query, body);
+  }
+
+  /** Run the agent in the sandbox with an egress allowlist and brokered secrets (POST /orgs/{org}/ai/agents/{id}/runs) */
+  startAgentRun(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/ai/agents/${enc(id)}/runs`, query, body);
   }
 
   /** Analyze CSV, TSV, JSON, JSONL, Parquet, Arrow, XLSX or XML files from a file store or object storage with one read-only DuckDB query, in the isolated build sandbox (no network; file access off during the query) (POST /orgs/{org}/analyses) */
