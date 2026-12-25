@@ -140,6 +140,22 @@ func main() {
 		case <-time.After(10 * time.Second):
 		}
 	}
+	// Temporal dispatch for large installations (CAP-KRN-005): jobs reach this worker through
+	// a Temporal task queue instead of polling; the control plane still owns every lease.
+	if hp := os.Getenv("AETHER_WORKER_TEMPORAL_HOSTPORT"); hp != "" {
+		tc := worker.TemporalConfig{HostPort: hp, Namespace: env("AETHER_WORKER_TEMPORAL_NAMESPACE", "default"),
+			TaskQueue: env("AETHER_WORKER_TEMPORAL_TASK_QUEUE", "aetherion-jobs"), Dispatch: os.Getenv("AETHER_WORKER_TEMPORAL_DISPATCH") == "true"}
+		if ident != nil {
+			go wk.RunIdentity(ctx)
+		}
+		log.Info("job dispatch through Temporal", "host_port", tc.HostPort, "namespace", tc.Namespace, "task_queue", tc.TaskQueue, "dispatcher", tc.Dispatch)
+		if err := wk.RunTemporal(ctx, tc); err != nil {
+			log.Error("temporal", "err", err)
+			os.Exit(1)
+		}
+		log.Info("aeth-worker stopped")
+		return
+	}
 	wk.Run(ctx)
 	log.Info("aeth-worker stopped")
 }

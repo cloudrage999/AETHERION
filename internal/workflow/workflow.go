@@ -269,6 +269,55 @@ func scanJob(r pgx.Row) (*Job, error) {
 // Central workers (no placement) claim only jobs without a site; an edge agent claims only
 // its own organization's jobs for its site (CAP-KRN-003).
 func (e *Engine) Claim(ctx context.Context, pools []string, workerID string, lease time.Duration, at ...Placement) (*Job, error) {
+	return e.claim(ctx, "", pools, workerID, lease, at...)
+}
+
+// ClaimJob leases one named job if it is runnable now from one of pools under the same rules
+// as Claim, or returns (nil, nil). External dispatchers such as the Temporal adapter use it:
+// they learn which jobs are runnable and hand each id to an executor (CAP-KRN-005).
+func (e *Engine) ClaimJob(ctx context.Context, id string, pools []string, workerID string, lease time.Duration, at ...Placement) (*Job, error) {
+	if id == "" {
+		return nil, nil
+	}
+	return e.claim(ctx, id, pools, workerID, lease, at...)
+}
+
+// Runnable lists jobs claimable now from pools (id and the attempt a claim would start),
+// oldest first, without leasing them.
+func (e *Engine) Runnable(ctx context.Context, pools []string, limit int, at ...Placement) ([]RunnableJob, error) {
+	var pl Placement
+	if len(at) > 0 {
+		pl = at[0]
+	}
+	var out []RunnableJob
+	err := e.DB.System(ctx, func(tx pgx.Tx) error {
+		rows, err := tx.Query(ctx, `SELECT id::text, attempt+1 FROM jobs j
+			WHERE pool = ANY($1)
+			  AND (CASE WHEN $2 = '' THEN j.site IS NULL ELSE j.site = $3 AND j.tenant_id::text = $2 END)
+			  AND ((status='queued' AND next_run_at <= now())
+			    OR (status='leased' AND lease_expires_at < now() AND attempt < max_attempts))
+			  AND (SELECT count(*) FROM jobs l WHERE l.tenant_id=j.tenant_id AND l.status='leased' AND l.lease_expires_at >= now())
+			    < COALESCE((SELECT q.limit_value FROM org_quotas q WHERE q.tenant_id=j.tenant_id AND q.kind='concurrent_jobs'), $5)
+			ORDER BY next_run_at LIMIT $4`, pools, pl.TenantID, pl.Site, limit, e.TenantConcurrency)
+		if err != nil {
+			return err
+		}
+		out, err = pgx.CollectRows(rows, func(r pgx.CollectableRow) (RunnableJob, error) {
+			var j RunnableJob
+			return j, r.Scan(&j.ID, &j.Attempt)
+		})
+		return err
+	})
+	return out, err
+}
+
+// RunnableJob names a job that a claim would lease now.
+type RunnableJob struct {
+	ID      string `json:"id"`
+	Attempt int    `json:"attempt"`
+}
+
+func (e *Engine) claim(ctx context.Context, id string, pools []string, workerID string, lease time.Duration, at ...Placement) (*Job, error) {
 	var pl Placement
 	if len(at) > 0 {
 		pl = at[0]
@@ -282,6 +331,7 @@ func (e *Engine) Claim(ctx context.Context, pools []string, workerID string, lea
 			WITH c AS (
 			  SELECT id FROM jobs j
 			  WHERE pool = ANY($1)
+			    AND ($7 = '' OR j.id::text = $7)
 			    AND (CASE WHEN $5 = '' THEN j.site IS NULL ELSE j.site = $6 AND j.tenant_id::text = $5 END)
 			    AND ((status='queued' AND next_run_at <= now())
 			      OR (status='leased' AND lease_expires_at < now() AND attempt < max_attempts))
@@ -293,7 +343,7 @@ func (e *Engine) Claim(ctx context.Context, pools []string, workerID string, lea
 			  LIMIT 1)
 			UPDATE jobs SET status='leased', attempt=attempt+1, lease_owner=$2, lease_expires_at=now() + $3::interval
 			FROM c WHERE jobs.id=c.id
-			RETURNING `+qualified(jobCols), pools, workerID, fmt.Sprintf("%d milliseconds", lease.Milliseconds()), e.TenantConcurrency, pl.TenantID, pl.Site)
+			RETURNING `+qualified(jobCols), pools, workerID, fmt.Sprintf("%d milliseconds", lease.Milliseconds()), e.TenantConcurrency, pl.TenantID, pl.Site, id)
 		j, err := scanJob(row)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil

@@ -55,10 +55,13 @@ domains:
         title: "Temporal adapter for large installations behind the workflow interface"
         mode: managed
         phase: 14
-        status: planned
+        status: prototype
         security: low
         airgap: full
         providers: ["Temporal"]
+        evidence:
+          - "internal/api/temporal_e2e_test.go#TestTemporalDispatch"
+        notes: "Optional worker mode (AETHER_WORKER_TEMPORAL_HOSTPORT): dispatchers start one Temporal workflow per runnable job attempt (deduplicated by id), Temporal workers claim the job by id and run it under the normal lease. PostgreSQL stays the system of record; Temporal histories hold job ids only. Tested against a Temporal 1.33 dev server; no TLS to Temporal yet; Temporal Cloud untested."
       - id: CAP-KRN-006
         title: "Transactional outbox and inbox deduplication"
         mode: native
