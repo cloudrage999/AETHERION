@@ -23,6 +23,7 @@ export default defineConfig({
       output: {
         manualChunks(id) {
           if (id.includes("@xyflow") || id.includes("dagre")) return "graph";
+          if (id.includes("node_modules/three/")) return "three"; // only the optional 3D view loads it
           if (id.includes("node_modules")) return "vendor";
         },
       },
