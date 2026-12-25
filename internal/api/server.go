@@ -8,6 +8,7 @@ import (
 	"crypto/subtle"
 	"crypto/x509"
 	"errors"
+	"github.com/aetherion/aetherion/pkg/pqc"
 	"log/slog"
 	"net/http"
 	"os"
@@ -103,7 +104,9 @@ var Version = "0.1.0-dev"
 
 // Server holds dependencies.
 type Server struct {
-	Cfg              *config.Config
+	Cfg *config.Config
+	// TLSPQC is the post-quantum key exchange mode when aetherd serves TLS itself (CAP-SEC-031).
+	TLSPQC           pqc.Mode
 	DB               *db.DB
 	Log              *slog.Logger
 	Identity         *identity.Service
@@ -193,6 +196,7 @@ func (s *Server) Handler() http.Handler {
 
 	// Public API.
 	mux.HandleFunc("GET /api/v1/meta", s.meta)
+	mux.HandleFunc("GET /api/v1/crypto", s.cryptoInfo)
 	mux.HandleFunc("POST /api/v1/auth/login", s.login)
 	mux.HandleFunc("POST /api/v1/auth/logout", s.authn(s.logout))
 	mux.HandleFunc("GET /api/v1/me", s.authn(s.me))
@@ -1498,6 +1502,30 @@ func (s *Server) readyz(w http.ResponseWriter, r *http.Request) {
 func (s *Server) meta(w http.ResponseWriter, _ *http.Request) {
 	httpx.JSON(w, 200, map[string]any{"product": "AETHERION", "version": Version, "cell_id": s.Cfg.CellID,
 		"ai_enabled": s.Cfg.AIEnabled, "started_at": s.StartedAt, "api_version": "v1", "stage": "pre-alpha"})
+}
+
+// cryptoInfo reports the cryptography in use (CAP-SEC-031): the TLS key exchange policy, what
+// this very connection negotiated, and the signature algorithms. Public, like meta: it names
+// algorithms, never keys.
+func (s *Server) cryptoInfo(w http.ResponseWriter, r *http.Request) {
+	served := map[string]any{"terminated_by_aetherd": s.TLSPQC != ""}
+	if s.TLSPQC != "" {
+		var groups []string
+		for _, g := range pqc.Groups(s.TLSPQC) {
+			groups = append(groups, pqc.GroupName(g))
+		}
+		served["post_quantum_mode"], served["groups"] = s.TLSPQC, groups
+	}
+	conn := pqc.Describe(r.TLS)
+	if r.TLS == nil {
+		conn["note"] = "this request reached aetherd without TLS (plain HTTP or a proxy that terminates TLS); check the proxy's key exchange"
+	}
+	httpx.JSON(w, 200, map[string]any{"tls": served, "connection": conn,
+		"signatures": map[string]any{
+			"attestations": []string{pqc.AlgEd25519, pqc.AlgMLDSA65},
+			"blueprints":   []string{pqc.AlgEd25519},
+			"note":         "attestations carry an Ed25519 and an ML-DSA-65 signature; either verifies, and policies can require ML-DSA-65",
+		}})
 }
 
 // web serves the SPA from WebDir with index.html fallback.

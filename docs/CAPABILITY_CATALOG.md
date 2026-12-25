@@ -4,11 +4,11 @@
 Every capability from the founding documents, with its delivery mode, phase and honest status.
 Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
-**594 capabilities** across **34 domains**.
+**595 capabilities** across **34 domains**.
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 571 |
+| 🟡 prototype | 572 |
 | ⚪ planned | 23 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
@@ -17,7 +17,7 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 
 - [KRN — Platform Kernel](#krn-platform-kernel) (32, 32 started)
 - [TEN — Identity, Tenancy & Access](#ten-identity-tenancy--access) (17, 17 started)
-- [SEC — Security & Governance](#sec-security--governance) (30, 30 started)
+- [SEC — Security & Governance](#sec-security--governance) (31, 31 started)
 - [RES — Unified Resource Model & Inventory](#res-unified-resource-model--inventory) (13, 13 started)
 - [PRV — Provider Framework](#prv-provider-framework) (10, 10 started)
 - [INT — Integration Catalog](#int-integration-catalog) (104, 95 started)
@@ -149,6 +149,7 @@ _Source: v6 §19,§28; v7 §4.9,§11_
 | `CAP-SEC-028` | High-risk action classification with mandatory plan, blast radius and approval<br/><sub>Destructive and production changes require plan, blast radius and approval; unknown destructive targets are denied.</sub> | native | 3 | 🟡 prototype | critical |  |
 | `CAP-SEC-029` | Data classification and retention policies<br/><sub>Per-classification history retention (1-3650 days); apply prunes only closed history versions, is audited, and records last run and rows pruned. Not yet scheduled automatically.</sub> | native | 4 | 🟡 prototype | high |  |
 | `CAP-SEC-030` | Deprovisioning workflows<br/><sub>Offboarding in one transaction: membership and project roles removed, org tokens revoked, ownership of entities, projects, environments, resources and service accounts transferred, evidence recorded; sessions revoked when no other org remains.</sub> | native | 8 | 🟡 prototype | high |  |
+| `CAP-SEC-031` | Post-quantum cryptography (hybrid ML-KEM TLS, ML-DSA signatures)<br/><sub>aetherd's TLS and the worker's connection to it use hybrid X25519MLKEM768 (plus SecP256r1MLKEM768, SecP384r1MLKEM1024) via Go's crypto/tls: preferred by default, required with AETHER_TLS_PQC=required (TLS 1.3 only, classical clients refused), verified by real handshakes. /api/v1/crypto reports the negotiated group. Attestations carry an Ed25519 and an ML-DSA-65 (FIPS 204, Cloudflare CIRCL) signature by sealed per-organization keys; either verifies, offline too, and the supply-chain policy can require the ML-DSA one. Limits: blueprint, artifact (cosign-format) and license signatures and the extension SDK are still Ed25519 only; TLS terminated by a proxy in front of aetherd follows that proxy's settings; outbound provider connections use Go's defaults (hybrid offered, not required); ML-DSA comes from a third-party library, not a FIPS-validated module.</sub> | native | 8 | 🟡 prototype | critical |  |
 
 ## RES Unified Resource Model & Inventory
 

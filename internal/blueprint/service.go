@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/aetherion/aetherion/pkg/pqc"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -69,7 +70,7 @@ var ErrState = errors.New("blueprint state does not allow this operation")
 type SigningKey struct {
 	KeyID     string     `json:"key_id"`
 	Algorithm string     `json:"algorithm"`
-	PublicKey string     `json:"public_key"` // base64 (raw 32-byte Ed25519 key)
+	PublicKey string     `json:"public_key"` // base64 (raw 32-byte Ed25519 key, or 1952-byte ML-DSA-65 key)
 	CreatedAt time.Time  `json:"created_at"`
 	RevokedAt *time.Time `json:"revoked_at,omitempty"`
 }
@@ -256,7 +257,7 @@ func (s *Service) Verify(ctx context.Context, tx pgx.Tx, id string) (*Verificati
 func (s *Service) signingKey(ctx context.Context, tx pgx.Tx, tenantID, cellID string) (string, ed25519.PrivateKey, error) {
 	var keyID string
 	var nonce, ct []byte
-	err := tx.QueryRow(ctx, `SELECT key_id,nonce,private_key_ct FROM signing_keys WHERE tenant_id=$1 AND revoked_at IS NULL ORDER BY created_at DESC LIMIT 1`, tenantID).Scan(&keyID, &nonce, &ct)
+	err := tx.QueryRow(ctx, `SELECT key_id,nonce,private_key_ct FROM signing_keys WHERE tenant_id=$1 AND algorithm='ed25519' AND revoked_at IS NULL ORDER BY created_at DESC LIMIT 1`, tenantID).Scan(&keyID, &nonce, &ct)
 	if err == nil {
 		seed, err := s.Keys.Open(nonce, ct, keyAAD(tenantID, keyID))
 		if err != nil {
@@ -292,7 +293,7 @@ func keyAAD(tenantID, keyID string) string { return "signing_key|" + tenantID + 
 
 // KeysList lists the organization's public keys.
 func (s *Service) KeysList(ctx context.Context, tx pgx.Tx) ([]SigningKey, error) {
-	rows, err := tx.Query(ctx, `SELECT key_id,algorithm,public_key,created_at,revoked_at FROM signing_keys ORDER BY created_at DESC`)
+	rows, err := tx.Query(ctx, `SELECT key_id,algorithm,public_key,created_at,revoked_at FROM signing_keys ORDER BY algorithm='ed25519' DESC, created_at DESC`)
 	if err != nil {
 		return nil, err
 	}
@@ -372,16 +373,65 @@ func (s *Service) SignWithOrgKey(ctx context.Context, tx pgx.Tx, tenantID, cellI
 	return keyID, ed25519.Sign(priv, msg), nil
 }
 
-// VerifyOrgSignature checks a signature made by one of the organization's keys and reports
-// whether that key has since been revoked.
+// pqSigningKey returns the organization's active ML-DSA-65 key (CAP-SEC-031), creating it on
+// first use. Like the Ed25519 key, the seed is sealed with the platform master key.
+func (s *Service) pqSigningKey(ctx context.Context, tx pgx.Tx, tenantID, cellID string) (string, []byte, error) {
+	var keyID string
+	var nonce, ct []byte
+	err := tx.QueryRow(ctx, `SELECT key_id,nonce,private_key_ct FROM signing_keys WHERE tenant_id=$1 AND algorithm=$2 AND revoked_at IS NULL ORDER BY created_at DESC LIMIT 1`, tenantID, pqc.AlgMLDSA65).Scan(&keyID, &nonce, &ct)
+	if err == nil {
+		seed, err := s.Keys.Open(nonce, ct, keyAAD(tenantID, keyID))
+		return keyID, seed, err
+	}
+	if !errors.Is(err, pgx.ErrNoRows) {
+		return "", nil, err
+	}
+	seed, pub, err := pqc.NewMLDSAKey()
+	if err != nil {
+		return "", nil, err
+	}
+	keyID = pqc.MLDSAKeyID(pub)
+	if nonce, ct, err = s.Keys.Seal(seed, keyAAD(tenantID, keyID)); err != nil {
+		return "", nil, err
+	}
+	if _, err := tx.Exec(ctx, `INSERT INTO signing_keys(id,tenant_id,cell_id,key_id,algorithm,public_key,nonce,private_key_ct) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
+		ids.New(), tenantID, cellID, keyID, pqc.AlgMLDSA65, pub, nonce, ct); err != nil {
+		return "", nil, err
+	}
+	if _, err := audit.Append(ctx, tx, tenantID, cellID, audit.Entry{Actor: "system", ActorKind: "system", Action: "signing_key.create",
+		Target: "signing_key:" + keyID, Outcome: "success", Payload: map[string]any{"algorithm": pqc.AlgMLDSA65, "public_key": base64.StdEncoding.EncodeToString(pub)}}); err != nil {
+		return "", nil, err
+	}
+	return keyID, seed, nil
+}
+
+// SignWithOrgPQKey signs with the organization's ML-DSA-65 key (CAP-SEC-031).
+func (s *Service) SignWithOrgPQKey(ctx context.Context, tx pgx.Tx, tenantID, cellID string, msg []byte) (string, []byte, error) {
+	keyID, seed, err := s.pqSigningKey(ctx, tx, tenantID, cellID)
+	if err != nil {
+		return "", nil, err
+	}
+	sig, err := pqc.SignMLDSA(seed, msg)
+	return keyID, sig, err
+}
+
+// VerifyOrgSignature checks a signature made by one of the organization's keys, Ed25519 or
+// ML-DSA-65, and reports whether that key has since been revoked.
 func (s *Service) VerifyOrgSignature(ctx context.Context, tx pgx.Tx, tenantID, keyID string, msg, sig []byte) (ok, revoked bool, err error) {
+	var alg string
 	var pub []byte
 	var rev *time.Time
-	if err := tx.QueryRow(ctx, `SELECT public_key,revoked_at FROM signing_keys WHERE tenant_id=$1 AND key_id=$2`, tenantID, keyID).Scan(&pub, &rev); err != nil {
+	if err := tx.QueryRow(ctx, `SELECT algorithm,public_key,revoked_at FROM signing_keys WHERE tenant_id=$1 AND key_id=$2`, tenantID, keyID).Scan(&alg, &pub, &rev); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return false, false, nil
 		}
 		return false, false, err
 	}
-	return len(pub) == ed25519.PublicKeySize && ed25519.Verify(pub, msg, sig), rev != nil, nil
+	switch alg {
+	case pqc.AlgMLDSA65:
+		return pqc.VerifyMLDSA(pub, msg, sig), rev != nil, nil
+	case pqc.AlgEd25519:
+		return len(pub) == ed25519.PublicKeySize && ed25519.Verify(pub, msg, sig), rev != nil, nil
+	}
+	return false, rev != nil, nil
 }

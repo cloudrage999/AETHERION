@@ -6,6 +6,7 @@ import (
 	"crypto/x509"
 	"encoding/json"
 	"fmt"
+	"github.com/aetherion/aetherion/pkg/pqc"
 	"github.com/aetherion/aetherion/pkg/provider/netguard"
 	"net"
 	"net/http"
@@ -129,6 +130,11 @@ func main() {
 		os.Exit(2)
 	}
 	netguard.Install(&netguard.Policy{Allow: allow, Deny: deny})
+	pqMode, err := pqc.ParseMode(os.Getenv("AETHER_TLS_PQC"))
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "AETHER_TLS_PQC:", err)
+		os.Exit(2)
+	}
 	conc, _ := strconv.Atoi(env("AETHER_WORKER_CONCURRENCY", "4"))
 	host, _ := os.Hostname()
 	cfg := worker.Config{
@@ -139,6 +145,7 @@ func main() {
 		Concurrency:  conc,
 		Identity:     ident,
 		ServerCAs:    serverCAs,
+		TLSPQC:       pqMode,
 	}
 	log := logx.New(env("AETHER_LOG_LEVEL", "info"), env("AETHER_LOG_FORMAT", "json")).With("worker_id", cfg.ID)
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)

@@ -1,10 +1,12 @@
 package api_test
 
 import (
+	"context"
 	"crypto/ed25519"
 	"crypto/rand"
 	"encoding/base64"
 	"encoding/json"
+	"github.com/aetherion/aetherion/pkg/pqc"
 	"strings"
 	"testing"
 	"time"
@@ -143,6 +145,35 @@ func TestSupplyChain(t *testing.T) {
 	if err != nil || !st.Covers(digest) || st.PredicateType != attest.PredicateSLSAProvenance {
 		t.Fatalf("offline DSSE verification: %v %v", st, err)
 	}
+	// Post-quantum (CAP-SEC-031): the envelope also carries an ML-DSA-65 signature by the
+	// organization's ML-DSA key, which verifies offline on its own.
+	if prov["post_quantum"] != true || len(env.Signatures) != 2 || !pqc.IsMLDSAKeyID(env.Signatures[1].KeyID) {
+		t.Fatalf("post-quantum signature: %v %+v", prov, env.Signatures)
+	}
+	var pqPub []byte
+	for _, k := range list(e.do("GET", o+"/signing-keys", tok, nil, 200)["items"]) {
+		if m(k)["algorithm"] == "ml-dsa-65" && m(k)["key_id"] == env.Signatures[1].KeyID {
+			pqPub, _ = base64.StdEncoding.DecodeString(m(k)["public_key"].(string))
+		}
+	}
+	if st, err := attest.VerifyWithMLDSAKey(&env, pqPub); err != nil || !st.Covers(digest) {
+		t.Fatalf("offline ML-DSA verification: %v", err)
+	}
+	if _, err := attest.VerifyWithMLDSAKey(&env, pub); err == nil {
+		t.Fatal("an Ed25519 key verified as ML-DSA")
+	}
+	// An envelope stripped to the ML-DSA signature alone still verifies with the org keys;
+	// one stripped to the Ed25519 signature verifies but is not post-quantum.
+	pqOnly := env
+	pqOnly.Signatures = env.Signatures[1:]
+	if got := m(e.do("POST", o+"/artifacts/"+aid+"/attestations/import", tok, map[string]any{"envelope": pqOnly}, 201)["attestation"]); got["verified"] != true || got["post_quantum"] != true {
+		t.Fatalf("ML-DSA-only envelope: %v", got)
+	}
+	edOnly := env
+	edOnly.Signatures = env.Signatures[:1]
+	if got := m(e.do("POST", o+"/artifacts/"+aid+"/attestations/import", tok, map[string]any{"envelope": edOnly}, 201)["attestation"]); got["verified"] != true || got["post_quantum"] != false {
+		t.Fatalf("Ed25519-only envelope: %v", got)
+	}
 
 	// An envelope signed by an outside key is stored but never counts as verified, and one
 	// that names another digest is refused.
@@ -183,6 +214,28 @@ func TestSupplyChain(t *testing.T) {
 	if d["allowed"] != true || check(d, "vulnerabilities") != "warn" || check(d, "licenses") != "warn" || m(d["vulnerabilities"])["excepted"].(float64) != 1 {
 		t.Fatalf("decision after exception and policy: %v", d)
 	}
+
+	// With require_post_quantum, provenance counts only with a verified ML-DSA-65 signature: this
+	// artifact passes; one whose provenance is signed with Ed25519 alone fails.
+	e.do("PUT", o+"/supply-chain/policy", tok, map[string]any{"require_signature": true, "require_provenance": true, "require_sbom": true, "block_severity": "critical",
+		"license_allow": []string{}, "license_deny": []string{"AGPL-3.0-only"}, "unknown_license": "warn", "require_post_quantum": true}, 200)
+	d = m(e.do("GET", o+"/artifacts/"+aid+"/verify", tok, nil, 200)["decision"])
+	if check(d, "provenance") != "pass" || m(d["policy"])["require_post_quantum"] != true {
+		t.Fatalf("post-quantum provenance: %v", d)
+	}
+	// Once the ML-DSA key is revoked, the same provenance verifies only classically and fails.
+	if _, err := e.srv.DB.Pool.Exec(context.Background(), `UPDATE signing_keys SET revoked_at=now() WHERE key_id=$1`, env.Signatures[1].KeyID); err != nil {
+		t.Fatal(err)
+	}
+	d = m(e.do("GET", o+"/artifacts/"+aid+"/verify", tok, nil, 200)["decision"])
+	if check(d, "provenance") != "fail" {
+		t.Fatalf("classical-only provenance passes a post-quantum policy: %v", d)
+	}
+	if got := m(e.do("GET", o+"/artifacts/"+aid+"/attestations/"+prov["id"].(string), tok, nil, 200)["attestation"]); got["verified"] != true || got["post_quantum"] != false {
+		t.Fatalf("attestation after ML-DSA key revocation: %v", got)
+	}
+	e.do("PUT", o+"/supply-chain/policy", tok, map[string]any{"require_signature": true, "require_provenance": true, "require_sbom": true, "block_severity": "critical",
+		"license_allow": []string{}, "license_deny": []string{"AGPL-3.0-only"}, "unknown_license": "warn"}, 200)
 
 	// ---- a new SBOM is diffed against the previous one ----
 	sbom2 := map[string]any{"bomFormat": "CycloneDX", "specVersion": "1.5", "components": []any{

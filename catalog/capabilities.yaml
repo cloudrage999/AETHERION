@@ -905,6 +905,21 @@ domains:
           - "internal/api/identity_e2e_test.go#TestIdentityAdmin"
           - "internal/access/access.go"
         notes: "Offboarding in one transaction: membership and project roles removed, org tokens revoked, ownership of entities, projects, environments, resources and service accounts transferred, evidence recorded; sessions revoked when no other org remains."
+      - id: CAP-SEC-031
+        title: "Post-quantum cryptography (hybrid ML-KEM TLS, ML-DSA signatures)"
+        mode: native
+        phase: 8
+        status: prototype
+        security: critical
+        airgap: full
+        evidence:
+          - "pkg/pqc/pqc_test.go#TestHybridTLS"
+          - "pkg/pqc/pqc_test.go#TestMLDSA"
+          - "pkg/attest/attest_test.go#TestSignAllPostQuantum"
+          - "internal/api/pqc_e2e_test.go#TestPostQuantumTLS"
+          - "internal/api/supplychain_e2e_test.go#TestSupplyChain"
+          - "docs/guides/post-quantum.md"
+        notes: "aetherd's TLS and the worker's connection to it use hybrid X25519MLKEM768 (plus SecP256r1MLKEM768, SecP384r1MLKEM1024) via Go's crypto/tls: preferred by default, required with AETHER_TLS_PQC=required (TLS 1.3 only, classical clients refused), verified by real handshakes. /api/v1/crypto reports the negotiated group. Attestations carry an Ed25519 and an ML-DSA-65 (FIPS 204, Cloudflare CIRCL) signature by sealed per-organization keys; either verifies, offline too, and the supply-chain policy can require the ML-DSA one. Limits: blueprint, artifact (cosign-format) and license signatures and the extension SDK are still Ed25519 only; TLS terminated by a proxy in front of aetherd follows that proxy's settings; outbound provider connections use Go's defaults (hybrid offered, not required); ML-DSA comes from a third-party library, not a FIPS-validated module."
   - code: RES
     name: "Unified Resource Model & Inventory"
     source: "v6 §23; v7 §8,§9.8"
