@@ -7628,6 +7628,58 @@ paths:
       requestBody: { content: { application/json: { schema: { type: object } } } }
       responses:
         "202": { description: OK }
+  /orgs/{org}/artifact-repositories:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      operationId: listArtifactRepos
+      tags: [delivery]
+      summary: "List artifact repositories"
+      x-permission: delivery:read
+      responses:
+        "200": { description: OK }
+    post:
+      operationId: createArtifactRepo
+      tags: [delivery]
+      summary: "Register a repository on an OCI registry connection with protected tag patterns"
+      x-permission: delivery:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "201": { description: OK }
+  /orgs/{org}/artifact-repositories/{id}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      operationId: getArtifactRepo
+      tags: [delivery]
+      summary: "Read a repository's images from the last discovery with their releases, runtime use and protection"
+      x-permission: delivery:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/artifact-repositories/{id}/import:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      operationId: importArtifactRepoTag
+      tags: [delivery]
+      summary: "Import a tag as a supply-chain artifact with the digest the registry reported"
+      x-permission: supplychain:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "201": { description: OK }
+  /orgs/{org}/artifact-repositories/{id}/retention:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      operationId: planArtifactRetention
+      tags: [delivery]
+      summary: "Show the retention plan: kept images with reasons and images to delete"
+      x-permission: delivery:read
+      responses:
+        "200": { description: OK }
+    post:
+      operationId: applyArtifactRetention
+      tags: [delivery]
+      summary: "Request retention: one delete change per unprotected image through the change pipeline"
+      x-permission: delivery:write
+      responses:
+        "202": { description: OK }
 components:
   securitySchemes:
     bearer:

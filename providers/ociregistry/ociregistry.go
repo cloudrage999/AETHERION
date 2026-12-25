@@ -174,10 +174,15 @@ func (p *Provider) Describe() provider.Capabilities {
 			Description: "Points a tag at an existing manifest digest (the manifest bytes are copied unchanged, so the digest is identical). Verification resolves the tag and compares digests.",
 			Idempotent:  true, PlanExact: true, Rollback: "promote the previous digest recorded in the plan",
 			Params: []provider.ParamSpec{{Name: "repository", Type: "string", Required: true}, {Name: "digest", Type: "string", Required: true, Description: "sha256:..."},
-				{Name: "tag", Type: "string", Required: true}}}},
+				{Name: "tag", Type: "string", Required: true}}},
+			{Name: opDelete, Title: "Delete image manifest", Support: provider.Supported, BaseRisk: "high", Destructive: true,
+				Description: "Deletes a manifest by digest, which removes every tag pointing to it (the plan lists them). Used by artifact repository retention.",
+				Idempotent:  true, PlanExact: true, Rollback: "none: push the image again from its source",
+				Params:      []provider.ParamSpec{{Name: "repository", Type: "string", Required: true}, {Name: "digest", Type: "string", Required: true, Description: "sha256:..."}},
+				Limitations: []string{"the registry must allow deletes", "blobs are reclaimed only by the registry's garbage collection"}}},
 		Limitations: []string{"Discovery is bounded to 200 repositories and 100 tags each.", "Images are never pulled; layers are not inspected.",
 			"Harbor projects, robot accounts and replication are not managed; Harbor is expected to work through the OCI API but is untested."},
-		CatalogIDs: []string{"CAP-INT-031"},
+		CatalogIDs: []string{"CAP-INT-031", "CAP-DEL-005"},
 	}
 }
 
@@ -289,6 +294,9 @@ func parse(r provider.ChangeRequest) (repo, digest, tag string, err error) {
 
 // Plan resolves the tag and checks the digest exists.
 func (p *Provider) Plan(ctx context.Context, cn provider.Connection, r provider.ChangeRequest) (*provider.Plan, error) {
+	if r.Operation == opDelete {
+		return p.planDelete(ctx, cn, r)
+	}
 	repo, digest, tag, err := parse(r)
 	if err != nil {
 		return nil, err
@@ -324,6 +332,9 @@ func (p *Provider) Plan(ctx context.Context, cn provider.Connection, r provider.
 
 // Apply copies the manifest bytes to the tag.
 func (p *Provider) Apply(ctx context.Context, cn provider.Connection, r provider.ChangeRequest) (*provider.ApplyResult, error) {
+	if r.Operation == opDelete {
+		return p.applyDelete(ctx, cn, r)
+	}
 	repo, digest, tag, err := parse(r)
 	if err != nil {
 		return nil, err
@@ -355,6 +366,9 @@ func (p *Provider) Apply(ctx context.Context, cn provider.Connection, r provider
 
 // Verify resolves the tag again.
 func (p *Provider) Verify(ctx context.Context, cn provider.Connection, r provider.ChangeRequest) (*provider.VerifyResult, error) {
+	if r.Operation == opDelete {
+		return p.verifyDelete(ctx, cn, r)
+	}
 	repo, digest, tag, err := parse(r)
 	if err != nil {
 		return nil, err

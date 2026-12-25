@@ -192,6 +192,11 @@ export class AetherionClient {
     return this.request("POST", `/orgs/${enc(org)}/product-ideas/${enc(id)}/answers`, query, body);
   }
 
+  /** Request retention: one delete change per unprotected image through the change pipeline (POST /orgs/{org}/artifact-repositories/{id}/retention) */
+  applyArtifactRetention(org: string, id: string, query?: Query): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/artifact-repositories/${enc(id)}/retention`, query, undefined);
+  }
+
   /** Apply retention (prunes behind an anchor, keeps referenced evidence) (POST /orgs/{org}/compliance/retention/apply) */
   applyComplianceRetention(org: string, query?: Query): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/compliance/retention/apply`, query, undefined);
@@ -535,6 +540,11 @@ export class AetherionClient {
   /** Register an artifact by digest (idempotent) (POST /orgs/{org}/artifacts) */
   createArtifact(org: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/artifacts`, query, body);
+  }
+
+  /** Register a repository on an OCI registry connection with protected tag patterns (POST /orgs/{org}/artifact-repositories) */
+  createArtifactRepo(org: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/artifact-repositories`, query, body);
   }
 
   /** Run and evidence a compliance assessment (POST /orgs/{org}/compliance/assessments) */
@@ -1327,6 +1337,11 @@ export class AetherionClient {
     return this.request("GET", `/orgs/${enc(org)}/artifacts/${enc(id)}`, query, undefined);
   }
 
+  /** Read a repository's images from the last discovery with their releases, runtime use and protection (GET /orgs/{org}/artifact-repositories/{id}) */
+  getArtifactRepo(org: string, id: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/artifact-repositories/${enc(id)}`, query, undefined);
+  }
+
   /** Assessment with control results (GET /orgs/{org}/compliance/assessments/{id}) */
   getAssessment(org: string, id: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/compliance/assessments/${enc(id)}`, query, undefined);
@@ -1892,6 +1907,11 @@ export class AetherionClient {
     return this.request("POST", `/orgs/${enc(org)}/advisories/import`, query, body);
   }
 
+  /** Import a tag as a supply-chain artifact with the digest the registry reported (POST /orgs/{org}/artifact-repositories/{id}/import) */
+  importArtifactRepoTag(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/artifact-repositories/${enc(id)}/import`, query, body);
+  }
+
   /** Import an external DSSE envelope naming this artifact (POST /orgs/{org}/artifacts/{id}/attestations/import) */
   importAttestation(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/artifacts/${enc(id)}/attestations/import`, query, body);
@@ -2075,6 +2095,11 @@ export class AetherionClient {
   /** Signed audit chain anchors (GET /orgs/{org}/audit/anchors) */
   listAnchors(org: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/audit/anchors`, query, undefined);
+  }
+
+  /** List artifact repositories (GET /orgs/{org}/artifact-repositories) */
+  listArtifactRepos(org: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/artifact-repositories`, query, undefined);
   }
 
   /** Tracked artifacts (GET /orgs/{org}/artifacts) */
@@ -2900,6 +2925,11 @@ export class AetherionClient {
   /** GitHub workflow_run or GitLab pipeline webhook, authenticated by the pipeline's webhook secret (X-Hub-Signature-256 or X-Gitlab-Token) (POST /hooks/pipelines/{id}/{provider}) */
   pipelineWebhook(id: string, provider: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/hooks/pipelines/${enc(id)}/${enc(provider)}`, query, body);
+  }
+
+  /** Show the retention plan: kept images with reasons and images to delete (GET /orgs/{org}/artifact-repositories/{id}/retention) */
+  planArtifactRetention(org: string, id: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/artifact-repositories/${enc(id)}/retention`, query, undefined);
   }
 
   /** Plan moving an organization to another cell: rows per table, blockers (residency, capacity, status, in-flight jobs, other databases) and warnings (POST /platform/orgs/{org}/placement/plan) */

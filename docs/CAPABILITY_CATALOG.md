@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 536 |
-| ⚪ planned | 58 |
+| 🟡 prototype | 537 |
+| ⚪ planned | 57 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -31,7 +31,7 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [ENV — Blueprint Engine & Environment Factory](#env-blueprint-engine--environment-factory) (15, 13 started)
 - [DEV — Developer Experience & Workspaces](#dev-developer-experience--workspaces) (20, 18 started)
 - [CQS — Code Intelligence, Quality & DevSecOps](#cqs-code-intelligence-quality--devsecops) (18, 18 started)
-- [DEL — DevOps, CI/CD, Artifacts & Release](#del-devops-cicd-artifacts--release) (16, 15 started)
+- [DEL — DevOps, CI/CD, Artifacts & Release](#del-devops-cicd-artifacts--release) (16, 16 started)
 - [OBS — Operate & Observe](#obs-operate--observe) (15, 15 started)
 - [ROC — Remote Operations Center](#roc-remote-operations-center) (6, 6 started)
 - [DAT — Data Services, Messaging, API & Data Studio](#dat-data-services-messaging-api--data-studio) (17, 17 started)
@@ -505,7 +505,7 @@ _Source: v6 §10; v7 §4.6_
 | `CAP-DEL-002` | CI/CD orchestration and pipeline templates<br/><sub>Pipeline templates generate GitHub Actions or GitLab CI configuration (build, test, report, sign) for Go, Node, Python, Java or generic builds. AETHERION does not orchestrate CI runs itself.</sub> | connected | 5 | 🟡 prototype | low |  |
 | `CAP-DEL-003` | Build agents<br/><sub>Workers in the builds pool act as build agents: export the commit, run the sandboxed build on a build host, upload checksummed artifacts, record evidence. Tested live end to end.</sub> | connected | 5 | 🟡 prototype | low |  |
 | `CAP-DEL-004` | Test reports and approvals<br/><sub>JUnit XML reports stored as evidence and counted from test cases; failing tests on the build run block deployment; releases need approval by someone other than their creator.</sub> | connected | 5 | 🟡 prototype | low |  |
-| `CAP-DEL-005` | Artifact repositories and container registries | connected | 5 | ⚪ planned | low |  |
+| `CAP-DEL-005` | Artifact repositories and container registries<br/><sub>Container repositories on OCI registry connections: per-digest view from discovery with releases, runtime use (inventory state naming the digest) and protected-tag patterns; tag import as a supply-chain artifact using the registry-reported digest; retention that keeps released, running and protected images and requests one oci_registry.delete_manifest change per remaining image through the change pipeline (live plan lists the tags removed, verification checks the manifest is gone). Tested on CNCF Distribution. Limits: OCI only, no age-based retention (no push times without reading configs), generic package repositories not managed.</sub> | connected | 5 | 🟡 prototype | low |  |
 | `CAP-DEL-006` | Artifact lineage (commit → pipeline → tests → artifact → release → deployment → runtime)<br/><sub>Lineage by commit or artifact: runs, tests, artifacts, releases, deployments, and inventory entities whose observed state names the digest; missing links are reported as gaps.</sub> | native | 5 | 🟡 prototype | medium |  |
 | `CAP-DEL-007` | Release management<br/><sub>Versioned releases per service from artifacts or a build run, separated approval, and per-stage deployment state.</sub> | native | 5 | 🟡 prototype | low |  |
 | `CAP-DEL-008` | Environment promotion<br/><sub>Per-service promotion paths; a release must succeed in the previous stage before the next; blocked attempts are recorded with every failing gate.</sub> | native | 5 | 🟡 prototype | high |  |
