@@ -6,6 +6,8 @@ import (
 	"encoding/base64"
 	"strings"
 	"testing"
+
+	"github.com/aetherion/aetherion/pkg/pqc"
 )
 
 func TestPAE(t *testing.T) {
@@ -43,5 +45,36 @@ func TestSignVerify(t *testing.T) {
 	}
 	if _, _, err := SplitDigest("md5:abc"); err == nil {
 		t.Fatal("bad digest accepted")
+	}
+}
+
+func TestSignAllPostQuantum(t *testing.T) {
+	_, edPriv, _ := ed25519.GenerateKey(nil)
+	seed, pqPub, err := pqc.NewMLDSAKey()
+	if err != nil {
+		t.Fatal(err)
+	}
+	st, _ := NewStatement("app", "sha256:"+strings.Repeat("a1", 32), PredicateSLSAProvenance, map[string]any{})
+	env, err := SignAll(st, func(m []byte) (string, []byte, error) { return "ed", ed25519.Sign(edPriv, m), nil },
+		func(m []byte) (string, []byte, error) {
+			s, err := pqc.SignMLDSA(seed, m)
+			return pqc.MLDSAKeyID(pqPub), s, err
+		})
+	if err != nil || len(env.Signatures) != 2 {
+		t.Fatalf("%v %+v", err, env)
+	}
+	if _, err := VerifyWithKey(env, edPriv.Public().(ed25519.PublicKey)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := VerifyWithMLDSAKey(env, pqPub); err != nil {
+		t.Fatal(err)
+	}
+	_, valid, err := env.VerifyAll(func(k string, m, s []byte) (bool, error) { return k != "ed" && pqc.VerifyMLDSA(pqPub, m, s), nil })
+	if err != nil || len(valid) != 1 || !pqc.IsMLDSAKeyID(valid[0]) {
+		t.Fatalf("%v %v", valid, err)
+	}
+	env.Payload = env.Payload[:len(env.Payload)-4] + "AAAA"
+	if _, err := VerifyWithMLDSAKey(env, pqPub); err == nil {
+		t.Fatal("tampered payload verified")
 	}
 }

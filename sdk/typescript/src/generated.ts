@@ -952,6 +952,11 @@ export class AetherionClient {
     return this.request("POST", `/orgs/${enc(org)}/workspaces`, query, body);
   }
 
+  /** Cryptography in use - post-quantum TLS key exchange policy, this connection's negotiated group, signature algorithms (GET /crypto) */
+  cryptoInfo(query?: Query): Promise<any> {
+    return this.request("GET", `/crypto`, query, undefined);
+  }
+
   /** Request cutover after a clean verification (POST /orgs/{org}/backup-migrations/{id}/cutover) */
   cutoverBackupMigration(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/backup-migrations/${enc(id)}/cutover`, query, body);

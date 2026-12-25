@@ -1262,6 +1262,13 @@ func (c *Client) CreateWorkspace(ctx context.Context, org string, query url.Valu
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/workspaces", query, body)
 }
 
+// CryptoInfo: Cryptography in use - post-quantum TLS key exchange policy, this connection's negotiated group, signature algorithms
+//
+// GET /crypto
+func (c *Client) CryptoInfo(ctx context.Context, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/crypto", query, nil)
+}
+
 // CutoverBackupMigration: Request cutover after a clean verification
 //
 // POST /orgs/{org}/backup-migrations/{id}/cutover

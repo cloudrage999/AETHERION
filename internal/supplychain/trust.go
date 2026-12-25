@@ -13,6 +13,7 @@ import (
 	"github.com/aetherion/aetherion/internal/platform/db"
 	"github.com/aetherion/aetherion/internal/platform/ids"
 	"github.com/aetherion/aetherion/pkg/attest"
+	"github.com/aetherion/aetherion/pkg/pqc"
 )
 
 // ---- signing (CAP-SEC-023) ----
@@ -121,6 +122,8 @@ type Attestation struct {
 	CreatedBy     string           `json:"created_by"`
 	CreatedAt     time.Time        `json:"created_at"`
 	Verified      bool             `json:"verified"`
+	PostQuantum   bool             `json:"post_quantum"` // an ML-DSA-65 organization signature verified (CAP-SEC-031)
+	Algorithms    []string         `json:"algorithms"`   // algorithms of the verified organization signatures
 	Detail        string           `json:"detail"`
 	Envelope      *attest.Envelope `json:"envelope,omitempty"`
 }
@@ -160,8 +163,10 @@ func (s *Service) Attest(ctx context.Context, tx pgx.Tx, tenantID, cellID, actor
 	if err != nil {
 		return nil, bad("%s", err.Error())
 	}
-	env, err := attest.Sign(st, func(msg []byte) (string, []byte, error) {
+	env, err := attest.SignAll(st, func(msg []byte) (string, []byte, error) {
 		return s.Blueprints.SignWithOrgKey(ctx, tx, tenantID, cellID, msg)
+	}, func(msg []byte) (string, []byte, error) {
+		return s.Blueprints.SignWithOrgPQKey(ctx, tx, tenantID, cellID, msg)
 	})
 	if err != nil {
 		return nil, err
@@ -205,24 +210,47 @@ func (s *Service) storeAttestation(ctx context.Context, tx pgx.Tx, tenantID, cel
 	return s.GetAttestation(ctx, tx, tenantID, a, id)
 }
 
-func (s *Service) verifyEnvelope(ctx context.Context, tx pgx.Tx, tenantID string, a *Artifact, env *attest.Envelope) (bool, string, error) {
+func (s *Service) verifyEnvelope(ctx context.Context, tx pgx.Tx, tenantID string, a *Artifact, env *attest.Envelope) (envCheck, error) {
 	var revoked bool
-	st, _, err := env.Verify(func(keyID string, msg, sig []byte) (bool, error) {
+	st, valid, err := env.VerifyAll(func(keyID string, msg, sig []byte) (bool, error) {
 		ok, rev, err := s.Blueprints.VerifyOrgSignature(ctx, tx, tenantID, keyID, msg, sig)
-		revoked = revoked || (ok && rev)
+		if ok && rev {
+			revoked = true
+			return false, err
+		}
 		return ok, err
 	})
 	switch {
+	case err != nil && strings.Contains(err.Error(), "no valid signature") && revoked:
+		return envCheck{detail: "signed by a revoked organization key"}, nil
 	case err != nil && strings.Contains(err.Error(), "no valid signature"):
-		return false, "not signed by an organization key", nil
+		return envCheck{detail: "not signed by an organization key"}, nil
 	case err != nil:
-		return false, err.Error(), nil
+		return envCheck{detail: err.Error()}, nil
 	case !st.Covers(a.Digest):
-		return false, "statement does not name this artifact's digest", nil
-	case revoked:
-		return false, "signed by a revoked organization key", nil
+		return envCheck{detail: "statement does not name this artifact's digest"}, nil
 	}
-	return true, "signature verified with organization key", nil
+	c := envCheck{ok: true, algorithms: []string{}}
+	for _, k := range valid {
+		alg := pqc.AlgEd25519
+		if pqc.IsMLDSAKeyID(k) {
+			alg, c.pq = pqc.AlgMLDSA65, true
+		}
+		if !slices.Contains(c.algorithms, alg) {
+			c.algorithms = append(c.algorithms, alg)
+		}
+	}
+	c.detail = "signature verified with organization key (" + strings.Join(c.algorithms, ", ") + ")"
+	if revoked {
+		c.detail += "; another signature is by a revoked key"
+	}
+	return c, nil
+}
+
+type envCheck struct {
+	ok, pq     bool
+	algorithms []string
+	detail     string
 }
 
 // GetAttestation returns one attestation with its envelope.
@@ -272,9 +300,11 @@ func (s *Service) attestations(ctx context.Context, tx pgx.Tx, tenantID string, 
 			return nil, err
 		}
 		x.at.Envelope = &env
-		if x.at.Verified, x.at.Detail, err = s.verifyEnvelope(ctx, tx, tenantID, a, &env); err != nil {
+		c, err := s.verifyEnvelope(ctx, tx, tenantID, a, &env)
+		if err != nil {
 			return nil, err
 		}
+		x.at.Verified, x.at.PostQuantum, x.at.Algorithms, x.at.Detail = c.ok, c.pq, c.algorithms, c.detail
 		out = append(out, x.at)
 	}
 	return out, nil
@@ -284,16 +314,18 @@ func (s *Service) attestations(ctx context.Context, tx pgx.Tx, tenantID string, 
 
 // Policy is the organization's supply-chain admission policy.
 type Policy struct {
-	RequireSignature  bool       `json:"require_signature"`
-	RequireProvenance bool       `json:"require_provenance"`
-	RequireSBOM       bool       `json:"require_sbom"`
-	BlockSeverity     string     `json:"block_severity"`
-	LicenseAllow      []string   `json:"license_allow"`
-	LicenseDeny       []string   `json:"license_deny"`
-	UnknownLicense    string     `json:"unknown_license"`
-	Configured        bool       `json:"configured"`
-	UpdatedBy         string     `json:"updated_by,omitempty"`
-	UpdatedAt         *time.Time `json:"updated_at,omitempty"`
+	RequireSignature  bool `json:"require_signature"`
+	RequireProvenance bool `json:"require_provenance"`
+	RequireSBOM       bool `json:"require_sbom"`
+	// RequirePostQuantum counts provenance only when an ML-DSA-65 signature verifies (CAP-SEC-031).
+	RequirePostQuantum bool       `json:"require_post_quantum"`
+	BlockSeverity      string     `json:"block_severity"`
+	LicenseAllow       []string   `json:"license_allow"`
+	LicenseDeny        []string   `json:"license_deny"`
+	UnknownLicense     string     `json:"unknown_license"`
+	Configured         bool       `json:"configured"`
+	UpdatedBy          string     `json:"updated_by,omitempty"`
+	UpdatedAt          *time.Time `json:"updated_at,omitempty"`
 }
 
 // DefaultPolicy applies until an organization sets its own.
@@ -305,8 +337,8 @@ func DefaultPolicy() *Policy {
 // GetPolicy returns the stored policy or the default.
 func (s *Service) GetPolicy(ctx context.Context, tx pgx.Tx) (*Policy, error) {
 	p := &Policy{}
-	err := tx.QueryRow(ctx, `SELECT require_signature, require_provenance, require_sbom, block_severity, license_allow, license_deny, unknown_license, updated_by, updated_at FROM sc_policy`).
-		Scan(&p.RequireSignature, &p.RequireProvenance, &p.RequireSBOM, &p.BlockSeverity, &p.LicenseAllow, &p.LicenseDeny, &p.UnknownLicense, &p.UpdatedBy, &p.UpdatedAt)
+	err := tx.QueryRow(ctx, `SELECT require_signature, require_provenance, require_sbom, require_post_quantum, block_severity, license_allow, license_deny, unknown_license, updated_by, updated_at FROM sc_policy`).
+		Scan(&p.RequireSignature, &p.RequireProvenance, &p.RequireSBOM, &p.RequirePostQuantum, &p.BlockSeverity, &p.LicenseAllow, &p.LicenseDeny, &p.UnknownLicense, &p.UpdatedBy, &p.UpdatedAt)
 	if err == pgx.ErrNoRows {
 		return DefaultPolicy(), nil
 	}
@@ -348,16 +380,16 @@ func (s *Service) PutPolicy(ctx context.Context, tx pgx.Tx, tenantID, cellID, ac
 			return nil, bad("%s is on both the allow and deny list", d)
 		}
 	}
-	if _, err := tx.Exec(ctx, `INSERT INTO sc_policy (tenant_id, cell_id, require_signature, require_provenance, require_sbom, block_severity, license_allow, license_deny, unknown_license, updated_by)
-		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
-		ON CONFLICT (tenant_id) DO UPDATE SET require_signature=EXCLUDED.require_signature, require_provenance=EXCLUDED.require_provenance, require_sbom=EXCLUDED.require_sbom,
+	if _, err := tx.Exec(ctx, `INSERT INTO sc_policy (tenant_id, cell_id, require_signature, require_provenance, require_sbom, block_severity, license_allow, license_deny, unknown_license, updated_by, require_post_quantum)
+		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
+		ON CONFLICT (tenant_id) DO UPDATE SET require_signature=EXCLUDED.require_signature, require_provenance=EXCLUDED.require_provenance, require_sbom=EXCLUDED.require_sbom, require_post_quantum=EXCLUDED.require_post_quantum,
 		  block_severity=EXCLUDED.block_severity, license_allow=EXCLUDED.license_allow, license_deny=EXCLUDED.license_deny, unknown_license=EXCLUDED.unknown_license,
 		  updated_by=EXCLUDED.updated_by, updated_at=now()`,
-		tenantID, cellID, in.RequireSignature, in.RequireProvenance, in.RequireSBOM, in.BlockSeverity, in.LicenseAllow, in.LicenseDeny, in.UnknownLicense, actor); err != nil {
+		tenantID, cellID, in.RequireSignature, in.RequireProvenance, in.RequireSBOM, in.BlockSeverity, in.LicenseAllow, in.LicenseDeny, in.UnknownLicense, actor, in.RequirePostQuantum); err != nil {
 		return nil, err
 	}
 	if err := s.audit(ctx, tx, tenantID, cellID, actor, "supplychain.policy_updated", "supplychain_policy", map[string]any{
-		"require_signature": in.RequireSignature, "require_provenance": in.RequireProvenance, "require_sbom": in.RequireSBOM, "block_severity": in.BlockSeverity,
+		"require_signature": in.RequireSignature, "require_provenance": in.RequireProvenance, "require_sbom": in.RequireSBOM, "require_post_quantum": in.RequirePostQuantum, "block_severity": in.BlockSeverity,
 		"license_allow": in.LicenseAllow, "license_deny": in.LicenseDeny, "unknown_license": in.UnknownLicense}); err != nil {
 		return nil, err
 	}
@@ -454,12 +486,19 @@ func (s *Service) Verify(ctx context.Context, tx pgx.Tx, tenantID, artifactID st
 	if err != nil {
 		return nil, err
 	}
-	prov := slices.ContainsFunc(atts, func(x Attestation) bool {
+	isProv := func(x Attestation) bool {
 		return x.Verified && strings.HasPrefix(x.PredicateType, "https://slsa.dev/provenance/")
-	})
-	if prov {
+	}
+	prov := slices.ContainsFunc(atts, isProv)
+	pqProv := slices.ContainsFunc(atts, func(x Attestation) bool { return isProv(x) && x.PostQuantum })
+	switch {
+	case prov && p.RequirePostQuantum && !pqProv:
+		add("provenance", req(p.RequireProvenance), "SLSA provenance verifies only with classical signatures; the policy requires ML-DSA-65")
+	case pqProv:
+		add("provenance", "pass", "verified SLSA provenance attestation (post-quantum signature)")
+	case prov:
 		add("provenance", "pass", "verified SLSA provenance attestation")
-	} else {
+	default:
 		add("provenance", req(p.RequireProvenance), "no verified SLSA provenance attestation")
 	}
 
