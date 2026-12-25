@@ -401,6 +401,20 @@ func (c *Client) CancelTransfer(ctx context.Context, org string, id string, quer
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/transfers/"+url.PathEscape(id)+"/cancel", query, nil)
 }
 
+// CanonicalEntities: List the entities of one canonical kind with canonical ids and sources
+//
+// GET /orgs/{org}/canonical/kinds/{kind}
+func (c *Client) CanonicalEntities(ctx context.Context, org string, kind string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/canonical/kinds/"+url.PathEscape(kind)+"", query, nil)
+}
+
+// CanonicalKinds: List the kinds of the canonical resource model with their sources and counts
+//
+// GET /orgs/{org}/canonical/kinds
+func (c *Client) CanonicalKinds(ctx context.Context, org string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/canonical/kinds", query, nil)
+}
+
 // CapacityRightsizing: Rightsizing report from p95 usage
 //
 // GET /orgs/{org}/capacity/rightsizing
