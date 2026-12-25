@@ -8139,6 +8139,15 @@ paths:
       requestBody: { content: { application/json: { schema: { type: object } } } }
       responses:
         "200": { description: OK }
+  /orgs/{org}/ai/agent-templates:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      operationId: listAgentTemplates
+      tags: [ai]
+      summary: "Lifecycle agent templates: role, scopes, mode and risk ceilings per delivery stage"
+      x-permission: ai:read
+      responses:
+        "200": { description: OK }
 components:
   securitySchemes:
     bearer:

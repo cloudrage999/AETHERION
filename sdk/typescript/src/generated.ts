@@ -2217,6 +2217,11 @@ export class AetherionClient {
     return this.request("GET", `/orgs/${enc(org)}/ai/agents/${enc(id)}/runs`, query, undefined);
   }
 
+  /** Lifecycle agent templates: role, scopes, mode and risk ceilings per delivery stage (GET /orgs/{org}/ai/agent-templates) */
+  listAgentTemplates(org: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/ai/agent-templates`, query, undefined);
+  }
+
   /** List multi-agent workflows (GET /orgs/{org}/ai/agent-workflows) */
   listAgentWorkflows(org: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/ai/agent-workflows`, query, undefined);

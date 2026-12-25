@@ -30,6 +30,7 @@ type Agent struct {
 	Purpose          string    `json:"purpose"`
 	Version          string    `json:"version"`
 	Mode             string    `json:"mode"`
+	Template         *string   `json:"template,omitempty"`
 	Role             string    `json:"role"`
 	Scopes           []string  `json:"scopes"`
 	Tools            []string  `json:"tools"`
@@ -82,6 +83,8 @@ type AgentInput struct {
 	Egress           []string `json:"egress"`
 	RetentionDays    int      `json:"retention_days"`
 	TTLDays          int      `json:"ttl_days"`
+	// Template names a lifecycle agent template (CAP-AIF-013); the agent can be narrower, never wider.
+	Template string `json:"template"`
 }
 
 var (
@@ -93,13 +96,13 @@ var (
 // MaxAgentTTL bounds an agent's lifetime; it must be renewed by recreating it.
 const MaxAgentTTL = 90
 
-const agentSelect = `SELECT a.id::text, a.account_id::text, a.name, a.owner_id::text, a.purpose, a.version, a.mode, COALESCE(m.role,''), a.scopes, a.tools, a.max_risk,
+const agentSelect = `SELECT a.id::text, a.account_id::text, a.name, a.owner_id::text, a.purpose, a.version, a.mode, a.template, COALESCE(m.role,''), a.scopes, a.tools, a.max_risk,
 	a.daily_tokens, a.daily_cost::float8, a.tool_calls_per_hour, a.egress, a.retention_days, a.expires_at, a.status, a.status_reason, a.created_by, a.created_at
 	FROM ai_agents a LEFT JOIN memberships m ON m.user_id=a.account_id AND m.tenant_id=a.tenant_id`
 
 func scanAgent(r pgx.Row) (*Agent, error) {
 	var a Agent
-	return &a, r.Scan(&a.ID, &a.AccountID, &a.Name, &a.OwnerID, &a.Purpose, &a.Version, &a.Mode, &a.Role, &a.Scopes, &a.Tools, &a.MaxRisk, &a.DailyTokens,
+	return &a, r.Scan(&a.ID, &a.AccountID, &a.Name, &a.OwnerID, &a.Purpose, &a.Version, &a.Mode, &a.Template, &a.Role, &a.Scopes, &a.Tools, &a.MaxRisk, &a.DailyTokens,
 		&a.DailyCost, &a.ToolCallsPerHour, &a.Egress, &a.RetentionDays, &a.ExpiresAt, &a.Status, &a.StatusReason, &a.CreatedBy, &a.CreatedAt)
 }
 
@@ -113,6 +116,9 @@ func validHost(h string) bool {
 // granted by that role.
 func (s *Service) CreateAgent(ctx context.Context, tenantID, cellID, orgSlug, creatorRole, ownerID, actor string, in AgentInput) (*Agent, error) {
 	in.Name = strings.TrimSpace(in.Name)
+	if err := applyTemplate(&in); err != nil {
+		return nil, err
+	}
 	if !saName.MatchString(in.Name) || len(in.Name) > 34 {
 		return nil, bad("name must be 2-34 lowercase letters, digits or dashes")
 	}
@@ -212,13 +218,13 @@ func (s *Service) CreateAgent(ctx context.Context, tenantID, cellID, orgSlug, cr
 		}
 		id := ids.New()
 		if _, err := tx.Exec(ctx, `INSERT INTO ai_agents (id, tenant_id, cell_id, account_id, name, owner_id, purpose, version, mode, scopes, tools, max_risk, daily_tokens,
-			daily_cost, tool_calls_per_hour, egress, retention_days, expires_at, created_by) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19)`,
+			daily_cost, tool_calls_per_hour, egress, retention_days, expires_at, created_by, template) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,NULLIF($20,''))`,
 			id, tenantID, cellID, acct.ID, in.Name, ownerID, in.Purpose, in.Version, in.Mode, in.Scopes, in.Tools, in.MaxRisk, in.DailyTokens, in.DailyCost,
-			in.ToolCallsPerHour, in.Egress, in.RetentionDays, s.now().Add(time.Duration(in.TTLDays)*24*time.Hour), actor); err != nil {
+			in.ToolCallsPerHour, in.Egress, in.RetentionDays, s.now().Add(time.Duration(in.TTLDays)*24*time.Hour), actor, in.Template); err != nil {
 			return err
 		}
 		if err := s.audit(ctx, tx, tenantID, cellID, actor, "ai.agent.created", "ai_agent:"+id, "success", map[string]any{"name": in.Name, "mode": in.Mode,
-			"role": in.Role, "scopes": in.Scopes, "tools": in.Tools, "max_risk": in.MaxRisk, "egress": in.Egress, "ttl_days": in.TTLDays}); err != nil {
+			"role": in.Role, "scopes": in.Scopes, "tools": in.Tools, "max_risk": in.MaxRisk, "egress": in.Egress, "ttl_days": in.TTLDays, "template": in.Template}); err != nil {
 			return err
 		}
 		out, err = scanAgent(tx.QueryRow(ctx, agentSelect+` WHERE a.id=$1`, id))
