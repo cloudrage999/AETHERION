@@ -12,6 +12,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-KRN-002` | Separate execution plane worker (aeth-worker) with job pools | 🟡 prototype |  | `internal/api/e2e_test.go#TestVerticalSlice`<br/>`tools/archlint/main.go` |
 | `CAP-KRN-003` | Edge agent with outbound-only connection for hybrid and restricted networks | 🟡 prototype |  | `internal/api/edge_e2e_test.go#TestEdgeAgents`<br/>`docs/guides/edge-agents.md` |
 | `CAP-KRN-004` | Durable workflow engine on PostgreSQL (leases, retries with jitter, cancellation) | 🟡 prototype |  | `internal/workflow/workflow_test.go#TestCrashResumeNoDuplicateSideEffects`<br/>`internal/workflow/workflow_test.go#TestTransientRetryBackoffAndBudget` |
+| `CAP-KRN-005` | Temporal adapter for large installations behind the workflow interface | 🟡 prototype |  | `internal/api/temporal_e2e_test.go#TestTemporalDispatch` |
 | `CAP-KRN-006` | Transactional outbox and inbox deduplication | 🟡 prototype |  | `internal/api/e2e_test.go#TestVerticalSlice` |
 | `CAP-KRN-007` | Event envelope with correlation, causation, schema version, tenant and cell | 🟡 prototype |  | `internal/api/e2e_test.go#TestVerticalSlice` |
 | `CAP-KRN-008` | Event schema registry with compatibility checks in CI | 🟡 prototype |  | `api/events/change.created.v1.json`<br/>`internal/events/registry.go`<br/>`internal/events/registry_test.go#TestCompatibility`<br/>`tools/eventcompat/main.go` |
@@ -565,5 +566,5 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 - **Phase 11** (1): CAP-BRK-008
 - **Phase 12** (14): CAP-INT-102, CAP-AIC-001, CAP-AIC-002, CAP-AIC-003, CAP-AIC-004, CAP-AIC-007, CAP-AIC-008, CAP-AIC-011, CAP-AIC-012, CAP-AIC-013, CAP-AIC-016, CAP-AIF-009, CAP-AIF-012, CAP-AIF-013
 - **Phase 13** (1): CAP-EXT-014
-- **Phase 14** (8): CAP-KRN-005, CAP-INF-005, CAP-DPL-003, CAP-DPL-004, CAP-DPL-005, CAP-DPL-007, CAP-DPL-008, CAP-DPL-010
+- **Phase 14** (7): CAP-INF-005, CAP-DPL-003, CAP-DPL-004, CAP-DPL-005, CAP-DPL-007, CAP-DPL-008, CAP-DPL-010
 - **Phase 15** (9): CAP-INT-008, CAP-INT-009, CAP-INT-018, CAP-UXW-006, CAP-BRK-012, CAP-INF-004, CAP-MIG-023, CAP-MIG-024, CAP-MIG-034
