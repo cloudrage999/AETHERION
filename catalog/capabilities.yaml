@@ -6585,9 +6585,13 @@ domains:
         title: "Per-profile sizing, ports, backup/restore, upgrade, HA claims, failure modes, runbooks"
         mode: native
         phase: 14
-        status: planned
+        status: prototype
         security: medium
         airgap: full
+        evidence:
+          - "deploy/profiles_test.go#TestProfileReference"
+          - "docs/guides/deployment-profiles.md"
+        notes: "One reference for every shipped profile (evaluation, small, Kubernetes chart, air-gapped installs) in the same shape: sizing, ports, backup and restore, upgrade, high-availability claim (none for all of them), failure modes and runbooks. A test checks the sizing and port tables against the Compose files and Helm values, the required sections, and that linked guides and named scripts exist. Profiles not yet offered (DPL-003/004/005/007/008) are listed as not offered; failure-mode statements are documentation, not chaos-tested."
   - code: REL
     name: "Reliability, Performance & Quality Engineering"
     source: "v6 §29; Blueprint ch.17"
