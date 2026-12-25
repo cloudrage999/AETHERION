@@ -225,13 +225,13 @@ up_harbor() {
 
 up_mlflow() {
   # An MLflow 3.19 tracking server (CAP-INT-102) from PyPI in a virtualenv on this host, with a
-  # SQLite backend, on 127.0.0.1:5055. Telemetry is off.
+  # SQLite backend and the artifact proxy (training runs upload through it), on 127.0.0.1:5055. Telemetry is off.
   local dir=/tmp/aeth-mlflow
   pkill -f "mlflow server --host 127.0.0.1 --port 5055" 2>/dev/null || true
   [ -x "$dir/venv/bin/mlflow" ] || { python3 -m venv "$dir/venv" && "$dir/venv/bin/pip" install -q mlflow==3.19.0; }
   mkdir -p "$dir/artifacts"
   MLFLOW_DISABLE_TELEMETRY=true DO_NOT_TRACK=1 nohup "$dir/venv/bin/mlflow" server --host 127.0.0.1 --port 5055 \
-    --backend-store-uri "sqlite:///$dir/mlflow.db" --default-artifact-root "$dir/artifacts" --workers 1 >"$dir/server.log" 2>&1 &
+    --backend-store-uri "sqlite:///$dir/mlflow.db" --artifacts-destination "$dir/artifacts" --workers 1 >"$dir/server.log" 2>&1 &
   for _ in $(seq 1 60); do curl -sf http://127.0.0.1:5055/health >/dev/null && break; sleep 1; done
   echo "export AETHER_TEST_MLFLOW=http://127.0.0.1:5055"
 }

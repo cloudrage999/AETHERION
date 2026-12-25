@@ -8087,6 +8087,58 @@ paths:
       requestBody: { content: { application/json: { schema: { type: object } } } }
       responses:
         "200": { description: OK }
+  /orgs/{org}/ml/training-runs:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      operationId: listTrainingRuns
+      tags: [ai]
+      summary: "Training runs, newest first (filter by status)"
+      x-permission: ai:read
+      responses:
+        "200": { description: OK }
+    post:
+      operationId: startTrainingRun
+      tags: [ai]
+      summary: "Queue a training run: sandboxed training from a repository, recorded in MLflow, gated registration and optional alias promotion"
+      x-permission: ai:manage
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "202": { description: OK }
+  /orgs/{org}/ml/training-runs/{id}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      operationId: getTrainingRun
+      tags: [ai]
+      summary: "A training run with its metrics, gate result, model version, promotion change and queue position"
+      x-permission: ai:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/ml/training-runs/{id}/cancel:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      operationId: cancelTrainingRun
+      tags: [ai]
+      summary: "Cancel a queued training run"
+      x-permission: ai:manage
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/ml/training-settings:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      operationId: getTrainingSettings
+      tags: [ai]
+      summary: "The training queue policy"
+      x-permission: ai:read
+      responses:
+        "200": { description: OK }
+    put:
+      operationId: putTrainingSettings
+      tags: [ai]
+      summary: "Set how many training runs may run at once"
+      x-permission: ai:manage
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
 components:
   securitySchemes:
     bearer:

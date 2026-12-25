@@ -74,11 +74,11 @@ func (p *Provider) Describe() provider.Capabilities {
 				Description: "Removes an alias; versions are untouched.", Rollback: "set the alias to the version recorded in the plan",
 				Params: []provider.ParamSpec{model, {Name: "alias", Type: "string", Required: true}}},
 		},
-		Limitations: []string{"Model registry and experiments only: runs are read for gates, not changed; artifacts are not read.",
+		Limitations: []string{"Changes manage the model registry; runs are read for gates. Training runs (RecordTraining) create runs, log params and metrics and upload model files through the artifact proxy.",
 			"Deprecated registry stages are discovered, never changed; aliases are the supported way to promote.",
 			"Discovery reads 200 experiments, 200 registered models and 50 versions per model.",
 			"KServe is not part of this provider. Tested only against an MLflow 3.19 server without authentication."},
-		CatalogIDs: []string{"CAP-INT-102"},
+		CatalogIDs: []string{"CAP-INT-102", "CAP-AIC-011"},
 	}
 }
 

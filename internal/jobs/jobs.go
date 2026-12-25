@@ -4,6 +4,7 @@ package jobs
 
 import (
 	"encoding/json"
+	"fmt"
 	"strings"
 	"time"
 
@@ -791,4 +792,88 @@ type PipelineExportInput struct {
 	MigrationID string        `json:"migration_id"`
 	Connection  ConnectionRef `json:"connection"`
 	Job         string        `json:"job"`
+}
+
+// KindTraining runs model training code from a repository in the build sandbox and records
+// the run in an experiment tracker (CAP-AIC-011, CAP-AIC-012). The sandbox has no network and
+// no credentials; only the worker talks to the tracker.
+const KindTraining = "ml.train"
+
+// TrainingGate is a bound on one metric that a run must meet before its model is registered.
+type TrainingGate struct {
+	Metric string   `json:"metric"`
+	Min    *float64 `json:"min,omitempty"`
+	Max    *float64 `json:"max,omitempty"`
+}
+
+// TrainingInput is the input of ml.train.
+type TrainingInput struct {
+	TrainingID    string            `json:"training_id"`
+	Name          string            `json:"name"`
+	Git           ConnectionRef     `json:"connection"`
+	Repository    string            `json:"repository"`
+	Ref           string            `json:"ref"`
+	Path          string            `json:"path"`
+	Builder       ConnectionRef     `json:"builder"`
+	Image         string            `json:"image"`
+	Command       []string          `json:"command"`
+	Params        map[string]string `json:"params"`
+	TimeoutS      int               `json:"timeout_s"`
+	MemoryMB      int               `json:"memory_mb"`
+	CPUs          float64           `json:"cpus"`
+	Tracker       ConnectionRef     `json:"tracker"`
+	Experiment    string            `json:"experiment"`
+	RegisterModel string            `json:"register_model,omitempty"`
+	Gate          *TrainingGate     `json:"gate,omitempty"`
+}
+
+// TrainingGateResult is how the gate was decided.
+type TrainingGateResult struct {
+	Passed bool     `json:"passed"`
+	Value  *float64 `json:"value,omitempty"`
+	Reason string   `json:"reason"`
+}
+
+// TrainingResult is the result of ml.train.
+type TrainingResult struct {
+	Commit       string              `json:"commit"`
+	ExitCode     int                 `json:"exit_code"`
+	TimedOut     bool                `json:"timed_out"`
+	OOMKilled    bool                `json:"oom_killed"`
+	Log          string              `json:"log"`
+	ImageDigest  string              `json:"image_digest"`
+	DurationMS   int64               `json:"duration_ms"`
+	Sandbox      map[string]any      `json:"sandbox"`
+	Metrics      map[string]float64  `json:"metrics"`
+	OutputError  string              `json:"output_error,omitempty"`
+	ModelFiles   int                 `json:"model_files"`
+	ModelBytes   int64               `json:"model_bytes"`
+	Gate         *TrainingGateResult `json:"gate,omitempty"`
+	ExperimentID string              `json:"experiment_id,omitempty"`
+	TrackerRunID string              `json:"tracker_run_id,omitempty"`
+	ArtifactURI  string              `json:"artifact_uri,omitempty"`
+	ModelVersion string              `json:"model_version,omitempty"`
+	VersionState string              `json:"version_status,omitempty"`
+}
+
+// MaxTrainingOutputBytes bounds what a training run may hand back (metrics and model files).
+const MaxTrainingOutputBytes = 256 << 20
+
+// EvaluateGate decides a gate over a run's metrics.
+func EvaluateGate(g *TrainingGate, metrics map[string]float64) *TrainingGateResult {
+	if g == nil {
+		return &TrainingGateResult{Passed: true, Reason: "no gate"}
+	}
+	v, ok := metrics[g.Metric]
+	if !ok {
+		return &TrainingGateResult{Reason: "the run reported no " + g.Metric + " metric"}
+	}
+	r := &TrainingGateResult{Value: &v, Passed: true, Reason: fmt.Sprintf("%s = %g is within the gate", g.Metric, v)}
+	if g.Min != nil && v < *g.Min {
+		r.Passed, r.Reason = false, fmt.Sprintf("%s = %g is below the minimum %g", g.Metric, v, *g.Min)
+	}
+	if g.Max != nil && v > *g.Max {
+		r.Passed, r.Reason = false, fmt.Sprintf("%s = %g is above the maximum %g", g.Metric, v, *g.Max)
+	}
+	return r
 }

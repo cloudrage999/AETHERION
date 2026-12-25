@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 564 |
-| ⚪ planned | 30 |
+| 🟡 prototype | 567 |
+| ⚪ planned | 27 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -40,7 +40,7 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [BDR — Backup & Disaster Recovery](#bdr-backup--disaster-recovery) (16, 16 started)
 - [FIN — FinOps & Capacity Intelligence](#fin-finops--capacity-intelligence) (14, 14 started)
 - [PMC — Project Management, Collaboration & ITSM](#pmc-project-management-collaboration--itsm) (11, 11 started)
-- [AIC — AI & Compute Factory](#aic-ai--compute-factory) (16, 9 started)
+- [AIC — AI & Compute Factory](#aic-ai--compute-factory) (16, 12 started)
 - [AIF — AI Engineering Fabric & Autopilot](#aif-ai-engineering-fabric--autopilot) (13, 12 started)
 - [EXT — Extensions & Marketplace](#ext-extensions--marketplace) (17, 17 started)
 - [ADM — Administration](#adm-administration) (6, 6 started)
@@ -709,9 +709,9 @@ _Source: v7 §4.8_
 | `CAP-AIC-008` | Model monitoring and AI observability<br/><sub>Per-alias health from gateway traces: error and refusal counts, latency p50/p95/p99, tokens, cost, fallback and injection rates, redactions, hourly series and latest evaluation pass rate, with thresholds marking models degraded. On-demand report; no paging or drift detection on output content; tested with local test endpoints.</sub> | native | 12 | 🟡 prototype | medium |  |
 | `CAP-AIC-009` | RAG infrastructure and vector databases<br/><sub>pgvector collections on PostgreSQL connections through the change pipeline: extension enablement, collection table with jsonb metadata, HNSW or IVFFlat index per metric (cosine, L2, inner product), independent verification (types, index access method and operator class, a nearest-neighbour probe), discovery as postgres.vector_collection, and a guarded destructive drop. Tested on pgvector/pgvector:pg17, including the planner using the HNSW index. Limits: AETHERION does not compute embeddings or serve retrieval queries; other vector databases (Qdrant, Weaviate, Milvus) are not integrated.</sub> | connected | 12 | 🟡 prototype | high |  |
 | `CAP-AIC-010` | Dataset management<br/><sub>Datasets over PostgreSQL tables or file trees on any file-capable connection (tested with S3/SeaweedFS), with owner, classification (PII requires confidential or restricted; restricted visible to owner and admins only), licence and retention. Versions are fingerprinted by workers (table rows in one snapshot, or every file hashed), carry evidence, detect unchanged content and can be compared (columns, files added/changed/removed). Limits: no MySQL/MongoDB datasets, retention is informational, no dataset-to-model lineage.</sub> | native | 12 | 🟡 prototype | high |  |
-| `CAP-AIC-011` | Training and fine-tuning workflows | native | 12 | ⚪ planned | high |  |
-| `CAP-AIC-012` | MLOps pipelines | connected | 12 | ⚪ planned | low |  |
-| `CAP-AIC-013` | AI workload scheduling | native | 12 | ⚪ planned | medium |  |
+| `CAP-AIC-011` | Training and fine-tuning workflows<br/><sub>Training runs from a repository in the isolated build sandbox (no network, no credentials, CPU, memory and time limits) on a Docker build host; params as environment variables; metrics and model files from the output directory recorded by the worker in MLflow (params, metrics, commit, image digest, model files via the artifact proxy) with evidence. Fine-tuning is the same flow with your own base weights in the image or repository. Limits: CPU only, one container per run, no distributed training or checkpoints; tested with a stdlib Python script on MLflow 3.19.</sub> | native | 12 | 🟡 prototype | high |  |
+| `CAP-AIC-012` | MLOps pipelines<br/><sub>Train, gate, register, promote: a model version is registered only when the metric gate holds (checked by the worker and again by the control plane), and promote_alias opens an mlflow.set_alias change that follows approval policy and re-checks the gate at plan and apply. Tested end to end with Gitea, Docker and MLflow 3.19. Limits: the pipeline shape is fixed (train, gate, register, promote); MLflow is the only tracker.</sub> | connected | 12 | 🟡 prototype | low |  |
+| `CAP-AIC-013` | AI workload scheduling<br/><sub>Per-organization training queue: priority 0-9 then age, a max_concurrent limit, queue positions, cancellation of queued runs, and the next run started when one finishes, serialized with an advisory lock. Limits: no GPU-aware placement or preemption; it schedules training runs only, not inference or other AI workloads.</sub> | native | 12 | 🟡 prototype | medium |  |
 | `CAP-AIC-014` | Model cost management<br/><sub>Cost per request from token usage and per-version prices; usage reports by model, version, principal, endpoint, agent or day; daily token and cost budgets for people and agents.</sub> | native | 12 | 🟡 prototype | low |  |
 | `CAP-AIC-015` | Model access policies<br/><sub>Per-alias role restrictions and agent opt-in, endpoint data-classification ceilings and allowed regions, all enforced before any upstream call and recorded on refusal.</sub> | native | 12 | 🟡 prototype | high |  |
 | `CAP-AIC-016` | Deployment kinds: external hosted APIs, customer-hosted, AETHERION-managed, dedicated GPU, hybrid inference<br/><sub>Endpoint deployment kinds external_api, customer_hosted, aetherion_managed (must reference a registered, non-retired inventory resource) and dedicated_gpu (declared GPU model and count); self-hosted kinds default to restricted data. Hybrid inference is an alias routing mode: self-hosted targets first, external APIs only as overflow for data up to external_max_classification. Attempts and usage are reported per kind. Limits: AETHERION does not deploy or scale model servers itself, and GPU capacity is declared, not measured; tests use local wire-format servers with no GPU.</sub> | native | 12 | 🟡 prototype | medium |  |
