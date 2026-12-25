@@ -278,12 +278,14 @@ each one cites the tests that prove it. The rest are `planned`, and none are hid
 - **`aeth` CLI** covering connections, discovery, entities, impact, changes, blueprints, environments, audit and
   offline evidence verification.
 - **Container images and Compose stack**: they build in CI but haven't been run end to end.
+- **Velero, Crossplane, Tekton, Chaos Mesh and Litmus**: built against their real CRDs with the
+  controllers simulated; the `Kubernetes operators` workflow runs them for real in kind, and has
+  not been seen passing yet.
 
 ### On the roadmap
 
 Live Helm install (blocked in this sandbox's Kubernetes) · VMware, OpenStack, Proxmox and public cloud accounts ·
-GPU discovery, scheduling and model hosting · Kubernetes-hosted integrations (Crossplane, Tekton,
-Velero, Chaos Mesh/Litmus) and Kubernetes workload migration · MinIO and Forgejo ·
+GPU discovery, scheduling and model hosting · MinIO and Forgejo ·
 multi-node, enterprise, bare-metal, managed-cell and hybrid deployment profiles ·
 CI release signing and vulnerability gating for AETHERION itself.
 See the [roadmap](ROADMAP.md) for the order.
