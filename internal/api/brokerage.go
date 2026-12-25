@@ -163,3 +163,40 @@ func decodeOptional[T any](w http.ResponseWriter, r *http.Request) (T, bool) {
 	}
 	return decodeInto[T](w, r)
 }
+
+// ---- provider marketplace feeds (CAP-BRK-012) ----
+
+func (s *Server) listBrkFeeds(w http.ResponseWriter, r *http.Request) {
+	s.opsTx(w, r, authz.BrokerRead, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
+		out, err := s.Brokerage.Feeds(r.Context(), tx)
+		return map[string]any{"items": out}, err
+	})
+}
+
+func (s *Server) subscribeBrkFeed(w http.ResponseWriter, r *http.Request) {
+	in, ok := decodeInto[brokerage.FeedInput](w, r)
+	if !ok {
+		return
+	}
+	s.opsTx(w, r, authz.BrokerWrite, 201, func(t *tenantCtx, tx pgx.Tx) (any, error) {
+		return s.Brokerage.Subscribe(r.Context(), tx, t.Org.ID, t.Org.CellID, t.actor(), in)
+	})
+}
+
+func (s *Server) getBrkFeed(w http.ResponseWriter, r *http.Request) {
+	s.opsTx(w, r, authz.BrokerRead, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
+		return s.Brokerage.Feed(r.Context(), tx, r.PathValue("id"))
+	})
+}
+
+func (s *Server) refreshBrkFeed(w http.ResponseWriter, r *http.Request) {
+	s.opsTx(w, r, authz.BrokerWrite, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
+		return s.Brokerage.RefreshFeed(r.Context(), tx, t.Org.ID, t.Org.CellID, t.actor(), r.PathValue("id"))
+	})
+}
+
+func (s *Server) deleteBrkFeed(w http.ResponseWriter, r *http.Request) {
+	s.opsTx(w, r, authz.BrokerWrite, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
+		return map[string]any{"deleted": true}, s.Brokerage.Unsubscribe(r.Context(), tx, t.Org.ID, t.Org.CellID, t.actor(), r.PathValue("id"))
+	})
+}
