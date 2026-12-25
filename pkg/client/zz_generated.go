@@ -1017,6 +1017,13 @@ func (c *Client) CreateItem(ctx context.Context, org string, query url.Values, b
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/work/items", query, body)
 }
 
+// CreateK8sMigration: Create a Kubernetes workload migration between two Kubernetes connections for the named namespaces
+//
+// POST /orgs/{org}/k8s-migrations
+func (c *Client) CreateK8sMigration(ctx context.Context, org string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/k8s-migrations", query, body)
+}
+
 // CreateLesson: Record a lesson
 //
 // POST /orgs/{org}/lessons
@@ -1290,6 +1297,13 @@ func (c *Client) CutoverGitMigration(ctx context.Context, org string, id string,
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/git-migrations/"+url.PathEscape(id)+"/cutover", query, body)
 }
 
+// CutoverK8sMigration: Request cutover after a clean verification
+//
+// POST /orgs/{org}/k8s-migrations/{id}/cutover
+func (c *Client) CutoverK8sMigration(ctx context.Context, org string, id string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/k8s-migrations/"+url.PathEscape(id)+"/cutover", query, body)
+}
+
 // CutoverMonitoringMigration: Request cutover after a clean verification
 //
 // POST /orgs/{org}/monitoring-migrations/{id}/cutover
@@ -1435,6 +1449,13 @@ func (c *Client) DecideGitCutover(ctx context.Context, org string, id string, qu
 // POST /orgs/{org}/work/approvals/{id}/decision
 func (c *Client) DecideItemApproval(ctx context.Context, org string, id string, query url.Values, body any) (*Response, error) {
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/work/approvals/"+url.PathEscape(id)+"/decision", query, body)
+}
+
+// DecideK8sMigration: Approve or reject cutover (a second person; approval writes an evidence bundle)
+//
+// POST /orgs/{org}/k8s-migrations/{id}/cutover/decision
+func (c *Client) DecideK8sMigration(ctx context.Context, org string, id string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/k8s-migrations/"+url.PathEscape(id)+"/cutover/decision", query, body)
 }
 
 // DecideMigrationApproval: Approve or reject a cutover or decommission request (not by its requester)
@@ -2380,6 +2401,13 @@ func (c *Client) GetIntent(ctx context.Context, org string, id string, query url
 // GET /orgs/{org}/work/items/{key}
 func (c *Client) GetItem(ctx context.Context, org string, key string, query url.Values) (*Response, error) {
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/work/items/"+url.PathEscape(key)+"", query, nil)
+}
+
+// GetK8sMigration: Get a Kubernetes workload migration with its last copy and verification per object
+//
+// GET /orgs/{org}/k8s-migrations/{id}
+func (c *Client) GetK8sMigration(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/k8s-migrations/"+url.PathEscape(id)+"", query, nil)
 }
 
 // GetKMS: Customer-managed key status: key service, key version, last unwrap result, and how many secrets each key protects (never the token)
@@ -3612,6 +3640,13 @@ func (c *Client) ListItemApprovals(ctx context.Context, org string, key string, 
 // GET /orgs/{org}/work/items
 func (c *Client) ListItems(ctx context.Context, org string, query url.Values) (*Response, error) {
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/work/items", query, nil)
+}
+
+// ListK8sMigrations: List Kubernetes workload migrations (namespaces between clusters)
+//
+// GET /orgs/{org}/k8s-migrations
+func (c *Client) ListK8sMigrations(ctx context.Context, org string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/k8s-migrations", query, nil)
 }
 
 // ListLessons: List lessons (filter by tag or linked subject)
@@ -5630,6 +5665,13 @@ func (c *Client) SyncGitMigration(ctx context.Context, org string, id string, qu
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/git-migrations/"+url.PathEscape(id)+"/sync", query, nil)
 }
 
+// SyncK8sMigration: Start a copy pass in a worker: changed objects of the namespaces are applied to the target (cluster-assigned fields dropped; volume contents not copied)
+//
+// POST /orgs/{org}/k8s-migrations/{id}/sync
+func (c *Client) SyncK8sMigration(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/k8s-migrations/"+url.PathEscape(id)+"/sync", query, nil)
+}
+
 // SyncMonitoringMigration: Start a copy pass in a worker: folders, dashboards and alert rules whose content hash differs are written by uid; data sources and contact points are never copied
 //
 // POST /orgs/{org}/monitoring-migrations/{id}/sync
@@ -5964,6 +6006,13 @@ func (c *Client) VerifyExtNamespace(ctx context.Context, org string, name string
 // POST /orgs/{org}/git-migrations/{id}/verify
 func (c *Client) VerifyGitMigration(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/git-migrations/"+url.PathEscape(id)+"/verify", query, nil)
+}
+
+// VerifyK8sMigration: Start a verification pass: every object compares equal in portable form on both clusters
+//
+// POST /orgs/{org}/k8s-migrations/{id}/verify
+func (c *Client) VerifyK8sMigration(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/k8s-migrations/"+url.PathEscape(id)+"/verify", query, nil)
 }
 
 // VerifyMonitoringMigration: Start a verification pass: every item must hash the same on both servers and every referenced data source must exist on the target
