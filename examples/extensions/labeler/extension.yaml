@@ -18,3 +18,17 @@ config:
   token:
     type: string
     secret: true
+ui:
+  pages:
+    - id: suggest
+      title: Label suggestions
+      placement: navigation
+      blocks:
+        - {type: text, text: "Labels the fields you fill in. The labeler runs in its sandbox."}
+        - type: form
+          submit: Suggest labels
+          fields:
+            - {name: team, label: Team, type: select, options: [payments, search, platform], required: true}
+            - {name: note, label: Note, type: string, max_length: 200}
+        - {type: result, view: list, path: labels}
+        - {type: link, url: "https://example.com/labeler", label: Labeler documentation}

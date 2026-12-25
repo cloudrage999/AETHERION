@@ -31,6 +31,8 @@ type Manifest struct {
 	Dependencies map[string]string `yaml:"dependencies,omitempty" json:"dependencies,omitempty"`
 	Limits       Limits            `yaml:"limits,omitempty" json:"limits"`
 	Config       map[string]Field  `yaml:"config,omitempty" json:"config,omitempty"`
+	// UI declares console pages (CAP-EXT-009); rendered by the console, never by the extension.
+	UI *UI `yaml:"ui,omitempty" json:"ui,omitempty"`
 }
 
 // Limits bound one invocation in the sandbox.
@@ -114,6 +116,11 @@ func (m *Manifest) Validate() error {
 	}
 	if m.Limits.MemoryMB < 16 || m.Limits.MemoryMB > 256 || m.Limits.TimeoutSeconds < 1 || m.Limits.TimeoutSeconds > 60 || m.Limits.OutputKB < 1 || m.Limits.OutputKB > 1024 {
 		return bad("limits: memory_mb 16-256, timeout_seconds 1-60, output_kb 1-1024")
+	}
+	if m.UI != nil {
+		if err := m.UI.Validate(); err != nil {
+			return err
+		}
 	}
 	for k, f := range m.Config {
 		if !segRe.MatchString(strings.ReplaceAll(k, "_", "-")) || !slices.Contains([]string{"string", "number", "boolean"}, f.Type) {

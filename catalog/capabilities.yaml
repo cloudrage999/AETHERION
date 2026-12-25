@@ -5724,9 +5724,15 @@ domains:
         title: "UI extension framework (declarative or sandboxed)"
         mode: native
         phase: 13
-        status: planned
+        status: prototype
         security: critical
         airgap: full
+        evidence:
+          - "internal/api/extui_e2e_test.go#TestExtensionUI"
+          - "internal/extensions/ui_test.go#TestExampleManifestUI"
+          - "web/src/components/ExtensionPage.tsx"
+          - "docs/guides/extensions.md"
+        notes: "Declarative only: extension manifests declare console pages (navigation pages or entity panels for listed entity types) made of text, one form (string, number, boolean, select fields), results (list, key-value, table, JSON at a path of the output) and https links. Declarations are validated at publish (no markup in labels, https links only, bounded sizes). The console renders them with its own components; extensions never ship HTML, scripts or styles. Form values are checked server-side against the declaration before the extension runs in its WebAssembly sandbox (trigger ui); entity panels get only the entity's identity. Sandboxed (iframe/script) UI extensions are not offered."
       - id: CAP-EXT-010
         title: "Trust and verification (signatures, digests, SBOM, provenance, license and vuln scan)"
         mode: native

@@ -54,6 +54,7 @@ const nav = [
   ] },
   { section: "Platform", items: [
     { to: "providers", label: "Providers", icon: Puzzle , perm: "org:read" },
+    { to: "extensions", label: "Extension pages", icon: Puzzle , perm: "ext:read" },
     { to: "catalog", label: "Capability Catalog", icon: BookOpenCheck , perm: "org:read" },
     { to: "settings", label: "Settings", icon: Settings , perm: "org:read" },
   ] },

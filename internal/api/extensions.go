@@ -10,6 +10,7 @@ import (
 
 	"github.com/aetherion/aetherion/internal/authz"
 	"github.com/aetherion/aetherion/internal/extensions"
+	"github.com/aetherion/aetherion/internal/inventory"
 	"github.com/aetherion/aetherion/internal/platform/httpx"
 )
 
@@ -322,4 +323,41 @@ func (s *Server) workerExtension(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Cache-Control", "no-store")
 	httpx.JSON(w, 200, map[string]any{"module": base64.StdEncoding.EncodeToString(mod), "secrets": secrets})
+}
+
+// listExtensionUI returns the console pages of active installs (CAP-EXT-009).
+func (s *Server) listExtensionUI(w http.ResponseWriter, r *http.Request) {
+	s.extRead(w, r, func(t *tenantCtx, tx pgx.Tx) (any, error) {
+		cs, err := s.Extensions.UIContributions(r.Context(), tx)
+		return map[string]any{"items": cs}, err
+	})
+}
+
+// submitExtensionUI submits a contributed page's form; for an entity panel the entity is
+// read here and only its identity is passed to the extension.
+func (s *Server) submitExtensionUI(w http.ResponseWriter, r *http.Request) {
+	in, ok := decodeInto[struct {
+		Form     map[string]any `json:"form"`
+		EntityID string         `json:"entity_id"`
+	}](w, r)
+	if !ok {
+		return
+	}
+	s.opsTx(w, r, authz.ExtInvoke, 202, func(t *tenantCtx, tx pgx.Tx) (any, error) {
+		var ent map[string]any
+		if in.EntityID != "" {
+			if !t.can(authz.InventoryRead) {
+				return nil, httpx.Errorf(403, "forbidden", "an entity panel needs %s", authz.InventoryRead)
+			}
+			e, err := inventory.Get(r.Context(), tx, in.EntityID)
+			if err != nil {
+				return nil, err
+			}
+			ent = map[string]any{"id": e.ID, "type": e.Type, "name": e.Name, "provider": e.Provider, "provider_ref": e.ProviderRef, "lifecycle_state": e.LifecycleState}
+		}
+		if in.Form == nil {
+			in.Form = map[string]any{}
+		}
+		return s.Extensions.SubmitUI(r.Context(), tx, t.Org.ID, t.Org.CellID, t.actor(), r.PathValue("id"), r.PathValue("page"), in.Form, ent)
+	})
 }
