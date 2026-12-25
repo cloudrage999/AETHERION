@@ -22,6 +22,7 @@ type Offering struct {
 	ProviderName          string         `json:"provider_name"`
 	Source                string         `json:"source"` // internal | provider_api | customer_account | contract
 	ResourceID            *string        `json:"resource_id,omitempty"`
+	Provision             *Provision     `json:"provision,omitempty"` // provider_api offerings (CAP-BRK-008)
 	Regions               []string       `json:"regions"`
 	Unit                  string         `json:"unit"` // hour | month | gb_month | mtok | unit
 	Price                 float64        `json:"price"`
