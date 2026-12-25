@@ -175,13 +175,20 @@ up_libvirt() {
   # libvirtd with the QEMU driver (TCG when there is no /dev/kvm) on 127.0.0.1:16509, with a
   # directory storage pool "default" and a NAT network "default", for CAP-INT-010. The
   # container is privileged (QEMU and libvirt need it) but has its own network namespace.
-  docker rm -f aeth-libvirt >/dev/null 2>&1 || true
+  docker rm -f aeth-libvirt aeth-libvirt-b >/dev/null 2>&1 || true
   docker build -q -t aetherion/libvirt-host:test "$(dirname "$0")/targets/libvirt-host" >/dev/null
   docker run -d --init --privileged --name aeth-libvirt -p 127.0.0.1:16509:16509 aetherion/libvirt-host:test >/dev/null
   for _ in $(seq 1 30); do docker exec aeth-libvirt virsh -c qemu:///system version >/dev/null 2>&1 && break; sleep 1; done
   docker exec aeth-libvirt sh -c 'virsh pool-define-as default dir --target /var/lib/libvirt/images >/dev/null && virsh pool-build default >/dev/null && virsh pool-start default >/dev/null
     virsh net-info default >/dev/null 2>&1 && virsh net-start default >/dev/null 2>&1 || true' 
   echo "export AETHER_TEST_LIBVIRT=127.0.0.1:16509"
+  # A second host for virtual machine migrations (CAP-MIG-023), with the same pool path.
+  docker rm -f aeth-libvirt-b >/dev/null 2>&1 || true
+  docker run -d --init --privileged --name aeth-libvirt-b -p 127.0.0.1:16510:16509 aetherion/libvirt-host:test >/dev/null
+  for _ in $(seq 1 30); do docker exec aeth-libvirt-b virsh -c qemu:///system version >/dev/null 2>&1 && break; sleep 1; done
+  docker exec aeth-libvirt-b sh -c 'virsh pool-define-as default dir --target /var/lib/libvirt/images >/dev/null && virsh pool-build default >/dev/null && virsh pool-start default >/dev/null
+    virsh net-info default >/dev/null 2>&1 && virsh net-start default >/dev/null 2>&1 || true'
+  echo "export AETHER_TEST_LIBVIRT_B=127.0.0.1:16510"
 }
 
 up_perf() {
@@ -218,7 +225,7 @@ up_woodpecker() {
   local app; app=$(curl -sf -X POST -H "Authorization: token $tok" -H 'Content-Type: application/json' "$gitea/api/v1/user/applications/oauth2" \
     -d '{"name":"woodpecker","redirect_uris":["http://127.0.0.1:8000/authorize"],"confidential_client":true}')
   local cid cs; cid=$(echo "$app" | python3 -c 'import json,sys;print(json.load(sys.stdin)["client_id"])'); cs=$(echo "$app" | python3 -c 'import json,sys;print(json.load(sys.stdin)["client_secret"])')
-  docker rm -f aeth-woodpecker aeth-woodpecker-agent aeth-libvirt aeth-nfs >/dev/null 2>&1 || true
+  docker rm -f aeth-woodpecker aeth-woodpecker-agent aeth-libvirt aeth-libvirt-b aeth-nfs >/dev/null 2>&1 || true
   docker run -d --name aeth-woodpecker --network host -e WOODPECKER_HOST=http://127.0.0.1:8000 -e WOODPECKER_SERVER_ADDR=127.0.0.1:8000 \
     -e WOODPECKER_GRPC_ADDR=127.0.0.1:9010 -e WOODPECKER_GITEA=true -e WOODPECKER_GITEA_URL=$gitea -e WOODPECKER_GITEA_CLIENT="$cid" \
     -e WOODPECKER_GITEA_SECRET="$cs" -e WOODPECKER_AGENT_SECRET=aeth-agent-secret-0123456789 -e WOODPECKER_ADMIN=aeth -e WOODPECKER_OPEN=true \
