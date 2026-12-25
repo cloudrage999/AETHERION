@@ -4743,9 +4743,15 @@ domains:
         title: "Type: VM and workload"
         mode: native
         phase: 15
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "providers/libvirt/migrate_test.go#TestLiveVMMigration"
+          - "internal/api/vmmig_e2e_test.go#TestVirtualMachineMigration"
+          - "docs/conformance/libvirt.TestLiveVMMigration.json"
+          - "docs/guides/virtual-machines.md"
+        notes: "Cold virtual machine migration between two libvirt hosts with the repository-migration lifecycle: worker sync passes stream each disk volume and its backing images (base first) through the worker and check the copy by hash, then define the machine on the target with the same name, UUID, MACs and disk paths (not started); later passes copy only changed volumes; verification hashes every volume on both hosts, compares definitions and requires a shut-off source; cutover needs a second person and writes evidence. The source is never modified and target machines the migration did not create are never replaced. Live migration, block-level deltas, other hypervisors and container or Kubernetes workloads are not covered. Tested between two libvirt 10 hosts in containers (QEMU/TCG)."
       - id: CAP-MIG-024
         title: "Type: Kubernetes workloads"
         mode: native

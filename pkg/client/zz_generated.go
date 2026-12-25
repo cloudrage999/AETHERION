@@ -1150,6 +1150,13 @@ func (c *Client) CreateRepoInit(ctx context.Context, org string, query url.Value
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/repository-inits", query, body)
 }
 
+// CreateRepoMigration: Create a virtual machine migration between two libvirt connections for the named machines
+//
+// POST /orgs/{org}/vm-migrations
+func (c *Client) CreateRepoMigration(ctx context.Context, org string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/vm-migrations", query, body)
+}
+
 // CreateSLO: Create s l o
 //
 // POST /orgs/{org}/slos
@@ -1281,6 +1288,13 @@ func (c *Client) CutoverMonitoringMigration(ctx context.Context, org string, id 
 // POST /orgs/{org}/registry-migrations/{id}/cutover
 func (c *Client) CutoverRegistryMigration(ctx context.Context, org string, id string, query url.Values, body any) (*Response, error) {
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/registry-migrations/"+url.PathEscape(id)+"/cutover", query, body)
+}
+
+// CutoverRepoMigration: Request cutover after a clean verification
+//
+// POST /orgs/{org}/vm-migrations/{id}/cutover
+func (c *Client) CutoverRepoMigration(ctx context.Context, org string, id string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/vm-migrations/"+url.PathEscape(id)+"/cutover", query, body)
 }
 
 // CutoverTreeMigration: Request cutover once the last verification matched every file; needs a reason
@@ -1449,6 +1463,13 @@ func (c *Client) DecideRegistryCutover(ctx context.Context, org string, id strin
 // POST /orgs/{org}/cost-remediation-policies/{id}/decide
 func (c *Client) DecideRemediationPolicy(ctx context.Context, org string, id string, query url.Values, body any) (*Response, error) {
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/cost-remediation-policies/"+url.PathEscape(id)+"/decide", query, body)
+}
+
+// DecideRepoMigration: Approve or reject cutover (a second person; approval writes an evidence bundle)
+//
+// POST /orgs/{org}/vm-migrations/{id}/cutover/decision
+func (c *Client) DecideRepoMigration(ctx context.Context, org string, id string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/vm-migrations/"+url.PathEscape(id)+"/cutover/decision", query, body)
 }
 
 // DecideSelfServiceRun: Approve or reject a held self-service run; requesters cannot decide their own
@@ -2541,6 +2562,13 @@ func (c *Client) GetReplacement(ctx context.Context, org string, id string, quer
 // GET /orgs/{org}/repository-inits/{id}
 func (c *Client) GetRepoInit(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/repository-inits/"+url.PathEscape(id)+"", query, nil)
+}
+
+// GetRepoMigration: Get a virtual machine migration with its last copy and verification per volume and definition
+//
+// GET /orgs/{org}/vm-migrations/{id}
+func (c *Client) GetRepoMigration(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/vm-migrations/"+url.PathEscape(id)+"", query, nil)
 }
 
 // GetResource: Resource with allocations and owner usage report
@@ -3803,6 +3831,13 @@ func (c *Client) ListRepoInits(ctx context.Context, org string, query url.Values
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/repository-inits", query, nil)
 }
 
+// ListRepoMigrations: List virtual machine migrations (libvirt to libvirt)
+//
+// GET /orgs/{org}/vm-migrations
+func (c *Client) ListRepoMigrations(ctx context.Context, org string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/vm-migrations", query, nil)
+}
+
 // ListRepos: Repositories seen in pipelines, scans, coverage and commits with their health
 //
 // GET /orgs/{org}/repos
@@ -4207,6 +4242,20 @@ func (c *Client) OrgQuotas(ctx context.Context, org string, query url.Values) (*
 // POST /orgs/{org}/intents/parse
 func (c *Client) ParseIntent(ctx context.Context, org string, query url.Values, body any) (*Response, error) {
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/intents/parse", query, body)
+}
+
+// PassRepoMigration: Start a copy pass in a worker: changed disk volumes (backing images first) are streamed to the target and the machine is defined there, not started
+//
+// POST /orgs/{org}/vm-migrations/{id}/sync
+func (c *Client) PassRepoMigration(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/vm-migrations/"+url.PathEscape(id)+"/sync", query, nil)
+}
+
+// PassRepoMigrationPost: Start a verification pass: every volume hashes the same on both hosts, the definitions match and the source is shut off
+//
+// POST /orgs/{org}/vm-migrations/{id}/verify
+func (c *Client) PassRepoMigrationPost(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/vm-migrations/"+url.PathEscape(id)+"/verify", query, nil)
 }
 
 // PauseMigrationRun: Pause a run; chunks already handed to workers finish

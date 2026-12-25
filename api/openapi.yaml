@@ -8023,6 +8023,70 @@ paths:
       x-permission: ext:read
       responses:
         "200": { description: OK }
+  /orgs/{org}/vm-migrations:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      operationId: listRepoMigrations
+      tags: [transfers]
+      summary: "List virtual machine migrations (libvirt to libvirt)"
+      x-permission: transfer:read
+      responses:
+        "200": { description: OK }
+    post:
+      operationId: createRepoMigration
+      tags: [transfers]
+      summary: "Create a virtual machine migration between two libvirt connections for the named machines"
+      x-permission: transfer:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "201": { description: OK }
+  /orgs/{org}/vm-migrations/{id}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      operationId: getRepoMigration
+      tags: [transfers]
+      summary: "Get a virtual machine migration with its last copy and verification per volume and definition"
+      x-permission: transfer:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/vm-migrations/{id}/sync:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      operationId: passRepoMigration
+      tags: [transfers]
+      summary: "Start a copy pass in a worker: changed disk volumes (backing images first) are streamed to the target and the machine is defined there, not started"
+      x-permission: transfer:write
+      responses:
+        "202": { description: OK }
+  /orgs/{org}/vm-migrations/{id}/verify:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      operationId: passRepoMigrationPost
+      tags: [transfers]
+      summary: "Start a verification pass: every volume hashes the same on both hosts, the definitions match and the source is shut off"
+      x-permission: transfer:write
+      responses:
+        "202": { description: OK }
+  /orgs/{org}/vm-migrations/{id}/cutover:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      operationId: cutoverRepoMigration
+      tags: [transfers]
+      summary: "Request cutover after a clean verification"
+      x-permission: transfer:write
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/vm-migrations/{id}/cutover/decision:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      operationId: decideRepoMigration
+      tags: [transfers]
+      summary: "Approve or reject cutover (a second person; approval writes an evidence bundle)"
+      x-permission: migration:approve
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
 components:
   securitySchemes:
     bearer:
