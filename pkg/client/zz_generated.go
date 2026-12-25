@@ -401,6 +401,13 @@ func (c *Client) BenchWorkloads(ctx context.Context, org string, query url.Value
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/benchmarks/workloads", query, nil)
 }
 
+// CancelAgentWorkflow: Cancel a multi-agent workflow
+//
+// POST /orgs/{org}/ai/agent-workflows/{id}/cancel
+func (c *Client) CancelAgentWorkflow(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/ai/agent-workflows/"+url.PathEscape(id)+"/cancel", query, nil)
+}
+
 // CancelBrkRequest: Cancel an unfinished request
 //
 // POST /orgs/{org}/brokerage/requests/{id}/cancel
@@ -1297,6 +1304,13 @@ func (c *Client) DecideAccessItem(ctx context.Context, org string, id string, it
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/access-reviews/"+url.PathEscape(id)+"/items/"+url.PathEscape(itemId)+"/decide", query, body)
 }
 
+// DecideAgentWorkflow: Approve or reject the step a workflow waits on (not by its starter)
+//
+// POST /orgs/{org}/ai/agent-workflows/{id}/decide
+func (c *Client) DecideAgentWorkflow(ctx context.Context, org string, id string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/ai/agent-workflows/"+url.PathEscape(id)+"/decide", query, body)
+}
+
 // DecideBackupCutover: Approve or reject cutover (a second person; approval writes an evidence bundle)
 //
 // POST /orgs/{org}/backup-migrations/{id}/cutover/decision
@@ -1848,6 +1862,13 @@ func (c *Client) GetAgentRun(ctx context.Context, org string, id string, query u
 // GET /orgs/{org}/ai/agent-sandbox
 func (c *Client) GetAgentSandbox(ctx context.Context, org string, query url.Values) (*Response, error) {
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/ai/agent-sandbox", query, nil)
+}
+
+// GetAgentWorkflow: Get a multi-agent workflow with its runs and decisions
+//
+// GET /orgs/{org}/ai/agent-workflows/{id}
+func (c *Client) GetAgentWorkflow(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/ai/agent-workflows/"+url.PathEscape(id)+"", query, nil)
 }
 
 // GetAlert: Get alert
@@ -2919,6 +2940,13 @@ func (c *Client) ListAdvisories(ctx context.Context, org string, query url.Value
 // GET /orgs/{org}/ai/agents/{id}/runs
 func (c *Client) ListAgentRuns(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/ai/agents/"+url.PathEscape(id)+"/runs", query, nil)
+}
+
+// ListAgentWorkflows: List multi-agent workflows
+//
+// GET /orgs/{org}/ai/agent-workflows
+func (c *Client) ListAgentWorkflows(ctx context.Context, org string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/ai/agent-workflows", query, nil)
 }
 
 // ListAlertRules: List alert rules
@@ -5180,6 +5208,13 @@ func (c *Client) StartAccessReview(ctx context.Context, org string, query url.Va
 // POST /orgs/{org}/ai/agents/{id}/runs
 func (c *Client) StartAgentRun(ctx context.Context, org string, id string, query url.Values, body any) (*Response, error) {
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/ai/agents/"+url.PathEscape(id)+"/runs", query, body)
+}
+
+// StartAgentWorkflow: Start a multi-agent workflow (fixed steps, handoffs, approval gates)
+//
+// POST /orgs/{org}/ai/agent-workflows
+func (c *Client) StartAgentWorkflow(ctx context.Context, org string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/ai/agent-workflows", query, body)
 }
 
 // StartAnalysis: Analyze CSV, TSV, JSON, JSONL, Parquet, Arrow, XLSX or XML files from a file store or object storage with one read-only DuckDB query, in the isolated build sandbox (no network; file access off during the query)

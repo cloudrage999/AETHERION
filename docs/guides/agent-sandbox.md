@@ -61,6 +61,31 @@ The answer is `202` with the run (`status: queued`; secret **names** only). `GET
 /ai/agent-runs/{id}` returns the exit code, a log tail, the gate's decisions and the sandbox
 settings that applied. Starting a run needs `ai:agents`; the settings need `ai:manage`.
 
+## Multi-agent workflows
+
+`POST /ai/agent-workflows` runs up to 8 steps in order; each step is one sandboxed run of one
+agent (CAP-AIF-012):
+
+```json
+{"name": "brief", "steps": [
+  {"name": "research", "agent_id": "<researcher>", "run": {"image": "registry.example.com/agents/researcher:1"}},
+  {"name": "write", "agent_id": "<writer>", "run": {"image": "registry.example.com/agents/writer:1"}, "approval": true, "use_input": true}]}
+```
+
+* The plan is fixed when the workflow starts and every step is validated then: agents cannot
+  add steps, start other agents or change the order.
+* Each step runs with its own agent's authority: its egress rules, the sandbox image list and
+  ceilings. A writer with no access to a host cannot reach it because a researcher could.
+* With `use_input`, the tail of the previous step's log (at most 16 KiB) is passed as
+  `AETH_INPUT`. It is untrusted data: the platform never interprets it as instructions.
+* With `approval`, the workflow waits (`awaiting_approval`) until someone with `ai:approve`
+  other than its starter decides with `POST /ai/agent-workflows/{id}/decide`. A rejection
+  cancels the workflow.
+* A step that fails, times out or errors stops the workflow. Every step is re-validated when it
+  starts, so a revoked agent or an engaged kill switch stops the workflow at its next step.
+* `POST /ai/agent-workflows/{id}/cancel` stops further steps; a run already started finishes
+  within its timeout.
+
 ## Limits (stated honestly)
 
 * Docker is the only sandbox host. The gate's environment carries the granted secret values,
@@ -73,5 +98,6 @@ settings that applied. Starting a run needs `ai:agents`; the settings need `ai:m
 
 Tested by `pkg/egress` unit tests, `providers/docker` `TestLiveAgentRun` (allowed and refused
 hosts, no direct route by name or address, broker token and grants, read-only root, user,
-timeout kill, cleanup) and `internal/api` `TestAgentSandboxRuns` (control plane, worker,
-audit, kill switch) against a live Docker Engine.
+timeout kill, cleanup), `internal/api` `TestAgentSandboxRuns` (control plane, worker,
+audit, kill switch) and `TestAgentWorkflows` (handoff, per-agent egress, approval gate,
+failure, rejection, kill switch) against a live Docker Engine.

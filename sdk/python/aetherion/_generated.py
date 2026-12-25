@@ -232,6 +232,10 @@ class _Operations:
         """List benchmark workloads per provider (API, database, broker, network) and of the worker host (CPU, memory, storage) (GET /orgs/{org}/benchmarks/workloads)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/benchmarks/workloads", query, None)
 
+    def cancel_agent_workflow(self, org, id, query=None):
+        """Cancel a multi-agent workflow (POST /orgs/{org}/ai/agent-workflows/{id}/cancel)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/ai/agent-workflows/{_q(id, safe='')}/cancel", query, None)
+
     def cancel_brk_request(self, org, id, query=None, body=None):
         """Cancel an unfinished request (POST /orgs/{org}/brokerage/requests/{id}/cancel)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/brokerage/requests/{_q(id, safe='')}/cancel", query, body)
@@ -744,6 +748,10 @@ class _Operations:
         """Keep or revoke one grant (no self-certification) (POST /orgs/{org}/access-reviews/{id}/items/{item_id}/decide)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/access-reviews/{_q(id, safe='')}/items/{_q(item_id, safe='')}/decide", query, body)
 
+    def decide_agent_workflow(self, org, id, query=None, body=None):
+        """Approve or reject the step a workflow waits on (not by its starter) (POST /orgs/{org}/ai/agent-workflows/{id}/decide)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/ai/agent-workflows/{_q(id, safe='')}/decide", query, body)
+
     def decide_backup_cutover(self, org, id, query=None, body=None):
         """Approve or reject cutover (a second person; approval writes an evidence bundle) (POST /orgs/{org}/backup-migrations/{id}/cutover/decision)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/backup-migrations/{_q(id, safe='')}/cutover/decision", query, body)
@@ -1059,6 +1067,10 @@ class _Operations:
     def get_agent_sandbox(self, org, query=None):
         """Get the agent sandbox settings (host, gate image, uplink, ceilings) (GET /orgs/{org}/ai/agent-sandbox)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/ai/agent-sandbox", query, None)
+
+    def get_agent_workflow(self, org, id, query=None):
+        """Get a multi-agent workflow with its runs and decisions (GET /orgs/{org}/ai/agent-workflows/{id})"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/ai/agent-workflows/{_q(id, safe='')}", query, None)
 
     def get_alert(self, org, id, query=None):
         """Get alert (GET /orgs/{org}/alerts/{id})"""
@@ -1671,6 +1683,10 @@ class _Operations:
     def list_agent_runs(self, org, id, query=None):
         """List an agent's sandboxed runs (GET /orgs/{org}/ai/agents/{id}/runs)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/ai/agents/{_q(id, safe='')}/runs", query, None)
+
+    def list_agent_workflows(self, org, query=None):
+        """List multi-agent workflows (GET /orgs/{org}/ai/agent-workflows)"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/ai/agent-workflows", query, None)
 
     def list_alert_rules(self, org, query=None):
         """List alert rules (GET /orgs/{org}/alert-rules)"""
@@ -2963,6 +2979,10 @@ class _Operations:
     def start_agent_run(self, org, id, query=None, body=None):
         """Run the agent in the sandbox with an egress allowlist and brokered secrets (POST /orgs/{org}/ai/agents/{id}/runs)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/ai/agents/{_q(id, safe='')}/runs", query, body)
+
+    def start_agent_workflow(self, org, query=None, body=None):
+        """Start a multi-agent workflow (fixed steps, handoffs, approval gates) (POST /orgs/{org}/ai/agent-workflows)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/ai/agent-workflows", query, body)
 
     def start_analysis(self, org, query=None, body=None):
         """Analyze CSV, TSV, JSON, JSONL, Parquet, Arrow, XLSX or XML files from a file store or object storage with one read-only DuckDB query, in the isolated build sandbox (no network; file access off during the query) (POST /orgs/{org}/analyses)"""
