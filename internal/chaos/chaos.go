@@ -121,7 +121,7 @@ func (s *Service) Create(ctx context.Context, tx pgx.Tx, tenantID, cellID, actor
 		return nil, bad("fault.kind must be pause, stop or disconnect")
 	}
 	if !targetRe.MatchString(in.Fault.Target) {
-		return nil, bad("fault.target must name one container")
+		return nil, bad("fault.target must name one container (Docker) or namespace.deployment (Kubernetes with Chaos Mesh)")
 	}
 	if in.Fault.Kind == "disconnect" && !targetRe.MatchString(in.Fault.Network) {
 		return nil, bad("fault.network is required for disconnect")

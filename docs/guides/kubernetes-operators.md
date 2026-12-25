@@ -95,3 +95,38 @@ Tested by `providers/tekton/tekton_test.go#TestLiveTekton` (Tekton 1.0's CRDs fr
 via `scripts/test-targets.sh tekton-crds`, a real Task and Pipeline whose busybox step succeeds,
 fails or sleeps by parameter; controller simulated here, real Tekton running the step in a pod
 in the CI kind job).
+
+## Chaos Mesh (`chaosmesh`) and LitmusChaos (`litmus`), CAP-INT-096
+
+Both act only on Deployments whose owners opted in with the label `io.aetherion.chaos=allowed`,
+and only in namespaces the connection allows.
+
+**Chaos Mesh** is a fault injector for AETHERION's own [fault experiments](fault-injection.md)
+(approval, steady-state probe, auto-abort and evidence stay in AETHERION). Use the Chaos Mesh
+connection as the experiment's target with `fault.target` = `namespace.deployment`:
+
+| Fault kind | Chaos Mesh object |
+|---|---|
+| `stop` | PodChaos `pod-kill`, one pod |
+| `pause` | PodChaos `pod-failure`, all pods, for at most the experiment's duration |
+| `disconnect` | NetworkChaos `partition`, both directions, from the pods of namespace `fault.network` |
+
+Injection counts only when Chaos Mesh reports `AllInjected`. The revert deletes the experiment and
+waits until Chaos Mesh has removed it (recovery done) and the Deployment is fully available again.
+Discovery lists every Chaos Mesh experiment, schedule and workflow with Selected, AllInjected,
+AllRecovered and Paused, and marks the ones AETHERION started. `chaosmesh.stop_experiment` deletes
+any experiment (someone else's runaway one, too) and is verified when it is gone.
+
+**Litmus:** `litmus.run_experiment` starts a ChaosEngine running one installed ChaosExperiment
+(from ChaosHub, such as `pod-delete`) against an opted-in Deployment with a given service account
+and duration. The plan checks the experiment, the service account and the opt-in, and dry-runs
+the engine. Verified only when the ChaosResult verdict is `Pass`; `Fail`, `Stopped` or `Error` is
+`verification_failed`. `litmus.stop_engine` sets `engineState: stop` and is verified when the
+engine reports stopped. Discovery lists experiments, engines (target, state) and results (phase,
+verdict).
+
+Tested by `providers/chaosmesh/chaosmesh_test.go#TestLiveChaosMesh` (all three fault kinds,
+opt-in and allowlist refusals, revert, stop) and `providers/litmus/litmus_test.go#TestLiveLitmus`
+(Litmus's real pod-delete definition from chaos-charts 3.12; pass, fail and stop), against the
+real CRDs (`scripts/test-targets.sh chaos-crds`) with the controllers simulated here and real in
+the CI kind job.
