@@ -57,6 +57,20 @@ func (p *Provider) InjectFault(ctx context.Context, cn provider.Connection, f pr
 		if !nameRe.MatchString(f.Network) {
 			return nil, provider.WithCode(provider.Permanent("fault.network must name the namespace to partition from", nil), provider.CodeInvalid)
 		}
+		// Chaos Mesh partitions from the peer's pods; with none there it never injects.
+		pods, err := c.List(ctx, "/api/v1/namespaces/"+f.Network+"/pods")
+		if err != nil {
+			return nil, kubeapi.Classify(err)
+		}
+		running := 0
+		for _, pd := range pods {
+			if kubeapi.Str(pd, "status", "phase") == "Running" {
+				running++
+			}
+		}
+		if running == 0 {
+			return nil, provider.WithCode(provider.Permanent("namespace "+f.Network+" has no running pods to partition from", nil), provider.CodeInvalid)
+		}
 		plural = "networkchaos"
 		obj = map[string]any{"apiVersion": gv, "kind": "NetworkChaos", "metadata": meta, "spec": map[string]any{"action": "partition", "mode": "all", "selector": selector,
 			"direction": "both", "duration": dur, "target": map[string]any{"mode": "all", "selector": map[string]any{"namespaces": []any{f.Network}}}}}
@@ -100,8 +114,24 @@ func (p *Provider) InjectFault(ctx context.Context, cn provider.Connection, f pr
 		}
 		if time.Now().After(deadline) || ctx.Err() != nil {
 			_ = revert(context.Background())
-			return nil, provider.Transient("Chaos Mesh did not report the fault injected within 90s", nil)
+			return nil, provider.Transient("Chaos Mesh did not report the fault injected within 90s"+failure(o), nil)
 		}
 		time.Sleep(p.poll())
 	}
+}
+
+// failure quotes Chaos Mesh's own reason when a record failed, so a stuck injection says why.
+func failure(o map[string]any) string {
+	recs, _ := kubeapi.Field(o, "status", "experiment", "containerRecords").([]any)
+	for _, r := range recs {
+		m, _ := r.(map[string]any)
+		evs, _ := m["events"].([]any)
+		for i := len(evs) - 1; i >= 0; i-- {
+			e, _ := evs[i].(map[string]any)
+			if e["type"] == "Failed" {
+				return fmt.Sprintf(" (%v: %v)", m["id"], e["message"])
+			}
+		}
+	}
+	return ""
 }
