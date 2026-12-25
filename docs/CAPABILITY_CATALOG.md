@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 567 |
-| ⚪ planned | 27 |
+| 🟡 prototype | 568 |
+| ⚪ planned | 26 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -41,7 +41,7 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [FIN — FinOps & Capacity Intelligence](#fin-finops--capacity-intelligence) (14, 14 started)
 - [PMC — Project Management, Collaboration & ITSM](#pmc-project-management-collaboration--itsm) (11, 11 started)
 - [AIC — AI & Compute Factory](#aic-ai--compute-factory) (16, 12 started)
-- [AIF — AI Engineering Fabric & Autopilot](#aif-ai-engineering-fabric--autopilot) (13, 12 started)
+- [AIF — AI Engineering Fabric & Autopilot](#aif-ai-engineering-fabric--autopilot) (13, 13 started)
 - [EXT — Extensions & Marketplace](#ext-extensions--marketplace) (17, 17 started)
 - [ADM — Administration](#adm-administration) (6, 6 started)
 - [NEX — AETHERION NEXUS — Engineering Intelligence](#nex-aetherion-nexus--engineering-intelligence) (38, 38 started)
@@ -734,7 +734,7 @@ _Source: v6 §20; v7 §5.8_
 | `CAP-AIF-010` | Prompt-injection defenses (untrusted logs, issues, repos, web, tool output)<br/><sub>Untrusted content is cleaned of hidden characters, scanned (override, role change, exfiltration, template tokens, tool directives, destructive commands, markdown exfiltration, encoded payloads), fenced with random ids under a guard instruction, and taints later tool calls that rely on it.</sub> | native | 12 | 🟡 prototype | critical |  |
 | `CAP-AIF-011` | Natural-language intent front end producing structured intents<br/><sub>Deterministic, pattern-based front end (no AI model required): sentences about environments, budgets, schemas and provider operations become a structured intent document, with connection names resolved and every clause reported as understood (with its steps) or unrecognised (with a reason). Parsing never executes; the document goes through the intent compiler. Limits: fixed English patterns only; free-form language is reported as unrecognised.</sub> | native | 12 | 🟡 prototype | high |  |
 | `CAP-AIF-012` | Controlled multi-agent orchestration<br/><sub>Fixed, platform-decided workflows of up to 8 sandboxed agent steps: each step held to its own agent's egress and sandbox limits, bounded untrusted handoff of the previous step's output, approval gates the starter cannot pass, stop on failure, re-validation (revocation, kill switch) at every step, cancel. Tested live on Docker. Sequential only (no parallel branches); agents do not negotiate or delegate; a started run is not killed by cancel.</sub> | native | 12 | 🟡 prototype | critical |  |
-| `CAP-AIF-013` | Agents for project creation, architecture, coding, review, testing, build, infra planning, deployment, release, operations | native | 12 | ⚪ planned | high |  |
+| `CAP-AIF-013` | Agents for project creation, architecture, coding, review, testing, build, infra planning, deployment, release, operations<br/><sub>Ten lifecycle agent templates (project creation, architecture, coding, review, testing, build, infrastructure planning, deployment, release, operations), each a least-privilege agent identity: role, exact API scopes, maximum mode and tool risk; agents may be narrowed, never widened; no template grants approval permissions or autonomous mode. Tested with each agent's own token against the real API. Limits: templates bound identities and permissions; the agents' reasoning comes from the customer's model through the gateway, and AETHERION ships no coding, review or planning logic of its own.</sub> | native | 12 | 🟡 prototype | high |  |
 
 ## EXT Extensions & Marketplace
 

@@ -3033,6 +3033,13 @@ func (c *Client) ListAgentRuns(ctx context.Context, org string, id string, query
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/ai/agents/"+url.PathEscape(id)+"/runs", query, nil)
 }
 
+// ListAgentTemplates: Lifecycle agent templates: role, scopes, mode and risk ceilings per delivery stage
+//
+// GET /orgs/{org}/ai/agent-templates
+func (c *Client) ListAgentTemplates(ctx context.Context, org string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/ai/agent-templates", query, nil)
+}
+
 // ListAgentWorkflows: List multi-agent workflows
 //
 // GET /orgs/{org}/ai/agent-workflows

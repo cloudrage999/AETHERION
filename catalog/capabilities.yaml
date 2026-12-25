@@ -5738,9 +5738,14 @@ domains:
         title: "Agents for project creation, architecture, coding, review, testing, build, infra planning, deployment, release, operations"
         mode: native
         phase: 12
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/api/agenttemplates_e2e_test.go#TestLifecycleAgentTemplates"
+          - "internal/ai/templates_test.go#TestAgentTemplates"
+          - "docs/guides/ai-gateway.md"
+        notes: "Ten lifecycle agent templates (project creation, architecture, coding, review, testing, build, infrastructure planning, deployment, release, operations), each a least-privilege agent identity: role, exact API scopes, maximum mode and tool risk; agents may be narrowed, never widened; no template grants approval permissions or autonomous mode. Tested with each agent's own token against the real API. Limits: templates bound identities and permissions; the agents' reasoning comes from the customer's model through the gateway, and AETHERION ships no coding, review or planning logic of its own."
   - code: EXT
     name: "Extensions & Marketplace"
     source: "v6 §21; v7 §6"
