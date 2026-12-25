@@ -1,9 +1,11 @@
 package docker
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
+	"github.com/aetherion/aetherion/pkg/egress"
 	"strings"
 	"time"
 
@@ -100,8 +102,10 @@ func (p *Provider) AgentRun(ctx context.Context, cn provider.Connection, req pro
 	if _, err := c.Do(ctx, "POST", "/containers/create?name="+agent, agentBody, nil); err != nil {
 		return nil, err
 	}
-	// Wait until the gate answers, so the agent's first request does not race its start.
-	time.Sleep(300 * time.Millisecond)
+	// Wait until the gate listens, so the agent's first request does not race its start.
+	if err := waitGate(ctx, c, gate); err != nil {
+		return nil, err
+	}
 	res := &provider.AgentRunResult{}
 	start := time.Now()
 	if _, err := c.Do(ctx, "POST", "/containers/"+agent+"/start", nil, nil); err != nil {
@@ -151,4 +155,26 @@ func (p *Provider) AgentRun(ctx context.Context, cn provider.Connection, req pro
 		"cap_drop": "ALL", "no_new_privileges": true, "memory_mb": req.MemoryMB, "swap": false, "cpus": req.CPUs, "pids": req.Pids,
 		"timeout_s": int(req.Timeout.Seconds()), "tmpfs_mb": 64, "secrets_granted": len(req.Secrets)}
 	return res, nil
+}
+
+// waitGate polls the gate container's stderr for its ready line (at most 60 s).
+func waitGate(ctx context.Context, c *client, gate string) error {
+	deadline := time.Now().Add(60 * time.Second)
+	for {
+		if _, b, err := c.Raw(ctx, "GET", "/containers/"+gate+"/logs?stderr=1&tail=50", "", nil, 64<<10); err == nil && bytes.Contains(b, []byte(egress.ReadyLine)) {
+			return nil
+		}
+		var st struct{ State struct{ Running bool } }
+		if _, err := c.Do(ctx, "GET", "/containers/"+gate+"/json", nil, &st); err == nil && !st.State.Running {
+			return provider.Permanent("the egress gate exited before it listened", nil)
+		}
+		if time.Now().After(deadline) {
+			return provider.Transient("the egress gate did not start listening within 60 s", nil)
+		}
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(200 * time.Millisecond):
+		}
+	}
 }
