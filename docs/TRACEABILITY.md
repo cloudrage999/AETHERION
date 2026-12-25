@@ -201,6 +201,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-INT-093` | vLLM | 🟡 prototype |  | `internal/ai/providers.go`<br/>`internal/api/ai_e2e_test.go#TestAIGateway` |
 | `CAP-INT-094` | Ollama | 🟡 prototype |  | `internal/ai/providers.go`<br/>`internal/api/ai_e2e_test.go#TestAIGateway` |
 | `CAP-INT-095` | OpenAI-compatible enterprise endpoints | 🟡 prototype |  | `internal/ai/providers.go`<br/>`internal/api/ai_e2e_test.go#TestAIGateway` |
+| `CAP-INT-096` | Chaos Mesh / Litmus | 🟡 prototype |  | `providers/chaosmesh/chaosmesh_test.go#TestLiveChaosMesh`<br/>`providers/litmus/litmus_test.go#TestLiveLitmus`<br/>`docs/guides/kubernetes-operators.md` |
 | `CAP-INT-097` | k6 load testing | 🟡 prototype |  | `internal/api/loadtest_e2e_test.go#TestLoadTests`<br/>`providers/k6/k6_test.go#TestLiveK6`<br/>`providers/k6/k6.go` |
 | `CAP-INT-098` | restic / Kopia | 🟡 prototype |  | `providers/restic/restic_test.go#TestLiveResticLocal`<br/>`providers/restic/restic_test.go#TestLiveResticS3`<br/>`providers/restic/restic.go` |
 | `CAP-INT-099` | pgBackRest | 🟡 prototype |  | `providers/pgbackrest/pgbackrest_test.go#TestLivePgBackRest`<br/>`providers/pgbackrest/pgbackrest_test.go#TestConfig` |
@@ -591,7 +592,6 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 - **Phase 4** (1): CAP-INT-007
 - **Phase 5** (1): CAP-DPL-009
 - **Phase 6** (1): CAP-INT-059
-- **Phase 10** (1): CAP-INT-096
 - **Phase 12** (4): CAP-AIC-001, CAP-AIC-002, CAP-AIC-003, CAP-AIC-004
 - **Phase 14** (6): CAP-INF-005, CAP-DPL-003, CAP-DPL-004, CAP-DPL-005, CAP-DPL-007, CAP-DPL-008
 - **Phase 15** (4): CAP-INT-008, CAP-INT-009, CAP-INF-004, CAP-MIG-024
