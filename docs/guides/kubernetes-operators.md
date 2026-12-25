@@ -73,3 +73,25 @@ its image via `scripts/test-targets.sh crossplane-crds`, a namespaced XRD; packa
 composite controllers simulated here). The CI kind job runs real Crossplane for the package
 install, health and removal; composite resources against real cloud providers are not exercised
 anywhere, because that needs cloud credentials.
+
+## Tekton Pipelines (`tekton`, CAP-INT-028)
+
+- **Configuration:** the shared settings plus `wait_seconds` (default 3600) and `recent_runs`
+  (pipeline runs per namespace kept in discovery, default 50).
+- **Discovery:** tasks and pipelines (parameters, tasks, task references) and the newest pipeline
+  runs per namespace with their Succeeded status, reason, timing and task run count.
+- **`tekton.run_pipeline`:** starts a PipelineRun of an existing Pipeline. The plan checks the
+  parameters against the pipeline (unknown ones refused, required ones without defaults must be
+  given), that required workspaces are bound (emptyDir, `pvc:<claim>`, `configmap:<name>` or
+  `secret:<name>`; host paths are not offered), and dry-runs the run on the API server. Optional
+  service account and timeout. Verified only when Tekton reports `Succeeded`; a failed run is
+  `verification_failed` and names the failed pipeline tasks.
+- **`tekton.cancel_run`:** sets `spec.status: Cancelled`; verified when Tekton reports the run
+  cancelled. A finished run is a noop.
+- **`tekton.delete_run`:** deletes a finished run (its task runs and pods go with it); running
+  runs are refused.
+
+Tested by `providers/tekton/tekton_test.go#TestLiveTekton` (Tekton 1.0's CRDs from its release
+via `scripts/test-targets.sh tekton-crds`, a real Task and Pipeline whose busybox step succeeds,
+fails or sleeps by parameter; controller simulated here, real Tekton running the step in a pod
+in the CI kind job).

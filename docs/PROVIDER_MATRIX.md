@@ -59,6 +59,7 @@ input is refused at plan time with a business error), **verified** (apply then v
 | `simulated` (simulated) | simulation | 0.1.0 | n/a | supported | 1 |  |  |  |  |  |  | no report |
 | `smb` | storage | 0.1.0 | Samba 4 | supported_with_limits | 0 |  |  |  |  |  |  | no report |
 | `ssh` | compute | 0.1.0 | OpenSSH 9 on Alpine Linux | supported | 3 |  |  |  |  |  |  | no report |
+| `tekton` | ci | 0.1.0 | Tekton Pipelines 1.0 CRDs on k3s 1.31 (controller simulated in this repository's tests; real Tekton in the CI kind job) | supported | 3 |  |  |  |  |  |  | no report |
 | `tempo` | observability | 0.1.0 | Tempo 2.6 | supported_with_limits | 0 | 1/1 |  |  |  |  | 10/10 | 2026-12-18 |
 | `vaultpki` | security | 0.1.0 | HashiCorp Vault 1.18 (PKI and KV v2 engines) | supported | 2 | 1/1 | 1/1 | 4/4 | 3/3 | 1/1 | 1/1 | 2026-12-12 |
 | `velero` | backup | 0.1.0 | Velero 1.17 CRDs on k3s 1.31 (controller simulated in this repository's tests; real Velero in the CI kind job) | supported | 5 |  |  |  |  |  |  | no report |

@@ -1506,10 +1506,14 @@ domains:
         title: "Tekton"
         mode: connected
         phase: 5
-        status: planned
+        status: prototype
         security: medium
         airgap: full
         providers: ["Tekton"]
+        evidence:
+          - "providers/tekton/tekton_test.go#TestLiveTekton"
+          - "docs/guides/kubernetes-operators.md"
+        notes: "Tekton Pipelines provider through tekton.dev/v1: discovery of tasks, pipelines and recent runs; pipeline runs with parameter and workspace checks against the pipeline, cancellation and deletion of finished runs, verified by Tekton's Succeeded condition with failed tasks named. Tested against Tekton 1.0's real CRDs on a real API server (k3s) with the controller SIMULATED (this workspace cannot run pods); the CI kind job runs the same test with real Tekton and has not yet been observed passing. Triggers, Chains and Results are not managed."
       - id: CAP-INT-029
         title: "Woodpecker CI"
         mode: connected
