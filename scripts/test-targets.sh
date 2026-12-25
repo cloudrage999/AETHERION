@@ -223,6 +223,19 @@ up_harbor() {
   echo "export AETHER_TEST_HARBOR=http://127.0.0.1:8090 AETHER_TEST_HARBOR_PASSWORD=Harbor12345"
 }
 
+up_mlflow() {
+  # An MLflow 3.19 tracking server (CAP-INT-102) from PyPI in a virtualenv on this host, with a
+  # SQLite backend, on 127.0.0.1:5055. Telemetry is off.
+  local dir=/tmp/aeth-mlflow
+  pkill -f "mlflow server --host 127.0.0.1 --port 5055" 2>/dev/null || true
+  [ -x "$dir/venv/bin/mlflow" ] || { python3 -m venv "$dir/venv" && "$dir/venv/bin/pip" install -q mlflow==3.19.0; }
+  mkdir -p "$dir/artifacts"
+  MLFLOW_DISABLE_TELEMETRY=true DO_NOT_TRACK=1 nohup "$dir/venv/bin/mlflow" server --host 127.0.0.1 --port 5055 \
+    --backend-store-uri "sqlite:///$dir/mlflow.db" --default-artifact-root "$dir/artifacts" --workers 1 >"$dir/server.log" 2>&1 &
+  for _ in $(seq 1 60); do curl -sf http://127.0.0.1:5055/health >/dev/null && break; sleep 1; done
+  echo "export AETHER_TEST_MLFLOW=http://127.0.0.1:5055"
+}
+
 up_temporal() {
   # Temporal development server (in-memory), for the Temporal dispatch adapter (CAP-KRN-005).
   docker rm -f aeth-temporal >/dev/null 2>&1 || true
@@ -592,6 +605,7 @@ case "${1:-up}" in
   perf) up_perf ;;
   nfs) up_nfs ;;
   harbor) up_harbor ;;
+  mlflow) up_mlflow ;;
   woodpecker) up_woodpecker ;;
   registry2) up_registry2 ;;
   git) up_git ;;
@@ -615,5 +629,5 @@ case "${1:-up}" in
   sshd) up_sshd ;;
   down) docker rm -f aeth-k3s aeth-sshd aeth-mysql aeth-valkey aeth-mongo aeth-redpanda aeth-kafka aeth-rabbitmq aeth-clickhouse aeth-s3 aeth-mssql aeth-webdav aeth-smb aeth-nats aeth-registry aeth-jaeger aeth-grafana aeth-loki aeth-alertmanager aeth-tempo aeth-jenkins aeth-pulsar aeth-ansible-host aeth-pdns aeth-pdns-src aeth-pg-host aeth-redfish aeth-openfga aeth-zabbix-web aeth-zabbix aeth-zbx-db aeth-fw aeth-lb aeth-lb-s1 aeth-lb-s2 aeth-lb-s3 aeth-prometheus aeth-pg17 aeth-pgl-src aeth-pgl-dst aeth-registry2 aeth-gitea-a aeth-gitea-b aeth-grafana2 aeth-pg-primary aeth-pg-standby aeth-oracle aeth-temporal aeth-woodpecker aeth-woodpecker-agent aeth-libvirt aeth-libvirt-b aeth-nfs >/dev/null 2>&1 || true
     (cd /tmp/aeth-harbor/compose 2>/dev/null && docker compose -p aeth-harbor down -v >/dev/null 2>&1) || true ;;
-  *) echo "usage: $0 up|k3s|sshd|data|observability|delivery|ansible|dns|pgbackrest|workspaces|infra|chart-images|libvirt|perf|nfs|harbor|down" >&2; exit 2 ;;
+  *) echo "usage: $0 up|k3s|sshd|data|observability|delivery|ansible|dns|pgbackrest|workspaces|infra|chart-images|libvirt|perf|nfs|harbor|mlflow|down" >&2; exit 2 ;;
 esac

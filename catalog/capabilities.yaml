@@ -2371,10 +2371,15 @@ domains:
         title: "KServe / MLflow"
         mode: connected
         phase: 12
-        status: planned
+        status: prototype
         security: medium
         airgap: full
         providers: ["KServe", "MLflow"]
+        evidence:
+          - "providers/mlflow/mlflow_test.go#TestLiveMLflow"
+          - "docs/conformance/mlflow.TestLiveMLflow.json"
+          - "docs/guides/mlflow.md"
+        notes: "MLflow only: discovery of experiments, registered models (aliases, latest version) and model versions (source runs, tags, status); verified changes create_model, set_version_tag, set_alias (READY versions only, optional metric gate on the source run checked at plan and apply, previous version recorded) and delete_alias. Tested against MLflow 3.19 (SQLite, no auth). KServe is not implemented: it needs a Kubernetes cluster that runs pods, which the test environment lacks."
       - id: CAP-INT-103
         title: "Jira / ServiceNow and ticketing systems"
         mode: connected
