@@ -146,6 +146,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-INT-040` | Zabbix | 🟡 prototype |  | `providers/zabbix/zabbix_test.go#TestLiveZabbix` |
 | `CAP-INT-041` | Nagios Core | 🟡 prototype |  | `providers/nagios/nagios_test.go#TestLiveNagios`<br/>`docs/conformance/nagios.TestLiveNagios.json` |
 | `CAP-INT-042` | Apache Guacamole | 🟡 prototype |  | `internal/remote/guacamole.go`<br/>`internal/remote/remote_test.go#TestGuacPayloadRoundTrip`<br/>`internal/api/remote_e2e_test.go#TestRemoteOps` |
+| `CAP-INT-043` | MeshCentral | 🟡 prototype |  | `providers/meshcentral/meshcentral_test.go#TestLiveMeshCentral`<br/>`docs/guides/infrastructure-providers.md` |
 | `CAP-INT-044` | SSH | 🟡 prototype |  | `internal/remote/sshca.go`<br/>`cmd/aeth/remote.go`<br/>`internal/api/remote_e2e_test.go#TestRemoteOps` |
 | `CAP-INT-045` | RDP | 🟡 prototype |  | `internal/remote/access.go`<br/>`internal/remote/guacamole.go`<br/>`internal/api/remote_e2e_test.go#TestRemoteOps` |
 | `CAP-INT-046` | VNC | 🟡 prototype |  | `internal/remote/access.go`<br/>`internal/remote/guacamole.go`<br/>`internal/api/remote_e2e_test.go#TestRemoteOps` |
@@ -586,7 +587,6 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 - **Phase 4** (1): CAP-INT-007
 - **Phase 5** (2): CAP-INT-028, CAP-DPL-009
 - **Phase 6** (1): CAP-INT-059
-- **Phase 7** (1): CAP-INT-043
 - **Phase 8** (1): CAP-INT-100
 - **Phase 10** (1): CAP-INT-096
 - **Phase 12** (4): CAP-AIC-001, CAP-AIC-002, CAP-AIC-003, CAP-AIC-004
