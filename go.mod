@@ -29,7 +29,7 @@ require (
 	github.com/vmware/govmomi v0.56.2
 	github.com/willscott/go-nfs-client v0.0.1
 	go.mongodb.org/mongo-driver/v2 v2.11.0
-	go.temporal.io/api v1.64.4
+	go.temporal.io/api v1.64.6
 	go.temporal.io/sdk v1.53.0
 	golang.org/x/crypto v0.60.0
 	golang.org/x/net v0.64.0
