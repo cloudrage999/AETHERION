@@ -5525,30 +5525,43 @@ domains:
         title: "GPU resource discovery and provisioning"
         mode: native
         phase: 12
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "providers/kubernetes/gpu_live_test.go#TestLiveGPUHosting"
+          - "internal/api/aihosted_e2e_test.go#TestHostedModelEndpoint"
+        notes: "Kubernetes nodes report GPU capacity, model, allocatable, allocated and free GPUs; GPU-requesting workloads report GPUs per replica. Public cloud GPU instances are launched with aws.run_instance. Tested with nvidia.com/gpu advertised as an extended resource on k3s and kind; no real GPU used."
       - id: CAP-AIC-002
         title: "GPU scheduling and allocation"
         mode: native
         phase: 12
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "providers/kubernetes/gpu_live_test.go#TestLiveGPUHosting"
+        notes: "Namespace GPU quotas (kubernetes.set_gpu_quota, ResourceQuota on requests.<gpu resource>) enforced by the API server, plus pod GPU limits placed by the Kubernetes scheduler. Fractional GPUs, MIG and time-slicing are not managed. No real GPU used."
       - id: CAP-AIC-003
         title: "Model hosting"
         mode: managed
         phase: 12
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "providers/kubernetes/gpu_live_test.go#TestLiveGPUHosting"
+        notes: "kubernetes.deploy_model: digest-pinned model server Deployment and Service with GPU limits, GPU taint toleration and readiness probe, through the change pipeline. Rollout verified in the kind job with busybox standing in for the model server; no real GPU or vLLM run."
       - id: CAP-AIC-004
         title: "Model inference endpoints"
         mode: native
         phase: 12
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/api/aihosted_e2e_test.go#TestHostedModelEndpoint"
+        notes: "Discovered model servers are published as AI gateway endpoints (dedicated_gpu with GPU model and count, restricted ceiling) and then use the gateway's routing, health checks, budgets and tracing. Endpoint creation is tested on k3s; no inference against a hosted model has run."
       - id: CAP-AIC-005
         title: "LLM gateway (routing, fallback, quotas, cost, rate limits, redaction, residency, health, tracing)"
         mode: native

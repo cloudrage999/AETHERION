@@ -989,6 +989,13 @@ func (c *Client) CreateGitMigration(ctx context.Context, org string, query url.V
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/git-migrations", query, body)
 }
 
+// CreateHostedAIEndpoint: Publish a model server hosted on Kubernetes (a discovered model-server Deployment) as a gateway endpoint; dedicated_gpu with the GPU model and count when known
+//
+// POST /orgs/{org}/ai/endpoints/from-workload
+func (c *Client) CreateHostedAIEndpoint(ctx context.Context, org string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/ai/endpoints/from-workload", query, body)
+}
+
 // CreateIdea: Record a product idea: problem, audience, value and constraints (budget, deadline, compliance)
 //
 // POST /orgs/{org}/product-ideas
