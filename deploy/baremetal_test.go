@@ -51,7 +51,10 @@ func TestBareMetalProfile(t *testing.T) {
 		os.WriteFile(dir+"/aeth-worker@1.service", []byte(units["aeth-worker@.service"]), 0o644)
 		out, _ := exec.Command("systemd-analyze", "verify", "--man=no", dir+"/aetherd.service", dir+"/aeth-worker@1.service").CombinedOutput()
 		for _, l := range strings.Split(strings.TrimSpace(string(out)), "\n") {
-			if l != "" && !strings.Contains(l, "is not executable") { // the binaries are not on this host's path
+			// Only findings about our units count: verify also loads the host's own units, and
+			// the CI runner's (xfs_scrub, walinuxagent) draw warnings of their own. The binaries
+			// are not on this host's path, so "is not executable" is expected.
+			if l != "" && strings.Contains(l, dir) && !strings.Contains(l, "is not executable") {
 				t.Errorf("systemd-analyze: %s", l)
 			}
 		}
