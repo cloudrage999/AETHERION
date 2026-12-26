@@ -70,11 +70,24 @@ type config struct {
 	workspace string
 	allowed   []string
 	pluginDir string
+	backend   string // "" (local state on the worker) or "pg"
 }
 
+// backendFile is the backend configuration the provider writes next to the module.
+const backendFile = "aetherion_backend.tf.json"
+
+var backendRe = regexp.MustCompile(`(?m)^\s*backend\s+"|"backend"\s*:`)
+
 func parseConfig(m map[string]any) (config, error) {
-	c := config{workspace: provider.StringParam(m, "workspace"), allowed: provider.StringListParam(m, "allowed_providers"), pluginDir: provider.StringParam(m, "plugin_dir")}
+	c := config{workspace: provider.StringParam(m, "workspace"), allowed: provider.StringListParam(m, "allowed_providers"), pluginDir: provider.StringParam(m, "plugin_dir"),
+		backend: provider.StringParam(m, "state_backend")}
 	var errs []error
+	if c.backend != "" && c.backend != "local" && c.backend != "pg" {
+		errs = append(errs, errors.New("state_backend must be local or pg"))
+	}
+	if c.backend == "local" {
+		c.backend = ""
+	}
 	if !nameRe.MatchString(c.workspace) {
 		errs = append(errs, errors.New("workspace must be a lowercase name (letters, digits, -)"))
 	}
@@ -100,8 +113,10 @@ func (p *Provider) Describe() provider.Capabilities {
 			{Name: "workspace", Type: "string", Required: true, Description: "Workspace name; state is kept per connection and workspace on the worker"},
 			{Name: "allowed_providers", Type: "string_list", Description: "Provider source addresses modules may use (the builtin terraform provider is always allowed)"},
 			{Name: "plugin_dir", Type: "string", Description: "Pre-installed provider plugins on the worker; when set, nothing is downloaded"},
+			{Name: "state_backend", Type: "string", Default: "local", Enum: []string{"local", "pg"},
+				Description: "local keeps state on one worker; pg keeps it in PostgreSQL (schema aetherion_<workspace>, locked with advisory locks) so any worker can plan, apply and verify. pg needs PG_CONN_STR in the secret."},
 		},
-		SecretHint: "Optional JSON object of environment variables for providers (for example cloud credentials); values never appear in plans, logs or evidence.",
+		SecretHint: "Optional JSON object of environment variables for providers (for example cloud credentials, or PG_CONN_STR for the pg state backend); values never appear in plans, logs or evidence.",
 		Operations: []provider.OperationSpec{
 			{Name: "opentofu.apply", Title: "Plan and apply module", Support: provider.SupportedWithLimits, BaseRisk: "high",
 				Description: "Runs tofu init and plan on an inline module and applies exactly the saved plan. Verification runs a fresh plan and requires no changes.",
@@ -109,7 +124,7 @@ func (p *Provider) Describe() provider.Capabilities {
 				Params: []provider.ParamSpec{{Name: "files", Type: "object", Required: true, Description: "Map of file name (*.tf or *.tf.json) to content"},
 					{Name: "variables", Type: "object", Description: "Non-secret input variables"},
 					{Name: "origin", Type: "string", Default: "trusted", Enum: []string{"trusted", "untrusted_pull_request"}, Description: "Where the module came from; untrusted pull requests may be planned but never applied"}},
-				Limitations: []string{"state is local to the worker that owns the workspace", "local-exec, remote-exec, file provisioners and the external data source are refused",
+				Limitations: []string{"with the default local state backend, state is local to the worker that owns the workspace (use state_backend pg with several workers)", "local-exec, remote-exec, file provisioners and the external data source are refused",
 					"modules from registries or git are resolved by tofu init only from allowed providers; inline modules only"}},
 			{Name: "opentofu.destroy", Title: "Destroy workspace resources", Support: provider.SupportedWithLimits, BaseRisk: "critical", Destructive: true,
 				Description: "Plans and applies a destroy of every resource in the workspace state.", Idempotent: true, PlanExact: true,
@@ -119,7 +134,7 @@ func (p *Provider) Describe() provider.Capabilities {
 		Limitations: []string{
 			"Discovery reports the resources in the workspace state; it does not read the real infrastructure.",
 			"Requires the tofu binary on the worker (AETHER_TOFU_BIN).",
-			"Workspaces are serialized on one worker; running the same workspace on two workers is not coordinated.",
+			"With local state, workspaces are serialized on one worker and running the same workspace on two workers is not coordinated; the pg state backend shares and locks state across workers.",
 			"Tested with the builtin terraform provider and hashicorp/random from a filesystem mirror (scripts/tofu-provider-mirror.sh); providers needing cloud credentials are untested.",
 		},
 		CatalogIDs: []string{"CAP-INF-008", "CAP-INF-018", "CAP-INT-014", "CAP-INT-015"},
@@ -160,6 +175,9 @@ func parseModule(r provider.ChangeRequest) (module, error) {
 		}
 		if loc := forbidden.FindString(s); loc != "" {
 			return m, provider.Business("%s uses %q, which would run code on the worker: not allowed", name, strings.TrimSpace(loc))
+		}
+		if name == backendFile || backendRe.MatchString(s) {
+			return m, provider.Business("%s declares a state backend: the connection's state_backend decides where state lives", name)
 		}
 		total += len(s)
 		m.files[name] = s
@@ -246,6 +264,10 @@ func (p *Provider) open(conn provider.Connection) (*workspace, func(), error) {
 			}
 		}
 	}
+	if cfg.backend == "pg" && !slices.ContainsFunc(w.env, func(e string) bool { return strings.HasPrefix(e, "PG_CONN_STR=") }) {
+		mu.(*sync.Mutex).Unlock()
+		return nil, nil, provider.WithCode(provider.Permanent("state_backend pg needs PG_CONN_STR in the connection secret", nil), provider.CodeAuth)
+	}
 	rc := ""
 	if cfg.pluginDir != "" {
 		rc = fmt.Sprintf("provider_installation {\n  filesystem_mirror {\n    path = %q\n  }\n}\n", cfg.pluginDir)
@@ -302,6 +324,13 @@ func (w *workspace) write(m module) error {
 	for n, s := range m.files {
 		if err := os.WriteFile(filepath.Join(w.dir, n), []byte(s), 0o600); err != nil {
 			return provider.Transient("cannot write module", err)
+		}
+	}
+	_ = os.Remove(filepath.Join(w.dir, backendFile))
+	if w.cfg.backend == "pg" {
+		b, _ := json.Marshal(map[string]any{"terraform": map[string]any{"backend": map[string]any{"pg": map[string]any{"schema_name": "aetherion_" + strings.ReplaceAll(w.cfg.workspace, "-", "_")}}}})
+		if err := os.WriteFile(filepath.Join(w.dir, backendFile), b, 0o600); err != nil {
+			return provider.Transient("cannot write the backend configuration", err)
 		}
 	}
 	vars, _ := json.Marshal(m.vars)
@@ -536,7 +565,21 @@ func (p *Provider) Discover(ctx context.Context, conn provider.Connection) (*pro
 	ref := "tofu://" + conn.ID + "/" + w.cfg.workspace
 	o := &provider.Observation{ObservedAt: time.Now().UTC(), Coverage: map[string]any{"source": "workspace state (not the real infrastructure)"}}
 	o.Entities = append(o.Entities, provider.EntityObservation{Type: "tofu.workspace", Name: w.cfg.workspace, ProviderRef: ref, Attrs: map[string]any{"workspace": w.cfg.workspace}})
-	if _, err := os.Stat(filepath.Join(w.dir, "terraform.tfstate")); err != nil {
+	if w.cfg.backend == "pg" {
+		// Shared state: this worker may never have seen the module, so configure the backend
+		// alone and read the state from PostgreSQL.
+		if err := w.write(module{vars: map[string]string{}}); err != nil {
+			return nil, err
+		}
+		args := []string{"init", "-input=false", "-no-color", "-backend=true"}
+		if w.cfg.pluginDir != "" {
+			args = append(args, "-plugin-dir="+w.cfg.pluginDir)
+		}
+		if _, _, err := w.tofu(ctx, args...); err != nil {
+			return nil, err
+		}
+		o.Coverage["state_backend"] = "pg"
+	} else if _, err := os.Stat(filepath.Join(w.dir, "terraform.tfstate")); err != nil {
 		o.Warnings = append(o.Warnings, "no state yet")
 		return o, nil
 	}
