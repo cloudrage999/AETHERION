@@ -3173,9 +3173,14 @@ domains:
         title: "Private and hybrid cloud orchestration"
         mode: connected
         phase: 14
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/api/hybrid_e2e_test.go#TestHybridFleet"
+          - "internal/hybrid/hybrid_test.go#TestMappingMatchesProviders"
+          - "internal/hybrid/hybrid_test.go#TestMachines"
+        notes: "Fleet view across Proxmox VE, vSphere, OpenStack, libvirt, AWS, Azure and Google Cloud connections, and start/stop/snapshot fleet actions that become governed changes on each machine's own connection. End to end only on vcsim (VMware's simulator); public cloud mapping checked against discovery shapes, with those providers tested on LocalStack or SIMULATED services. Cross-cloud placement and migration are not built."
       - id: CAP-INF-006
         title: "Kubernetes clusters, nodes, namespaces and workloads"
         mode: connected

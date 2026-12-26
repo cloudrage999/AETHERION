@@ -893,6 +893,8 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST "+o+"/vm-migrations/{id}/verify", s.authn(s.passRepoMigration("vm", true)))
 	mux.HandleFunc("POST "+o+"/vm-migrations/{id}/cutover", s.authn(s.cutoverRepoMigration("vm")))
 	mux.HandleFunc("POST "+o+"/vm-migrations/{id}/cutover/decision", s.authn(s.decideRepoMigration("vm")))
+	mux.HandleFunc("GET "+o+"/hybrid/machines", s.authn(s.listFleet))
+	mux.HandleFunc("POST "+o+"/hybrid/actions", s.authn(s.fleetAction))
 	mux.HandleFunc("GET "+o+"/k8s-migrations", s.authn(s.listRepoMigrations("k8s")))
 	mux.HandleFunc("POST "+o+"/k8s-migrations", s.authn(s.createRepoMigration("k8s")))
 	mux.HandleFunc("GET "+o+"/k8s-migrations/{id}", s.authn(s.getRepoMigration("k8s")))

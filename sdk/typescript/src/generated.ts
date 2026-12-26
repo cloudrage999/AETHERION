@@ -742,6 +742,11 @@ export class AetherionClient {
     return this.request("POST", `/orgs/${enc(org)}/fault-experiments`, query, body);
   }
 
+  /** Fleet action (start, stop, snapshot) over a selector: one change per machine on its own connection; dry_run previews (POST /orgs/{org}/hybrid/actions) */
+  createFleetAction(org: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/hybrid/actions`, query, body);
+  }
+
   /** Register an Apache Guacamole gateway (shared key as a secret reference) (POST /orgs/{org}/remote/gateways) */
   createGateway(org: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/remote/gateways`, query, body);
@@ -2615,6 +2620,11 @@ export class AetherionClient {
   /** List source-control migrations (GET /orgs/{org}/git-migrations) */
   listGitMigrations(org: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/git-migrations`, query, undefined);
+  }
+
+  /** Hybrid fleet: virtual machines on every private and public compute connection with normalized power state (filters: cloud, provider, region, power, name_prefix) (GET /orgs/{org}/hybrid/machines) */
+  listHybridMachines(org: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/hybrid/machines`, query, undefined);
   }
 
   /** List the data models of a product with their setup status (GET /orgs/{org}/product-ideas/{id}/data-models) */

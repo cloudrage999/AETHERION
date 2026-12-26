@@ -275,6 +275,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-INF-002` | BMC management via IPMI and Redfish where supported and safe | 🟡 prototype |  | `providers/ipmi/ipmi_test.go#TestLiveIPMI`<br/>`providers/redfish/redfish_test.go#TestLiveRedfish`<br/>`docs/guides/infrastructure-providers.md` |
 | `CAP-INF-003` | Virtual machine provisioning and lifecycle | 🟡 prototype |  | `internal/api/vm_e2e_test.go#TestVirtualMachineLifecycle`<br/>`providers/libvirt/libvirt_test.go#TestLiveLibvirt` |
 | `CAP-INF-004` | Public cloud account integration | 🟡 prototype |  | `providers/aws/aws_test.go#TestLiveLocalStack`<br/>`providers/azure/azure_test.go#TestSimulatedAzure`<br/>`providers/gcp/gcp_test.go#TestSimulatedGCP` |
+| `CAP-INF-005` | Private and hybrid cloud orchestration | 🟡 prototype |  | `internal/api/hybrid_e2e_test.go#TestHybridFleet`<br/>`internal/hybrid/hybrid_test.go#TestMappingMatchesProviders`<br/>`internal/hybrid/hybrid_test.go#TestMachines` |
 | `CAP-INF-006` | Kubernetes clusters, nodes, namespaces and workloads | 🟡 prototype |  | `providers/kubernetes/kubernetes_test.go#TestLiveCluster`<br/>`internal/api/infra_e2e_test.go#TestLiveInfrastructure`<br/>`providers/kubernetes/kubernetes.go` |
 | `CAP-INF-007` | GitOps (Argo CD, Flux CD) | 🟡 prototype |  | `providers/kubernetes/kubernetes_test.go#TestLiveCluster`<br/>`internal/api/infra_e2e_test.go#TestLiveInfrastructure`<br/>`providers/kubernetes/kubernetes.go` |
 | `CAP-INF-008` | Infrastructure as code plan/apply in sandboxed runners | 🟡 prototype |  | `providers/opentofu/opentofu_test.go#TestApplyWithRealTofu`<br/>`internal/api/infra_e2e_test.go#TestLiveInfrastructure`<br/>`providers/opentofu/opentofu.go` |
@@ -597,4 +598,4 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 
 - **Phase 5** (1): CAP-DPL-009
 - **Phase 12** (4): CAP-AIC-001, CAP-AIC-002, CAP-AIC-003, CAP-AIC-004
-- **Phase 14** (6): CAP-INF-005, CAP-DPL-003, CAP-DPL-004, CAP-DPL-005, CAP-DPL-007, CAP-DPL-008
+- **Phase 14** (5): CAP-DPL-003, CAP-DPL-004, CAP-DPL-005, CAP-DPL-007, CAP-DPL-008

@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 584 |
-| ⚪ planned | 11 |
+| 🟡 prototype | 585 |
+| ⚪ planned | 10 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -27,7 +27,7 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [RPF — Resource & Product Factory](#rpf-resource--product-factory) (13, 13 started)
 - [S2P — Startup-to-Production Factory](#s2p-startup-to-production-factory) (17, 17 started)
 - [BRK — Cloud Resource Brokerage & Marketplace](#brk-cloud-resource-brokerage--marketplace) (12, 12 started)
-- [INF — Infrastructure & Cloud Orchestration](#inf-infrastructure--cloud-orchestration) (18, 17 started)
+- [INF — Infrastructure & Cloud Orchestration](#inf-infrastructure--cloud-orchestration) (18, 18 started)
 - [ENV — Blueprint Engine & Environment Factory](#env-blueprint-engine--environment-factory) (15, 15 started)
 - [DEV — Developer Experience & Workspaces](#dev-developer-experience--workspaces) (20, 20 started)
 - [CQS — Code Intelligence, Quality & DevSecOps](#cqs-code-intelligence-quality--devsecops) (18, 18 started)
@@ -407,7 +407,7 @@ _Source: v6 §7; v7 §4.3_
 | `CAP-INF-002` | BMC management via IPMI and Redfish where supported and safe<br/><sub>BMC management through the Redfish and IPMI providers: discovery, boot device and power actions as high-risk changes with exact plans, policy and approvals, verified only by the power state the BMC reports afterwards. Tested against the DMTF Redfish mockup (power acknowledged but not performed: verification_failed) and OpenIPMI ipmi_sim with a simulated host (power verified). Firmware, BIOS settings and BMC accounts are not managed.</sub> | connected | 15 | 🟡 prototype | critical |  |
 | `CAP-INF-003` | Virtual machine provisioning and lifecycle<br/><sub>Virtual machine provisioning and lifecycle through the change pipeline (policy, second-admin approval for the high-risk delete, worker apply, independent verification, inventory discovery) on libvirt/KVM. Only libvirt is a VM provider so far; Proxmox VE, vSphere and OpenStack remain planned; guest OS installation is out of scope.</sub> | connected | 4 | 🟡 prototype | high |  |
 | `CAP-INF-004` | Public cloud account integration<br/><sub>AWS (EC2/STS with SigV4 and AssumeRole), Azure (Entra + Resource Manager) and Google Cloud (OAuth JWT bearer + Compute Engine v1): discovery, power changes and disk snapshots, plus EC2 launches. AWS tested against the LocalStack 4.4 emulator; Azure and Google Cloud tested only against SIMULATED services. Never run against a real cloud account.</sub> | connected | 15 | 🟡 prototype | high |  |
-| `CAP-INF-005` | Private and hybrid cloud orchestration | connected | 14 | ⚪ planned | high |  |
+| `CAP-INF-005` | Private and hybrid cloud orchestration<br/><sub>Fleet view across Proxmox VE, vSphere, OpenStack, libvirt, AWS, Azure and Google Cloud connections, and start/stop/snapshot fleet actions that become governed changes on each machine's own connection. End to end only on vcsim (VMware's simulator); public cloud mapping checked against discovery shapes, with those providers tested on LocalStack or SIMULATED services. Cross-cloud placement and migration are not built.</sub> | connected | 14 | 🟡 prototype | high |  |
 | `CAP-INF-006` | Kubernetes clusters, nodes, namespaces and workloads<br/><sub>Clusters, nodes, namespaces and workloads discovered from the API with relationships; server-side apply (dry-run planned), scale and delete with verification that includes rollout readiness and a partially_applied outcome. Tested against a live k3s cluster in CI.</sub> | connected | 2 | 🟡 prototype | high |  |
 | `CAP-INF-007` | GitOps (Argo CD, Flux CD)<br/><sub>Argo CD Applications and Flux Kustomizations/HelmReleases are discovered with source, revision, sync, health and readiness when their CRDs exist. Syncs are not triggered from AETHERION yet. Tested with the CRDs installed in k3s (controllers not running).</sub> | connected | 5 | 🟡 prototype | low |  |
 | `CAP-INF-008` | Infrastructure as code plan/apply in sandboxed runners<br/><sub>OpenTofu modules run in a per-workspace sandbox directory with a minimal environment; init, provider allowlist check before any plugin runs, saved plan applied exactly, fresh-plan verification, destroy verified by empty state. local-exec, remote-exec, file provisioners and external data sources are refused.</sub> | connected | 3 | 🟡 prototype | critical |  |

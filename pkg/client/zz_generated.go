@@ -968,6 +968,13 @@ func (c *Client) CreateFaultExperiment(ctx context.Context, org string, query ur
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/fault-experiments", query, body)
 }
 
+// CreateFleetAction: Fleet action (start, stop, snapshot) over a selector: one change per machine on its own connection; dry_run previews
+//
+// POST /orgs/{org}/hybrid/actions
+func (c *Client) CreateFleetAction(ctx context.Context, org string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/hybrid/actions", query, body)
+}
+
 // CreateGateway: Register an Apache Guacamole gateway (shared key as a secret reference)
 //
 // POST /orgs/{org}/remote/gateways
@@ -3591,6 +3598,13 @@ func (c *Client) ListGateways(ctx context.Context, org string, query url.Values)
 // GET /orgs/{org}/git-migrations
 func (c *Client) ListGitMigrations(ctx context.Context, org string, query url.Values) (*Response, error) {
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/git-migrations", query, nil)
+}
+
+// ListHybridMachines: Hybrid fleet: virtual machines on every private and public compute connection with normalized power state (filters: cloud, provider, region, power, name_prefix)
+//
+// GET /orgs/{org}/hybrid/machines
+func (c *Client) ListHybridMachines(ctx context.Context, org string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/hybrid/machines", query, nil)
 }
 
 // ListIdeaData: List the data models of a product with their setup status

@@ -8262,6 +8262,25 @@ paths:
       requestBody: { content: { application/json: { schema: { type: object } } } }
       responses:
         "200": { description: OK }
+  /orgs/{org}/hybrid/machines:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      operationId: listHybridMachines
+      tags: [inventory]
+      summary: "Hybrid fleet: virtual machines on every private and public compute connection with normalized power state (filters: cloud, provider, region, power, name_prefix)"
+      x-permission: inventory:read
+      responses:
+        "200": { description: OK }
+  /orgs/{org}/hybrid/actions:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    post:
+      operationId: createFleetAction
+      tags: [changes]
+      summary: "Fleet action (start, stop, snapshot) over a selector: one change per machine on its own connection; dry_run previews"
+      x-permission: change:create
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "201": { description: OK }
 components:
   securitySchemes:
     bearer:
