@@ -55,6 +55,10 @@ spec:
             {{- with .Values.config.publicUrl }}
             - {name: AETHER_PUBLIC_URL, value: {{ . | quote }}}
             {{- end }}
+            {{- with .Values.config.directoryUrl }}
+            - {name: AETHER_DIRECTORY_URL, value: {{ . | quote }}}
+            - {name: AETHER_DIRECTORY_TOKEN, valueFrom: {secretKeyRef: {name: {{ $sec }}, key: directory-token}}}
+            {{- end }}
             {{- with .Values.config.extraEnv }}
             {{- toYaml . | nindent 12 }}
             {{- end }}

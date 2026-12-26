@@ -1696,6 +1696,20 @@ func (c *Client) Diagnostics(ctx context.Context, org string, query url.Values) 
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/diagnostics", query, nil)
 }
 
+// DirectoryReport: Cell report to the global plane (organization slugs, version, readiness, worker count), authenticated by the cell's report token
+//
+// POST /directory/report
+func (c *Client) DirectoryReport(ctx context.Context, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/directory/report", query, body)
+}
+
+// DirectoryRoute: Which cell serves an organization, with its address (public)
+//
+// GET /directory/route/{org}
+func (c *Client) DirectoryRoute(ctx context.Context, org string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/directory/route/"+url.PathEscape(org)+"", query, nil)
+}
+
 // DisableServiceAccount: Disable a service account and revoke its tokens
 //
 // POST /orgs/{org}/service-accounts/{id}/disable
@@ -2219,6 +2233,13 @@ func (c *Client) GetDecision(ctx context.Context, org string, id string, query u
 // GET /orgs/{org}/deployments/{id}
 func (c *Client) GetDeployment(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/deployments/"+url.PathEscape(id)+"", query, nil)
+}
+
+// GetDirectoryCell: Read a directory cell with its change history (platform administrators)
+//
+// GET /platform/directory/cells/{id}
+func (c *Client) GetDirectoryCell(ctx context.Context, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/platform/directory/cells/"+url.PathEscape(id)+"", query, nil)
 }
 
 // GetDoc: Read a document (?version= for history)
@@ -3444,6 +3465,13 @@ func (c *Client) ListDependencies(ctx context.Context, org string, query url.Val
 // GET /orgs/{org}/deployments
 func (c *Client) ListDeployments(ctx context.Context, org string, query url.Values) (*Response, error) {
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/deployments", query, nil)
+}
+
+// ListDirectoryCells: List cells of the global management plane with kind, health, last report and routed organization count (platform administrators)
+//
+// GET /platform/directory/cells
+func (c *Client) ListDirectoryCells(ctx context.Context, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/platform/directory/cells", query, nil)
 }
 
 // ListDocBuilds: List documentation builds (query repository); logs are left out
@@ -4867,6 +4895,13 @@ func (c *Client) RefreshRecommendations(ctx context.Context, org string, query u
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/cost-recommendations/refresh", query, nil)
 }
 
+// RegisterDirectoryCell: Register a managed or customer-controlled cell; returns its report token once (platform administrators)
+//
+// POST /platform/directory/cells
+func (c *Client) RegisterDirectoryCell(ctx context.Context, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/platform/directory/cells", query, body)
+}
+
 // RejectAllocation: Reject a requested allocation
 //
 // POST /orgs/{org}/resource-allocations/{id}/reject
@@ -5019,6 +5054,13 @@ func (c *Client) RetireBrkOffering(ctx context.Context, org string, id string, q
 // POST /orgs/{org}/connections/{id}/retire
 func (c *Client) RetireConnection(ctx context.Context, org string, id string, query url.Values, body any) (*Response, error) {
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/connections/"+url.PathEscape(id)+"/retire", query, body)
+}
+
+// RetireDirectoryCell: Retire a cell: drop its routes and refuse its reports (platform administrators)
+//
+// POST /platform/directory/cells/{id}/retire
+func (c *Client) RetireDirectoryCell(ctx context.Context, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "POST", "/platform/directory/cells/"+url.PathEscape(id)+"/retire", query, nil)
 }
 
 // RetireResource: Retire a resource (no open allocations allowed); the record is kept

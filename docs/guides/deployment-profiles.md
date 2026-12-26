@@ -359,6 +359,107 @@ What is tested: the parts, not the whole. `TestResilientProfile`, `TestFailover`
 
 - [Kubernetes](kubernetes.md), [worker egress](worker-egress.md), [offline updates](offline-updates.md).
 
+## Profile: managed-cell
+
+The managed cloud profile (CAP-DPL-007): the operator runs several isolated cells and a global
+management plane. Each cell is a complete installation in the Kubernetes or resilient profile,
+with its own PostgreSQL, master key, workers and audit chain; tenants live in one cell. The
+global plane is a small installation that keeps the [cell directory](global-directory.md) and
+routes sign-ins to the right cell. Cells report outbound to it.
+
+### Sizing
+
+| Component | Replicas | Memory limit | CPU limit | Process limit |
+| --- | --- | --- | --- | --- |
+| global plane aetherd | 2 (resilient profile) | 1Gi | none | none |
+| each cell | as its own profile | as its own profile | none | none |
+
+### Ports
+
+| Port | Published | Purpose |
+| --- | --- | --- |
+| 8080 on the global plane | yes, through ingress | Directory API, routing, cell reports |
+| 8080 on each cell | yes, through the cell's ingress | Console, API and worker job leases for that cell |
+
+### Backup and restore
+
+Each cell is backed up on its own, as for its profile. The global plane holds only the
+directory: cells re-create their routes with their next report, so a lost plane database is
+restored from backup or rebuilt by registering the cells again (with new report tokens).
+
+### Upgrade
+
+Upgrade the global plane first, then cells one at a time: a cell on the previous release keeps
+reporting. Cells can run different releases; each report says which.
+
+### High availability
+
+A cell outage affects only that cell's tenants. A global plane outage stops new routing
+lookups but not the cells: users who know their cell's address keep working.
+
+### Failure modes
+
+- A cell stops reporting: it shows as `stale` after five minutes; its routes stay.
+- A cell reports but its database fails: it shows as `degraded`.
+- A cell's report token leaks: retire the cell and register it again with a new token.
+
+What is tested: `TestGlobalDirectory` (three separate installations in one process) and
+`TestCellPlacement` for placement within an installation. Cells on separate clusters are not
+tested.
+
+### Runbooks
+
+- [Global management and cells](global-directory.md), [Kubernetes](kubernetes.md).
+
+## Profile: hybrid-global
+
+The hybrid global management profile (CAP-DPL-008): as managed-cell, but some cells are run by
+customers in their own infrastructure, registered with `kind: customer`. A customer cell keeps
+its data, keys, secrets and workers; the global plane receives only organization slugs, the
+version, readiness and a worker count, and never connects into the customer's network.
+
+### Sizing
+
+| Component | Replicas | Memory limit | CPU limit | Process limit |
+| --- | --- | --- | --- | --- |
+| global plane aetherd | 2 (resilient profile) | 1Gi | none | none |
+| customer cell | any profile the customer chooses | as its own profile | none | none |
+
+### Ports
+
+| Port | Published | Purpose |
+| --- | --- | --- |
+| 8080 on the global plane | yes, through ingress | Directory API, routing, cell reports |
+| 443 outbound from a customer cell | no inbound port needed | Reports to the global plane |
+
+### Backup and restore
+
+The customer backs up their own cell. The global plane as for managed-cell.
+
+### Upgrade
+
+The customer upgrades their cell on their own schedule; the directory shows each cell's
+release.
+
+### High availability
+
+The customer's cell does not depend on the global plane to run: losing the plane, or the link
+to it, only stops routing through the plane.
+
+### Failure modes
+
+- The customer's egress to the plane is blocked: the cell shows as `stale`, and keeps working.
+- A customer cell reports an organization another cell serves: the plane refuses that route
+  and lists it as a conflict; the existing route stays.
+
+What is tested: `TestGlobalDirectory` with a customer cell, including the takeover refusal and
+cross-cell token refusal. No customer environment has been run.
+
+### Runbooks
+
+- [Global management and cells](global-directory.md), [bare metal](deployment-profiles.md) for
+  customers without Kubernetes.
+
 ## Profile: air-gapped
 
 Not a separate stack: the small or Kubernetes profile installed from a signed offline bundle

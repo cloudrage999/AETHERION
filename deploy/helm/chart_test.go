@@ -301,6 +301,35 @@ func randHex(n int) string {
 // TestResilientProfile renders the resilient multi-node profile (CAP-DPL-003): several aetherd
 // replicas on a ReadWriteMany blob volume with an external PostgreSQL, rolling updates, spread
 // over nodes and a disruption budget; and refuses the combinations that would lose data.
+// TestCellReportingValues: a cell installed by the chart reports to a global plane with its
+// token from the secret, never as a literal environment value (managed-cell, hybrid-global).
+func TestCellReportingValues(t *testing.T) {
+	v := evalValues()
+	v["config"] = map[string]any{"directoryUrl": "https://global.example"}
+	if _, err := render(t, v); err == nil || !strings.Contains(err.Error(), "secrets.directoryToken") {
+		t.Fatalf("directory URL without a token must fail: %v", err)
+	}
+	v["secrets"].(map[string]any)["directoryToken"] = "aethcell_" + strings.Repeat("d", 64)
+	docs, err := render(t, v)
+	if err != nil {
+		t.Fatal(err)
+	}
+	env := string(mustJSON(dig(byKind(docs, "Deployment", "aeth-aetherion-aetherd"), "spec", "template", "spec", "containers", 0, "env")))
+	if !strings.Contains(env, `"AETHER_DIRECTORY_URL","value":"https://global.example"`) || !strings.Contains(env, `"key":"directory-token"`) || strings.Contains(env, "aethcell_") {
+		t.Fatalf("aetherd env: %s", env)
+	}
+	if dig(byKind(docs, "Secret", "aeth-aetherion-secrets"), "stringData", "directory-token") == nil {
+		t.Fatal("secret has no directory-token")
+	}
+	docs, err = render(t, evalValues())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(mustJSON(docs)), "DIRECTORY") {
+		t.Fatal("directory settings rendered without config.directoryUrl")
+	}
+}
+
 func TestResilientProfile(t *testing.T) {
 	base := func(extra map[string]any) map[string]any {
 		v := map[string]any{"existingSecret": "aeth-prod", "aetherd": map[string]any{"replicas": 3, "persistence": map[string]any{"accessMode": "ReadWriteMany", "storageClass": "cephfs"}}}

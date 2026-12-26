@@ -1262,6 +1262,16 @@ export class AetherionClient {
     return this.request("GET", `/orgs/${enc(org)}/diagnostics`, query, undefined);
   }
 
+  /** Cell report to the global plane (organization slugs, version, readiness, worker count), authenticated by the cell's report token (POST /directory/report) */
+  directoryReport(query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/directory/report`, query, body);
+  }
+
+  /** Which cell serves an organization, with its address (public) (GET /directory/route/{org}) */
+  directoryRoute(org: string, query?: Query): Promise<any> {
+    return this.request("GET", `/directory/route/${enc(org)}`, query, undefined);
+  }
+
   /** Disable a service account and revoke its tokens (POST /orgs/{org}/service-accounts/{id}/disable) */
   disableServiceAccount(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/service-accounts/${enc(id)}/disable`, query, body);
@@ -1635,6 +1645,11 @@ export class AetherionClient {
   /** A deployment (GET /orgs/{org}/deployments/{id}) */
   getDeployment(org: string, id: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/deployments/${enc(id)}`, query, undefined);
+  }
+
+  /** Read a directory cell with its change history (platform administrators) (GET /platform/directory/cells/{id}) */
+  getDirectoryCell(id: string, query?: Query): Promise<any> {
+    return this.request("GET", `/platform/directory/cells/${enc(id)}`, query, undefined);
   }
 
   /** Read a document (?version= for history) (GET /orgs/{org}/knowledge/{slug}) */
@@ -2510,6 +2525,11 @@ export class AetherionClient {
   /** Deployments (GET /orgs/{org}/deployments) */
   listDeployments(org: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/deployments`, query, undefined);
+  }
+
+  /** List cells of the global management plane with kind, health, last report and routed organization count (platform administrators) (GET /platform/directory/cells) */
+  listDirectoryCells(query?: Query): Promise<any> {
+    return this.request("GET", `/platform/directory/cells`, query, undefined);
   }
 
   /** List documentation builds (query repository); logs are left out (GET /orgs/{org}/doc-builds) */
@@ -3527,6 +3547,11 @@ export class AetherionClient {
     return this.request("POST", `/orgs/${enc(org)}/cost-recommendations/refresh`, query, undefined);
   }
 
+  /** Register a managed or customer-controlled cell; returns its report token once (platform administrators) (POST /platform/directory/cells) */
+  registerDirectoryCell(query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/platform/directory/cells`, query, body);
+  }
+
   /** Reject a requested allocation (POST /orgs/{org}/resource-allocations/{id}/reject) */
   rejectAllocation(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/resource-allocations/${enc(id)}/reject`, query, body);
@@ -3635,6 +3660,11 @@ export class AetherionClient {
   /** Retire a connection (refused with work in flight) (POST /orgs/{org}/connections/{id}/retire) */
   retireConnection(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/connections/${enc(id)}/retire`, query, body);
+  }
+
+  /** Retire a cell: drop its routes and refuse its reports (platform administrators) (POST /platform/directory/cells/{id}/retire) */
+  retireDirectoryCell(id: string, query?: Query): Promise<any> {
+    return this.request("POST", `/platform/directory/cells/${enc(id)}/retire`, query, undefined);
   }
 
   /** Retire a resource (no open allocations allowed); the record is kept (POST /orgs/{org}/resources/{id}/retire) */

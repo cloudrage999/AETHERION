@@ -23,6 +23,7 @@ import (
 	"github.com/aetherion/aetherion/internal/api"
 	"github.com/aetherion/aetherion/internal/app"
 	"github.com/aetherion/aetherion/internal/brokerage"
+	"github.com/aetherion/aetherion/internal/celldir"
 	"github.com/aetherion/aetherion/internal/events"
 	"github.com/aetherion/aetherion/internal/events/bus"
 	"github.com/aetherion/aetherion/internal/platform/config"
@@ -41,6 +42,12 @@ func main() {
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "configuration error:\n"+err.Error())
 		os.Exit(2)
+	}
+	if cfg.DirectoryURL != "" {
+		if _, err := celldir.CheckDirectoryURL(cfg.DirectoryURL); err != nil {
+			fmt.Fprintln(os.Stderr, "configuration error:\nAETHER_DIRECTORY_URL: "+err.Error())
+			os.Exit(2)
+		}
 	}
 	log := logx.New(cfg.LogLevel, cfg.LogFormat)
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
@@ -119,6 +126,11 @@ func main() {
 		go srv.Workspaces.RunSweeper(ctx, time.Minute)
 		if cfg.ComplianceTickSec > 0 {
 			go srv.Compliance.RunScheduler(ctx, time.Duration(cfg.ComplianceTickSec)*time.Second)
+		}
+		if cfg.DirectoryURL != "" {
+			// One replica reports this cell to the global management plane (outbound only).
+			go (&celldir.Reporter{Pool: srv.DB.Pool, CellID: cfg.CellID, Version: api.Version, URL: cfg.DirectoryURL,
+				Token: cfg.DirectoryToken, Every: cfg.DirectoryEvery, Log: log}).Run(ctx)
 		}
 		<-ctx.Done()
 	})

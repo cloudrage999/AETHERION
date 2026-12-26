@@ -22,9 +22,14 @@ secrets:
   masterKey: ""
   workerToken: ""
   bootstrapAdminPassword: ""
+  directoryToken: "" # only with config.directoryUrl
 
 config:
   publicUrl: ""
+  # Report this installation as a cell to a global management plane (managed-cell and
+  # hybrid-global profiles). The report token comes from key directory-token of the secret.
+  # The cell connects out to this URL; the plane never connects in.
+  directoryUrl: ""
   bootstrapAdminEmail: admin@aetherion.local
   bootstrapOrg: acme
   demoSeed: false
