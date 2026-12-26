@@ -57,7 +57,15 @@ jobs:
         run: |
           docker build -q --target aetherd -t aetherion/aetherd:dev . && docker build -q --target aeth-worker -t aetherion/aeth-worker:dev .
           docker pull -q postgres:17-alpine
-          kind load docker-image aetherion/aetherd:dev aetherion/aeth-worker:dev postgres:17-alpine --name aeth-operators
+          # Not "kind load docker-image": it imports with --all-platforms, which fails for a
+          # multi-platform image that Docker pulled for one platform only (postgres:17-alpine,
+          # "content digest ... not found"). Save the one platform and import that, as the k3s
+          # job does.
+          for n in $(kind get nodes --name aeth-operators); do
+            docker save --platform linux/amd64 aetherion/aetherd:dev aetherion/aeth-worker:dev postgres:17-alpine \
+              | docker exec -i "$n" ctr --namespace=k8s.io images import --snapshotter=overlayfs -
+          done
+          docker exec "$(kind get nodes --name aeth-operators | head -1)" crictl images | grep -E 'aetherion/(aetherd|aeth-worker)|postgres'
           docker run -d --name aeth-chart-registry -p 127.0.0.1:5001:5000 registry:2
           for i in $(seq 1 30); do curl -sf http://127.0.0.1:5001/v2/ >/dev/null && break; sleep 1; done
           set -o pipefail
