@@ -757,6 +757,11 @@ export class AetherionClient {
     return this.request("POST", `/orgs/${enc(org)}/git-migrations`, query, body);
   }
 
+  /** Publish a model server hosted on Kubernetes (a discovered model-server Deployment) as a gateway endpoint; dedicated_gpu with the GPU model and count when known (POST /orgs/{org}/ai/endpoints/from-workload) */
+  createHostedAIEndpoint(org: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/ai/endpoints/from-workload`, query, body);
+  }
+
   /** Record a product idea: problem, audience, value and constraints (budget, deadline, compliance) (POST /orgs/{org}/product-ideas) */
   createIdea(org: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/product-ideas`, query, body);

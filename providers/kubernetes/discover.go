@@ -83,6 +83,17 @@ func (p *Provider) Discover(ctx context.Context, conn provider.Connection) (*pro
 	}
 	var skipped []string
 
+	// GPUs requested by pods that hold them (not finished), per node, for allocation.
+	gpuUsed := map[string]int{}
+	if pods, err := c.list(ctx, "/api/v1/pods?fieldSelector=status.phase%21%3DSucceeded%2Cstatus.phase%21%3DFailed"); err == nil {
+		for _, pod := range pods {
+			spec, _ := pod["spec"].(map[string]any)
+			if node, _ := spec["nodeName"].(string); node != "" {
+				gpuUsed[node] += podGPUs(spec)
+			}
+		}
+	}
+
 	// Nodes (cluster-wide; tokens limited to namespaces usually cannot list them).
 	if nodes, err := c.list(ctx, "/api/v1/nodes"); err == nil {
 		for _, n := range nodes {
@@ -90,6 +101,7 @@ func (p *Provider) Discover(ctx context.Context, conn provider.Connection) (*pro
 			st, _ := n["status"].(map[string]any)
 			info, _ := st["nodeInfo"].(map[string]any)
 			capa, _ := st["capacity"].(map[string]any)
+			alloc, _ := st["allocatable"].(map[string]any)
 			ready := false
 			conds, _ := st["conditions"].([]any)
 			for _, cd := range conds {
@@ -108,8 +120,9 @@ func (p *Provider) Discover(ctx context.Context, conn provider.Connection) (*pro
 			ref := cl + "/node/" + name
 			ent("k8s.node", name, ref, map[string]any{"kubelet_version": info["kubeletVersion"], "os_image": info["osImage"], "architecture": info["architecture"],
 				"container_runtime": info["containerRuntimeVersion"], "cpu": capa["cpu"], "memory": capa["memory"], "pods": capa["pods"], "roles": sortedStrings(roles),
-				"gpus": gpuCount(capa)},
-				map[string]any{"ready": ready, "unschedulable": unsched})
+				"gpus": gpuCount(capa), "gpu_model": gpuModel(labels), "gpu_memory_mib": labels["nvidia.com/gpu.memory"]},
+				map[string]any{"ready": ready, "unschedulable": unsched, "gpus_allocatable": gpuCount(alloc), "gpus_allocated": gpuUsed[name],
+					"gpus_free": max(0, gpuCount(alloc)-gpuUsed[name])})
 			rel(cl, ref, "contains", provider.MethodObservedConfig, 1)
 		}
 	} else {
@@ -179,6 +192,17 @@ func (p *Provider) Discover(ctx context.Context, conn provider.Connection) (*pro
 				state["replicas"], state["ready_replicas"], state["rolled_out"], state["rollout"] = spec["replicas"], st["readyReplicas"], ready, detail
 				tl, _ := dig(it, "spec", "template", "metadata")["labels"].(map[string]any)
 				workloads = append(workloads, wl{ref, ns, tl, dig(it, "spec", "template", "spec")})
+				if g := podGPUs(dig(it, "spec", "template", "spec")); g > 0 {
+					attrs["gpus_per_replica"] = g
+				}
+				// Model servers deployed by kubernetes.deploy_model (or labelled the same way).
+				if labels["app.kubernetes.io/component"] == "model-server" {
+					ann, _ := dig(it, "metadata")["annotations"].(map[string]any)
+					attrs["model"] = ann["aetherion.io/model"]
+					if port := firstContainerPort(dig(it, "spec", "template", "spec")); port > 0 {
+						attrs["model_endpoint"] = fmt.Sprintf("http://%s.%s.svc:%d", name, ns, port)
+					}
+				}
 			case "k8s.daemonset":
 				ready, detail := rollout("DaemonSet", it)
 				attrs["images"] = images(dig(it, "spec", "template", "spec"))
@@ -369,7 +393,7 @@ func images(spec map[string]any) []string {
 func gpuCount(capa map[string]any) int {
 	n := 0
 	for k, v := range capa {
-		if k != "nvidia.com/gpu" && k != "amd.com/gpu" && !strings.HasPrefix(k, "gpu.intel.com/") {
+		if !isGPUResource(k) {
 			continue
 		}
 		s, _ := v.(string)
@@ -378,4 +402,64 @@ func gpuCount(capa map[string]any) int {
 		}
 	}
 	return n
+}
+
+func isGPUResource(k string) bool {
+	return k == "nvidia.com/gpu" || k == "amd.com/gpu" || strings.HasPrefix(k, "gpu.intel.com/")
+}
+
+// gpuModel reads the GPU product a node's feature discovery labels (NVIDIA GPU Feature
+// Discovery, AMD and Intel device plugin labellers), empty when nothing labels it.
+func gpuModel(labels map[string]any) string {
+	for _, k := range []string{"nvidia.com/gpu.product", "amd.com/gpu.product-name", "gpu.intel.com/product"} {
+		if v, ok := labels[k].(string); ok && v != "" {
+			return v
+		}
+	}
+	return ""
+}
+
+// podGPUs is the number of GPUs a pod holds: the larger of its containers' sum and its largest
+// init container, as the scheduler counts extended resources (limits equal requests for them).
+func podGPUs(spec map[string]any) int {
+	count := func(list any) (sum, peak int) {
+		cs, _ := list.([]any)
+		for _, c := range cs {
+			cm, _ := c.(map[string]any)
+			res, _ := cm["resources"].(map[string]any)
+			n := 0
+			for _, field := range []string{"limits", "requests"} {
+				m, _ := res[field].(map[string]any)
+				got := 0
+				for k, v := range m {
+					if isGPUResource(k) {
+						i, _ := strconv.Atoi(fmt.Sprint(v))
+						got += i
+					}
+				}
+				n = max(n, got)
+			}
+			sum += n
+			peak = max(peak, n)
+		}
+		return
+	}
+	main, _ := count(spec["containers"])
+	_, initPeak := count(spec["initContainers"])
+	return max(main, initPeak)
+}
+
+func firstContainerPort(spec map[string]any) int {
+	cs, _ := spec["containers"].([]any)
+	for _, c := range cs {
+		cm, _ := c.(map[string]any)
+		ps, _ := cm["ports"].([]any)
+		for _, p := range ps {
+			pm, _ := p.(map[string]any)
+			if n := int(num(pm["containerPort"])); n > 0 {
+				return n
+			}
+		}
+	}
+	return 0
 }

@@ -221,7 +221,7 @@ control plane. See the [SDK guide](docs/guides/sdks.md).
 
 AETHERION is **pre-alpha**. The [vision](docs/PRODUCT_VISION.md) is very large: it runs from idea to production
 and continuous evolution. This repository implements a deep, tested vertical slice of it, and tracks everything
-else in the [capability catalog](docs/CAPABILITY_CATALOG.md). **585 of 595** capabilities are at `prototype`, and
+else in the [capability catalog](docs/CAPABILITY_CATALOG.md). **589 of 595** capabilities are at `prototype`, and
 each one cites the tests that prove it. The rest are `planned`, and none are hidden.
 
 ### Implemented and tested
@@ -266,6 +266,7 @@ each one cites the tests that prove it. The rest are `planned`, and none are hid
 | Infrastructure | Kubernetes discovery of nodes, workloads, networking, storage, quotas and Argo CD/Flux objects (never secrets); server-side apply planned with a server dry run, scale, delete, rollout-aware verification. Hosts over SSH with pinned host keys: facts, filesystems, interfaces, ports; atomic file writes with backup and checksum verification; allowlisted commands. OpenTofu modules in a sandboxed workspace: provider allowlist checked before plugins run, saved plans applied exactly, fresh-plan verification, no local-exec, never applied from untrusted pull requests. Docker engines: containers, images, networks and volumes; containers run only with limits and without privileged mode, host namespaces or host mounts; segmented bridge networks (fixed subnets, internal mode, overlap refusal, verified with real traffic) and named volumes. TLS certificates from Vault PKI issued, rotated and revoked through the change engine (the private key never reaches AETHERION) with an expiry report. Host firewalls with nftables: one managed table from a declarative policy, rule-level plans, refusal of policies that would cut the management connection, and commit-confirm with automatic rollback on the host. HAProxy pools: drain, maintenance, weights and dynamic servers, never emptying a backend by accident | `TestLiveFirewall`, `TestLiveHAProxy`, `TestLiveCluster`, `TestLiveHost`, `TestApplyWithRealTofu`, `TestLiveInfrastructure`, `TestLiveDocker`, `TestLiveNetworks`, `TestLiveVaultPKI`, `TestCertificateLifecycle` |
 | Virtual machines | libvirt / KVM: discovery of the host, domains, storage pools, volumes and networks, and virtual machine creation (thin qcow2 overlay on a base image, NIC on a libvirt network), power changes and deletion through the change pipeline, limited to machines AETHERION created; cold migration of machines between libvirt hosts (volumes with backing images, definition, hash verification, two-person cutover) | `TestLiveLibvirt`, `TestVirtualMachineLifecycle`, `TestLiveVMMigration`, `TestVirtualMachineMigration` against libvirt 10 with QEMU |
 | Hypervisors and private cloud | Proxmox VE (power, snapshots, template clones, task tracking), VMware vSphere (graceful power through VMware Tools, snapshots, template clones) and OpenStack (Keystone v3, power, images, server creation): discovery of hosts, machines, storage and networks | `TestVCSim` against govmomi's vCenter simulator; Proxmox and OpenStack against **SIMULATED** APIs only |
+| GPUs and hosted models | Kubernetes GPU discovery (capacity, model, allocated and free per node), namespace GPU quotas, model servers on GPUs from digest-pinned images, and gateway endpoints created from the discovered model server (`dedicated_gpu` with GPU model and count). [Guide](docs/guides/gpu-models.md) | `TestLiveGPUHosting` on k3s and kind, `TestHostedModelEndpoint`; GPUs advertised as extended resources, **no real GPU used** |
 | Hybrid cloud orchestration | One fleet view of the virtual machines on every private and public compute connection with normalized power state, and fleet actions (start, stop, snapshot) over a selector that become one governed change per machine on its own connection, with dry runs, a 50-machine cap and no whole-fleet default. [Guide](docs/guides/hybrid-cloud.md) | `TestHybridFleet` against vcsim over HTTPS, `TestMappingMatchesProviders`, `TestMachines` |
 | Public cloud | AWS (SigV4, AssumeRole, EC2 discovery with internet-open security groups, power, EBS snapshots, IMDSv2-only launches), Azure (Entra service principal, Resource Manager discovery, power including deallocate, managed-disk snapshots) and Google Cloud (service account JWT, Compute Engine discovery with internet-open firewall rules, power, disk snapshots). [Guide](docs/guides/public-cloud.md) | `TestLiveLocalStack` against the LocalStack 4.4 emulator; Azure and Google Cloud against **SIMULATED** APIs only. No real cloud account has been used |
 | NFS shares | NFSv3 in pure Go: exports, capacity and top-level directories; creating share directories with owner and mode, permission changes and removal of empty directories through the change pipeline | `TestLiveNFS` against NFS-Ganesha 4.3, checked with `stat` on the server |
@@ -288,7 +289,6 @@ each one cites the tests that prove it. The rest are `planned`, and none are hid
 ### On the roadmap
 
 Live Helm install (blocked in this sandbox's Kubernetes) ·
-GPU discovery, scheduling and model hosting ·
 multi-node, enterprise, bare-metal, managed-cell and hybrid deployment profiles.
 See the [roadmap](ROADMAP.md) for the order.
 
@@ -480,6 +480,7 @@ docs/           vision, ADRs, architecture, security, guides, generated catalog
 - [Virtual machines with libvirt / KVM](docs/guides/virtual-machines.md)
 - [Public cloud: AWS, Azure and Google Cloud](docs/guides/public-cloud.md)
 - [Private and hybrid cloud orchestration](docs/guides/hybrid-cloud.md)
+- [GPUs and hosted models on Kubernetes](docs/guides/gpu-models.md)
 - [NFS shares](docs/guides/nfs.md)
 - [Model evaluation and AI observability](docs/guides/model-evaluation.md)
 - [Data migrations](docs/guides/data-migrations.md)
