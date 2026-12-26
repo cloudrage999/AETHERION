@@ -6696,16 +6696,27 @@ domains:
         title: "Enterprise private cloud profile (Kubernetes, VMs)"
         mode: native
         phase: 14
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "deploy/helm/chart_test.go#TestResilientProfile"
+          - "deploy/baremetal_test.go#TestBareMetalProfile"
+          - "internal/platform/leader/leader_test.go#TestFailover"
+          - "docs/guides/deployment-profiles.md"
+        notes: "Profile combining the resilient chart on the enterprise Kubernetes platform with bare-metal workers on VMs in each network segment (outbound only, workload certificates), enterprise registry with digest pinning and IdP federation. The parts are tested; no enterprise environment has been installed end to end."
       - id: CAP-DPL-005
         title: "Bare-metal enterprise deployment profile"
         mode: native
         phase: 14
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "deploy/baremetal_test.go#TestBareMetalProfile"
+          - "deploy/baremetal/install.sh"
+          - "docs/guides/deployment-profiles.md"
+        notes: "Hardened systemd units for aetherd and aeth-worker@N with secrets as systemd credentials, and an installer that verifies release checksums (and the cosign signature when available) before installing. Tested: systemd-analyze on the units, refusal of a tampered binary, install into a scratch root, credentials kept on rerun, and the installed aetherd started from the unit's settings until ready against PostgreSQL. systemd itself is not booted in tests; no physical host install has been run."
       - id: CAP-DPL-006
         title: "Air-gapped and restricted profile with signed offline bundles and local registries"
         mode: native
@@ -6739,7 +6750,7 @@ domains:
         status: planned
         security: low
         airgap: full
-        notes: "deploy/helm/aetherion exists (non-root, read-only root filesystem, NetworkPolicy, secrets by reference, optional evaluation PostgreSQL). Rendering rules are tested offline and a server-side dry run against k3s 1.31 passes; the live install through AETHERION's Helm provider runs in CI but has not yet been observed passing: in the development sandbox the k3s node cannot start pod sandboxes (runc fails under nested cgroup v1), so this stays planned."
+        notes: "deploy/helm/aetherion exists (non-root, read-only root filesystem, NetworkPolicy, secrets by reference, optional evaluation PostgreSQL; several aetherd replicas in the resilient profile). Rendering rules are tested offline and a server-side dry run against k3s 1.31 passes. The live install through AETHERION's Helm provider (TestLiveChart) runs in the CI real-targets job on k3s and in the kind operators job, and has not yet been observed passing, so this stays planned."
       - id: CAP-DPL-010
         title: "Per-profile sizing, ports, backup/restore, upgrade, HA claims, failure modes, runbooks"
         mode: native
