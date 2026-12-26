@@ -6,7 +6,11 @@ package simulated
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
+	"os"
+	"path/filepath"
+	"regexp"
 	"sync"
 	"time"
 
@@ -16,14 +20,62 @@ import (
 // Name is the provider identifier.
 const Name = "simulated"
 
-// Provider is an in-memory fake topology of a small e-commerce platform.
+// Provider is a fake topology of a small e-commerce platform.
+//
+// The fake "cluster" state lives in this process unless AETHER_SIMULATED_STATE_DIR names a
+// directory shared by every worker (as in the Compose profile). A real system is one place that
+// every worker reaches; with several workers and per-process state, the worker that verifies a
+// change would read a different fake cluster from the one that applied it.
 type Provider struct {
 	mu    sync.Mutex
 	state map[string]map[string]int // connection -> deployment -> replicas
+	dir   string
 }
 
 // New returns a simulated provider.
-func New() *Provider { return &Provider{state: map[string]map[string]int{}} }
+func New() *Provider {
+	return &Provider{state: map[string]map[string]int{}, dir: os.Getenv("AETHER_SIMULATED_STATE_DIR")}
+}
+
+var connIDRe = regexp.MustCompile(`^[A-Za-z0-9_-]{1,80}$`)
+
+// load reads a connection's shared state from the state directory (nil when absent).
+func (p *Provider) load(conn string) map[string]int {
+	if p.dir == "" || !connIDRe.MatchString(conn) {
+		return nil
+	}
+	b, err := os.ReadFile(filepath.Join(p.dir, conn+".json"))
+	if err != nil {
+		return nil
+	}
+	var s map[string]int
+	if json.Unmarshal(b, &s) != nil {
+		return nil
+	}
+	return s
+}
+
+// save writes a connection's state atomically (write then rename), so a reader never sees a
+// partial file.
+func (p *Provider) save(conn string, s map[string]int) error {
+	if p.dir == "" || !connIDRe.MatchString(conn) {
+		return nil
+	}
+	b, _ := json.Marshal(s)
+	tmp, err := os.CreateTemp(p.dir, "."+conn+"-*")
+	if err != nil {
+		return err
+	}
+	if _, err := tmp.Write(b); err != nil {
+		tmp.Close()
+		os.Remove(tmp.Name())
+		return err
+	}
+	if err := tmp.Close(); err != nil {
+		return err
+	}
+	return os.Rename(tmp.Name(), filepath.Join(p.dir, conn+".json"))
+}
 
 var deployments = map[string]int{"storefront": 3, "checkout": 2, "payments": 2, "catalog": 2, "search": 1}
 
@@ -64,6 +116,9 @@ func (p *Provider) Health(context.Context, provider.Connection) error { return n
 func (p *Provider) replicas(conn string) map[string]int {
 	p.mu.Lock()
 	defer p.mu.Unlock()
+	if shared := p.load(conn); shared != nil {
+		p.state[conn] = shared
+	}
 	s, ok := p.state[conn]
 	if !ok {
 		s = map[string]int{}
@@ -161,7 +216,7 @@ func (p *Provider) Plan(_ context.Context, c provider.Connection, r provider.Cha
 	return pl, nil
 }
 
-// Apply updates the in-memory state.
+// Apply updates the simulated state.
 func (p *Provider) Apply(_ context.Context, c provider.Connection, r provider.ChangeRequest) (*provider.ApplyResult, error) {
 	d, n, err := p.parse(r)
 	if err != nil {
@@ -173,7 +228,11 @@ func (p *Provider) Apply(_ context.Context, c provider.Connection, r provider.Ch
 	if provider.BoolParam(r.Params, "fail_verification", false) {
 		p.state[c.ID][d] = n + 1 // simulate a controller fighting the change (drift)
 	}
+	err = p.save(c.ID, p.state[c.ID])
 	p.mu.Unlock()
+	if err != nil {
+		return nil, provider.Transient("[SIMULATED] could not write the shared simulated state", err)
+	}
 	return &provider.ApplyResult{Applied: true, Output: []string{fmt.Sprintf("[SIMULATED] deployment/%s scaled to %d", d, n)}}, nil
 }
 

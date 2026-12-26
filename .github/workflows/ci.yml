@@ -149,10 +149,14 @@ jobs:
           docker build -q --target aetherd -t aetherion/aetherd:dev . && docker build -q --target aeth-worker -t aetherion/aeth-worker:dev .
           scripts/test-targets.sh chart-images | sed "s/^export //" | tr ' ' '\n' | grep = >> "$GITHUB_ENV"
       - name: Start MinIO, Forgejo and LocalStack
+        # Each target on its own: one that cannot start is reported and its live test skips,
+        # instead of stopping every other provider test.
         run: |
-          scripts/test-targets.sh minio | sed "s/^export //" | tr ' ' '\n' | grep = >> "$GITHUB_ENV"
-          scripts/test-targets.sh forgejo | sed "s/^export //" | tr ' ' '\n' | grep = >> "$GITHUB_ENV"
-          scripts/test-targets.sh localstack | sed "s/^export //" | tr ' ' '\n' | grep = >> "$GITHUB_ENV"
+          for t in minio forgejo localstack; do
+            if ! scripts/test-targets.sh "$t" > "/tmp/target-$t.sh"; then echo "::warning::$t did not start; its live test will be skipped"; continue; fi
+            if ! grep -q = "/tmp/target-$t.sh"; then echo "::warning::$t is not available; its live test will be skipped"; continue; fi
+            sed "s/^export //" "/tmp/target-$t.sh" | tr ' ' '\n' | grep = >> "$GITHUB_ENV"
+          done
       - name: Provider tests (live)
         run: go test -count=1 -v ./providers/...
       - name: Helm chart installed into k3s with AETHERION's Helm provider (live)

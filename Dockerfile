@@ -3,7 +3,7 @@
 #   aetherd      control plane (API + console + workflow engine)
 #   aeth-worker  execution plane (no database access)
 #   aeth         CLI
-ARG GO_VERSION=1.26
+ARG GO_VERSION=1.26.12
 ARG NODE_VERSION=22
 
 FROM node:${NODE_VERSION}-alpine AS web
@@ -42,6 +42,8 @@ ENTRYPOINT ["/usr/local/bin/aetherd"]
 
 FROM gcr.io/distroless/static-debian12:nonroot AS aeth-worker
 COPY --from=build /out/aeth-worker /usr/local/bin/aeth-worker
+# Owned by the runtime user, so a fresh named volume for the shared simulated state is writable.
+COPY --from=build --chown=65532:65532 /out/blobs /var/lib/aetherion/simulated
 USER nonroot:nonroot
 ENTRYPOINT ["/usr/local/bin/aeth-worker"]
 
