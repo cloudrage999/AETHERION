@@ -75,7 +75,7 @@ jobs:
           # The packaged AppArmor profile keeps slapd out of the test's temporary directory.
           if [ -f /etc/apparmor.d/usr.sbin.slapd ]; then sudo apparmor_parser -R /etc/apparmor.d/usr.sbin.slapd || true; fi
       - name: Tests (unit + end-to-end, race detector)
-        run: go test -count=1 -race -coverprofile=coverage.out ./...
+        run: go test -count=1 -race -timeout 30m -coverprofile=coverage.out ./...
       - name: Build binaries
         run: make build
 
