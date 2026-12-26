@@ -47,6 +47,7 @@ madmin-go v4.11.1, MinIO's own admin client.
 - `TestSimulatedMinIO` runs every operation against a **simulated** admin API. The simulated
   server recomputes each request's signature and decrypts the encrypted bodies, but it is not
   MinIO.
-- `TestLiveMinIO` runs the same cycle against
-  `minio/minio:RELEASE.2025-04-22T22-12-26Z` in CI (`scripts/test-targets.sh minio`). It has not
-  been observed passing yet, because AETHERION's development workspace cannot pull that image.
+- `TestLiveMinIO` runs the same cycle against real MinIO `RELEASE.2025-04-22T22-12-26Z`
+  (`scripts/test-targets.sh minio`). MinIO no longer publishes that image on Docker Hub, so the
+  script builds the release from its Go module source when no image can be pulled. It passes
+  in AETHERION's development workspace against that build.
