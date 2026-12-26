@@ -15,6 +15,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 )
@@ -174,12 +175,18 @@ func TestBareMetalProfile(t *testing.T) {
 	defer cancel()
 	cmd := exec.CommandContext(ctx, filepath.Join(root, "usr/local/bin/aetherd"))
 	cmd.Env = env
-	var logs bytes.Buffer
-	cmd.Stdout, cmd.Stderr = &logs, &logs
+	logs := &lockedBuffer{}
+	cmd.Stdout, cmd.Stderr = logs, logs
 	if err := cmd.Start(); err != nil {
 		t.Fatal(err)
 	}
-	defer func() { cancel(); cmd.Wait() }()
+	stopped := false
+	defer func() {
+		if !stopped {
+			cancel()
+			cmd.Wait()
+		}
+	}()
 	deadline := time.Now().Add(60 * time.Second)
 	for {
 		resp, err := http.Get("http://" + addr + "/readyz")
@@ -194,7 +201,29 @@ func TestBareMetalProfile(t *testing.T) {
 		}
 		time.Sleep(300 * time.Millisecond)
 	}
+	// Stop it first, so the check covers everything it wrote, shutdown included.
+	cancel()
+	cmd.Wait()
+	stopped = true
 	if strings.Contains(logs.String(), before["master-key"]) || strings.Contains(logs.String(), before["bootstrap-admin-password"]) {
 		t.Fatal("a credential appeared in the logs")
 	}
+}
+
+// lockedBuffer collects a child process's output while the test reads it.
+type lockedBuffer struct {
+	mu sync.Mutex
+	b  bytes.Buffer
+}
+
+func (l *lockedBuffer) Write(p []byte) (int, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.b.Write(p)
+}
+
+func (l *lockedBuffer) String() string {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.b.String()
 }
