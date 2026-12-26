@@ -1,0 +1,60 @@
+# AETHERION control plane on a host (bare-metal and VM profiles, CAP-DPL-005 / CAP-DPL-004).
+# Secrets come from systemd credentials (files under /etc/aetherion/credentials, mode 0600,
+# owned by root), never from the environment file. Install with deploy/baremetal/install.sh.
+[Unit]
+Description=AETHERION control plane (aetherd)
+Documentation=https://github.com/cloudrage999/AETHERION/blob/main/docs/guides/deployment-profiles.md
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=aetherion
+Group=aetherion
+EnvironmentFile=/etc/aetherion/aetherd.env
+LoadCredential=database-url:/etc/aetherion/credentials/database-url
+LoadCredential=master-key:/etc/aetherion/credentials/master-key
+LoadCredential=worker-token:/etc/aetherion/credentials/worker-token
+LoadCredential=bootstrap-admin-password:/etc/aetherion/credentials/bootstrap-admin-password
+Environment=AETHER_DATABASE_URL_FILE=%d/database-url
+Environment=AETHER_MASTER_KEY_FILE=%d/master-key
+Environment=AETHER_WORKER_TOKEN_FILE=%d/worker-token
+Environment=AETHER_BOOTSTRAP_ADMIN_PASSWORD_FILE=%d/bootstrap-admin-password
+Environment=AETHER_BLOB_DIR=/var/lib/aetherion/blobs
+Environment=AETHER_WEB_DIR=/usr/local/share/aetherion/web
+StateDirectory=aetherion aetherion/blobs
+StateDirectoryMode=0700
+ExecStart=/usr/local/bin/aetherd
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=30
+LimitNOFILE=65536
+
+# Hardening: aetherd needs the network, its state directory and nothing else.
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictSUIDSGID=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RemoveIPC=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target
