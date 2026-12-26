@@ -6760,10 +6760,16 @@ domains:
         title: "Helm chart for Kubernetes installation"
         mode: native
         phase: 5
-        status: planned
+        status: prototype
         security: low
         airgap: full
-        notes: "deploy/helm/aetherion exists (non-root, read-only root filesystem, NetworkPolicy, secrets by reference, optional evaluation PostgreSQL; several aetherd replicas in the resilient profile). Rendering rules are tested offline and a server-side dry run against k3s 1.31 passes. The live install through AETHERION's Helm provider (TestLiveChart) runs in the CI real-targets job on k3s and in the kind operators job, and has not yet been observed passing, so this stays planned."
+        evidence:
+          - "deploy/helm/chart_test.go#TestLiveChart"
+          - "deploy/helm/chart_test.go#TestChartRenders"
+          - "deploy/helm/chart_test.go#TestResilientProfile"
+          - "deploy/helm/chart_test.go#TestCellReportingValues"
+          - "docs/guides/kubernetes.md"
+        notes: "deploy/helm/aetherion: non-root, read-only root filesystem, NetworkPolicy, secrets by reference, optional evaluation PostgreSQL, several aetherd replicas in the resilient profile. TestLiveChart installs the chart into k3s through AETHERION's Helm provider with images built from this tree, and was observed passing in the CI real-targets job (k3s). The kind operators job runs it too. Upgrades between chart releases are not tested yet."
       - id: CAP-DPL-010
         title: "Per-profile sizing, ports, backup/restore, upgrade, HA claims, failure modes, runbooks"
         mode: native

@@ -42,7 +42,11 @@ func gpuOps() []provider.OperationSpec {
 }
 
 // expand turns a GPU operation into the kubernetes.apply request it runs as.
+// Every other operation passes through unchanged.
 func expand(r provider.ChangeRequest) (provider.ChangeRequest, error) {
+	if r.Operation != "kubernetes.set_gpu_quota" && r.Operation != "kubernetes.deploy_model" {
+		return r, nil
+	}
 	p := r.Params
 	ns := provider.StringParam(p, "namespace")
 	if !dnsLabel.MatchString(ns) {
