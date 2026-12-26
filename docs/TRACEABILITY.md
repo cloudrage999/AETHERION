@@ -578,6 +578,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-CHG-009` | Cancellation semantics (cancel after non-compensable step yields partially_applied) | 🟡 prototype |  | `internal/change/cancel.go`<br/>`internal/api/kernel_e2e_test.go#TestChangeLedgerAndCancellation` |
 | `CAP-DPL-001` | Local evaluation profile (single node / Compose, explicitly non-HA) | 🟡 prototype |  | `scripts/compose-smoke.sh`<br/>`deploy/compose/compose.yaml` |
 | `CAP-DPL-002` | Small self-hosted profile | 🟡 prototype |  | `scripts/small-smoke.sh`<br/>`deploy/small/compose.yaml`<br/>`internal/platform/config/config_test.go#TestFileSecrets`<br/>`docs/guides/small-profile.md` |
+| `CAP-DPL-003` | Resilient multi-node profile | 🟡 prototype |  | `internal/platform/leader/leader_test.go#TestFailover`<br/>`deploy/helm/chart_test.go#TestResilientProfile`<br/>`docs/guides/deployment-profiles.md` |
 | `CAP-DPL-006` | Air-gapped and restricted profile with signed offline bundles and local registries | 🟡 prototype |  | `pkg/offline/offline_test.go#TestLiveImagePush`<br/>`deploy/helm/chart_test.go#TestChartRenders`<br/>`docs/guides/offline-updates.md` |
 | `CAP-DPL-010` | Per-profile sizing, ports, backup/restore, upgrade, HA claims, failure modes, runbooks | 🟡 prototype |  | `deploy/profiles_test.go#TestProfileReference`<br/>`docs/guides/deployment-profiles.md` |
 | `CAP-REL-001` | Circuit breakers, bulkheads, load shedding, timeouts and retry budgets | 🟡 prototype |  | `internal/worker/breaker.go`<br/>`internal/worker/breaker_test.go#TestBreaker`<br/>`internal/platform/httpx/shed_test.go#TestLoadShedder`<br/>`internal/workflow/workflow.go` |
@@ -601,4 +602,4 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 ## Planned capabilities by phase
 
 - **Phase 5** (1): CAP-DPL-009
-- **Phase 14** (5): CAP-DPL-003, CAP-DPL-004, CAP-DPL-005, CAP-DPL-007, CAP-DPL-008
+- **Phase 14** (4): CAP-DPL-004, CAP-DPL-005, CAP-DPL-007, CAP-DPL-008

@@ -10,6 +10,7 @@ import (
 	"crypto/tls"
 	"errors"
 	"fmt"
+	"github.com/aetherion/aetherion/internal/platform/leader"
 	"github.com/aetherion/aetherion/pkg/pqc"
 	"net/http"
 	"os"
@@ -92,28 +93,35 @@ func main() {
 	go srv.PM.RunDelivery(ctx, 10*time.Second)
 	ai.AllowPrivateURLs = os.Getenv("AETHER_AI_ALLOW_PRIVATE_URLS") == "true"
 	brokerage.AllowPrivateFeeds = os.Getenv("AETHER_BROKERAGE_ALLOW_PRIVATE_FEEDS") == "true"
-	go srv.AI.RunHousekeeping(ctx, time.Minute, srv.Log.Error)
+	// Replica-safe loops (rows claimed with FOR UPDATE SKIP LOCKED) run on every replica.
 	if cfg.TTLReconcileSec > 0 {
 		go srv.Environments.RunReconciler(ctx, time.Duration(cfg.TTLReconcileSec)*time.Second)
 	}
 	if cfg.OpsTickSec > 0 {
-		go srv.FinOps.RunAutoRemediation(ctx, 5*time.Minute)
-	}
-
-	if cfg.BackupTickSec > 0 {
-		go srv.Backups.RunScheduler(ctx, time.Duration(cfg.BackupTickSec)*time.Second)
-		go srv.DR.RunScheduler(ctx, time.Duration(cfg.BackupTickSec)*time.Second)
-		go srv.Remote.RunScheduler(ctx, 30*time.Second)
-		go srv.Oracle.RunScheduler(ctx, 15*time.Minute)
-		go srv.Memory.RunScheduler(ctx, time.Hour)
-	}
-	if cfg.OpsTickSec > 0 {
 		go srv.Ops.RunTicker(ctx, time.Duration(cfg.OpsTickSec)*time.Second)
 	}
-	go srv.Workspaces.RunSweeper(ctx, time.Minute)
-	if cfg.ComplianceTickSec > 0 {
-		go srv.Compliance.RunScheduler(ctx, time.Duration(cfg.ComplianceTickSec)*time.Second)
-	}
+	// Schedulers that must not run twice run only on the elected replica (CAP-DPL-003): with one
+	// replica it always leads; with several, another takes over if the leader dies.
+	el := &leader.Elector{Pool: srv.DB.Pool, Key: leader.Key, Log: log}
+	srv.SchedulerLeader = el.Leading
+	go el.Run(ctx, func(ctx context.Context) {
+		go srv.AI.RunHousekeeping(ctx, time.Minute, srv.Log.Error)
+		if cfg.OpsTickSec > 0 {
+			go srv.FinOps.RunAutoRemediation(ctx, 5*time.Minute)
+		}
+		if cfg.BackupTickSec > 0 {
+			go srv.Backups.RunScheduler(ctx, time.Duration(cfg.BackupTickSec)*time.Second)
+			go srv.DR.RunScheduler(ctx, time.Duration(cfg.BackupTickSec)*time.Second)
+			go srv.Remote.RunScheduler(ctx, 30*time.Second)
+			go srv.Oracle.RunScheduler(ctx, 15*time.Minute)
+			go srv.Memory.RunScheduler(ctx, time.Hour)
+		}
+		go srv.Workspaces.RunSweeper(ctx, time.Minute)
+		if cfg.ComplianceTickSec > 0 {
+			go srv.Compliance.RunScheduler(ctx, time.Duration(cfg.ComplianceTickSec)*time.Second)
+		}
+		<-ctx.Done()
+	})
 
 	hs := &http.Server{Addr: cfg.Listen, Handler: srv.Handler(), ReadHeaderTimeout: 10 * time.Second,
 		ReadTimeout: 60 * time.Second, IdleTimeout: 120 * time.Second, MaxHeaderBytes: 64 << 10}

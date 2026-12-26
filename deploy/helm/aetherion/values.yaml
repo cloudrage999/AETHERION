@@ -1,5 +1,7 @@
-# AETHERION on Kubernetes. One control-plane replica (the blob store is a ReadWriteOnce volume),
-# any number of workers. This chart does not claim high availability: see docs/guides/kubernetes.md.
+# AETHERION on Kubernetes. By default one control-plane replica (the blob store is a
+# ReadWriteOnce volume) and any number of workers. The resilient profile (CAP-DPL-003) runs
+# several aetherd replicas: set aetherd.replicas, a ReadWriteMany blob volume and an external
+# highly available PostgreSQL. See docs/guides/deployment-profiles.md.
 
 # Air-gapped installs (CAP-DPL-006): push the images of a signed offline bundle to a local
 # registry with `aeth offline apply --registry`, then set global.imageRegistry to it and pin
@@ -30,6 +32,9 @@ config:
   extraEnv: []   # [{name: AETHER_RATE_LIMIT_PER_MIN, value: "600"}]
 
 aetherd:
+  # More than 1 needs persistence.accessMode ReadWriteMany and an external PostgreSQL. Singleton
+  # schedulers run on one elected replica; requests and replica-safe loops run on all.
+  replicas: 1
   resources:
     requests: {cpu: 100m, memory: 256Mi}
     limits: {memory: 1Gi}
@@ -37,6 +42,7 @@ aetherd:
     enabled: true
     size: 10Gi
     storageClass: ""
+    accessMode: ReadWriteOnce   # ReadWriteMany for aetherd.replicas > 1
   nodeSelector: {}
   tolerations: []
   affinity: {}
