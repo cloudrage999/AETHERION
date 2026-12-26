@@ -2,10 +2,12 @@ package opentofu
 
 import (
 	"context"
+	"fmt"
 	"os"
 	"os/exec"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/aetherion/aetherion/pkg/provider"
 )
@@ -212,5 +214,58 @@ func TestThirdPartyProviderFromMirror(t *testing.T) {
 	lock, _ := os.ReadFile(p.Root + "/c3/pets/.terraform.lock.hcl")
 	if !strings.Contains(string(lock), `"registry.opentofu.org/hashicorp/random"`) || !strings.Contains(string(lock), `"3.7.2"`) {
 		t.Fatalf("lock file: %s", lock)
+	}
+}
+
+// TestSharedStateAcrossWorkers runs a workspace with the pg state backend from two provider
+// instances with separate directories (two workers): one plans, the other applies, the first
+// verifies and the second discovers, all against one state in PostgreSQL.
+func TestSharedStateAcrossWorkers(t *testing.T) {
+	dsn := os.Getenv("AETHER_TEST_DATABASE_URL")
+	w1, w2 := New(), New()
+	if _, err := exec.LookPath(w1.Binary); err != nil || dsn == "" {
+		t.Skip("needs tofu (AETHER_TOFU_BIN) and PostgreSQL (AETHER_TEST_DATABASE_URL)")
+	}
+	if !strings.Contains(dsn, "sslmode=") {
+		dsn += map[bool]string{true: "&", false: "?"}[strings.Contains(dsn, "?")] + "sslmode=disable"
+	}
+	w1.Root, w2.Root = t.TempDir(), t.TempDir()
+	ws := fmt.Sprintf("shared-%d", time.Now().UnixNano()%1e8)
+	conn := provider.Connection{ID: "c2", Config: map[string]any{"workspace": ws, "state_backend": "pg"}, Secret: `{"PG_CONN_STR":"` + dsn + `"}`}
+	ctx := context.Background()
+	noSecret := conn
+	noSecret.Secret = ""
+	if err := w1.Health(ctx, noSecret); err == nil {
+		t.Fatal("pg backend without PG_CONN_STR must be refused")
+	}
+	if _, err := w1.Plan(ctx, conn, provider.ChangeRequest{Operation: "opentofu.apply", Params: map[string]any{"files": map[string]any{"main.tf": `terraform {
+  backend "local" {}
+}`}}}); err == nil || !strings.Contains(err.Error(), "backend") {
+		t.Fatalf("a module's own backend must be refused: %v", err)
+	}
+	r := provider.ChangeRequest{Operation: "opentofu.apply", Params: map[string]any{"files": map[string]any{"main.tf": mainTF}, "variables": map[string]any{"size": 3}}}
+	if _, err := w1.Plan(ctx, conn, r); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := w2.Apply(ctx, conn, r); err != nil {
+		t.Fatal(err)
+	}
+	if v, err := w1.Verify(ctx, conn, r); err != nil || v.Outcome != provider.Verified {
+		t.Fatalf("verify on the other worker: %+v %v", v, err)
+	}
+	obs, err := w2.Discover(ctx, conn)
+	if err != nil || len(obs.Entities) != 3 {
+		t.Fatalf("discover from shared state: %+v %v", obs, err)
+	}
+	if _, err := os.Stat(w2.Root + "/c2/" + ws + "/terraform.tfstate"); err == nil {
+		t.Fatal("state was written locally")
+	}
+	d := r
+	d.Operation = "opentofu.destroy"
+	if _, err := w1.Apply(ctx, conn, d); err != nil {
+		t.Fatal(err)
+	}
+	if v, err := w2.Verify(ctx, conn, d); err != nil || v.Outcome != provider.Verified {
+		t.Fatalf("destroy verify: %+v %v", v, err)
 	}
 }

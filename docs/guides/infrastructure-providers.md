@@ -83,7 +83,17 @@ connection at the mirror and allow the provider:
 A provider that is in the mirror but not in `allowed_providers` is refused before it runs.
 The lock file records the mirrored build.
 
-Limitations: state is local to the worker that owns the workspace. Of the third-party
+### Shared state for several workers
+
+By default a workspace's state lives on the worker that ran it. With more than one worker, the
+plan, apply and verify jobs of one change can land on different workers. Set
+`state_backend: pg` on the connection and put `PG_CONN_STR` (a PostgreSQL connection string)
+in its secret. State then lives in PostgreSQL in the schema `aetherion_<workspace>` and is
+locked with advisory locks, so any worker can plan, apply, verify and discover. Modules may not
+declare their own `backend`: the connection decides where state lives. `TestSharedStateAcrossWorkers`
+plans on one worker, applies on a second and verifies on the first against real PostgreSQL.
+
+Limitations: with the default local backend, state is local to the worker that owns the workspace. Of the third-party
 providers only `hashicorp/random` is exercised in tests; providers that need cloud
 credentials get them only from the connection secret and are untested.
 
