@@ -48,9 +48,16 @@ type env struct {
 	ctx context.Context
 }
 
-func setup(t *testing.T) *env {
+func setup(t *testing.T) *env { t.Helper(); return setupCell(t, "cell-test", "acme") }
+
+// setupCell starts an independent installation (its own database) as the named cell.
+func setupCell(t *testing.T, cell, org string) *env {
 	t.Helper()
-	url := dbtest.Fresh(t, "api")
+	name := "api"
+	if cell != "cell-test" {
+		name = "api_" + cell // a database of its own, so several cells run side by side
+	}
+	url := dbtest.Fresh(t, name)
 	ctx := context.Background()
 	d, err := db.Open(ctx, url, 10)
 	if err != nil {
@@ -59,8 +66,8 @@ func setup(t *testing.T) *env {
 	if _, err := d.Migrate(ctx); err != nil {
 		t.Fatal(err)
 	}
-	cfg := &config.Config{Listen: ":0", DatabaseURL: url, CellID: "cell-test", CellRegion: "test", BlobDir: t.TempDir(), WebDir: t.TempDir(),
-		LogLevel: "error", SessionTTL: time.Hour, BootstrapEmail: adminEmail, BootstrapPass: adminPass, BootstrapOrg: "acme",
+	cfg := &config.Config{Listen: ":0", DatabaseURL: url, CellID: cell, CellRegion: "test", BlobDir: t.TempDir(), WebDir: t.TempDir(),
+		LogLevel: "error", SessionTTL: time.Hour, BootstrapEmail: adminEmail, BootstrapPass: adminPass, BootstrapOrg: org,
 		WorkerToken: workerTok, MasterKey: bytes.Repeat([]byte{7}, 32), RateLimitPerMin: 100000,
 		ProviderPlugins: os.Getenv("AETHER_TEST_PROVIDER_PLUGINS"), SecretPlugins: os.Getenv("AETHER_TEST_SECRET_PLUGINS")}
 	var logw io.Writer = io.Discard

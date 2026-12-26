@@ -40,9 +40,14 @@ type Config struct {
 	OpenBaoAddr       string
 	// ProviderPlugins and SecretPlugins list operator-installed plugin executables as JSON
 	// (AETHER_PROVIDER_PLUGINS, AETHER_SECRET_PLUGINS), CAP-PRV-005 and CAP-SEC-015.
-	ProviderPlugins  string
-	SecretPlugins    string
-	PublicURL        string
+	ProviderPlugins string
+	SecretPlugins   string
+	PublicURL       string
+	// DirectoryURL and DirectoryToken make this cell report to a global management plane
+	// (CAP-DPL-007, CAP-DPL-008). The cell connects out; the plane never connects in.
+	DirectoryURL     string
+	DirectoryToken   string
+	DirectoryEvery   time.Duration
 	OpenBaoToken     string
 	OpenBaoNamespace string
 	// TLS (CAP-SEC-017/019): when both files are set aetherd serves HTTPS itself, which is
@@ -91,6 +96,9 @@ func Load() (*Config, error) {
 		ProviderPlugins:   os.Getenv("AETHER_PROVIDER_PLUGINS"),
 		SecretPlugins:     os.Getenv("AETHER_SECRET_PLUGINS"),
 		PublicURL:         os.Getenv("AETHER_PUBLIC_URL"),
+		DirectoryURL:      os.Getenv("AETHER_DIRECTORY_URL"),
+		DirectoryToken:    sec["AETHER_DIRECTORY_TOKEN"],
+		DirectoryEvery:    envDuration("AETHER_DIRECTORY_EVERY", time.Minute),
 		OpenBaoToken:      sec["AETHER_OPENBAO_TOKEN"],
 		OpenBaoNamespace:  os.Getenv("AETHER_OPENBAO_NAMESPACE"),
 		TLSCertFile:       os.Getenv("AETHER_TLS_CERT_FILE"),
@@ -140,6 +148,12 @@ func (c *Config) Validate() error {
 	default:
 		errs = append(errs, errors.New("AETHER_WORKER_AUTH must be token, mtls or mtls+token"))
 	}
+	if (c.DirectoryURL == "") != (c.DirectoryToken == "") {
+		errs = append(errs, errors.New("set both AETHER_DIRECTORY_URL and AETHER_DIRECTORY_TOKEN (or _FILE), or neither"))
+	}
+	if c.DirectoryURL != "" && c.DirectoryEvery < 10*time.Second {
+		errs = append(errs, errors.New("AETHER_DIRECTORY_EVERY must be at least 10s"))
+	}
 	if (c.TLSCertFile == "") != (c.TLSKeyFile == "") {
 		errs = append(errs, errors.New("set both AETHER_TLS_CERT_FILE and AETHER_TLS_KEY_FILE, or neither"))
 	}
@@ -166,7 +180,7 @@ func (c *Config) Validate() error {
 
 // fileSecrets may be given as NAME_FILE (a path) instead of NAME, so container secrets and
 // mounted files never have to pass through the process environment of the orchestrator.
-var fileSecrets = []string{"AETHER_DATABASE_URL", "AETHER_MASTER_KEY", "AETHER_WORKER_TOKEN", "AETHER_BOOTSTRAP_ADMIN_PASSWORD", "AETHER_OPENBAO_TOKEN"}
+var fileSecrets = []string{"AETHER_DATABASE_URL", "AETHER_MASTER_KEY", "AETHER_WORKER_TOKEN", "AETHER_BOOTSTRAP_ADMIN_PASSWORD", "AETHER_OPENBAO_TOKEN", "AETHER_DIRECTORY_TOKEN"}
 
 // SecretEnv returns NAME, or the contents of the file named by NAME_FILE (trailing newlines
 // removed). Setting both, or pointing at an empty or unreadable file, is an error.

@@ -972,6 +972,14 @@ class _Operations:
         """Support bundle (versions, redacted config, migrations, DB and queue health, recent failures); scanned for secrets; audited (GET /orgs/{org}/diagnostics)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/diagnostics", query, None)
 
+    def directory_report(self, query=None, body=None):
+        """Cell report to the global plane (organization slugs, version, readiness, worker count), authenticated by the cell's report token (POST /directory/report)"""
+        return self.request("POST", f"/directory/report", query, body)
+
+    def directory_route(self, org, query=None):
+        """Which cell serves an organization, with its address (public) (GET /directory/route/{org})"""
+        return self.request("GET", f"/directory/route/{_q(org, safe='')}", query, None)
+
     def disable_service_account(self, org, id, query=None, body=None):
         """Disable a service account and revoke its tokens (POST /orgs/{org}/service-accounts/{id}/disable)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/service-accounts/{_q(id, safe='')}/disable", query, body)
@@ -1271,6 +1279,10 @@ class _Operations:
     def get_deployment(self, org, id, query=None):
         """A deployment (GET /orgs/{org}/deployments/{id})"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/deployments/{_q(id, safe='')}", query, None)
+
+    def get_directory_cell(self, id, query=None):
+        """Read a directory cell with its change history (platform administrators) (GET /platform/directory/cells/{id})"""
+        return self.request("GET", f"/platform/directory/cells/{_q(id, safe='')}", query, None)
 
     def get_doc(self, org, slug, query=None):
         """Read a document (?version= for history) (GET /orgs/{org}/knowledge/{slug})"""
@@ -1971,6 +1983,10 @@ class _Operations:
     def list_deployments(self, org, query=None):
         """Deployments (GET /orgs/{org}/deployments)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/deployments", query, None)
+
+    def list_directory_cells(self, query=None):
+        """List cells of the global management plane with kind, health, last report and routed organization count (platform administrators) (GET /platform/directory/cells)"""
+        return self.request("GET", f"/platform/directory/cells", query, None)
 
     def list_doc_builds(self, org, query=None):
         """List documentation builds (query repository); logs are left out (GET /orgs/{org}/doc-builds)"""
@@ -2784,6 +2800,10 @@ class _Operations:
         """Regenerate recommendations from current findings (POST /orgs/{org}/cost-recommendations/refresh)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/cost-recommendations/refresh", query, None)
 
+    def register_directory_cell(self, query=None, body=None):
+        """Register a managed or customer-controlled cell; returns its report token once (platform administrators) (POST /platform/directory/cells)"""
+        return self.request("POST", f"/platform/directory/cells", query, body)
+
     def reject_allocation(self, org, id, query=None, body=None):
         """Reject a requested allocation (POST /orgs/{org}/resource-allocations/{id}/reject)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/resource-allocations/{_q(id, safe='')}/reject", query, body)
@@ -2871,6 +2891,10 @@ class _Operations:
     def retire_connection(self, org, id, query=None, body=None):
         """Retire a connection (refused with work in flight) (POST /orgs/{org}/connections/{id}/retire)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/connections/{_q(id, safe='')}/retire", query, body)
+
+    def retire_directory_cell(self, id, query=None):
+        """Retire a cell: drop its routes and refuse its reports (platform administrators) (POST /platform/directory/cells/{id}/retire)"""
+        return self.request("POST", f"/platform/directory/cells/{_q(id, safe='')}/retire", query, None)
 
     def retire_resource(self, org, id, query=None, body=None):
         """Retire a resource (no open allocations allowed); the record is kept (POST /orgs/{org}/resources/{id}/retire)"""
