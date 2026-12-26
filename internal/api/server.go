@@ -775,6 +775,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET "+o+"/ai/evals/{id}", s.authn(s.getEvalRun))
 	mux.HandleFunc("GET "+o+"/ai/endpoints", s.authn(s.listAIEndpoints))
 	mux.HandleFunc("POST "+o+"/ai/endpoints", s.authn(s.createAIEndpoint))
+	mux.HandleFunc("POST "+o+"/ai/endpoints/from-workload", s.authn(s.createHostedAIEndpoint))
 	mux.HandleFunc("POST "+o+"/ai/endpoints/{id}/enable", s.authn(s.setAIEndpoint(true)))
 	mux.HandleFunc("POST "+o+"/ai/endpoints/{id}/disable", s.authn(s.setAIEndpoint(false)))
 	mux.HandleFunc("POST "+o+"/ai/endpoints/{id}/check", s.authn(s.checkAIEndpoint))

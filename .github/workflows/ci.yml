@@ -162,7 +162,7 @@ jobs:
       - name: Helm chart installed into k3s with AETHERION's Helm provider (live)
         run: go test -count=1 -v -timeout 20m ./deploy/helm/
       - name: End-to-end through the change engine (live)
-        run: go test -count=1 -v -run 'TestLiveInfrastructure|TestLiveObservability|TestLiveJaegerExport|TestLiveTransfers|TestKafkaBus|TestNATSBus|TestLoadTests' ./internal/api ./pkg/tracing ./internal/events/bus
+        run: go test -count=1 -v -run 'TestLiveInfrastructure|TestLiveObservability|TestLiveJaegerExport|TestLiveTransfers|TestKafkaBus|TestNATSBus|TestLoadTests|TestHostedModelEndpoint' ./internal/api ./pkg/tracing ./internal/events/bus
       - name: Stop targets
         if: always()
         run: scripts/test-targets.sh down

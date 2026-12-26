@@ -48,7 +48,7 @@ func (p *Provider) Describe() provider.Capabilities {
 			{Name: "allow_cluster_scoped", Type: "bool", Default: false, Description: "Allow creating and deleting namespaces"},
 		},
 		SecretHint: "A service account bearer token, stored as a secret reference. Grant it only the namespaces and verbs you want AETHERION to use.",
-		Operations: []provider.OperationSpec{
+		Operations: append([]provider.OperationSpec{
 			{Name: "kubernetes.apply", Title: "Apply manifest (server-side apply)", Support: provider.SupportedWithLimits, BaseRisk: "medium",
 				Description: "Server-side applies up to 50 objects with field manager aetherion. The plan is a server dry run with admission; verification re-runs the dry run to prove no difference remains and waits for workload rollouts.",
 				Idempotent:  true, PlanExact: true, Rollback: "apply the previous objects recorded in the plan (facts.previous) as a new change; new objects are removed with kubernetes.delete",
@@ -66,7 +66,7 @@ func (p *Provider) Describe() provider.Capabilities {
 				Description: "Deletes one object with foreground propagation and verifies it is gone.", Idempotent: true, PlanExact: true,
 				Rollback: "re-apply the object recorded in the plan (facts.previous); data in deleted volumes is not recoverable",
 				Params:   []provider.ParamSpec{{Name: "kind", Type: "string", Required: true}, {Name: "namespace", Type: "string"}, {Name: "name", Type: "string", Required: true}, wait}},
-		},
+		}, gpuOps()...),
 		Limitations: []string{
 			"Bearer-token authentication only; client certificates and exec plugins are not supported.",
 			"Secret objects are never read: discovery lists no secrets and certificate expiry is not inspected.",
@@ -183,6 +183,10 @@ func target(c *client, r provider.ChangeRequest) (object, error) {
 
 // Plan computes the exact effect with a server dry run.
 func (p *Provider) Plan(ctx context.Context, conn provider.Connection, r provider.ChangeRequest) (*provider.Plan, error) {
+	r, err := expand(r)
+	if err != nil {
+		return nil, err
+	}
 	c, err := newClient(conn)
 	if err != nil {
 		return nil, err
@@ -314,6 +318,10 @@ func (p *Provider) planDelete(ctx context.Context, c *client, r provider.ChangeR
 
 // Apply performs the change. Its result is never treated as proof of success.
 func (p *Provider) Apply(ctx context.Context, conn provider.Connection, r provider.ChangeRequest) (*provider.ApplyResult, error) {
+	r, err := expand(r)
+	if err != nil {
+		return nil, err
+	}
 	c, err := newClient(conn)
 	if err != nil {
 		return nil, err
@@ -401,6 +409,10 @@ func rollout(kind string, live map[string]any) (bool, string) {
 
 // Verify re-reads the cluster independently of what Apply reported.
 func (p *Provider) Verify(ctx context.Context, conn provider.Connection, r provider.ChangeRequest) (*provider.VerifyResult, error) {
+	r, err := expand(r)
+	if err != nil {
+		return nil, err
+	}
 	c, err := newClient(conn)
 	if err != nil {
 		return nil, err

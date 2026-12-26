@@ -568,6 +568,10 @@ class _Operations:
         """Create a source-control migration between two Git connections (owner/name repositories; target_prefix sets the target owner) (POST /orgs/{org}/git-migrations)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/git-migrations", query, body)
 
+    def create_hosted_a_i_endpoint(self, org, query=None, body=None):
+        """Publish a model server hosted on Kubernetes (a discovered model-server Deployment) as a gateway endpoint; dedicated_gpu with the GPU model and count when known (POST /orgs/{org}/ai/endpoints/from-workload)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/ai/endpoints/from-workload", query, body)
+
     def create_idea(self, org, query=None, body=None):
         """Record a product idea: problem, audience, value and constraints (budget, deadline, compliance) (POST /orgs/{org}/product-ideas)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/product-ideas", query, body)

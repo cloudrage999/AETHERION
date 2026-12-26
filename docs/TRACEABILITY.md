@@ -477,6 +477,10 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-PMC-009` | Documentation platform integration | 🟡 prototype |  | `internal/api/pm_e2e_test.go#TestProjectManagement` |
 | `CAP-PMC-010` | Change management system integration | 🟡 prototype |  | `internal/api/pm_e2e_test.go#TestProjectManagement`<br/>`internal/pm/sync.go` |
 | `CAP-PMC-011` | Incident and on-call tool integration | 🟡 prototype |  | `internal/api/pm_e2e_test.go#TestProjectManagement` |
+| `CAP-AIC-001` | GPU resource discovery and provisioning | 🟡 prototype |  | `providers/kubernetes/gpu_live_test.go#TestLiveGPUHosting`<br/>`internal/api/aihosted_e2e_test.go#TestHostedModelEndpoint` |
+| `CAP-AIC-002` | GPU scheduling and allocation | 🟡 prototype |  | `providers/kubernetes/gpu_live_test.go#TestLiveGPUHosting` |
+| `CAP-AIC-003` | Model hosting | 🟡 prototype |  | `providers/kubernetes/gpu_live_test.go#TestLiveGPUHosting` |
+| `CAP-AIC-004` | Model inference endpoints | 🟡 prototype |  | `internal/api/aihosted_e2e_test.go#TestHostedModelEndpoint` |
 | `CAP-AIC-005` | LLM gateway (routing, fallback, quotas, cost, rate limits, redaction, residency, health, tracing) | 🟡 prototype |  | `internal/ai/gateway.go`<br/>`internal/ai/providers.go`<br/>`internal/ai/guard.go`<br/>`internal/api/ai_e2e_test.go#TestAIGateway` |
 | `CAP-AIC-006` | Model registry and versioning | 🟡 prototype |  | `internal/ai/gateway.go`<br/>`internal/api/ai_e2e_test.go#TestAIGateway` |
 | `CAP-AIC-007` | Model evaluation | 🟡 prototype |  | `internal/aieval/aieval_test.go#TestScore`<br/>`internal/api/aieval_e2e_test.go#TestModelEvaluationAndMonitoring` |
@@ -597,5 +601,4 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 ## Planned capabilities by phase
 
 - **Phase 5** (1): CAP-DPL-009
-- **Phase 12** (4): CAP-AIC-001, CAP-AIC-002, CAP-AIC-003, CAP-AIC-004
 - **Phase 14** (5): CAP-DPL-003, CAP-DPL-004, CAP-DPL-005, CAP-DPL-007, CAP-DPL-008
