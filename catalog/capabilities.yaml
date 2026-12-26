@@ -6684,9 +6684,14 @@ domains:
         title: "Resilient multi-node profile"
         mode: native
         phase: 14
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/platform/leader/leader_test.go#TestFailover"
+          - "deploy/helm/chart_test.go#TestResilientProfile"
+          - "docs/guides/deployment-profiles.md"
+        notes: "Helm chart with several aetherd replicas on a ReadWriteMany blob volume and an external HA PostgreSQL: rolling updates one at a time, spread over nodes and zones, PodDisruptionBudget; singleton schedulers run on one replica elected by a PostgreSQL session advisory lock, with failover tested against real PostgreSQL. A multi-replica live install has not been run (kind has no ReadWriteMany storage)."
       - id: CAP-DPL-004
         title: "Enterprise private cloud profile (Kubernetes, VMs)"
         mode: native

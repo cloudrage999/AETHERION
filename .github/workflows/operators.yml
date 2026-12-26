@@ -50,12 +50,25 @@ jobs:
           if grep -E -- '--- SKIP: TestLive' /tmp/operators.log; then echo "::error::live tests were skipped"; exit 1; fi
       - name: Kubernetes workload migration end to end
         run: go test -count=1 -v -run TestK8sMigration ./internal/api
+      - name: Helm chart installed into kind with AETHERION's Helm provider (CAP-DPL-009)
+        # The images are built from this commit and loaded into the kind node; the chart is pushed
+        # to a local OCI registry and installed, then the test signs in and waits for an
+        # in-cluster worker to discover a connection.
+        run: |
+          docker build -q --target aetherd -t aetherion/aetherd:dev . && docker build -q --target aeth-worker -t aetherion/aeth-worker:dev .
+          docker pull -q postgres:17-alpine
+          kind load docker-image aetherion/aetherd:dev aetherion/aeth-worker:dev postgres:17-alpine --name aeth-operators
+          docker run -d --name aeth-chart-registry -p 127.0.0.1:5001:5000 registry:2
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:5001/v2/ >/dev/null && break; sleep 1; done
+          set -o pipefail
+          AETHER_TEST_REGISTRY=http://127.0.0.1:5001 AETHER_TEST_CHART_IMAGES=dev go test -count=1 -v -timeout 20m -run 'TestLiveChart|TestChartRenders' ./deploy/helm/ 2>&1 | tee /tmp/chart.log
+          if grep -E -- '--- SKIP: TestLiveChart' /tmp/chart.log; then echo "::error::the chart install was skipped"; exit 1; fi
       - name: Cluster state on failure
         if: failure()
         run: |
           kubectl get pods -A -o wide || true
           kubectl get events -A --sort-by=.lastTimestamp | tail -100 || true
           kubectl get chaosengines,chaosresults,podchaos,networkchaos,backups,restores,pipelineruns -A -o yaml || true
-          for p in $(kubectl get pods -A --no-headers | awk '/runner|pod-delete|velero|chaos-controller|litmus/ {print $1"/"$2}'); do
+          for p in $(kubectl get pods -A --no-headers | awk '/runner|pod-delete|velero|chaos-controller|litmus|aeth-chart/ {print $1"/"$2}'); do
             echo "== logs $p"; kubectl logs -n "${p%%/*}" "${p##*/}" --all-containers --tail=200 || true
           done
