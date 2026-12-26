@@ -298,9 +298,20 @@ up_chaos_crds() {
 up_minio() {
   # MinIO (CAP-INT-059), the last community release published as an image, on 127.0.0.1:9000.
   # Used in CI; not run in AETHERION's development workspace.
+  # Docker Hub no longer serves minio/minio (pull access denied), so MinIO's own registry on
+  # quay.io comes first. If neither serves the image, say so and print nothing: the live MinIO
+  # test then skips instead of the whole job stopping.
   docker rm -f aeth-minio >/dev/null 2>&1 || true
+  local img="" tag=RELEASE.2025-04-22T22-12-26Z
+  for cand in "quay.io/minio/minio:$tag" "docker.io/minio/minio:$tag"; do
+    if docker pull -q "$cand" >/dev/null 2>&1; then img=$cand; break; fi
+  done
+  if [ -z "$img" ]; then
+    echo "minio: image $tag could not be pulled from quay.io or Docker Hub; MinIO live test will be skipped" >&2
+    return 0
+  fi
   docker run -d --name aeth-minio -p 127.0.0.1:9000:9000 -e MINIO_ROOT_USER=aethminio -e MINIO_ROOT_PASSWORD=aeth-minio-secret-1 \
-    minio/minio:RELEASE.2025-04-22T22-12-26Z server /data >/dev/null
+    "$img" server /data >/dev/null
   for i in $(seq 1 60); do curl -sf http://127.0.0.1:9000/minio/health/ready >/dev/null && break; sleep 1; done
   echo "export AETHER_TEST_MINIO=http://127.0.0.1:9000 AETHER_TEST_MINIO_KEY=aethminio AETHER_TEST_MINIO_SECRET=aeth-minio-secret-1"
 }
