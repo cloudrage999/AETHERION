@@ -296,7 +296,7 @@ up_chaos_crds() {
 }
 
 up_minio() {
-  # MinIO (CAP-INT-059), the last community release published as an image, on 127.0.0.1:9000.
+  # MinIO (CAP-INT-059), release RELEASE.2025-04-22, from its image or else built from source, on 127.0.0.1:9190.
   # Used in CI; not run in AETHERION's development workspace.
   # Docker Hub no longer serves minio/minio (pull access denied), so MinIO's own registry on
   # quay.io comes first. If neither serves the image, say so and print nothing: the live MinIO
@@ -306,14 +306,22 @@ up_minio() {
   for cand in "quay.io/minio/minio:$tag" "docker.io/minio/minio:$tag"; do
     if docker pull -q "$cand" >/dev/null 2>&1; then img=$cand; break; fi
   done
-  if [ -z "$img" ]; then
-    echo "minio: image $tag could not be pulled from quay.io or Docker Hub; MinIO live test will be skipped" >&2
-    return 0
+  if [ -n "$img" ]; then
+    docker run -d --name aeth-minio -p 127.0.0.1:9190:9000 -e MINIO_ROOT_USER=aethminio -e MINIO_ROOT_PASSWORD=aeth-minio-secret-1 \
+      "$img" server /data >/dev/null
+  else
+    # No image is published any more: build the same release from its Go module source.
+    local bin=/tmp/aeth-minio-bin
+    if [ ! -x "$bin/minio" ]; then
+      echo "minio: no image for $tag; building it from source (go install, a few minutes)" >&2
+      GOBIN=$bin GOFLAGS=-mod=mod go install "github.com/minio/minio@$tag" >&2 || { echo "minio: build failed; MinIO live test will be skipped" >&2; return 0; }
+    fi
+    pkill -f "$bin/minio server" 2>/dev/null || true
+    mkdir -p /tmp/aeth-minio-data
+    MINIO_UPDATE=off MINIO_ROOT_USER=aethminio MINIO_ROOT_PASSWORD=aeth-minio-secret-1 nohup "$bin/minio" server --address 127.0.0.1:9190 --console-address 127.0.0.1:9191 /tmp/aeth-minio-data >/tmp/aeth-minio.log 2>&1 &
   fi
-  docker run -d --name aeth-minio -p 127.0.0.1:9000:9000 -e MINIO_ROOT_USER=aethminio -e MINIO_ROOT_PASSWORD=aeth-minio-secret-1 \
-    "$img" server /data >/dev/null
-  for i in $(seq 1 60); do curl -sf http://127.0.0.1:9000/minio/health/ready >/dev/null && break; sleep 1; done
-  echo "export AETHER_TEST_MINIO=http://127.0.0.1:9000 AETHER_TEST_MINIO_KEY=aethminio AETHER_TEST_MINIO_SECRET=aeth-minio-secret-1"
+  for i in $(seq 1 60); do curl -sf http://127.0.0.1:9190/minio/health/ready >/dev/null && break; sleep 1; done
+  echo "export AETHER_TEST_MINIO=http://127.0.0.1:9190 AETHER_TEST_MINIO_KEY=aethminio AETHER_TEST_MINIO_SECRET=aeth-minio-secret-1"
 }
 
 up_meshcentral() {
@@ -754,7 +762,7 @@ case "${1:-up}" in
   data) up_data ;;
   k3s) up_k3s ;;
   sshd) up_sshd ;;
-  down) docker rm -f aeth-k3s aeth-sshd aeth-mysql aeth-valkey aeth-mongo aeth-redpanda aeth-kafka aeth-rabbitmq aeth-clickhouse aeth-s3 aeth-mssql aeth-webdav aeth-smb aeth-nats aeth-registry aeth-jaeger aeth-grafana aeth-loki aeth-alertmanager aeth-tempo aeth-jenkins aeth-pulsar aeth-ansible-host aeth-pdns aeth-pdns-src aeth-pg-host aeth-redfish aeth-openfga aeth-zabbix-web aeth-zabbix aeth-zbx-db aeth-fw aeth-lb aeth-lb-s1 aeth-lb-s2 aeth-lb-s3 aeth-prometheus aeth-pg17 aeth-pgl-src aeth-pgl-dst aeth-registry2 aeth-gitea-a aeth-gitea-b aeth-grafana2 aeth-pg-primary aeth-pg-standby aeth-oracle aeth-temporal aeth-woodpecker aeth-woodpecker-agent aeth-libvirt aeth-libvirt-b aeth-nfs aeth-minio aeth-forgejo aeth-localstack >/dev/null 2>&1 || true
+  down) pkill -f /tmp/aeth-minio-bin/minio 2>/dev/null || true; docker rm -f aeth-k3s aeth-sshd aeth-mysql aeth-valkey aeth-mongo aeth-redpanda aeth-kafka aeth-rabbitmq aeth-clickhouse aeth-s3 aeth-mssql aeth-webdav aeth-smb aeth-nats aeth-registry aeth-jaeger aeth-grafana aeth-loki aeth-alertmanager aeth-tempo aeth-jenkins aeth-pulsar aeth-ansible-host aeth-pdns aeth-pdns-src aeth-pg-host aeth-redfish aeth-openfga aeth-zabbix-web aeth-zabbix aeth-zbx-db aeth-fw aeth-lb aeth-lb-s1 aeth-lb-s2 aeth-lb-s3 aeth-prometheus aeth-pg17 aeth-pgl-src aeth-pgl-dst aeth-registry2 aeth-gitea-a aeth-gitea-b aeth-grafana2 aeth-pg-primary aeth-pg-standby aeth-oracle aeth-temporal aeth-woodpecker aeth-woodpecker-agent aeth-libvirt aeth-libvirt-b aeth-nfs aeth-minio aeth-forgejo aeth-localstack >/dev/null 2>&1 || true
     (cd /tmp/aeth-harbor/compose 2>/dev/null && docker compose -p aeth-harbor down -v >/dev/null 2>&1) || true ;;
   *) echo "usage: $0 up|k3s|sshd|data|observability|delivery|ansible|dns|pgbackrest|workspaces|infra|chart-images|libvirt|perf|nfs|harbor|mlflow|meshcentral|minio|forgejo|localstack|velero-crds|crossplane-crds|tekton-crds|chaos-crds|down" >&2; exit 2 ;;
 esac
