@@ -51,6 +51,11 @@ services:
       AETHER_WORKER_CONCURRENCY: "4"
       # Execution egress allowlist (CIDRs). Empty: anything except metadata and link-local.
       AETHER_WORKER_EGRESS_ALLOW: ${AETHER_WORKER_EGRESS_ALLOW:-}
+      # The SIMULATED provider's fake cluster, shared by both workers, so the worker that verifies
+      # a change reads the same state as the one that applied it.
+      AETHER_SIMULATED_STATE_DIR: /var/lib/aetherion/simulated
+    volumes:
+      - simulated:/var/lib/aetherion/simulated
     restart: unless-stopped
     deploy:
       replicas: 2
@@ -58,3 +63,4 @@ services:
 volumes:
   pgdata:
   blobs:
+  simulated:
