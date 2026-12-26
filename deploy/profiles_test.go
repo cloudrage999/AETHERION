@@ -128,7 +128,7 @@ func checkCompose(t *testing.T, sec, path string) {
 
 func TestProfileReference(t *testing.T) {
 	secs := sections(t)
-	for _, name := range []string{"evaluation", "small", "kubernetes", "resilient", "bare-metal", "enterprise-private-cloud", "air-gapped"} {
+	for _, name := range []string{"evaluation", "small", "kubernetes", "resilient", "bare-metal", "enterprise-private-cloud", "managed-cell", "hybrid-global", "air-gapped"} {
 		sec, ok := secs[name]
 		if !ok {
 			t.Fatalf("profile %s is not documented", name)

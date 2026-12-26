@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 592 |
-| ⚪ planned | 3 |
+| 🟡 prototype | 594 |
+| ⚪ planned | 1 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -46,7 +46,7 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [ADM — Administration](#adm-administration) (6, 6 started)
 - [NEX — AETHERION NEXUS — Engineering Intelligence](#nex-aetherion-nexus--engineering-intelligence) (38, 38 started)
 - [CHG — Change Pipeline](#chg-change-pipeline) (9, 9 started)
-- [DPL — Deployment Profiles](#dpl-deployment-profiles) (10, 7 started)
+- [DPL — Deployment Profiles](#dpl-deployment-profiles) (10, 9 started)
 - [REL — Reliability, Performance & Quality Engineering](#rel-reliability-performance--quality-engineering) (9, 9 started)
 - [XPR — Expert Recommendations](#xpr-expert-recommendations) (8, 8 started)
 
@@ -847,8 +847,8 @@ _Source: v6 §27; v7 §12_
 | `CAP-DPL-004` | Enterprise private cloud profile (Kubernetes, VMs)<br/><sub>Profile combining the resilient chart on the enterprise Kubernetes platform with bare-metal workers on VMs in each network segment (outbound only, workload certificates), enterprise registry with digest pinning and IdP federation. The parts are tested; no enterprise environment has been installed end to end.</sub> | native | 14 | 🟡 prototype | high |  |
 | `CAP-DPL-005` | Bare-metal enterprise deployment profile<br/><sub>Hardened systemd units for aetherd and aeth-worker@N with secrets as systemd credentials, and an installer that verifies release checksums (and the cosign signature when available) before installing. Tested: systemd-analyze on the units, refusal of a tampered binary, install into a scratch root, credentials kept on rerun, and the installed aetherd started from the unit's settings until ready against PostgreSQL. systemd itself is not booted in tests; no physical host install has been run.</sub> | native | 14 | 🟡 prototype | high |  |
 | `CAP-DPL-006` | Air-gapped and restricted profile with signed offline bundles and local registries<br/><sub>Bundle images pushed to a registry inside the air gap with the pushed digest checked against the signed one (tested against registry:2 and pulled back with Docker); Helm global.imageRegistry and per-image digest pinning. The live air-gapped Kubernetes install itself is not tested.</sub> | native | 14 | 🟡 prototype | critical |  |
-| `CAP-DPL-007` | Managed cloud with isolated cells | native | 14 | ⚪ planned | high |  |
-| `CAP-DPL-008` | Hybrid global management with customer-controlled cells | native | 14 | ⚪ planned | high |  |
+| `CAP-DPL-007` | Managed cloud with isolated cells<br/><sub>Global management plane with a cell directory: each cell is a separate installation (own database, master key, workers, audit chain) that reports outbound with its own hashed token; the plane routes organizations to their cell, shows reporting, degraded, stale and retired health, and stores no tenant data beyond organization slugs for routing. Tested with three installations and three databases in one process; cells on separate clusters are not tested.</sub> | native | 14 | 🟡 prototype | high |  |
+| `CAP-DPL-008` | Hybrid global management with customer-controlled cells<br/><sub>Customer-controlled cells register with kind customer and keep their data, keys, secrets and workers; they connect out to the global plane, which never connects in. A cell cannot report for another cell or take over an organization another cell serves. Tested in TestGlobalDirectory with a customer cell as its own installation; no customer environment has been run.</sub> | native | 14 | 🟡 prototype | high |  |
 | `CAP-DPL-009` | Helm chart for Kubernetes installation<br/><sub>deploy/helm/aetherion exists (non-root, read-only root filesystem, NetworkPolicy, secrets by reference, optional evaluation PostgreSQL; several aetherd replicas in the resilient profile). Rendering rules are tested offline and a server-side dry run against k3s 1.31 passes. The live install through AETHERION's Helm provider (TestLiveChart) runs in the CI real-targets job on k3s and in the kind operators job, and has not yet been observed passing, so this stays planned.</sub> | native | 5 | ⚪ planned | low |  |
 | `CAP-DPL-010` | Per-profile sizing, ports, backup/restore, upgrade, HA claims, failure modes, runbooks<br/><sub>One reference for every shipped profile (evaluation, small, Kubernetes chart, air-gapped installs) in the same shape: sizing, ports, backup and restore, upgrade, high-availability claim (none for all of them), failure modes and runbooks. A test checks the sizing and port tables against the Compose files and Helm values, the required sections, and that linked guides and named scripts exist. Profiles not yet offered (DPL-003/004/005/007/008) are listed as not offered; failure-mode statements are documentation, not chaos-tested.</sub> | native | 14 | 🟡 prototype | medium |  |
 
