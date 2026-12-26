@@ -1,0 +1,51 @@
+# AETHERION execution-plane worker on a host; run several with aeth-worker@1, aeth-worker@2...
+# The worker runs provider CLIs (tofu, packer, ansible, restic) and reaches target systems;
+# the control plane never runs this work. Its secret comes from a systemd credential.
+[Unit]
+Description=AETHERION worker %i
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=aetherion-worker
+Group=aetherion-worker
+EnvironmentFile=/etc/aetherion/worker.env
+LoadCredential=worker-token:/etc/aetherion/credentials/worker-token
+Environment=AETHER_WORKER_TOKEN_FILE=%d/worker-token
+Environment=AETHER_WORKER_ID=%H-%i
+Environment=AETHER_TOFU_ROOT=/var/lib/aetherion-worker/%i/tofu
+Environment=AETHER_PACKER_ROOT=/var/lib/aetherion-worker/%i/packer
+Environment=TMPDIR=/var/lib/aetherion-worker/%i/tmp
+StateDirectory=aetherion-worker/%i aetherion-worker/%i/tofu aetherion-worker/%i/packer aetherion-worker/%i/tmp
+StateDirectoryMode=0700
+ExecStart=/usr/local/bin/aeth-worker
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=120
+
+# Hardening. Provider tools write only under the state directory. Agent runs and the Docker
+# builder need the Docker socket: add SupplementaryGroups=docker in a drop-in only on workers
+# that run them (membership of docker is root-equivalent).
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+RestrictSUIDSGID=yes
+RestrictRealtime=yes
+LockPersonality=yes
+RemoveIPC=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+SystemCallArchitectures=native
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

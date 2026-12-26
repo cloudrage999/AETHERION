@@ -238,6 +238,127 @@ because kind has no ReadWriteMany storage.
 
 - Install and values: [Kubernetes](kubernetes.md).
 
+## Profile: bare-metal
+
+AETHERION on Linux hosts without Kubernetes (CAP-DPL-005): `aetherd` and `aeth-worker@N` as
+hardened systemd services, installed from a release download by
+[`deploy/baremetal/install.sh`](../../deploy/baremetal/install.sh).
+
+```sh
+# on the control-plane host, from the downloaded release directory
+sudo deploy/baremetal/install.sh --dist ./release --role control-plane --require-signature
+sudo install -m 0600 /dev/stdin /etc/aetherion/credentials/database-url <<< 'postgres://aetherion:...@db1/aetherion?sslmode=verify-full'
+sudo systemctl enable --now aetherd
+# on each worker host (copy /etc/aetherion/credentials/worker-token from the control plane)
+sudo deploy/baremetal/install.sh --dist ./release --role worker --workers 2
+sudo systemctl start aeth-worker@1 aeth-worker@2
+```
+
+### Sizing
+
+| Component | Replicas | Memory limit | CPU limit | Process limit |
+| --- | --- | --- | --- | --- |
+| aetherd | 1 per control-plane host | none (systemd default) | none | none |
+| aeth-worker@N | as many per host as its cores allow | none | none | none |
+| PostgreSQL | your own, on a separate host or cluster | | | |
+
+### Ports
+
+| Port | Published | Purpose |
+| --- | --- | --- |
+| 8080 | to workers and users (or behind your reverse proxy) | Console and API |
+
+### Backup and restore
+
+Back up PostgreSQL with its own tooling (AETHERION's pgBackRest provider can manage it), and
+`/var/lib/aetherion/blobs` with your file backup, at the same time. Keep
+`/etc/aetherion/credentials/master-key` in your secret store: without it, encrypted data can't be
+read.
+
+### Upgrade
+
+Run `install.sh` again with the new release. It verifies the checksums (and the signature with
+cosign), replaces the binaries, keeps the configuration and credentials, and leaves the
+services to restart: `systemctl restart aetherd 'aeth-worker@*'`.
+
+### High availability
+
+One `aetherd` per host. For several control-plane hosts, run `aetherd` on each one with a shared
+blob directory (NFS or CephFS) and a highly available PostgreSQL. Singleton schedulers elect a
+leader, as in the resilient profile. Workers scale by adding instances and hosts.
+
+### Failure modes
+
+- Credentials missing or unreadable: the service fails at start with the name of the file. No
+  secret is ever printed.
+- A worker host that cannot reach the control plane: its jobs are re-queued by lease expiry.
+- A tampered or incomplete release: `install.sh` refuses it before installing anything.
+
+What is tested: `TestBareMetalProfile` checks the units with `systemd-analyze`, checks their
+hardening and that no secret is in the environment, refuses a tampered binary, installs a
+release built from this tree into a scratch root, checks that a rerun keeps the credentials,
+and starts the installed `aetherd` from the unit's own settings against PostgreSQL until it is
+ready. systemd itself is not booted in the test.
+
+### Runbooks
+
+- Worker network allowlists: [worker egress](worker-egress.md).
+
+## Profile: enterprise-private-cloud
+
+The enterprise private cloud profile (CAP-DPL-004) combines the other profiles for an
+organization's own Kubernetes and VMs:
+- **Control plane:** the resilient profile on the enterprise Kubernetes platform, with
+  PostgreSQL from the platform's database service.
+- **Workers:** the bare-metal worker install on VMs inside each network segment that holds
+  targets, so no inbound path into a segment is needed: workers dial out to the control plane.
+  Use workload certificates for workers (`AETHER_WORKER_AUTH=mtls`) instead of the shared token.
+- **Images:** from the enterprise registry (`global.imageRegistry`), pinned by digest from a
+  signed offline bundle where the platform is restricted.
+- **Identity:** your IdP through OIDC, SAML, LDAP or SCIM federation.
+
+### Sizing
+
+| Component | Replicas | Memory limit | CPU limit | Process limit |
+| --- | --- | --- | --- | --- |
+| aetherd | 3 (resilient profile) | 1Gi | none | none |
+| aeth-worker | 2 or more per network segment, on VMs | none | none | none |
+
+### Ports
+
+| Port | Published | Purpose |
+| --- | --- | --- |
+| 8080 | through the platform's ingress, reachable from worker segments | Console, API and worker job leases |
+
+### Backup and restore
+
+The platform's database backups, plus snapshots of the shared blob volume. Each worker VM is
+stateless apart from OpenTofu state, which should use the PostgreSQL state backend.
+
+### Upgrade
+
+Upgrade the chart first, then the workers segment by segment with `install.sh`. Workers of the
+previous release keep working during the rollout.
+
+### High availability
+
+As for the resilient profile for the control plane, and per segment through several workers.
+
+### Failure modes
+
+- A segment's workers are down: jobs for connections in that segment wait in the queue, and the
+  other segments keep working.
+- Worker certificates expire: renew them before they do. The control plane refuses an expired
+  certificate, and the worker logs why.
+
+What is tested: the parts, not the whole. `TestResilientProfile`, `TestFailover`,
+`TestBareMetalProfile`, worker workload identity in `TestWorkerIdentity`, and image pinning in
+`TestLiveImagePush`. No enterprise environment has been installed end to end.
+
+### Runbooks
+
+- [Kubernetes](kubernetes.md), [worker egress](worker-egress.md), [offline updates](offline-updates.md).
+
 ## Profile: air-gapped
 
 Not a separate stack: the small or Kubernetes profile installed from a signed offline bundle
