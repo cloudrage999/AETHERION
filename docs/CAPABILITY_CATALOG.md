@@ -8,8 +8,8 @@ Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 585 |
-| ⚪ planned | 10 |
+| 🟡 prototype | 589 |
+| ⚪ planned | 6 |
 
 Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · **connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).
 
@@ -40,7 +40,7 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [BDR — Backup & Disaster Recovery](#bdr-backup--disaster-recovery) (16, 16 started)
 - [FIN — FinOps & Capacity Intelligence](#fin-finops--capacity-intelligence) (14, 14 started)
 - [PMC — Project Management, Collaboration & ITSM](#pmc-project-management-collaboration--itsm) (11, 11 started)
-- [AIC — AI & Compute Factory](#aic-ai--compute-factory) (16, 12 started)
+- [AIC — AI & Compute Factory](#aic-ai--compute-factory) (16, 16 started)
 - [AIF — AI Engineering Fabric & Autopilot](#aif-ai-engineering-fabric--autopilot) (13, 13 started)
 - [EXT — Extensions & Marketplace](#ext-extensions--marketplace) (17, 17 started)
 - [ADM — Administration](#adm-administration) (6, 6 started)
@@ -700,10 +700,10 @@ _Source: v7 §4.8_
 
 | ID | Capability | Mode | Phase | Status | Security | Providers |
 |---|---|---|---|---|---|---|
-| `CAP-AIC-001` | GPU resource discovery and provisioning | native | 12 | ⚪ planned | high |  |
-| `CAP-AIC-002` | GPU scheduling and allocation | native | 12 | ⚪ planned | high |  |
-| `CAP-AIC-003` | Model hosting | managed | 12 | ⚪ planned | high |  |
-| `CAP-AIC-004` | Model inference endpoints | native | 12 | ⚪ planned | high |  |
+| `CAP-AIC-001` | GPU resource discovery and provisioning<br/><sub>Kubernetes nodes report GPU capacity, model, allocatable, allocated and free GPUs; GPU-requesting workloads report GPUs per replica. Public cloud GPU instances are launched with aws.run_instance. Tested with nvidia.com/gpu advertised as an extended resource on k3s and kind; no real GPU used.</sub> | native | 12 | 🟡 prototype | high |  |
+| `CAP-AIC-002` | GPU scheduling and allocation<br/><sub>Namespace GPU quotas (kubernetes.set_gpu_quota, ResourceQuota on requests.<gpu resource>) enforced by the API server, plus pod GPU limits placed by the Kubernetes scheduler. Fractional GPUs, MIG and time-slicing are not managed. No real GPU used.</sub> | native | 12 | 🟡 prototype | high |  |
+| `CAP-AIC-003` | Model hosting<br/><sub>kubernetes.deploy_model: digest-pinned model server Deployment and Service with GPU limits, GPU taint toleration and readiness probe, through the change pipeline. Rollout verified in the kind job with busybox standing in for the model server; no real GPU or vLLM run.</sub> | managed | 12 | 🟡 prototype | high |  |
+| `CAP-AIC-004` | Model inference endpoints<br/><sub>Discovered model servers are published as AI gateway endpoints (dedicated_gpu with GPU model and count, restricted ceiling) and then use the gateway's routing, health checks, budgets and tracing. Endpoint creation is tested on k3s; no inference against a hosted model has run.</sub> | native | 12 | 🟡 prototype | high |  |
 | `CAP-AIC-005` | LLM gateway (routing, fallback, quotas, cost, rate limits, redaction, residency, health, tracing)<br/><sub>Gateway with ordered fallback, circuit breaker (3 failures, 30 s), per-principal rate limits and daily token/cost quotas, redaction (built-in and custom patterns, redact or block), residency by region, classification ceilings per endpoint, health checks and a stored trace of every attempt; content is never stored.</sub> | native | 12 | 🟡 prototype | high |  |
 | `CAP-AIC-006` | Model registry and versioning<br/><sub>Immutable model versions with prices and context sizes; aliases route to ordered versions with full change history, rollback, and deprecation guarded against in-use versions.</sub> | native | 12 | 🟡 prototype | medium |  |
 | `CAP-AIC-007` | Model evaluation<br/><sub>Evaluation suites (exact, contains, not_contains, regex, json_field) run through the AI gateway against up to four aliases with per-model pass rate, latency, tokens, cost and baseline regression detection. Tested with local OpenAI- and Anthropic-format endpoints with fixed answers; no real model evaluated; deterministic scoring only (no model-graded scoring or significance tests).</sub> | native | 12 | 🟡 prototype | medium |  |

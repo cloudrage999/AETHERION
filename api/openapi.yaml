@@ -8281,6 +8281,16 @@ paths:
       requestBody: { content: { application/json: { schema: { type: object } } } }
       responses:
         "201": { description: OK }
+  /orgs/{org}/ai/endpoints/from-workload:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    post:
+      operationId: createHostedAIEndpoint
+      tags: [ai]
+      summary: "Publish a model server hosted on Kubernetes (a discovered model-server Deployment) as a gateway endpoint; dedicated_gpu with the GPU model and count when known"
+      x-permission: ai:manage
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "201": { description: OK }
 components:
   securitySchemes:
     bearer:

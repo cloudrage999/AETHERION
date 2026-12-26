@@ -33,7 +33,7 @@ input is refused at plan time with a business error), **verified** (apply then v
 | `jenkins` | ci | 0.1.0 | Jenkins 2.4xx LTS (JDK 21) | supported | 3 | 1/1 | 1/1 | 3/3 | 3/3 | 2/2 | 1/1 | 2026-12-12 |
 | `k6` | testing | 0.1.0 | k6 0.54 | supported | 1 | 1/1 |  | 1/1 |  |  | 1/1 | 2026-12-12 |
 | `kafka` | messaging | 0.1.0 | Apache Kafka 3.9 (KRaft); Redpanda 25 | supported | 5 | 1/1 |  | 14/14 | 10/10 | 10/10 | 2/2 | 2026-12-12 |
-| `kubernetes` | compute | 0.1.0 | k3s v1.31 | supported | 3 |  | 1/1 |  |  |  |  | 2026-12-12 |
+| `kubernetes` | compute | 0.1.0 | k3s v1.31 | supported | 5 |  | 1/1 |  |  |  |  | 2026-12-12 |
 | `libvirt` | virtualization | 0.1.0 | libvirt 10.0 with QEMU 8.2 (TCG, Ubuntu 24.04 container) | supported | 3 | 1/1 |  | 5/5 | 5/5 | 5/5 | 1/1 | 2026-12-25 |
 | `litmus` | testing | 0.1.0 | Litmus chaos-operator 3.12 CRDs on k3s 1.31 (operator simulated in this repository's tests; real Litmus in the CI kind job) | supported | 2 |  |  |  |  |  |  | no report |
 | `loki` | observability | 0.1.0 | Loki 3.2 | supported_with_limits | 0 | 1/1 |  |  |  |  | 1/1 | 2026-12-18 |

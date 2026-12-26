@@ -177,7 +177,11 @@ func (c *client) list(ctx context.Context, path string) ([]map[string]any, error
 	var out []map[string]any
 	cont := ""
 	for page := 0; page < 50; page++ {
-		p := path + "?limit=500"
+		sep := "?"
+		if strings.Contains(path, "?") {
+			sep = "&"
+		}
+		p := path + sep + "limit=500"
 		if cont != "" {
 			p += "&continue=" + url.QueryEscape(cont)
 		}
