@@ -28,10 +28,14 @@ func TestLiveInfrastructure(t *testing.T) {
 	tok := e.login(adminEmail, adminPass)
 	org := "acme"
 	o := "/api/v1/orgs/" + org
+	// Helpers fail the subtest that runs them, so one target's failure does not hide the
+	// others' results (a fatal on the parent once stopped the ssh and opentofu subtests).
+	ft := t
+	use := func(st *testing.T) { ft, e.t = st, st }
 	read := func(env string) string {
 		b, err := os.ReadFile(os.Getenv(env))
 		if err != nil {
-			t.Fatal(err)
+			ft.Fatal(err)
 		}
 		return string(b)
 	}
@@ -44,7 +48,7 @@ func TestLiveInfrastructure(t *testing.T) {
 		e.drive(func() bool {
 			c := e.do("GET", o+"/connections/"+id, tok, nil, 200)["connection"].(map[string]any)
 			if c["status"] == "error" {
-				t.Fatalf("%s connection: %v", name, c)
+				ft.Fatalf("%s connection: %v", name, c)
 			}
 			return c["status"] == "connected"
 		})
@@ -56,7 +60,7 @@ func TestLiveInfrastructure(t *testing.T) {
 	e.do("POST", o+"/members", tok, map[string]any{"email": "appr-infra@example.test", "display_name": "Second admin", "role": "admin", "password": "long-enough-password"}, 201)
 	appr := e.login("appr-infra@example.test", "long-enough-password")
 	change := func(conn, op string, params map[string]any, want string) map[string]any {
-		t.Helper()
+		ft.Helper()
 		c := e.do("POST", o+"/changes", tok, map[string]any{"connection_id": conn, "operation": op, "params": params}, 201)
 		got := e.waitTerminal(tok, org, c["id"].(string))
 		if got["status"] == "awaiting_approval" { // risk-based policy: someone else approves
@@ -64,15 +68,16 @@ func TestLiveInfrastructure(t *testing.T) {
 			got = e.waitTerminal(tok, org, c["id"].(string))
 		}
 		if got["status"] != want {
-			t.Fatalf("%s: status %v, want %s: %v", op, got["status"], want, got["verification"])
+			ft.Fatalf("%s: status %v, want %s: %v", op, got["status"], want, got["verification"])
 		}
 		if got["simulated"] == true {
-			t.Fatal("real providers are not simulated")
+			ft.Fatal("real providers are not simulated")
 		}
 		return got
 	}
 
 	t.Run("kubernetes", func(t *testing.T) {
+		use(t)
 		if k8s == "" {
 			t.Skip("AETHER_TEST_K8S_SERVER not set")
 		}
@@ -107,6 +112,7 @@ spec:
 	})
 
 	t.Run("ssh", func(t *testing.T) {
+		use(t)
 		if sshAddr == "" {
 			t.Skip("AETHER_TEST_SSH_ADDR not set")
 		}
@@ -124,6 +130,7 @@ spec:
 	})
 
 	t.Run("opentofu", func(t *testing.T) {
+		use(t)
 		if tofuErr != nil {
 			t.Skip("tofu not installed")
 		}
