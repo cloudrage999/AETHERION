@@ -18,7 +18,7 @@ ever deleted.
 
 | | AWS (`aws`) | Azure (`azure`) | Google Cloud (`gcp`) |
 |---|---|---|---|
-| Credential (secret reference) | Access key pair `ACCESS_KEY:SECRET_KEY`, optional `role_arn` / `external_id` for AssumeRole | Service principal client secret | Service account JSON key |
+| Credential (secret reference) | JSON `{"access_key_id", "secret_access_key", "session_token"?}`, optional `role_arn` / `external_id` for AssumeRole | Service principal client secret | Service account JSON key |
 | Discovery | Account, region, VPCs, subnets, security groups (flags `open_to_internet`), instances, EBS volumes | Subscription, resource groups, VMs with power state, managed disks, virtual networks | Project, instances, persistent disks, networks, firewall rules (flags `open_to_internet`) |
 | Power | `aws.set_instance_state` running / stopped | `azure.set_vm_power` running / deallocated / stopped | `gcp.set_instance_state` running / terminated |
 | Snapshots | `aws.create_snapshot` (EBS) | `azure.create_disk_snapshot` (managed disk) | `gcp.create_snapshot` (persistent disk) |

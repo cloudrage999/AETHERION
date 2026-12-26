@@ -556,6 +556,10 @@ class _Operations:
         """Request a bounded fault-injection experiment (pause, stop or disconnect one opted-in target for at most 10 minutes, never in production) with a steady-state probe and an automatic abort; it waits for a second person's approval (POST /orgs/{org}/fault-experiments)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/fault-experiments", query, body)
 
+    def create_fleet_action(self, org, query=None, body=None):
+        """Fleet action (start, stop, snapshot) over a selector: one change per machine on its own connection; dry_run previews (POST /orgs/{org}/hybrid/actions)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/hybrid/actions", query, body)
+
     def create_gateway(self, org, query=None, body=None):
         """Register an Apache Guacamole gateway (shared key as a secret reference) (POST /orgs/{org}/remote/gateways)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/remote/gateways", query, body)
@@ -2055,6 +2059,10 @@ class _Operations:
     def list_git_migrations(self, org, query=None):
         """List source-control migrations (GET /orgs/{org}/git-migrations)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/git-migrations", query, None)
+
+    def list_hybrid_machines(self, org, query=None):
+        """Hybrid fleet: virtual machines on every private and public compute connection with normalized power state (filters: cloud, provider, region, power, name_prefix) (GET /orgs/{org}/hybrid/machines)"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/hybrid/machines", query, None)
 
     def list_idea_data(self, org, id, query=None):
         """List the data models of a product with their setup status (GET /orgs/{org}/product-ideas/{id}/data-models)"""
