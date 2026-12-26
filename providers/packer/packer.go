@@ -122,7 +122,8 @@ func (p *Provider) Describe() provider.Capabilities {
 					"a build cannot be dry-run: the plan validates the template and reports whether the same template already built the image"}},
 		},
 		Limitations: []string{"Requires the packer binary (AETHER_PACKER_BIN) and, for the docker builder, the docker CLI on the worker.",
-			"Only the Docker builder is tested; cloud and VM builders are refused until tested.", "Pushing images to registries is not supported here; use the registry sync."},
+			"Only the Docker builder is tested; cloud and VM builders are refused until tested.", "Pushing images to registries is not supported here; use the registry sync.",
+			"Build records and images live on the worker and its Docker Engine. With several workers, give Packer connections one worker or a shared Docker host and AETHER_PACKER_ROOT; otherwise verification on another worker fails (and says why)."},
 		CatalogIDs: []string{"CAP-INT-017"},
 	}
 }
@@ -435,7 +436,8 @@ func (p *Provider) Verify(ctx context.Context, conn provider.Connection, r provi
 	defer done()
 	rec, err := s.record()
 	if err != nil || rec == nil {
-		return &provider.VerifyResult{Outcome: provider.VerifyFailed, Checks: []provider.Check{{Name: "build record exists", Passed: false}}}, nil
+		return &provider.VerifyResult{Outcome: provider.VerifyFailed, Checks: []provider.Check{{Name: "build record exists", Passed: false,
+			Detail: "no build record on this worker: the build may have run on another worker (see the provider's limitations)"}}}, nil
 	}
 	got := s.imageID(ctx, b.image)
 	v := &provider.VerifyResult{Checks: []provider.Check{
