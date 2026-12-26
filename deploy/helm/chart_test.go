@@ -297,3 +297,51 @@ func randHex(n int) string {
 	_, _ = rand.Read(b)
 	return hex.EncodeToString(b)
 }
+
+// TestResilientProfile renders the resilient multi-node profile (CAP-DPL-003): several aetherd
+// replicas on a ReadWriteMany blob volume with an external PostgreSQL, rolling updates, spread
+// over nodes and a disruption budget; and refuses the combinations that would lose data.
+func TestResilientProfile(t *testing.T) {
+	base := func(extra map[string]any) map[string]any {
+		v := map[string]any{"existingSecret": "aeth-prod", "aetherd": map[string]any{"replicas": 3, "persistence": map[string]any{"accessMode": "ReadWriteMany", "storageClass": "cephfs"}}}
+		for k, x := range extra {
+			v[k] = x
+		}
+		return v
+	}
+	for name, vals := range map[string]map[string]any{
+		"ReadWriteMany":                        {"existingSecret": "s", "aetherd": map[string]any{"replicas": 2}},
+		"shared persistence":                   {"existingSecret": "s", "aetherd": map[string]any{"replicas": 2, "persistence": map[string]any{"enabled": false}}},
+		"external highly available PostgreSQL": base(map[string]any{"postgresql": map[string]any{"enabled": true, "password": "x"}}),
+	} {
+		if _, err := render(t, vals); err == nil || !strings.Contains(err.Error(), name) {
+			t.Fatalf("%s: want refusal, got %v", name, err)
+		}
+	}
+	docs, err := render(t, base(nil))
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := byKind(docs, "Deployment", "aeth-aetherion-aetherd")
+	spec := d["spec"].(map[string]any)
+	if fmt.Sprint(spec["replicas"]) != "3" || spec["strategy"].(map[string]any)["type"] != "RollingUpdate" {
+		t.Fatalf("aetherd spec: %v %v", spec["replicas"], spec["strategy"])
+	}
+	tsc := spec["template"].(map[string]any)["spec"].(map[string]any)["topologySpreadConstraints"].([]any)
+	if len(tsc) != 2 || tsc[0].(map[string]any)["topologyKey"] != "kubernetes.io/hostname" {
+		t.Fatalf("spread: %v", tsc)
+	}
+	pvc := byKind(docs, "PersistentVolumeClaim", "aeth-aetherion-blobs")
+	if fmt.Sprint(pvc["spec"].(map[string]any)["accessModes"]) != "[ReadWriteMany]" {
+		t.Fatalf("pvc: %v", pvc["spec"])
+	}
+	pdb := byKind(docs, "PodDisruptionBudget", "aeth-aetherion-aetherd")
+	if pdb == nil || fmt.Sprint(pdb["spec"].(map[string]any)["minAvailable"]) != "2" {
+		t.Fatalf("pdb: %v", pdb)
+	}
+	// One replica stays as it was: Recreate, no budget.
+	one, _ := render(t, evalValues())
+	if byKind(one, "PodDisruptionBudget", "aeth-aetherion-aetherd") != nil {
+		t.Fatal("a single replica gets no disruption budget")
+	}
+}

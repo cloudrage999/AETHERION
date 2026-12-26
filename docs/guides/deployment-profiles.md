@@ -117,8 +117,8 @@ None. Recovery is restore-from-backup; the recovery point is the last backup.
 
 ## Profile: kubernetes
 
-`deploy/helm/aetherion` (CAP-DPL-009, still planned: rendering and a server-side dry run are
-tested, a live install has not been observed passing).
+`deploy/helm/aetherion` (CAP-DPL-009): rendering and a server-side dry run are tested; the live
+install with AETHERION's Helm provider runs in CI on k3s and in the kind operators job.
 
 ### Sizing
 
@@ -149,7 +149,8 @@ pod starts.
 
 ### High availability
 
-None claimed. Workers scale out; the control plane is a single replica.
+None in this profile: workers scale out, and the control plane is a single replica. For several
+control-plane replicas, see the resilient profile.
 
 ### Failure modes
 
@@ -161,6 +162,81 @@ None claimed. Workers scale out; the control plane is a single replica.
 
 - Install and values: [Kubernetes](kubernetes.md).
 - Air-gapped images: [offline updates](offline-updates.md).
+
+## Profile: resilient
+
+The resilient multi-node profile (CAP-DPL-003) is the Helm chart with several `aetherd`
+replicas. Values:
+
+```yaml
+existingSecret: aeth-prod          # database-url points at a highly available PostgreSQL
+aetherd:
+  replicas: 3
+  persistence: {accessMode: ReadWriteMany, storageClass: cephfs}   # any RWX class
+worker:
+  replicas: 4
+```
+
+### Sizing
+
+| Component | Replicas | Memory limit | CPU limit | Process limit |
+| --- | --- | --- | --- | --- |
+| aetherd | 3 | 1Gi | none | none |
+| worker | 4 | 1Gi | none | none |
+| PostgreSQL | external, highly available (for example CloudNativePG or Patroni with 3 members) | | | |
+
+The chart refuses `aetherd.replicas` above 1 without a ReadWriteMany blob volume, or with the
+evaluation PostgreSQL pod.
+
+### Ports
+
+| Port | Published | Purpose |
+| --- | --- | --- |
+| 8080 | no (ClusterIP across all replicas; Ingress optional) | Console and API |
+
+### Backup and restore
+
+As for the kubernetes profile: PostgreSQL with its own tooling and the shared blob volume with a
+snapshot, taken at the same time.
+
+### Upgrade
+
+`helm upgrade` rolls one replica at a time (`maxUnavailable: 1`, `maxSurge: 0`). Migrations run
+under a PostgreSQL advisory lock, so only the first new replica applies them. The others wait,
+then start.
+
+### High availability
+
+- Every replica serves the console and API, dispatches events and runs the loops that claim rows
+  with `FOR UPDATE SKIP LOCKED`.
+- Schedulers that must not run twice (backups, DR drills, compliance scans, remote access
+  expiry, AI and workspace housekeeping, cost remediation) run on one elected replica. The
+  election is a PostgreSQL session advisory lock on a dedicated connection. If the leader dies,
+  PostgreSQL releases the lock and another replica takes over within about 5 seconds.
+  `/readyz` reports `scheduler_leader` on each replica.
+- Replicas spread over nodes (required) and zones (preferred), with a PodDisruptionBudget of
+  replicas − 1.
+
+What is tested:
+- `TestFailover`: two electors on real PostgreSQL. Exactly one leads; when the server
+  terminates the leader's session, the other takes over.
+- `TestResilientProfile`: rendering and the refusals.
+
+A multi-node live install has not been run: the kind job installs the chart with one replica,
+because kind has no ReadWriteMany storage.
+
+### Failure modes
+
+- A replica or node fails: the Service routes to the others, and leadership moves if it was
+  the leader.
+- PostgreSQL fails over: every replica reconnects. The leader's connection breaks, so
+  leadership is elected again on the new primary.
+- The RWX volume becomes unavailable: evidence and backups that need blobs fail loudly; the
+  API keeps serving.
+
+### Runbooks
+
+- Install and values: [Kubernetes](kubernetes.md).
 
 ## Profile: air-gapped
 

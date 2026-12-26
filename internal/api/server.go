@@ -104,7 +104,9 @@ var Version = "0.1.0-dev"
 
 // Server holds dependencies.
 type Server struct {
-	Cfg *config.Config
+	// SchedulerLeader reports whether this replica runs the singleton schedulers (nil: not elected).
+	SchedulerLeader func() bool
+	Cfg             *config.Config
 	// TLSPQC is the post-quantum key exchange mode when aetherd serves TLS itself (CAP-SEC-031).
 	TLSPQC           pqc.Mode
 	DB               *db.DB
@@ -1506,7 +1508,11 @@ func (s *Server) readyz(w http.ResponseWriter, r *http.Request) {
 		httpx.JSON(w, 503, map[string]any{"status": "unavailable", "database": "unreachable"})
 		return
 	}
-	httpx.JSON(w, 200, map[string]any{"status": "ready", "database": "ok"})
+	out := map[string]any{"status": "ready", "database": "ok"}
+	if s.SchedulerLeader != nil {
+		out["scheduler_leader"] = s.SchedulerLeader()
+	}
+	httpx.JSON(w, 200, out)
 }
 
 func (s *Server) meta(w http.ResponseWriter, _ *http.Request) {

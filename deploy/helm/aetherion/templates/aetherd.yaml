@@ -1,5 +1,15 @@
 {{- $fn := include "aetherion.fullname" . }}
 {{- $sec := include "aetherion.secretName" . }}
+{{- $replicas := int .Values.aetherd.replicas }}
+{{- if and (gt $replicas 1) .Values.aetherd.persistence.enabled (ne .Values.aetherd.persistence.accessMode "ReadWriteMany") }}
+{{- fail "aetherd.replicas > 1 needs aetherd.persistence.accessMode ReadWriteMany: every replica reads and writes the blob store" }}
+{{- end }}
+{{- if and (gt $replicas 1) (not .Values.aetherd.persistence.enabled) }}
+{{- fail "aetherd.replicas > 1 needs shared persistence (aetherd.persistence.enabled with ReadWriteMany); an emptyDir blob store is per pod" }}
+{{- end }}
+{{- if and (gt $replicas 1) .Values.postgresql.enabled }}
+{{- fail "aetherd.replicas > 1 is the resilient profile: use an external highly available PostgreSQL (existingSecret), not the evaluation postgresql" }}
+{{- end }}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -7,8 +17,12 @@ metadata:
   labels: {{- include "aetherion.labels" . | nindent 4 }}
     app.kubernetes.io/component: aetherd
 spec:
-  replicas: 1
+  replicas: {{ $replicas }}
+  {{- if gt $replicas 1 }}
+  strategy: {type: RollingUpdate, rollingUpdate: {maxUnavailable: 1, maxSurge: 0}}
+  {{- else }}
   strategy: {type: Recreate}
+  {{- end }}
   selector:
     matchLabels: {{- include "aetherion.selector" (dict "root" . "component" "aetherd") | nindent 6 }}
   template:
@@ -68,6 +82,20 @@ spec:
       {{- with .Values.aetherd.affinity }}
       affinity: {{- toYaml . | nindent 8 }}
       {{- end }}
+      {{- if gt $replicas 1 }}
+      # Spread replicas over nodes, and zones where there are any, so one failure leaves the rest.
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: DoNotSchedule
+          labelSelector:
+            matchLabels: {{- include "aetherion.selector" (dict "root" . "component" "aetherd") | nindent 14 }}
+        - maxSkew: 1
+          topologyKey: topology.kubernetes.io/zone
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels: {{- include "aetherion.selector" (dict "root" . "component" "aetherd") | nindent 14 }}
+      {{- end }}
 ---
 apiVersion: v1
 kind: Service
@@ -87,9 +115,21 @@ metadata:
   labels: {{- include "aetherion.labels" . | nindent 4 }}
   annotations: {"helm.sh/resource-policy": keep}
 spec:
-  accessModes: [ReadWriteOnce]
+  accessModes: [{{ .Values.aetherd.persistence.accessMode | default "ReadWriteOnce" }}]
   {{- with .Values.aetherd.persistence.storageClass }}
   storageClassName: {{ . }}
   {{- end }}
   resources: {requests: {storage: {{ .Values.aetherd.persistence.size }}}}
+{{- end }}
+{{- if gt $replicas 1 }}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ $fn }}-aetherd
+  labels: {{- include "aetherion.labels" . | nindent 4 }}
+spec:
+  minAvailable: {{ sub $replicas 1 }}
+  selector:
+    matchLabels: {{- include "aetherion.selector" (dict "root" . "component" "aetherd") | nindent 6 }}
 {{- end }}
