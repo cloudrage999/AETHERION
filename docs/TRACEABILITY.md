@@ -582,6 +582,8 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-DPL-004` | Enterprise private cloud profile (Kubernetes, VMs) | 🟡 prototype |  | `deploy/helm/chart_test.go#TestResilientProfile`<br/>`deploy/baremetal_test.go#TestBareMetalProfile`<br/>`internal/platform/leader/leader_test.go#TestFailover`<br/>`docs/guides/deployment-profiles.md` |
 | `CAP-DPL-005` | Bare-metal enterprise deployment profile | 🟡 prototype |  | `deploy/baremetal_test.go#TestBareMetalProfile`<br/>`deploy/baremetal/install.sh`<br/>`docs/guides/deployment-profiles.md` |
 | `CAP-DPL-006` | Air-gapped and restricted profile with signed offline bundles and local registries | 🟡 prototype |  | `pkg/offline/offline_test.go#TestLiveImagePush`<br/>`deploy/helm/chart_test.go#TestChartRenders`<br/>`docs/guides/offline-updates.md` |
+| `CAP-DPL-007` | Managed cloud with isolated cells | 🟡 prototype |  | `internal/api/directory_e2e_test.go#TestGlobalDirectory`<br/>`internal/api/cells_e2e_test.go#TestCellPlacement`<br/>`deploy/helm/chart_test.go#TestCellReportingValues`<br/>`docs/guides/global-directory.md`<br/>`docs/guides/deployment-profiles.md` |
+| `CAP-DPL-008` | Hybrid global management with customer-controlled cells | 🟡 prototype |  | `internal/api/directory_e2e_test.go#TestGlobalDirectory`<br/>`deploy/helm/chart_test.go#TestCellReportingValues`<br/>`docs/guides/global-directory.md`<br/>`docs/guides/deployment-profiles.md` |
 | `CAP-DPL-010` | Per-profile sizing, ports, backup/restore, upgrade, HA claims, failure modes, runbooks | 🟡 prototype |  | `deploy/profiles_test.go#TestProfileReference`<br/>`docs/guides/deployment-profiles.md` |
 | `CAP-REL-001` | Circuit breakers, bulkheads, load shedding, timeouts and retry budgets | 🟡 prototype |  | `internal/worker/breaker.go`<br/>`internal/worker/breaker_test.go#TestBreaker`<br/>`internal/platform/httpx/shed_test.go#TestLoadShedder`<br/>`internal/workflow/workflow.go` |
 | `CAP-REL-002` | SPOF register with failure modes, detection, degraded behavior and recovery | 🟡 prototype |  | `internal/api/memory_e2e_test.go#TestEngineeringMemory`<br/>`internal/memory/detect.go` |
@@ -604,4 +606,3 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 ## Planned capabilities by phase
 
 - **Phase 5** (1): CAP-DPL-009
-- **Phase 14** (2): CAP-DPL-007, CAP-DPL-008

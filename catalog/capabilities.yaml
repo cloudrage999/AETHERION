@@ -6733,16 +6733,29 @@ domains:
         title: "Managed cloud with isolated cells"
         mode: native
         phase: 14
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/api/directory_e2e_test.go#TestGlobalDirectory"
+          - "internal/api/cells_e2e_test.go#TestCellPlacement"
+          - "deploy/helm/chart_test.go#TestCellReportingValues"
+          - "docs/guides/global-directory.md"
+          - "docs/guides/deployment-profiles.md"
+        notes: "Global management plane with a cell directory: each cell is a separate installation (own database, master key, workers, audit chain) that reports outbound with its own hashed token; the plane routes organizations to their cell, shows reporting, degraded, stale and retired health, and stores no tenant data beyond organization slugs for routing. Tested with three installations and three databases in one process; cells on separate clusters are not tested."
       - id: CAP-DPL-008
         title: "Hybrid global management with customer-controlled cells"
         mode: native
         phase: 14
-        status: planned
+        status: prototype
         security: high
         airgap: full
+        evidence:
+          - "internal/api/directory_e2e_test.go#TestGlobalDirectory"
+          - "deploy/helm/chart_test.go#TestCellReportingValues"
+          - "docs/guides/global-directory.md"
+          - "docs/guides/deployment-profiles.md"
+        notes: "Customer-controlled cells register with kind customer and keep their data, keys, secrets and workers; they connect out to the global plane, which never connects in. A cell cannot report for another cell or take over an organization another cell serves. Tested in TestGlobalDirectory with a customer cell as its own installation; no customer environment has been run."
       - id: CAP-DPL-009
         title: "Helm chart for Kubernetes installation"
         mode: native

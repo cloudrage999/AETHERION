@@ -8291,6 +8291,58 @@ paths:
       requestBody: { content: { application/json: { schema: { type: object } } } }
       responses:
         "201": { description: OK }
+  /platform/directory/cells:
+    get:
+      operationId: listDirectoryCells
+      tags: [platform]
+      summary: "List cells of the global management plane with kind, health, last report and routed organization count (platform administrators)"
+      x-permission: platform admin
+      responses:
+        "200": { description: OK }
+    post:
+      operationId: registerDirectoryCell
+      tags: [platform]
+      summary: "Register a managed or customer-controlled cell; returns its report token once (platform administrators)"
+      x-permission: platform admin
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "201": { description: Created }
+  /platform/directory/cells/{id}:
+    parameters: [{ $ref: "#/components/parameters/id" }]
+    get:
+      operationId: getDirectoryCell
+      tags: [platform]
+      summary: "Read a directory cell with its change history (platform administrators)"
+      x-permission: platform admin
+      responses:
+        "200": { description: OK }
+  /platform/directory/cells/{id}/retire:
+    parameters: [{ $ref: "#/components/parameters/id" }]
+    post:
+      operationId: retireDirectoryCell
+      tags: [platform]
+      summary: "Retire a cell: drop its routes and refuse its reports (platform administrators)"
+      x-permission: platform admin
+      responses:
+        "200": { description: OK }
+  /directory/report:
+    post:
+      operationId: directoryReport
+      tags: [platform]
+      summary: "Cell report to the global plane (organization slugs, version, readiness, worker count), authenticated by the cell's report token"
+      security: []
+      requestBody: { content: { application/json: { schema: { type: object } } } }
+      responses:
+        "200": { description: OK }
+  /directory/route/{org}:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      operationId: directoryRoute
+      tags: [platform]
+      summary: "Which cell serves an organization, with its address (public)"
+      security: []
+      responses:
+        "200": { description: OK }
 components:
   securitySchemes:
     bearer:
