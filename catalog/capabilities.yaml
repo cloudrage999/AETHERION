@@ -982,6 +982,7 @@ domains:
         airgap: full
         evidence:
           - "internal/api/e2e_test.go#TestVerticalSlice"
+          - "internal/api/inventory_integrity_e2e_test.go#TestRelationshipSeenByTwoConnections"
         notes: "Every relationship records method (observed_config, observed_runtime, declared, inferred) and confidence."
       - id: CAP-RES-005
         title: "Entity history with temporal validity (as-of queries)"

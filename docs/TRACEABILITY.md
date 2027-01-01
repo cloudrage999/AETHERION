@@ -91,7 +91,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-RES-001` | Canonical resource entities with AETHERION IDs independent of provider IDs | 🟡 prototype |  | `internal/inventory/inventory.go`<br/>`internal/api/governance_e2e_test.go#TestInventoryGovernance` |
 | `CAP-RES-002` | Owner separate from management mode (managed, observed, external, imported, retired) | 🟡 prototype |  | `internal/inventory/governance.go`<br/>`internal/api/governance_e2e_test.go#TestInventoryGovernance` |
 | `CAP-RES-003` | Desired state and observed state per resource | 🟡 prototype |  | `internal/inventory/governance.go`<br/>`internal/api/governance_e2e_test.go#TestInventoryGovernance` |
-| `CAP-RES-004` | Relationships with confidence and discovery method | 🟡 prototype |  | `internal/api/e2e_test.go#TestVerticalSlice` |
+| `CAP-RES-004` | Relationships with confidence and discovery method | 🟡 prototype |  | `internal/api/e2e_test.go#TestVerticalSlice`<br/>`internal/api/inventory_integrity_e2e_test.go#TestRelationshipSeenByTwoConnections` |
 | `CAP-RES-005` | Entity history with temporal validity (as-of queries) | 🟡 prototype |  | `internal/api/e2e_test.go#TestVerticalSlice` |
 | `CAP-RES-006` | Provenance and source freshness per observation | 🟡 prototype |  | `internal/nexus/health.go`<br/>`internal/api/governance_e2e_test.go#TestInventoryGovernance` |
 | `CAP-RES-007` | Entity type registry with JSON schemas | 🟡 prototype |  | `internal/inventory/types.go`<br/>`internal/inventory/governance_test.go#TestValidateAttrs` |

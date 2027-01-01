@@ -90,9 +90,20 @@ elif STEP == "old-worker":
     after = snapshot(org, token)
     for k, v in s["before"].items():
         check(after[k] == v, f"{k} as before", f"\n{v}\n{after[k]}")
+    # The simulated target lives in the worker's memory, so the worker of this step sees another
+    # state than the one that made the plan. A version that holds execution to the approved plan
+    # then plans again and asks for a second approval.
     c = settle(org, token, s["waiting"], {"awaiting_approval"})
-    call("POST", f"{org}/changes/{c['id']}/approve", {"comment": "after the upgrade"}, token)
-    c = settle(org, token, s["waiting"])
+    for _ in range(2):
+        replans = c.get("replans", 0)
+        call("POST", f"{org}/changes/{c['id']}/approve", {"comment": "after the upgrade"}, token)
+        for _ in range(150):
+            c = call("GET", f"{org}/changes/{c['id']}", token=token)
+            if c["status"] in DONE or (c["status"] == "awaiting_approval" and c.get("replans", 0) > replans):
+                break
+            time.sleep(0.4)
+        if c["status"] in DONE:
+            break
     check(c["status"] == "succeeded", "a change planned before the upgrade is approved and run after it, by an old worker", c["status"])
 elif STEP == "new":
     check(login(**s["operator"]), "people sign in with their old passwords")

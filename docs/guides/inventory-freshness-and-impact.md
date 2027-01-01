@@ -39,3 +39,9 @@ entities and then lists that as an unknown.
 The teardown of an environment is not held up by entities the environment created itself.
 
 Tests: `internal/api/inventory_integrity_e2e_test.go`.
+
+## Relationships that several connections see
+
+Two connections to the same system, or a cluster and a service mesh, can report the same
+relationship. The graph shows it once, with the source that is most confident, and it ends only
+when none of them sees it any more.

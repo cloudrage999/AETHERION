@@ -82,6 +82,62 @@ func TestUnreadPartsAreNotMissing(t *testing.T) {
 	}
 }
 
+// TestRelationshipSeenByTwoConnections: an edge ends when nobody sees it, not when one of two
+// connections to the same system stops seeing it.
+func TestRelationshipSeenByTwoConnections(t *testing.T) {
+	e := setup(t)
+	tok := e.login(adminEmail, adminPass)
+	org := e.orgID("acme")
+	a, b := simConnection(e, tok, map[string]any{"discover": false}), simConnection2(e, tok, "second")
+	obs := func(conf float64) *provider.Observation {
+		o := &provider.Observation{Entities: []provider.EntityObservation{{Type: "host", Name: "h", ProviderRef: "h"}, {Type: "host", Name: "db", ProviderRef: "db"}}}
+		if conf > 0 {
+			o.Relationships = []provider.RelationshipObservation{{SrcRef: "h", DstRef: "db", Type: "depends_on", Method: provider.MethodObservedConfig, Confidence: conf}}
+		}
+		return o
+	}
+	edge := func() (source string, conf float64, n int) {
+		t.Helper()
+		if err := e.srv.DB.InTenant(e.ctx, org, func(tx pgx.Tx) error {
+			return tx.QueryRow(e.ctx, `SELECT coalesce(max(source),''), coalesce(max(confidence),0), count(*) FROM relationships WHERE valid_to IS NULL`).Scan(&source, &conf, &n)
+		}); err != nil {
+			t.Fatal(err)
+		}
+		return
+	}
+	e.ingest(org, a, "simulated", obs(1))
+	e.ingest(org, b, "simulated", obs(0.5))
+	if s, c, n := edge(); n != 1 || c != 1 || s != "connection:"+a {
+		t.Fatalf("both see it: %s %v %d", s, c, n)
+	}
+	if st := e.ingest(org, a, "simulated", obs(0)); st.RelationshipsClosed != 0 {
+		t.Fatalf("the second connection still sees it: %+v", st)
+	}
+	if s, c, n := edge(); n != 1 || c != 0.5 || s != "connection:"+b {
+		t.Fatalf("only the second sees it: %s %v %d", s, c, n)
+	}
+	if st := e.ingest(org, b, "simulated", obs(0)); st.RelationshipsClosed != 1 {
+		t.Fatalf("nobody sees it: %+v", st)
+	}
+	if _, _, n := edge(); n != 0 {
+		t.Fatal("the relationship should have ended")
+	}
+	// Seen again, it starts a new period.
+	if st := e.ingest(org, b, "simulated", obs(1)); st.RelationshipsCreated != 1 {
+		t.Fatalf("again: %+v", st)
+	}
+	// A row without sources, as an older version writes it next to this one, still ends.
+	if err := e.srv.DB.InTenant(e.ctx, org, func(tx pgx.Tx) error {
+		_, err := tx.Exec(e.ctx, `DELETE FROM relationship_sources`)
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if st := e.ingest(org, b, "simulated", obs(0)); st.RelationshipsClosed != 1 {
+		t.Fatalf("older row: %+v", st)
+	}
+}
+
 func TestBlastRadiusFollowsAllImpactAndStaysBounded(t *testing.T) {
 	e := setup(t)
 	tok := e.login(adminEmail, adminPass)

@@ -208,10 +208,13 @@ func Ingest(ctx context.Context, tx pgx.Tx, o IngestOptions, obs *provider.Obser
 		return nil, fmt.Errorf("ingest entities: %w", err)
 	}
 
-	// Relationships.
+	// Relationships. One live row stands for an edge, whoever sees it; relationship_sources says who
+	// does. A row that an older version wrote has no sources yet and belongs to its own source.
 	type key struct{ s, d, t string }
 	live := map[key]string{}
-	rows, err = tx.Query(ctx, `SELECT src_id,dst_id,type,id FROM relationships WHERE tenant_id=$1 AND source=$2 AND valid_to IS NULL`, o.TenantID, o.Source)
+	rows, err = tx.Query(ctx, `SELECT r.src_id,r.dst_id,r.type,r.id FROM relationships r
+		WHERE r.tenant_id=$1 AND r.valid_to IS NULL AND (EXISTS (SELECT 1 FROM relationship_sources s WHERE s.relationship_id=r.id AND s.source=$2)
+			OR (r.source=$2 AND NOT EXISTS (SELECT 1 FROM relationship_sources s WHERE s.relationship_id=r.id)))`, o.TenantID, o.Source)
 	if err != nil {
 		return nil, err
 	}
@@ -254,26 +257,47 @@ func Ingest(ctx context.Context, tx pgx.Tx, o IngestOptions, obs *provider.Obser
 			method = provider.MethodInferred
 		}
 		conf := min(max(r.Confidence, 0), 1)
-		if id, ok := live[k]; ok {
+		if _, ok := live[k]; ok {
 			st.RelationshipsRetained++
-			batch.Queue(`UPDATE relationships SET last_seen=$2, confidence=$3, discovery_method=$4 WHERE id=$1`, id, now, conf, method)
-			continue
+		} else {
+			st.RelationshipsCreated++
 		}
-		st.RelationshipsCreated++
-		batch.Queue(`INSERT INTO relationships(id,tenant_id,cell_id,src_id,dst_id,type,confidence,discovery_method,source,valid_from,last_seen)
-			VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$10) ON CONFLICT DO NOTHING`, ids.New(), o.TenantID, o.CellID, s, d, r.Type, conf, method, o.Source, now)
+		batch.Queue(`WITH r AS (
+				INSERT INTO relationships(id,tenant_id,cell_id,src_id,dst_id,type,confidence,discovery_method,source,valid_from,last_seen)
+				VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$10)
+				ON CONFLICT (tenant_id,src_id,dst_id,type) WHERE valid_to IS NULL DO UPDATE SET last_seen=greatest(relationships.last_seen,EXCLUDED.last_seen) RETURNING id)
+			INSERT INTO relationship_sources(relationship_id,tenant_id,source,confidence,discovery_method,last_seen) SELECT id,$2,$9,$7,$8,$10 FROM r
+			ON CONFLICT (relationship_id,source) DO UPDATE SET confidence=EXCLUDED.confidence, discovery_method=EXCLUDED.discovery_method, last_seen=EXCLUDED.last_seen`,
+			ids.New(), o.TenantID, o.CellID, s, d, r.Type, conf, method, o.Source, now)
 	}
+	gone := []string{}
 	for k, id := range live {
 		if !observed[k] {
 			if kept[k.s] || kept[k.d] || slices.ContainsFunc(obs.Unread, func(s provider.Scope) bool { return s.Relationship != "" && s.Relationship == k.t }) {
 				continue
 			}
-			st.RelationshipsClosed++
-			batch.Queue(`UPDATE relationships SET valid_to=$2 WHERE id=$1`, id, now)
+			gone = append(gone, id)
 		}
 	}
 	if err := tx.SendBatch(ctx, batch).Close(); err != nil {
 		return nil, fmt.Errorf("ingest relationships: %w", err)
+	}
+	if _, err := tx.Exec(ctx, `DELETE FROM relationship_sources WHERE relationship_id = ANY($1::uuid[]) AND source=$2`, gone, o.Source); err != nil {
+		return nil, err
+	}
+	tag, err := tx.Exec(ctx, `UPDATE relationships r SET valid_to=$2 WHERE id = ANY($1::uuid[]) AND valid_to IS NULL
+		AND NOT EXISTS (SELECT 1 FROM relationship_sources s WHERE s.relationship_id=r.id)`, gone, now)
+	if err != nil {
+		return nil, err
+	}
+	st.RelationshipsClosed = int(tag.RowsAffected())
+	// The row shows the best that is known: the most confident source.
+	if _, err := tx.Exec(ctx, `UPDATE relationships r SET confidence=b.confidence, discovery_method=b.discovery_method, source=b.source FROM (
+			SELECT DISTINCT ON (relationship_id) relationship_id, confidence, discovery_method, source FROM relationship_sources
+			WHERE relationship_id = ANY($2::uuid[]) OR relationship_id IN (SELECT relationship_id FROM relationship_sources WHERE tenant_id=$3 AND source=$1)
+			ORDER BY relationship_id, confidence DESC, source) b
+		WHERE r.id=b.relationship_id AND (r.confidence,r.discovery_method,r.source) IS DISTINCT FROM (b.confidence,b.discovery_method,b.source)`, o.Source, gone, o.TenantID); err != nil {
+		return nil, err
 	}
 	return st, nil
 }
