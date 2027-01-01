@@ -131,8 +131,13 @@ func (s *Server) workerCredentials(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	// Re-read the reference from the connection row so a tampered job input cannot redirect it.
-	var ref string
+	// A connection that is only being tested has no row, or an edit that the row does not have
+	// yet; its reference was checked when the test was requested, and Resolve checks it again.
+	ref := in.Connection.SecretRef
 	if err := s.DB.InTenant(r.Context(), job.TenantID, func(tx pgx.Tx) error {
+		if job.Kind == jobs.KindConnectionTest {
+			return nil
+		}
 		return tx.QueryRow(r.Context(), `SELECT secret_ref FROM connections WHERE id=$1 AND tenant_id=$2`, in.Connection.ID, job.TenantID).Scan(&ref)
 	}); err != nil {
 		httpx.Fail(w, r, httpx.ErrNotFound)

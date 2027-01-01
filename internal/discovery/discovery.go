@@ -118,9 +118,13 @@ func (s *Service) Create(ctx context.Context, tx pgx.Tx, tenantID, cellID string
 	if err := quota.Check(ctx, tx, tenantID, "connections", 1); err != nil {
 		return err
 	}
-	return tx.QueryRow(ctx, `INSERT INTO connections(id,tenant_id,cell_id,project_id,provider,name,config,secret_ref,management_mode,tier,created_by,site)
+	err := tx.QueryRow(ctx, `INSERT INTO connections(id,tenant_id,cell_id,project_id,provider,name,config,secret_ref,management_mode,tier,created_by,site)
 		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING to_char(created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS"Z"')`,
 		c.ID, tenantID, cellID, c.ProjectID, c.Provider, c.Name, c.Config, c.SecretRef, c.ManagementMode, c.Tier, createdBy, c.Site).Scan(&c.CreatedAt)
+	if db.IsUniqueViolation(err) {
+		return &AdminError{"conflict", "a connection with that name already exists"}
+	}
+	return err
 }
 
 // Ref builds the worker-facing connection reference.
@@ -155,9 +159,35 @@ func (s *Service) Start(ctx context.Context, tx pgx.Tx, tenantID, cellID string,
 	return runID, err
 }
 
+// Test asks a worker to reach the system behind c and sign in to it. Nothing is read into the
+// inventory and the connection's own status stays as it is. The run carries the result.
+func (s *Service) Test(ctx context.Context, tx pgx.Tx, tenantID, cellID string, c *Connection, actor, correlationID string) (string, error) {
+	if c.Status == "retired" {
+		return "", ErrRetired
+	}
+	runID, err := s.Engine.StartRun(ctx, tx, tenantID, cellID, "connection_test", "connection:"+c.ID, correlationID, actor)
+	if err != nil {
+		return "", err
+	}
+	spec := workflow.Spec{TenantID: tenantID, CellID: cellID, RunID: runID, Pool: jobs.PoolDiscovery,
+		Kind: jobs.KindConnectionTest, Key: "connection-test:" + runID, Input: jobs.DiscoveryInput{Connection: c.Ref()}, MaxAttempts: 1}
+	if c.Site != nil {
+		spec.Site = *c.Site
+	}
+	_, err = s.Engine.Enqueue(ctx, tx, spec)
+	return runID, err
+}
+
 // Register installs the discovery job handlers on the engine.
 func (s *Service) Register() {
 	s.Engine.Register(jobs.KindDiscovery, workflow.Handler{OnSuccess: s.onSuccess, OnFailure: s.onFailure, Replayable: true})
+	s.Engine.Register(jobs.KindConnectionTest, workflow.Handler{
+		OnSuccess: func(ctx context.Context, tx pgx.Tx, job *workflow.Job, _ json.RawMessage) error {
+			return s.Engine.FinishRun(ctx, tx, job.RunID, "succeeded", "")
+		},
+		OnFailure: func(ctx context.Context, tx pgx.Tx, job *workflow.Job, _, msg string) error {
+			return s.Engine.FinishRun(ctx, tx, job.RunID, "failed", msg)
+		}})
 }
 
 func (s *Service) onSuccess(ctx context.Context, tx pgx.Tx, job *workflow.Job, result json.RawMessage) error {

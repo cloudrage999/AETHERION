@@ -392,6 +392,18 @@ func (w *Worker) executeJob(ctx context.Context, job *jobs.Job) (any, error) {
 			return nil, err
 		}
 		return p.Discover(ctx, conn)
+	case jobs.KindConnectionTest:
+		var in jobs.DiscoveryInput
+		if err := json.Unmarshal(job.Input, &in); err != nil {
+			return nil, provider.Permanent("bad input", err)
+		}
+		p, conn, err := w.connection(ctx, job, in.Connection)
+		if err != nil {
+			return nil, err
+		}
+		ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
+		defer cancel()
+		return map[string]any{"reachable": true}, p.Health(ctx, conn)
 	case jobs.KindChangePlan, jobs.KindChangeApply, jobs.KindChangeVerify:
 		var in jobs.ChangeInput
 		if err := json.Unmarshal(job.Input, &in); err != nil {

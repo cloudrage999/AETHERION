@@ -574,6 +574,91 @@ func (s *Server) listConnections(w http.ResponseWriter, r *http.Request) {
 	httpx.JSON(w, 200, map[string]any{"items": orEmpty(cs)})
 }
 
+// checkConnection is what every new or tested connection must pass before a worker sees it.
+func (s *Server) checkConnection(r *http.Request, t *tenantCtx, name string, config map[string]any, ref string) error {
+	p, ok := s.Registry.Get(name)
+	if !ok {
+		return httpx.Errorf(400, "invalid", "unknown provider %q", name)
+	}
+	if st := s.settings(r, t); !st.ProviderAllowed(name) {
+		return httpx.Errorf(403, "provider_not_allowed", "provider %q is not allowed by organisation settings", name)
+	}
+	if err := p.ValidateConfig(config); err != nil {
+		return httpx.Errorf(400, "invalid_config", "%v", err)
+	}
+	for k := range config {
+		if lk := strings.ToLower(k); strings.Contains(lk, "password") || strings.Contains(lk, "secret") || strings.Contains(lk, "token") {
+			return httpx.Errorf(400, "invalid_config", "config must not contain credentials (%s); use secret_ref", k)
+		}
+	}
+	if !secrets.ValidRef(ref) {
+		return httpx.Errorf(400, "invalid", "secret_ref must be local:<name>, env:AETHER_SECRET_<NAME> or vault:<path>")
+	}
+	if err := s.tx(r, t, func(tx pgx.Tx) error { return secrets.CheckRef(r.Context(), tx, t.Org.ID, ref) }); err != nil {
+		return mapErr(err)
+	}
+	return nil
+}
+
+// testConnection lets a worker try a connection that is not saved yet, or an edit of one that is.
+func (s *Server) testConnection(w http.ResponseWriter, r *http.Request) {
+	t := s.org(w, r, authz.ConnectionWrite)
+	if t == nil {
+		return
+	}
+	var in struct {
+		ConnectionID string          `json:"connection_id"`
+		Provider     string          `json:"provider"`
+		Config       *map[string]any `json:"config"`
+		SecretRef    *string         `json:"secret_ref"`
+		Site         string          `json:"site"`
+	}
+	if err := httpx.Decode(r, &in); err != nil {
+		httpx.Fail(w, r, err)
+		return
+	}
+	c := &discovery.Connection{ID: ids.New(), Provider: in.Provider, Config: map[string]any{}}
+	if in.ConnectionID != "" {
+		if err := s.tx(r, t, func(tx pgx.Tx) error {
+			var err error
+			c, err = s.Discovery.Get(r.Context(), tx, in.ConnectionID)
+			return err
+		}); err != nil {
+			httpx.Fail(w, r, mapErr(err))
+			return
+		}
+	} else if in.Site != "" {
+		if !discovery.SiteRe.MatchString(in.Site) {
+			httpx.Fail(w, r, httpx.Errorf(400, "invalid", "site must be 1-63 lowercase letters, digits or '-'"))
+			return
+		}
+		c.Site = &in.Site
+	}
+	if in.Config != nil && *in.Config != nil {
+		c.Config = *in.Config
+	}
+	if in.SecretRef != nil {
+		c.SecretRef = *in.SecretRef
+	}
+	if err := s.checkConnection(r, t, c.Provider, c.Config, c.SecretRef); err != nil {
+		httpx.Fail(w, r, err)
+		return
+	}
+	var run string
+	err := s.tx(r, t, func(tx pgx.Tx) error {
+		var err error
+		if run, err = s.Discovery.Test(r.Context(), tx, t.Org.ID, t.Org.CellID, c, t.actor(), logx.RequestID(r.Context())); err != nil {
+			return err
+		}
+		return s.auditTx(r, tx, t, "connection.test", "connection:"+c.ID, map[string]any{"provider": c.Provider, "config": c.Config, "has_secret": c.SecretRef != "", "saved": in.ConnectionID != ""})
+	})
+	if err != nil {
+		httpx.Fail(w, r, mapErr(err))
+		return
+	}
+	httpx.JSON(w, 202, map[string]any{"run_id": run})
+}
+
 func (s *Server) createConnection(w http.ResponseWriter, r *http.Request) {
 	t := s.org(w, r, authz.ConnectionWrite)
 	if t == nil {
@@ -594,34 +679,11 @@ func (s *Server) createConnection(w http.ResponseWriter, r *http.Request) {
 		httpx.Fail(w, r, err)
 		return
 	}
-	p, ok := s.Registry.Get(in.Provider)
-	if !ok {
-		httpx.Fail(w, r, httpx.Errorf(400, "invalid", "unknown provider %q", in.Provider))
-		return
-	}
-	if st := s.settings(r, t); !st.ProviderAllowed(in.Provider) {
-		httpx.Fail(w, r, httpx.Errorf(403, "provider_not_allowed", "provider %q is not allowed by organisation settings", in.Provider))
-		return
-	}
 	if in.Config == nil {
 		in.Config = map[string]any{}
 	}
-	if err := p.ValidateConfig(in.Config); err != nil {
-		httpx.Fail(w, r, httpx.Errorf(400, "invalid_config", "%v", err))
-		return
-	}
-	for k := range in.Config {
-		if lk := strings.ToLower(k); strings.Contains(lk, "password") || strings.Contains(lk, "secret") || strings.Contains(lk, "token") {
-			httpx.Fail(w, r, httpx.Errorf(400, "invalid_config", "config must not contain credentials (%s); use secret_ref", k))
-			return
-		}
-	}
-	if !secrets.ValidRef(in.SecretRef) {
-		httpx.Fail(w, r, httpx.Errorf(400, "invalid", "secret_ref must be local:<name>, env:AETHER_SECRET_<NAME> or vault:<path>"))
-		return
-	}
-	if err := s.tx(r, t, func(tx pgx.Tx) error { return secrets.CheckRef(r.Context(), tx, t.Org.ID, in.SecretRef) }); err != nil {
-		httpx.Fail(w, r, mapErr(err))
+	if err := s.checkConnection(r, t, in.Provider, in.Config, in.SecretRef); err != nil {
+		httpx.Fail(w, r, err)
 		return
 	}
 	switch in.ManagementMode {

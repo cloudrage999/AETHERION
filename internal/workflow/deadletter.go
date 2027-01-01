@@ -31,7 +31,7 @@ func (e *Engine) DeadLetters(ctx context.Context, tx pgx.Tx, includeReplayed boo
 	rows, err := tx.Query(ctx, `SELECT `+jobColsAs("j")+`, COALESCE(r.kind,''), COALESCE(r.subject,''), j.replayed_at, j.replayed_by, j.replay_reason,
 		(SELECT x.id::text FROM jobs x WHERE x.replay_of=j.id ORDER BY x.created_at DESC LIMIT 1)
 		FROM jobs j LEFT JOIN workflow_runs r ON r.id=j.run_id
-		WHERE j.status='failed' AND ($1 OR j.replayed_at IS NULL) ORDER BY j.finished_at DESC NULLS LAST LIMIT $2`, includeReplayed, limit)
+		WHERE j.status='failed' AND j.kind<>'connection.test' AND ($1 OR j.replayed_at IS NULL) ORDER BY j.finished_at DESC NULLS LAST LIMIT $2`, includeReplayed, limit)
 	if err != nil {
 		return nil, err
 	}

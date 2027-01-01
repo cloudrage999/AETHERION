@@ -1,6 +1,7 @@
 import { lazy, Suspense, useState, type ReactNode } from "react";
 import { createBrowserRouter, Navigate, Outlet } from "react-router";
 import { Layout } from "./components/Layout";
+import { PageError } from "./components/PageError";
 import { Spinner } from "./components/ui";
 import { SecondFactorGate } from "./components/SecondFactor";
 import { useAuth } from "./lib/auth";
@@ -70,12 +71,13 @@ export const router = createBrowserRouter([
   { path: "/login", element: <LoginPage /> },
   {
     element: <RequireAuth />,
+    errorElement: <PageError />,
     children: [
       { path: "/", element: <Home /> },
       {
         path: "/orgs/:org",
         element: <OrgGate />,
-        children: [
+        children: [{ errorElement: <PageError />, children: [
           { index: true, element: s(<Dashboard />) },
           { path: "attention", element: s(<AttentionPage />) },
           { path: "changes", element: s(<Changes />) },
@@ -116,7 +118,7 @@ export const router = createBrowserRouter([
           { path: "resources", element: s(<Resources />) },
           { path: "resources/:id", element: s(<Resources />) },
           { path: "environments/:id", element: s(<EnvironmentDetail />) },
-        ],
+        ] }],
       },
     ],
   },

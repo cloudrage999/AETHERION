@@ -166,3 +166,16 @@ func m(kv ...any) map[string]any {
 }
 
 func js(v any) string { b, _ := json.Marshal(v); return string(b) }
+
+// TestNoNullLists: a provider without operations once stopped the console's form for new
+// connections from opening.
+func TestNoNullLists(t *testing.T) {
+	for _, c := range Default().All() {
+		b := js(c)
+		for _, k := range []string{"operations", "config", "limitations", "tested_versions", "catalog_ids", "params"} {
+			if strings.Contains(b, `"`+k+`":null`) {
+				t.Errorf("%s: %s is null", c.Name, k)
+			}
+		}
+	}
+}

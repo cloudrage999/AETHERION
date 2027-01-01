@@ -49,6 +49,13 @@ that is needed, and verified. An undo can be undone in the same way.
 The API is `GET` and `POST /orgs/{org}/changes/{id}/undo`. Providers declare undo in
 `OperationSpec.Undo`; a test checks every declaration against the operations it refers to.
 
+## Testing a connection
+
+**Test connection**, when you add or edit a connection, lets a worker reach the system and sign in
+with what is in the form. Nothing is saved, apart from a credential you typed, and nothing is read
+into the inventory. A passed test means that the address, the certificate and the credential work.
+It does not mean that the account may do everything you plan: discovery and change plans show that.
+
 ## Keeping an installation tidy
 
 - Lists of changes, workflow runs and evidence go on with `?before=<id of the last entry>`.

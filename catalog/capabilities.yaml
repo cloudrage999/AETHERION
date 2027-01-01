@@ -1125,6 +1125,8 @@ domains:
         airgap: full
         evidence:
           - "internal/api/e2e_test.go#TestVerticalSlice"
+          - "internal/api/connection_test_e2e_test.go#TestConnectionTest"
+          - "web/e2e/dialogs.spec.ts"
         notes: "Registry with PostgreSQL and simulated providers; connection CRUD."
       - id: CAP-PRV-004
         title: "Credential references for connections (never returned to clients)"

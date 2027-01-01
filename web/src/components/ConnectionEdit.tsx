@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { api } from "@/lib/api";
 import { useOrg } from "@/lib/org";
 import type { Connection, Page, Provider } from "@/lib/types";
+import { ConnectionTest, useStoredSecret } from "./ConnectionTest";
 import { Modal } from "./Modal";
 import { cleanParams, ParamForm } from "./ParamForm";
 import { Button, ErrorBox, Spinner } from "./ui";
@@ -27,6 +28,11 @@ export function ConnectionEdit({ c, onClose }: { c: Connection; onClose: () => v
   const [why, setWhy] = useState("");
   const done = (text: string, detail?: string) => { toast.success(text, { description: detail }); void qc.invalidateQueries({ queryKey: [slug, "connections"] }); onClose(); };
 
+  const store = useStoredSecret(slug);
+  const tried = async () => ({
+    connection_id: c.id, config: prov ? cleanParams(prov.config, config) : undefined,
+    secret_ref: secretMode === "keep" ? undefined : secretMode === "ref" ? secret.trim() : secretMode === "store" ? await store(name, secret) : "",
+  });
   const save = useMutation({
     mutationFn: async () => {
       const patch: Record<string, unknown> = {};
@@ -37,8 +43,7 @@ export function ConnectionEdit({ c, onClose }: { c: Connection; onClose: () => v
       if (secretMode === "none") patch.secret_ref = "";
       if (secretMode === "ref") patch.secret_ref = secret.trim();
       if (secretMode === "store") {
-        const r = await api.post<{ ref: string }>(`/orgs/${slug}/secrets`, { name: `${name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${Date.now().toString(36)}`, value: secret });
-        patch.secret_ref = r.ref;
+        patch.secret_ref = await store(name, secret);
       }
       if (Object.keys(patch).length) await api.patch(`/orgs/${slug}/connections/${c.id}`, patch);
       const reconnect = "config" in patch || "secret_ref" in patch;
@@ -82,6 +87,7 @@ export function ConnectionEdit({ c, onClose }: { c: Connection; onClose: () => v
           {secretMode === "store" && <label className="block"><span className="label">Secret value</span><input className="input font-mono" type="password" value={secret} onChange={(e) => setSecret(e.target.value)} autoComplete="new-password" /></label>}
           {secretMode === "ref" && <label className="block"><span className="label">Reference</span><input className="input font-mono" value={secret} onChange={(e) => setSecret(e.target.value)} placeholder="local:name · env:AETHER_SECRET_NAME · vault:path" /></label>}
         </div>
+        <ConnectionTest slug={slug} input={tried} disabled={!prov || ((secretMode === "store" || secretMode === "ref") && !secret.trim())} />
         {save.error && <ErrorBox error={save.error} />}
       </div>
     </Modal>
