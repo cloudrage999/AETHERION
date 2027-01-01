@@ -1,0 +1,2845 @@
+{
+ "CAP-ADM-001": {
+  "level": "simulated"
+ },
+ "CAP-ADM-002": {
+  "level": "platform"
+ },
+ "CAP-ADM-003": {
+  "level": "simulated"
+ },
+ "CAP-ADM-004": {
+  "level": "platform"
+ },
+ "CAP-ADM-005": {
+  "level": "platform"
+ },
+ "CAP-ADM-006": {
+  "level": "real",
+  "systems": [
+   "Docker",
+   "OCI registry"
+  ]
+ },
+ "CAP-AIC-001": {
+  "level": "real",
+  "systems": [
+   "Kubernetes"
+  ]
+ },
+ "CAP-AIC-002": {
+  "level": "real",
+  "systems": [
+   "Kubernetes"
+  ]
+ },
+ "CAP-AIC-003": {
+  "level": "real",
+  "systems": [
+   "Kubernetes"
+  ]
+ },
+ "CAP-AIC-004": {
+  "level": "real",
+  "systems": [
+   "Kubernetes"
+  ]
+ },
+ "CAP-AIC-005": {
+  "level": "simulated"
+ },
+ "CAP-AIC-006": {
+  "level": "simulated"
+ },
+ "CAP-AIC-007": {
+  "level": "simulated"
+ },
+ "CAP-AIC-008": {
+  "level": "simulated"
+ },
+ "CAP-AIC-009": {
+  "level": "real",
+  "systems": [
+   "pgvector"
+  ]
+ },
+ "CAP-AIC-010": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL",
+   "S3 server"
+  ]
+ },
+ "CAP-AIC-011": {
+  "level": "real",
+  "systems": [
+   "Docker",
+   "Gitea",
+   "MLflow"
+  ]
+ },
+ "CAP-AIC-012": {
+  "level": "real",
+  "systems": [
+   "Docker",
+   "Gitea",
+   "MLflow"
+  ]
+ },
+ "CAP-AIC-013": {
+  "level": "real",
+  "systems": [
+   "Docker",
+   "Gitea",
+   "MLflow"
+  ]
+ },
+ "CAP-AIC-014": {
+  "level": "simulated"
+ },
+ "CAP-AIC-015": {
+  "level": "simulated"
+ },
+ "CAP-AIC-016": {
+  "level": "simulated"
+ },
+ "CAP-AIF-001": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-AIF-002": {
+  "level": "simulated"
+ },
+ "CAP-AIF-003": {
+  "level": "simulated"
+ },
+ "CAP-AIF-004": {
+  "level": "simulated"
+ },
+ "CAP-AIF-005": {
+  "level": "simulated"
+ },
+ "CAP-AIF-006": {
+  "level": "simulated"
+ },
+ "CAP-AIF-007": {
+  "level": "simulated"
+ },
+ "CAP-AIF-008": {
+  "level": "simulated"
+ },
+ "CAP-AIF-009": {
+  "level": "real",
+  "systems": [
+   "Docker"
+  ]
+ },
+ "CAP-AIF-010": {
+  "level": "simulated"
+ },
+ "CAP-AIF-011": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-AIF-012": {
+  "level": "real",
+  "systems": [
+   "Docker"
+  ]
+ },
+ "CAP-AIF-013": {
+  "level": "simulated"
+ },
+ "CAP-BDR-001": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-BDR-002": {
+  "level": "real",
+  "systems": [
+   "SSH host",
+   "pgBackRest"
+  ]
+ },
+ "CAP-BDR-003": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL",
+   "S3 server"
+  ]
+ },
+ "CAP-BDR-004": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL",
+   "S3 server"
+  ]
+ },
+ "CAP-BDR-005": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-BDR-006": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-BDR-007": {
+  "level": "real",
+  "systems": [
+   "S3 server",
+   "SMB",
+   "SSH host",
+   "WebDAV"
+  ]
+ },
+ "CAP-BDR-008": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-BDR-009": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-BDR-010": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-BDR-011": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-BDR-012": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-BDR-013": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-BDR-014": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-BDR-015": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-BDR-016": {
+  "level": "none"
+ },
+ "CAP-BRK-001": {
+  "level": "simulated"
+ },
+ "CAP-BRK-002": {
+  "level": "simulated"
+ },
+ "CAP-BRK-003": {
+  "level": "simulated"
+ },
+ "CAP-BRK-004": {
+  "level": "simulated"
+ },
+ "CAP-BRK-005": {
+  "level": "simulated"
+ },
+ "CAP-BRK-006": {
+  "level": "simulated"
+ },
+ "CAP-BRK-007": {
+  "level": "simulated"
+ },
+ "CAP-BRK-008": {
+  "level": "real",
+  "systems": [
+   "Docker",
+   "NFS"
+  ]
+ },
+ "CAP-BRK-009": {
+  "level": "simulated"
+ },
+ "CAP-BRK-010": {
+  "level": "simulated"
+ },
+ "CAP-BRK-011": {
+  "level": "simulated"
+ },
+ "CAP-BRK-012": {
+  "level": "simulated"
+ },
+ "CAP-CHG-001": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-CHG-002": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-CHG-003": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-CHG-004": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-CHG-005": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-CHG-006": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-CHG-007": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-CHG-008": {
+  "level": "simulated"
+ },
+ "CAP-CHG-009": {
+  "level": "simulated"
+ },
+ "CAP-CMD-001": {
+  "level": "platform"
+ },
+ "CAP-CMD-002": {
+  "level": "unit"
+ },
+ "CAP-CMD-003": {
+  "level": "simulated"
+ },
+ "CAP-CMD-004": {
+  "level": "simulated"
+ },
+ "CAP-CQS-001": {
+  "level": "platform"
+ },
+ "CAP-CQS-002": {
+  "level": "platform"
+ },
+ "CAP-CQS-003": {
+  "level": "platform"
+ },
+ "CAP-CQS-004": {
+  "level": "unit"
+ },
+ "CAP-CQS-005": {
+  "level": "platform"
+ },
+ "CAP-CQS-006": {
+  "level": "unit"
+ },
+ "CAP-CQS-007": {
+  "level": "unit"
+ },
+ "CAP-CQS-008": {
+  "level": "platform"
+ },
+ "CAP-CQS-009": {
+  "level": "platform"
+ },
+ "CAP-CQS-010": {
+  "level": "unit"
+ },
+ "CAP-CQS-011": {
+  "level": "unit"
+ },
+ "CAP-CQS-012": {
+  "level": "unit"
+ },
+ "CAP-CQS-013": {
+  "level": "simulated"
+ },
+ "CAP-CQS-014": {
+  "level": "real",
+  "systems": [
+   "Gitea"
+  ]
+ },
+ "CAP-CQS-015": {
+  "level": "platform"
+ },
+ "CAP-CQS-016": {
+  "level": "simulated"
+ },
+ "CAP-CQS-017": {
+  "level": "real",
+  "systems": [
+   "Docker",
+   "Gitea"
+  ]
+ },
+ "CAP-CQS-018": {
+  "level": "platform"
+ },
+ "CAP-DAT-001": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-DAT-002": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-DAT-003": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-DAT-004": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-DAT-005": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-DAT-006": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-DAT-007": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-DAT-008": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-DAT-009": {
+  "level": "real",
+  "systems": [
+   "Kafka",
+   "RabbitMQ",
+   "Redpanda"
+  ]
+ },
+ "CAP-DAT-010": {
+  "level": "real",
+  "systems": [
+   "Kafka",
+   "RabbitMQ",
+   "Redpanda"
+  ]
+ },
+ "CAP-DAT-011": {
+  "level": "simulated"
+ },
+ "CAP-DAT-012": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-DAT-013": {
+  "level": "real",
+  "systems": [
+   "Docker",
+   "S3 server"
+  ]
+ },
+ "CAP-DAT-014": {
+  "level": "real",
+  "systems": [
+   "Docker",
+   "S3 server"
+  ]
+ },
+ "CAP-DAT-015": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-DAT-016": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-DAT-017": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-DEL-001": {
+  "level": "simulated"
+ },
+ "CAP-DEL-002": {
+  "level": "simulated"
+ },
+ "CAP-DEL-003": {
+  "level": "real",
+  "systems": [
+   "Docker",
+   "Gitea"
+  ]
+ },
+ "CAP-DEL-004": {
+  "level": "simulated"
+ },
+ "CAP-DEL-005": {
+  "level": "real",
+  "systems": [
+   "OCI registry"
+  ]
+ },
+ "CAP-DEL-006": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-DEL-007": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-DEL-008": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-DEL-009": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-DEL-010": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-DEL-011": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-DEL-012": {
+  "level": "simulated"
+ },
+ "CAP-DEL-013": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-DEL-014": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-DEL-015": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-DEL-016": {
+  "level": "real",
+  "systems": [
+   "Docker",
+   "Gitea"
+  ]
+ },
+ "CAP-DEV-001": {
+  "level": "simulated"
+ },
+ "CAP-DEV-002": {
+  "level": "real",
+  "systems": [
+   "Docker"
+  ]
+ },
+ "CAP-DEV-003": {
+  "level": "real",
+  "systems": [
+   "Docker"
+  ]
+ },
+ "CAP-DEV-004": {
+  "level": "real",
+  "systems": [
+   "Docker"
+  ]
+ },
+ "CAP-DEV-005": {
+  "level": "real",
+  "systems": [
+   "Docker"
+  ]
+ },
+ "CAP-DEV-006": {
+  "level": "real",
+  "systems": [
+   "Docker"
+  ]
+ },
+ "CAP-DEV-007": {
+  "level": "real",
+  "systems": [
+   "Docker"
+  ]
+ },
+ "CAP-DEV-008": {
+  "level": "real",
+  "systems": [
+   "Docker",
+   "Gitea"
+  ]
+ },
+ "CAP-DEV-009": {
+  "level": "real",
+  "systems": [
+   "Docker"
+  ]
+ },
+ "CAP-DEV-010": {
+  "level": "real",
+  "systems": [
+   "Docker"
+  ]
+ },
+ "CAP-DEV-011": {
+  "level": "none"
+ },
+ "CAP-DEV-012": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-DEV-013": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-DEV-014": {
+  "level": "simulated"
+ },
+ "CAP-DEV-015": {
+  "level": "simulated"
+ },
+ "CAP-DEV-016": {
+  "level": "simulated"
+ },
+ "CAP-DEV-017": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-DEV-018": {
+  "level": "simulated"
+ },
+ "CAP-DEV-019": {
+  "level": "simulated"
+ },
+ "CAP-DEV-020": {
+  "level": "real",
+  "systems": [
+   "Git"
+  ]
+ },
+ "CAP-DPL-001": {
+  "level": "none"
+ },
+ "CAP-DPL-002": {
+  "level": "unit"
+ },
+ "CAP-DPL-003": {
+  "level": "platform"
+ },
+ "CAP-DPL-004": {
+  "level": "platform"
+ },
+ "CAP-DPL-005": {
+  "level": "platform"
+ },
+ "CAP-DPL-006": {
+  "level": "real",
+  "systems": [
+   "Docker",
+   "OCI registry"
+  ]
+ },
+ "CAP-DPL-007": {
+  "level": "platform"
+ },
+ "CAP-DPL-008": {
+  "level": "platform"
+ },
+ "CAP-DPL-009": {
+  "level": "real",
+  "systems": [
+   "Kubernetes",
+   "OCI registry"
+  ]
+ },
+ "CAP-DPL-010": {
+  "level": "platform"
+ },
+ "CAP-ENV-001": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-ENV-002": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-ENV-003": {
+  "level": "simulated"
+ },
+ "CAP-ENV-004": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-ENV-005": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-ENV-006": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-ENV-007": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-ENV-008": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-ENV-009": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-ENV-010": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-ENV-011": {
+  "level": "real",
+  "systems": [
+   "Kubernetes",
+   "SSH host",
+   "nftables host"
+  ]
+ },
+ "CAP-ENV-012": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-ENV-013": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-ENV-014": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-ENV-015": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-EXT-001": {
+  "level": "platform"
+ },
+ "CAP-EXT-002": {
+  "level": "unit"
+ },
+ "CAP-EXT-003": {
+  "level": "platform"
+ },
+ "CAP-EXT-004": {
+  "level": "platform"
+ },
+ "CAP-EXT-005": {
+  "level": "platform"
+ },
+ "CAP-EXT-006": {
+  "level": "real",
+  "systems": [
+   "Docker",
+   "Gitea"
+  ]
+ },
+ "CAP-EXT-007": {
+  "level": "unit"
+ },
+ "CAP-EXT-008": {
+  "level": "platform"
+ },
+ "CAP-EXT-009": {
+  "level": "simulated"
+ },
+ "CAP-EXT-010": {
+  "level": "platform"
+ },
+ "CAP-EXT-011": {
+  "level": "platform"
+ },
+ "CAP-EXT-012": {
+  "level": "platform"
+ },
+ "CAP-EXT-013": {
+  "level": "platform"
+ },
+ "CAP-EXT-014": {
+  "level": "real",
+  "systems": [
+   "Gitea",
+   "OCI registry"
+  ]
+ },
+ "CAP-EXT-015": {
+  "level": "platform"
+ },
+ "CAP-EXT-016": {
+  "level": "platform"
+ },
+ "CAP-EXT-017": {
+  "level": "platform"
+ },
+ "CAP-FIN-001": {
+  "level": "simulated"
+ },
+ "CAP-FIN-002": {
+  "level": "simulated"
+ },
+ "CAP-FIN-003": {
+  "level": "simulated"
+ },
+ "CAP-FIN-004": {
+  "level": "simulated"
+ },
+ "CAP-FIN-005": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-FIN-006": {
+  "level": "simulated"
+ },
+ "CAP-FIN-007": {
+  "level": "simulated"
+ },
+ "CAP-FIN-008": {
+  "level": "simulated"
+ },
+ "CAP-FIN-009": {
+  "level": "simulated"
+ },
+ "CAP-FIN-010": {
+  "level": "platform"
+ },
+ "CAP-FIN-011": {
+  "level": "platform"
+ },
+ "CAP-FIN-012": {
+  "level": "platform"
+ },
+ "CAP-FIN-013": {
+  "level": "simulated"
+ },
+ "CAP-FIN-014": {
+  "level": "simulated"
+ },
+ "CAP-INF-001": {
+  "level": "real",
+  "systems": [
+   "Kubernetes",
+   "SSH host"
+  ]
+ },
+ "CAP-INF-002": {
+  "level": "simulated"
+ },
+ "CAP-INF-003": {
+  "level": "real",
+  "systems": [
+   "Docker",
+   "libvirt"
+  ]
+ },
+ "CAP-INF-004": {
+  "level": "simulated"
+ },
+ "CAP-INF-005": {
+  "level": "simulated"
+ },
+ "CAP-INF-006": {
+  "level": "real",
+  "systems": [
+   "Kubernetes",
+   "SSH host"
+  ]
+ },
+ "CAP-INF-007": {
+  "level": "real",
+  "systems": [
+   "Kubernetes",
+   "SSH host"
+  ]
+ },
+ "CAP-INF-008": {
+  "level": "real",
+  "systems": [
+   "Kubernetes",
+   "SSH host"
+  ]
+ },
+ "CAP-INF-009": {
+  "level": "real",
+  "systems": [
+   "Docker",
+   "SSH host",
+   "nftables host"
+  ]
+ },
+ "CAP-INF-010": {
+  "level": "real",
+  "systems": [
+   "PowerDNS"
+  ]
+ },
+ "CAP-INF-011": {
+  "level": "real",
+  "systems": [
+   "HAProxy"
+  ]
+ },
+ "CAP-INF-012": {
+  "level": "real",
+  "systems": [
+   "SSH host",
+   "nftables host"
+  ]
+ },
+ "CAP-INF-013": {
+  "level": "real",
+  "systems": [
+   "OpenBao"
+  ]
+ },
+ "CAP-INF-014": {
+  "level": "real",
+  "systems": [
+   "Docker",
+   "Kubernetes",
+   "S3 server"
+  ]
+ },
+ "CAP-INF-015": {
+  "level": "real",
+  "systems": [
+   "Kubernetes",
+   "SSH host"
+  ]
+ },
+ "CAP-INF-016": {
+  "level": "platform"
+ },
+ "CAP-INF-017": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-INF-018": {
+  "level": "real",
+  "systems": [
+   "Kubernetes",
+   "SSH host"
+  ]
+ },
+ "CAP-INT-001": {
+  "level": "simulated"
+ },
+ "CAP-INT-002": {
+  "level": "simulated"
+ },
+ "CAP-INT-003": {
+  "level": "simulated"
+ },
+ "CAP-INT-004": {
+  "level": "real",
+  "systems": [
+   "OpenLDAP"
+  ]
+ },
+ "CAP-INT-005": {
+  "level": "simulated"
+ },
+ "CAP-INT-006": {
+  "level": "real",
+  "systems": [
+   "OpenFGA"
+  ]
+ },
+ "CAP-INT-007": {
+  "level": "simulated"
+ },
+ "CAP-INT-008": {
+  "level": "simulated"
+ },
+ "CAP-INT-009": {
+  "level": "simulated"
+ },
+ "CAP-INT-010": {
+  "level": "real",
+  "systems": [
+   "Docker",
+   "libvirt"
+  ]
+ },
+ "CAP-INT-011": {
+  "level": "real",
+  "systems": [
+   "Kubernetes",
+   "SSH host"
+  ]
+ },
+ "CAP-INT-012": {
+  "level": "simulated"
+ },
+ "CAP-INT-013": {
+  "level": "simulated"
+ },
+ "CAP-INT-014": {
+  "level": "real",
+  "systems": [
+   "Kubernetes",
+   "SSH host"
+  ]
+ },
+ "CAP-INT-015": {
+  "level": "real",
+  "systems": [
+   "OpenTofu"
+  ]
+ },
+ "CAP-INT-016": {
+  "level": "real",
+  "systems": [
+   "Ansible"
+  ]
+ },
+ "CAP-INT-017": {
+  "level": "real",
+  "systems": [
+   "Docker"
+  ]
+ },
+ "CAP-INT-018": {
+  "level": "real",
+  "systems": [
+   "Crossplane",
+   "Kubernetes"
+  ]
+ },
+ "CAP-INT-019": {
+  "level": "real",
+  "systems": [
+   "Docker"
+  ]
+ },
+ "CAP-INT-020": {
+  "level": "real",
+  "systems": [
+   "Kubernetes",
+   "SSH host"
+  ]
+ },
+ "CAP-INT-021": {
+  "level": "real",
+  "systems": [
+   "Kubernetes",
+   "OCI registry"
+  ]
+ },
+ "CAP-INT-022": {
+  "level": "real",
+  "systems": [
+   "Kubernetes",
+   "SSH host"
+  ]
+ },
+ "CAP-INT-023": {
+  "level": "real",
+  "systems": [
+   "Kubernetes",
+   "SSH host"
+  ]
+ },
+ "CAP-INT-024": {
+  "level": "simulated"
+ },
+ "CAP-INT-025": {
+  "level": "unit"
+ },
+ "CAP-INT-026": {
+  "level": "real",
+  "systems": [
+   "Forgejo",
+   "Gitea"
+  ]
+ },
+ "CAP-INT-027": {
+  "level": "real",
+  "systems": [
+   "Jenkins"
+  ]
+ },
+ "CAP-INT-028": {
+  "level": "real",
+  "systems": [
+   "Kubernetes",
+   "Tekton"
+  ]
+ },
+ "CAP-INT-029": {
+  "level": "real",
+  "systems": [
+   "Gitea",
+   "Woodpecker"
+  ]
+ },
+ "CAP-INT-030": {
+  "level": "real",
+  "systems": [
+   "Harbor"
+  ]
+ },
+ "CAP-INT-031": {
+  "level": "real",
+  "systems": [
+   "Alertmanager",
+   "Grafana",
+   "Jaeger",
+   "Loki",
+   "OCI registry",
+   "OpenTelemetry collector"
+  ]
+ },
+ "CAP-INT-032": {
+  "level": "real",
+  "systems": [
+   "Alertmanager",
+   "Grafana",
+   "Jaeger",
+   "Loki",
+   "OCI registry",
+   "OpenTelemetry collector"
+  ]
+ },
+ "CAP-INT-033": {
+  "level": "real",
+  "systems": [
+   "Prometheus"
+  ]
+ },
+ "CAP-INT-034": {
+  "level": "real",
+  "systems": [
+   "Alertmanager",
+   "Grafana",
+   "Jaeger",
+   "Loki",
+   "OCI registry",
+   "OpenTelemetry collector"
+  ]
+ },
+ "CAP-INT-035": {
+  "level": "real",
+  "systems": [
+   "Alertmanager",
+   "Grafana",
+   "Jaeger",
+   "Loki",
+   "OCI registry",
+   "OpenTelemetry collector"
+  ]
+ },
+ "CAP-INT-036": {
+  "level": "real",
+  "systems": [
+   "Tempo"
+  ]
+ },
+ "CAP-INT-037": {
+  "level": "real",
+  "systems": [
+   "Alertmanager",
+   "Grafana",
+   "Jaeger",
+   "Loki",
+   "OCI registry",
+   "OpenTelemetry collector"
+  ]
+ },
+ "CAP-INT-038": {
+  "level": "simulated"
+ },
+ "CAP-INT-039": {
+  "level": "real",
+  "systems": [
+   "Alertmanager",
+   "Grafana",
+   "Jaeger",
+   "Loki",
+   "OCI registry",
+   "OpenTelemetry collector"
+  ]
+ },
+ "CAP-INT-040": {
+  "level": "real",
+  "systems": [
+   "Zabbix"
+  ]
+ },
+ "CAP-INT-041": {
+  "level": "real",
+  "systems": [
+   "Nagios"
+  ]
+ },
+ "CAP-INT-042": {
+  "level": "simulated"
+ },
+ "CAP-INT-043": {
+  "level": "real",
+  "systems": [
+   "MeshCentral"
+  ]
+ },
+ "CAP-INT-044": {
+  "level": "simulated"
+ },
+ "CAP-INT-045": {
+  "level": "simulated"
+ },
+ "CAP-INT-046": {
+  "level": "simulated"
+ },
+ "CAP-INT-047": {
+  "level": "simulated"
+ },
+ "CAP-INT-048": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-INT-049": {
+  "level": "real",
+  "systems": [
+   "MySQL"
+  ]
+ },
+ "CAP-INT-050": {
+  "level": "real",
+  "systems": [
+   "Oracle Database"
+  ]
+ },
+ "CAP-INT-051": {
+  "level": "real",
+  "systems": [
+   "SQL Server"
+  ]
+ },
+ "CAP-INT-052": {
+  "level": "real",
+  "systems": [
+   "MongoDB"
+  ]
+ },
+ "CAP-INT-053": {
+  "level": "real",
+  "systems": [
+   "Valkey"
+  ]
+ },
+ "CAP-INT-054": {
+  "level": "real",
+  "systems": [
+   "ClickHouse"
+  ]
+ },
+ "CAP-INT-055": {
+  "level": "real",
+  "systems": [
+   "Kafka",
+   "Redpanda"
+  ]
+ },
+ "CAP-INT-056": {
+  "level": "real",
+  "systems": [
+   "Kafka",
+   "Redpanda"
+  ]
+ },
+ "CAP-INT-057": {
+  "level": "real",
+  "systems": [
+   "RabbitMQ"
+  ]
+ },
+ "CAP-INT-058": {
+  "level": "real",
+  "systems": [
+   "Pulsar"
+  ]
+ },
+ "CAP-INT-059": {
+  "level": "real",
+  "systems": [
+   "MinIO"
+  ]
+ },
+ "CAP-INT-060": {
+  "level": "real",
+  "systems": [
+   "S3 server"
+  ]
+ },
+ "CAP-INT-061": {
+  "level": "real",
+  "systems": [
+   "Docker",
+   "NFS"
+  ]
+ },
+ "CAP-INT-062": {
+  "level": "real",
+  "systems": [
+   "S3 server",
+   "SMB",
+   "SSH host",
+   "WebDAV"
+  ]
+ },
+ "CAP-INT-063": {
+  "level": "real",
+  "systems": [
+   "S3 server",
+   "SMB",
+   "SSH host",
+   "WebDAV"
+  ]
+ },
+ "CAP-INT-064": {
+  "level": "real",
+  "systems": [
+   "S3 server",
+   "SMB",
+   "SSH host",
+   "WebDAV"
+  ]
+ },
+ "CAP-INT-065": {
+  "level": "unit"
+ },
+ "CAP-INT-066": {
+  "level": "unit"
+ },
+ "CAP-INT-067": {
+  "level": "unit"
+ },
+ "CAP-INT-068": {
+  "level": "unit"
+ },
+ "CAP-INT-069": {
+  "level": "platform"
+ },
+ "CAP-INT-070": {
+  "level": "platform"
+ },
+ "CAP-INT-071": {
+  "level": "unit"
+ },
+ "CAP-INT-072": {
+  "level": "unit"
+ },
+ "CAP-INT-073": {
+  "level": "unit"
+ },
+ "CAP-INT-074": {
+  "level": "unit"
+ },
+ "CAP-INT-075": {
+  "level": "unit"
+ },
+ "CAP-INT-076": {
+  "level": "real",
+  "systems": [
+   "Docker"
+  ]
+ },
+ "CAP-INT-077": {
+  "level": "unit"
+ },
+ "CAP-INT-078": {
+  "level": "unit"
+ },
+ "CAP-INT-079": {
+  "level": "simulated"
+ },
+ "CAP-INT-080": {
+  "level": "unit"
+ },
+ "CAP-INT-081": {
+  "level": "unit"
+ },
+ "CAP-INT-082": {
+  "level": "real",
+  "systems": [
+   "Docker",
+   "Gitea"
+  ]
+ },
+ "CAP-INT-083": {
+  "level": "real",
+  "systems": [
+   "Docker",
+   "Gitea"
+  ]
+ },
+ "CAP-INT-084": {
+  "level": "simulated"
+ },
+ "CAP-INT-085": {
+  "level": "simulated"
+ },
+ "CAP-INT-086": {
+  "level": "real",
+  "systems": [
+   "Docker"
+  ]
+ },
+ "CAP-INT-087": {
+  "level": "real",
+  "systems": [
+   "Docker"
+  ]
+ },
+ "CAP-INT-088": {
+  "level": "real",
+  "systems": [
+   "Docker"
+  ]
+ },
+ "CAP-INT-089": {
+  "level": "real",
+  "systems": [
+   "Docker",
+   "S3 server"
+  ]
+ },
+ "CAP-INT-090": {
+  "level": "simulated"
+ },
+ "CAP-INT-091": {
+  "level": "simulated"
+ },
+ "CAP-INT-092": {
+  "level": "simulated"
+ },
+ "CAP-INT-093": {
+  "level": "simulated"
+ },
+ "CAP-INT-094": {
+  "level": "simulated"
+ },
+ "CAP-INT-095": {
+  "level": "simulated"
+ },
+ "CAP-INT-096": {
+  "level": "real",
+  "systems": [
+   "Chaos Mesh",
+   "Kubernetes",
+   "Litmus"
+  ]
+ },
+ "CAP-INT-097": {
+  "level": "simulated"
+ },
+ "CAP-INT-098": {
+  "level": "real",
+  "systems": [
+   "S3 server"
+  ]
+ },
+ "CAP-INT-099": {
+  "level": "real",
+  "systems": [
+   "SSH host",
+   "pgBackRest"
+  ]
+ },
+ "CAP-INT-100": {
+  "level": "real",
+  "systems": [
+   "Kubernetes",
+   "Velero"
+  ]
+ },
+ "CAP-INT-101": {
+  "level": "simulated"
+ },
+ "CAP-INT-102": {
+  "level": "real",
+  "systems": [
+   "MLflow"
+  ]
+ },
+ "CAP-INT-103": {
+  "level": "simulated"
+ },
+ "CAP-INT-104": {
+  "level": "simulated"
+ },
+ "CAP-KRN-001": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-KRN-002": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-KRN-003": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-KRN-004": {
+  "level": "platform"
+ },
+ "CAP-KRN-005": {
+  "level": "real",
+  "systems": [
+   "Temporal"
+  ]
+ },
+ "CAP-KRN-006": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-KRN-007": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-KRN-008": {
+  "level": "unit"
+ },
+ "CAP-KRN-009": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-KRN-010": {
+  "level": "real",
+  "systems": [
+   "NATS"
+  ]
+ },
+ "CAP-KRN-011": {
+  "level": "real",
+  "systems": [
+   "Kafka"
+  ]
+ },
+ "CAP-KRN-012": {
+  "level": "platform"
+ },
+ "CAP-KRN-013": {
+  "level": "platform"
+ },
+ "CAP-KRN-014": {
+  "level": "platform"
+ },
+ "CAP-KRN-015": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-KRN-016": {
+  "level": "platform"
+ },
+ "CAP-KRN-017": {
+  "level": "unit"
+ },
+ "CAP-KRN-018": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-KRN-019": {
+  "level": "unit"
+ },
+ "CAP-KRN-020": {
+  "level": "simulated"
+ },
+ "CAP-KRN-021": {
+  "level": "platform"
+ },
+ "CAP-KRN-022": {
+  "level": "platform"
+ },
+ "CAP-KRN-023": {
+  "level": "platform"
+ },
+ "CAP-KRN-024": {
+  "level": "unit"
+ },
+ "CAP-KRN-025": {
+  "level": "simulated"
+ },
+ "CAP-KRN-026": {
+  "level": "real",
+  "systems": [
+   "Alertmanager",
+   "Grafana",
+   "Jaeger",
+   "Loki",
+   "OCI registry",
+   "OpenTelemetry collector"
+  ]
+ },
+ "CAP-KRN-027": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-KRN-028": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-KRN-029": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-KRN-030": {
+  "level": "unit"
+ },
+ "CAP-KRN-031": {
+  "level": "unit"
+ },
+ "CAP-KRN-032": {
+  "level": "none"
+ },
+ "CAP-MIG-001": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-MIG-002": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-MIG-003": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-MIG-004": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-MIG-005": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-MIG-006": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-MIG-007": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-MIG-008": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-MIG-009": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-MIG-010": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-MIG-011": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-MIG-012": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-MIG-013": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-MIG-014": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-MIG-015": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-MIG-016": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-MIG-017": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-MIG-018": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-MIG-019": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-MIG-020": {
+  "level": "real",
+  "systems": [
+   "MySQL",
+   "PostgreSQL"
+  ]
+ },
+ "CAP-MIG-021": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-MIG-022": {
+  "level": "real",
+  "systems": [
+   "S3 server",
+   "SSH host"
+  ]
+ },
+ "CAP-MIG-023": {
+  "level": "real",
+  "systems": [
+   "Docker",
+   "libvirt"
+  ]
+ },
+ "CAP-MIG-024": {
+  "level": "real",
+  "systems": [
+   "Kubernetes"
+  ]
+ },
+ "CAP-MIG-025": {
+  "level": "real",
+  "systems": [
+   "Gitea"
+  ]
+ },
+ "CAP-MIG-026": {
+  "level": "real",
+  "systems": [
+   "OCI registry"
+  ]
+ },
+ "CAP-MIG-027": {
+  "level": "real",
+  "systems": [
+   "Gitea",
+   "Jenkins",
+   "Woodpecker"
+  ]
+ },
+ "CAP-MIG-028": {
+  "level": "real",
+  "systems": [
+   "OpenLDAP"
+  ]
+ },
+ "CAP-MIG-029": {
+  "level": "real",
+  "systems": [
+   "Grafana"
+  ]
+ },
+ "CAP-MIG-030": {
+  "level": "real",
+  "systems": [
+   "OpenBao",
+   "PostgreSQL"
+  ]
+ },
+ "CAP-MIG-031": {
+  "level": "real",
+  "systems": [
+   "Gitea"
+  ]
+ },
+ "CAP-MIG-032": {
+  "level": "real",
+  "systems": [
+   "S3 server"
+  ]
+ },
+ "CAP-MIG-033": {
+  "level": "real",
+  "systems": [
+   "OpenBao",
+   "PowerDNS"
+  ]
+ },
+ "CAP-MIG-034": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-NEX-001": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-NEX-002": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-NEX-003": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-NEX-004": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-NEX-005": {
+  "level": "simulated"
+ },
+ "CAP-NEX-006": {
+  "level": "simulated"
+ },
+ "CAP-NEX-007": {
+  "level": "simulated"
+ },
+ "CAP-NEX-008": {
+  "level": "simulated"
+ },
+ "CAP-NEX-009": {
+  "level": "simulated"
+ },
+ "CAP-NEX-010": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-NEX-011": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-NEX-012": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-NEX-013": {
+  "level": "simulated"
+ },
+ "CAP-NEX-014": {
+  "level": "simulated"
+ },
+ "CAP-NEX-015": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-NEX-016": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-NEX-017": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-NEX-018": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-NEX-019": {
+  "level": "simulated"
+ },
+ "CAP-NEX-020": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-NEX-021": {
+  "level": "simulated"
+ },
+ "CAP-NEX-022": {
+  "level": "simulated"
+ },
+ "CAP-NEX-023": {
+  "level": "simulated"
+ },
+ "CAP-NEX-024": {
+  "level": "simulated"
+ },
+ "CAP-NEX-025": {
+  "level": "simulated"
+ },
+ "CAP-NEX-026": {
+  "level": "simulated"
+ },
+ "CAP-NEX-027": {
+  "level": "simulated"
+ },
+ "CAP-NEX-028": {
+  "level": "simulated"
+ },
+ "CAP-NEX-029": {
+  "level": "real",
+  "systems": [
+   "Docker"
+  ]
+ },
+ "CAP-NEX-030": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-NEX-031": {
+  "level": "real",
+  "systems": [
+   "Kafka",
+   "PostgreSQL",
+   "SSH host"
+  ]
+ },
+ "CAP-NEX-032": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-NEX-033": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-NEX-034": {
+  "level": "platform"
+ },
+ "CAP-NEX-035": {
+  "level": "platform"
+ },
+ "CAP-NEX-036": {
+  "level": "simulated"
+ },
+ "CAP-NEX-037": {
+  "level": "simulated"
+ },
+ "CAP-NEX-038": {
+  "level": "simulated"
+ },
+ "CAP-OBS-001": {
+  "level": "simulated"
+ },
+ "CAP-OBS-002": {
+  "level": "real",
+  "systems": [
+   "Loki",
+   "Prometheus",
+   "Tempo"
+  ]
+ },
+ "CAP-OBS-003": {
+  "level": "simulated"
+ },
+ "CAP-OBS-004": {
+  "level": "simulated"
+ },
+ "CAP-OBS-005": {
+  "level": "simulated"
+ },
+ "CAP-OBS-006": {
+  "level": "simulated"
+ },
+ "CAP-OBS-007": {
+  "level": "simulated"
+ },
+ "CAP-OBS-008": {
+  "level": "simulated"
+ },
+ "CAP-OBS-009": {
+  "level": "simulated"
+ },
+ "CAP-OBS-010": {
+  "level": "simulated"
+ },
+ "CAP-OBS-011": {
+  "level": "simulated"
+ },
+ "CAP-OBS-012": {
+  "level": "simulated"
+ },
+ "CAP-OBS-013": {
+  "level": "simulated"
+ },
+ "CAP-OBS-014": {
+  "level": "simulated"
+ },
+ "CAP-OBS-015": {
+  "level": "simulated"
+ },
+ "CAP-PMC-001": {
+  "level": "simulated"
+ },
+ "CAP-PMC-002": {
+  "level": "simulated"
+ },
+ "CAP-PMC-003": {
+  "level": "simulated"
+ },
+ "CAP-PMC-004": {
+  "level": "simulated"
+ },
+ "CAP-PMC-005": {
+  "level": "simulated"
+ },
+ "CAP-PMC-006": {
+  "level": "simulated"
+ },
+ "CAP-PMC-007": {
+  "level": "simulated"
+ },
+ "CAP-PMC-008": {
+  "level": "simulated"
+ },
+ "CAP-PMC-009": {
+  "level": "simulated"
+ },
+ "CAP-PMC-010": {
+  "level": "simulated"
+ },
+ "CAP-PMC-011": {
+  "level": "simulated"
+ },
+ "CAP-PRJ-001": {
+  "level": "simulated"
+ },
+ "CAP-PRJ-002": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-PRJ-003": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-PRJ-004": {
+  "level": "simulated"
+ },
+ "CAP-PRV-001": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-PRV-002": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-PRV-003": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-PRV-004": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-PRV-005": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-PRV-006": {
+  "level": "unit"
+ },
+ "CAP-PRV-007": {
+  "level": "none"
+ },
+ "CAP-PRV-008": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-PRV-009": {
+  "level": "platform"
+ },
+ "CAP-PRV-010": {
+  "level": "simulated"
+ },
+ "CAP-REL-001": {
+  "level": "unit"
+ },
+ "CAP-REL-002": {
+  "level": "simulated"
+ },
+ "CAP-REL-003": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-REL-004": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-REL-005": {
+  "level": "simulated"
+ },
+ "CAP-REL-006": {
+  "level": "platform"
+ },
+ "CAP-REL-007": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-REL-008": {
+  "level": "none"
+ },
+ "CAP-REL-009": {
+  "level": "unit"
+ },
+ "CAP-RES-001": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-RES-002": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-RES-003": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-RES-004": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-RES-005": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-RES-006": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-RES-007": {
+  "level": "unit"
+ },
+ "CAP-RES-008": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-RES-009": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-RES-010": {
+  "level": "simulated"
+ },
+ "CAP-RES-011": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-RES-012": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-RES-013": {
+  "level": "simulated"
+ },
+ "CAP-ROC-001": {
+  "level": "simulated"
+ },
+ "CAP-ROC-002": {
+  "level": "simulated"
+ },
+ "CAP-ROC-003": {
+  "level": "simulated"
+ },
+ "CAP-ROC-004": {
+  "level": "simulated"
+ },
+ "CAP-ROC-005": {
+  "level": "simulated"
+ },
+ "CAP-ROC-006": {
+  "level": "simulated"
+ },
+ "CAP-RPF-001": {
+  "level": "platform"
+ },
+ "CAP-RPF-002": {
+  "level": "simulated"
+ },
+ "CAP-RPF-003": {
+  "level": "simulated"
+ },
+ "CAP-RPF-004": {
+  "level": "simulated"
+ },
+ "CAP-RPF-005": {
+  "level": "real",
+  "systems": [
+   "Docker",
+   "PostgreSQL"
+  ]
+ },
+ "CAP-RPF-006": {
+  "level": "real",
+  "systems": [
+   "Docker",
+   "PostgreSQL"
+  ]
+ },
+ "CAP-RPF-007": {
+  "level": "simulated"
+ },
+ "CAP-RPF-008": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-RPF-009": {
+  "level": "simulated"
+ },
+ "CAP-RPF-010": {
+  "level": "real",
+  "systems": [
+   "Docker",
+   "PostgreSQL"
+  ]
+ },
+ "CAP-RPF-011": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-RPF-012": {
+  "level": "simulated"
+ },
+ "CAP-RPF-013": {
+  "level": "simulated"
+ },
+ "CAP-S2P-001": {
+  "level": "real",
+  "systems": [
+   "Docker",
+   "PostgreSQL"
+  ]
+ },
+ "CAP-S2P-002": {
+  "level": "real",
+  "systems": [
+   "Docker",
+   "PostgreSQL"
+  ]
+ },
+ "CAP-S2P-003": {
+  "level": "real",
+  "systems": [
+   "Docker",
+   "PostgreSQL"
+  ]
+ },
+ "CAP-S2P-004": {
+  "level": "real",
+  "systems": [
+   "Docker",
+   "PostgreSQL"
+  ]
+ },
+ "CAP-S2P-005": {
+  "level": "platform"
+ },
+ "CAP-S2P-006": {
+  "level": "real",
+  "systems": [
+   "Gitea"
+  ]
+ },
+ "CAP-S2P-007": {
+  "level": "real",
+  "systems": [
+   "Docker",
+   "PostgreSQL"
+  ]
+ },
+ "CAP-S2P-008": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-S2P-009": {
+  "level": "real",
+  "systems": [
+   "Docker",
+   "PostgreSQL"
+  ]
+ },
+ "CAP-S2P-010": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-S2P-011": {
+  "level": "real",
+  "systems": [
+   "Gitea"
+  ]
+ },
+ "CAP-S2P-012": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-S2P-013": {
+  "level": "real",
+  "systems": [
+   "Docker",
+   "PostgreSQL"
+  ]
+ },
+ "CAP-S2P-014": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-S2P-015": {
+  "level": "real",
+  "systems": [
+   "Docker",
+   "PostgreSQL"
+  ]
+ },
+ "CAP-S2P-016": {
+  "level": "real",
+  "systems": [
+   "Grafana",
+   "PostgreSQL"
+  ]
+ },
+ "CAP-S2P-017": {
+  "level": "real",
+  "systems": [
+   "Docker",
+   "PostgreSQL"
+  ]
+ },
+ "CAP-SEC-001": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-SEC-002": {
+  "level": "unit"
+ },
+ "CAP-SEC-003": {
+  "level": "simulated"
+ },
+ "CAP-SEC-004": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-SEC-005": {
+  "level": "real",
+  "systems": [
+   "OpenFGA"
+  ]
+ },
+ "CAP-SEC-006": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-SEC-007": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-SEC-008": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-SEC-009": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-SEC-010": {
+  "level": "platform"
+ },
+ "CAP-SEC-011": {
+  "level": "platform"
+ },
+ "CAP-SEC-012": {
+  "level": "simulated"
+ },
+ "CAP-SEC-013": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-SEC-014": {
+  "level": "simulated"
+ },
+ "CAP-SEC-015": {
+  "level": "simulated"
+ },
+ "CAP-SEC-016": {
+  "level": "real",
+  "systems": [
+   "OpenBao",
+   "PostgreSQL"
+  ]
+ },
+ "CAP-SEC-017": {
+  "level": "real",
+  "systems": [
+   "OpenBao",
+   "PostgreSQL"
+  ]
+ },
+ "CAP-SEC-018": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-SEC-019": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-SEC-020": {
+  "level": "platform"
+ },
+ "CAP-SEC-021": {
+  "level": "platform"
+ },
+ "CAP-SEC-022": {
+  "level": "platform"
+ },
+ "CAP-SEC-023": {
+  "level": "platform"
+ },
+ "CAP-SEC-024": {
+  "level": "platform"
+ },
+ "CAP-SEC-025": {
+  "level": "platform"
+ },
+ "CAP-SEC-026": {
+  "level": "platform"
+ },
+ "CAP-SEC-027": {
+  "level": "platform"
+ },
+ "CAP-SEC-028": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-SEC-029": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-SEC-030": {
+  "level": "simulated"
+ },
+ "CAP-SEC-031": {
+  "level": "platform"
+ },
+ "CAP-TEN-001": {
+  "level": "simulated"
+ },
+ "CAP-TEN-002": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-TEN-003": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-TEN-004": {
+  "level": "platform"
+ },
+ "CAP-TEN-005": {
+  "level": "real",
+  "systems": [
+   "PostgreSQL"
+  ]
+ },
+ "CAP-TEN-006": {
+  "level": "simulated"
+ },
+ "CAP-TEN-007": {
+  "level": "simulated"
+ },
+ "CAP-TEN-008": {
+  "level": "simulated"
+ },
+ "CAP-TEN-009": {
+  "level": "simulated"
+ },
+ "CAP-TEN-010": {
+  "level": "real",
+  "systems": [
+   "OpenLDAP"
+  ]
+ },
+ "CAP-TEN-011": {
+  "level": "simulated"
+ },
+ "CAP-TEN-012": {
+  "level": "platform"
+ },
+ "CAP-TEN-013": {
+  "level": "simulated"
+ },
+ "CAP-TEN-014": {
+  "level": "simulated"
+ },
+ "CAP-TEN-015": {
+  "level": "platform"
+ },
+ "CAP-TEN-016": {
+  "level": "simulated"
+ },
+ "CAP-TEN-017": {
+  "level": "simulated"
+ },
+ "CAP-TRF-001": {
+  "level": "real",
+  "systems": [
+   "S3 server",
+   "SMB",
+   "SSH host",
+   "WebDAV"
+  ]
+ },
+ "CAP-TRF-002": {
+  "level": "real",
+  "systems": [
+   "S3 server",
+   "SMB",
+   "SSH host",
+   "WebDAV"
+  ]
+ },
+ "CAP-TRF-003": {
+  "level": "real",
+  "systems": [
+   "S3 server",
+   "SMB",
+   "SSH host",
+   "WebDAV"
+  ]
+ },
+ "CAP-TRF-004": {
+  "level": "real",
+  "systems": [
+   "S3 server",
+   "SMB",
+   "SSH host",
+   "WebDAV"
+  ]
+ },
+ "CAP-TRF-005": {
+  "level": "simulated"
+ },
+ "CAP-TRF-006": {
+  "level": "simulated"
+ },
+ "CAP-UXW-001": {
+  "level": "platform"
+ },
+ "CAP-UXW-002": {
+  "level": "platform"
+ },
+ "CAP-UXW-003": {
+  "level": "simulated"
+ },
+ "CAP-UXW-004": {
+  "level": "platform"
+ },
+ "CAP-UXW-005": {
+  "level": "platform"
+ },
+ "CAP-UXW-006": {
+  "level": "simulated"
+ },
+ "CAP-XPR-001": {
+  "level": "platform"
+ },
+ "CAP-XPR-002": {
+  "level": "simulated"
+ },
+ "CAP-XPR-003": {
+  "level": "simulated"
+ },
+ "CAP-XPR-004": {
+  "level": "simulated"
+ },
+ "CAP-XPR-005": {
+  "level": "simulated"
+ },
+ "CAP-XPR-006": {
+  "level": "simulated"
+ },
+ "CAP-XPR-007": {
+  "level": "simulated"
+ },
+ "CAP-XPR-008": {
+  "level": "real",
+  "systems": [
+   "S3 server"
+  ]
+ }
+}

@@ -96,6 +96,9 @@ func Build(cfg *config.Config, d *db.DB, log *slog.Logger) (*api.Server, error) 
 	if err != nil {
 		return nil, fmt.Errorf("embedded catalog: %w", err)
 	}
+	if err := cat.AttachVerification(catalogdata.Verification); err != nil {
+		return nil, err
+	}
 	reg := providers.Default()
 	// Operator-installed plugins (CAP-PRV-005): the control plane only reads their capabilities
 	// and validates connection config through them; workers run their operations.

@@ -28,6 +28,8 @@ type Capability struct {
 	Evidence   []string `yaml:"evidence,omitempty" json:"evidence,omitempty"`
 	Notes      string   `yaml:"notes,omitempty" json:"notes,omitempty"`
 	Reason     string   `yaml:"reason,omitempty" json:"reason,omitempty"`
+	// Verification is computed from the evidence tests (verification.go); the YAML cannot set it.
+	Verification *Verification `yaml:"-" json:"verification,omitempty"`
 }
 
 // Domain groups capabilities.
@@ -186,16 +188,21 @@ type Stats struct {
 	ByStatus map[string]int `json:"by_status"`
 	ByPhase  map[int]int    `json:"by_phase"`
 	ByMode   map[string]int `json:"by_mode"`
+	// ByVerification counts the started capabilities by what their tests were run against.
+	ByVerification map[string]int `json:"by_verification"`
 }
 
 // Stats computes summary counts.
 func (c *Catalog) Stats() Stats {
-	s := Stats{ByStatus: map[string]int{}, ByPhase: map[int]int{}, ByMode: map[string]int{}}
+	s := Stats{ByStatus: map[string]int{}, ByPhase: map[int]int{}, ByMode: map[string]int{}, ByVerification: map[string]int{}}
 	for _, cp := range c.All() {
 		s.Total++
 		s.ByStatus[cp.Status]++
 		s.ByPhase[cp.Phase]++
 		s.ByMode[cp.Mode]++
+		if cp.Verification != nil {
+			s.ByVerification[cp.Verification.Level]++
+		}
 	}
 	return s
 }

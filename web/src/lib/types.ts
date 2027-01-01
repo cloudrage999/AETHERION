@@ -133,9 +133,10 @@ export interface EvidenceDetail { bundle: EvidenceBundle; record: EvidenceRecord
 export interface Capability {
   id: string; title: string; mode: string; phase: number; status: string; security: string; airgap: string;
   providers?: string[]; depends_on?: string[]; acceptance?: string[]; evidence?: string[]; notes?: string; reason?: string;
+  verification?: { level: string; systems?: string[] };
 }
 export interface Domain { code: string; name: string; source: string; capabilities: Capability[] }
-export interface Catalog { stats: { total: number; by_status: Record<string, number>; by_phase: Record<string, number>; by_mode: Record<string, number> }; domains: Domain[] }
+export interface Catalog { stats: { total: number; by_status: Record<string, number>; by_phase: Record<string, number>; by_mode: Record<string, number>; by_verification: Record<string, number> }; domains: Domain[] }
 
 export interface Project { id: string; slug: string; name: string; description: string; owner_ref: string; created_at: string }
 export interface Member { user_id: string; email: string; display_name: string; role: Role; created_at: string }

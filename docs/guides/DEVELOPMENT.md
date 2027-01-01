@@ -76,10 +76,12 @@ audit chain, and proves tenant isolation under RLS.
 `catalog/capabilities.yaml` is the source of truth for what AETHERION is meant
 to do and how far each capability has come.
 
-1. Never delete an entry. To stop work on one, set `status: deferred` and a `reason`.
+1. Never delete an entry. To stop work on one, set `status: deprecated` and a `reason`.
 2. Moving a capability past `planned` requires `evidence:` pointing at tests,
    for example `internal/api/e2e_test.go#TestVerticalSlice`.
-3. Run `make catalog-docs` to regenerate `docs/CAPABILITY_CATALOG.md` and
+3. Name the test itself (`file_test.go#TestName`). What it runs against is worked out from its
+   source and shown next to the status; a status above what the tests reach fails CI (ADR-0013).
+4. Run `make catalog-docs` to regenerate `catalog/verification.json`, `docs/CAPABILITY_CATALOG.md` and
    `docs/TRACEABILITY.md`. CI fails if they drift.
 
 ## Adding a provider

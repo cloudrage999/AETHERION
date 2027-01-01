@@ -6,6 +6,9 @@
 package main
 
 import (
+	"bytes"
+	"encoding/json"
+	"errors"
 	"flag"
 	"fmt"
 	"os"
@@ -13,6 +16,7 @@ import (
 	"strings"
 
 	"github.com/aetherion/aetherion/internal/catalog"
+	"github.com/aetherion/aetherion/internal/catalog/assess"
 )
 
 func main() {
@@ -27,6 +31,23 @@ func main() {
 
 	c, err := catalog.Load(filepath.Join(*root, *file))
 	must(err)
+	verified, err := assess.Catalog(c, assess.Reader{
+		Files: func(dir string) ([]string, error) {
+			es, err := os.ReadDir(filepath.Join(*root, dir))
+			var out []string
+			for _, e := range es {
+				out = append(out, e.Name())
+			}
+			return out, err
+		},
+		Read: func(p string) ([]byte, error) { return os.ReadFile(filepath.Join(*root, p)) },
+	})
+	must(err)
+	c.SetVerification(verified)
+	verifiedJSON, err := json.MarshalIndent(verified, "", " ")
+	must(err)
+	verifiedJSON = append(verifiedJSON, '\n')
+	verifiedPath := filepath.Join(*root, "catalog/verification.json")
 	switch os.Args[1] {
 	case "validate":
 		exists := func(ref string) bool {
@@ -41,6 +62,14 @@ func main() {
 			fmt.Fprintln(os.Stderr, err)
 			os.Exit(1)
 		}
+		if errs := c.Overclaims(verified); len(errs) > 0 {
+			fmt.Fprintln(os.Stderr, errors.Join(errs...))
+			os.Exit(1)
+		}
+		if cur, _ := os.ReadFile(verifiedPath); !bytes.Equal(cur, verifiedJSON) {
+			fmt.Fprintln(os.Stderr, "catalog/verification.json is out of date; run go run ./cmd/catalogctl generate")
+			os.Exit(1)
+		}
 		if *base != "" {
 			old, err := catalog.Load(*base)
 			must(err)
@@ -52,12 +81,13 @@ func main() {
 		st := c.Stats()
 		fmt.Printf("catalog OK: %d capabilities, %d domains\n", st.Total, len(c.Domains))
 	case "generate":
+		must(os.WriteFile(verifiedPath, verifiedJSON, 0o644))
 		must(os.WriteFile(filepath.Join(*root, "docs/CAPABILITY_CATALOG.md"), []byte(c.RenderMarkdown()), 0o644))
 		must(os.WriteFile(filepath.Join(*root, "docs/TRACEABILITY.md"), []byte(c.RenderTraceability()), 0o644))
-		fmt.Println("wrote docs/CAPABILITY_CATALOG.md and docs/TRACEABILITY.md")
+		fmt.Println("wrote catalog/verification.json, docs/CAPABILITY_CATALOG.md and docs/TRACEABILITY.md")
 	case "stats":
 		st := c.Stats()
-		fmt.Printf("total=%d status=%v mode=%v\n", st.Total, st.ByStatus, st.ByMode)
+		fmt.Printf("total=%d status=%v mode=%v tested=%v\n", st.Total, st.ByStatus, st.ByMode, st.ByVerification)
 	default:
 		usage()
 	}
