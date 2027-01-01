@@ -183,7 +183,7 @@ func (s *Server) workerCredentials(w http.ResponseWriter, r *http.Request) {
 		ref = stored
 		return err
 	}); err != nil {
-		httpx.Fail(w, r, httpx.ErrNotFound)
+		httpx.Fail(w, r, missing(err, httpx.ErrNotFound))
 		return
 	}
 	// A connection that belongs to a site hands its credential to that site's agents only. The job
@@ -194,6 +194,10 @@ func (s *Server) workerCredentials(w http.ResponseWriter, r *http.Request) {
 	}
 	secret, err := s.Secrets.Resolve(r.Context(), job.TenantID, ref)
 	if err != nil {
+		if httpx.Unavailable(err) { // the worker tries a 503 again and gives up on a 424
+			httpx.Fail(w, r, err)
+			return
+		}
 		httpx.Fail(w, r, httpx.Errorf(424, "credential_unavailable", "%v", err))
 		return
 	}

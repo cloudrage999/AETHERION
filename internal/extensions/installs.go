@@ -6,6 +6,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"hash/fnv"
 	"slices"
@@ -925,8 +926,11 @@ func (s *Service) WebhookTarget(ctx context.Context, installID string) (tenantID
 	err = s.DB.System(ctx, func(tx pgx.Tx) error {
 		return tx.QueryRow(ctx, `SELECT tenant_id::text, cell_id FROM ext_installs WHERE id=$1`, installID).Scan(&tenantID, &cellID)
 	})
-	if err != nil {
+	if errors.Is(err, pgx.ErrNoRows) {
 		return "", "", notFound("install")
+	}
+	if err != nil {
+		return "", "", err
 	}
 	return tenantID, cellID, nil
 }

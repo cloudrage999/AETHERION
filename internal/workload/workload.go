@@ -365,8 +365,10 @@ func (s *Service) Authenticate(ctx context.Context, cert *x509.Certificate) (str
 	err := s.DB.System(ctx, func(tx pgx.Tx) error {
 		var status string
 		var cur, prev *string
-		if err := tx.QueryRow(ctx, `SELECT status, cert_serial, prev_serial FROM workers WHERE id=$1`, id).Scan(&status, &cur, &prev); err != nil {
+		if err := tx.QueryRow(ctx, `SELECT status, cert_serial, prev_serial FROM workers WHERE id=$1`, id).Scan(&status, &cur, &prev); errors.Is(err, pgx.ErrNoRows) {
 			return refuse(401, "unknown worker")
+		} else if err != nil {
+			return err
 		}
 		if status != "active" {
 			return refuse(401, "worker %s is revoked", id)

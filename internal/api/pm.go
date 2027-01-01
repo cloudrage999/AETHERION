@@ -489,7 +489,7 @@ func (s *Server) workInbound(w http.ResponseWriter, r *http.Request) {
 	}
 	tenant, cell, c, err := s.PM.ConnectorTenant(r.Context(), r.PathValue("id"))
 	if err != nil {
-		httpx.Fail(w, r, httpx.Errorf(404, "not_found", "not found"))
+		httpx.Fail(w, r, mapErr(err))
 		return
 	}
 	if err := s.PM.VerifyInbound(r.Context(), tenant, c, body, r.Header.Get("X-Hub-Signature-256")); err != nil {

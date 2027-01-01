@@ -7,6 +7,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net"
@@ -521,8 +522,10 @@ func (s *Service) ConnectorTenant(ctx context.Context, id string) (tenantID, cel
 		return "", "", nil, notFound("connector")
 	}
 	err = s.DB.System(ctx, func(tx pgx.Tx) error {
-		if e := tx.QueryRow(ctx, `SELECT tenant_id::text, cell_id FROM pm_connectors WHERE id=$1`, id).Scan(&tenantID, &cellID); e != nil {
+		if e := tx.QueryRow(ctx, `SELECT tenant_id::text, cell_id FROM pm_connectors WHERE id=$1`, id).Scan(&tenantID, &cellID); errors.Is(e, pgx.ErrNoRows) {
 			return notFound("connector")
+		} else if e != nil {
+			return e
 		}
 		var e error
 		c, e = scanConnector(tx.QueryRow(ctx, connectorSelect+` WHERE c.id=$1`, id))

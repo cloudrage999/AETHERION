@@ -112,7 +112,7 @@ func (s *Server) pipelineWebhook(w http.ResponseWriter, r *http.Request) {
 	}
 	tenant, cell, p, err := s.Delivery.PipelineTenant(r.Context(), r.PathValue("id"))
 	if err != nil {
-		httpx.Fail(w, r, httpx.Errorf(404, "not_found", "not found"))
+		httpx.Fail(w, r, missing(err, httpx.ErrNotFound))
 		return
 	}
 	kind := r.PathValue("provider")

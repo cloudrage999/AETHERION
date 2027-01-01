@@ -71,6 +71,26 @@ var unusable = map[string]bool{
 	"22023": true, // invalid parameter value
 }
 
+// Unavailable reports whether err says that the database (or another service behind this one) could
+// not be reached, lost the connection or has none left: nothing is wrong with the request.
+func Unavailable(err error) bool {
+	var conn *pgconn.ConnectError
+	if errors.As(err, &conn) {
+		return true
+	}
+	var pg *pgconn.PgError
+	if errors.As(err, &pg) {
+		switch pg.Code {
+		case "57P01", "57P02", "57P03", "53300": // shutting down, crashed, starting up, too many connections
+			return true
+		}
+		return strings.HasPrefix(pg.Code, "08")
+	}
+	var network net.Error
+	return errors.As(err, &network) || errors.Is(err, io.ErrUnexpectedEOF) || errors.Is(err, io.EOF) ||
+		errors.Is(err, net.ErrClosed) || pgconn.SafeToRetry(err)
+}
+
 // Fail writes an error response; unknown errors become 500 without leaking internals.
 func Fail(w http.ResponseWriter, r *http.Request, err error) {
 	var ae *Error
@@ -78,6 +98,11 @@ func Fail(w http.ResponseWriter, r *http.Request, err error) {
 	if !errors.As(err, &ae) && errors.As(err, &pg) && unusable[pg.Code] {
 		logx.From(r.Context()).Warn("the request has a value that the database does not accept", "code", pg.Code, "err", err)
 		ae = &Error{Status: 400, Code: "invalid", Message: "a value in the request has the wrong form (for example an id, date, number or character)"}
+	}
+	if ae == nil && Unavailable(err) {
+		logx.From(r.Context()).Error("the database or another service cannot be reached", "err", err)
+		w.Header().Set("Retry-After", "2")
+		ae = &Error{Status: 503, Code: "unavailable", Message: "the service is not available right now; try again in a moment"}
 	}
 	if ae == nil {
 		logx.From(r.Context()).Error("internal error", "err", err)

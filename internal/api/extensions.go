@@ -313,7 +313,7 @@ func (s *Server) extensionWebhook(w http.ResponseWriter, r *http.Request) {
 	}
 	tenant, cell, err := s.Extensions.WebhookTarget(r.Context(), r.PathValue("id"))
 	if err != nil {
-		httpx.Fail(w, r, httpx.ErrNotFound)
+		httpx.Fail(w, r, mapErr(err))
 		return
 	}
 	var out *extensions.Invocation

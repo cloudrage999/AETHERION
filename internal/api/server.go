@@ -1142,8 +1142,12 @@ func (s *Server) authn(next http.HandlerFunc) http.HandlerFunc {
 			return
 		}
 		p, err := s.Identity.Resolve(r.Context(), tok)
-		if err != nil {
+		if errors.Is(err, identity.ErrInvalidCredentials) {
 			httpx.Fail(w, r, httpx.ErrUnauthenticated)
+			return
+		}
+		if err != nil { // the token could not be checked: that must not sign anybody out
+			httpx.Fail(w, r, err)
 			return
 		}
 		next(w, r.WithContext(context.WithValue(r.Context(), keyPrincipal, p)))
@@ -1201,7 +1205,7 @@ func (s *Server) member(w http.ResponseWriter, r *http.Request) *tenantCtx {
 		return err
 	})
 	if err != nil {
-		httpx.Fail(w, r, httpx.ErrNotFound)
+		httpx.Fail(w, r, missing(err, httpx.ErrNotFound))
 		return nil
 	}
 	if !p.InOrg(o.ID) {
@@ -1239,6 +1243,15 @@ func (s *Server) tx(r *http.Request, t *tenantCtx, fn func(tx pgx.Tx) error) err
 func (s *Server) auditTx(r *http.Request, tx pgx.Tx, t *tenantCtx, action, target string, payload map[string]any) error {
 	_, err := audit.Append(r.Context(), tx, t.Org.ID, t.Org.CellID, audit.Entry{Actor: t.actor(), ActorKind: t.actorKind(), Action: action,
 		Target: target, Outcome: "success", RequestID: logx.RequestID(r.Context()), Payload: payload})
+	return err
+}
+
+// missing returns absent when err says that something does not exist, and err itself when it could
+// not be looked up, so that an outage is never reported as "not found".
+func missing(err error, absent *httpx.Error) error {
+	if errors.Is(err, db.ErrNotFound) || errors.Is(err, pgx.ErrNoRows) {
+		return absent
+	}
 	return err
 }
 
@@ -1511,7 +1524,11 @@ func (s *Server) worker(next http.HandlerFunc) http.HandlerFunc {
 		if cert := clientCert(r); cert != nil && mode != "token" {
 			id, err := s.Workload.Authenticate(r.Context(), cert)
 			if err != nil {
-				httpx.Fail(w, r, httpx.Errorf(401, "unauthenticated", "%v", err))
+				var refused *workload.Error
+				if errors.As(err, &refused) {
+					err = httpx.Errorf(401, "unauthenticated", "%v", err)
+				}
+				httpx.Fail(w, r, err)
 				return
 			}
 			if id != wid {

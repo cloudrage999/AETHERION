@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
+	"net"
 	"net/http/httptest"
 	"strings"
 	"testing"
@@ -40,5 +42,23 @@ func TestFailTellsAWrongValueFromAnError(t *testing.T) {
 	w := httptest.NewRecorder()
 	if Fail(w, httptest.NewRequest("GET", "/", nil), errors.New("x")); w.Code != 500 {
 		t.Errorf("an unknown error gave %d", w.Code)
+	}
+}
+
+func TestFailTellsAnOutageFromAnError(t *testing.T) {
+	for err, want := range map[error]int{
+		&pgconn.PgError{Code: "57P01"}:                                  503,
+		&pgconn.PgError{Code: "08006"}:                                  503,
+		&pgconn.ConnectError{}:                                          503,
+		io.ErrUnexpectedEOF:                                             503,
+		&net.OpError{Op: "dial", Err: errors.New("connection refused")}: 503,
+		&pgconn.PgError{Code: "42P01"}:                                  500,
+		ErrNotFound:                                                     404, // a decision, not a failure
+	} {
+		w := httptest.NewRecorder()
+		Fail(w, httptest.NewRequest("GET", "/", nil), fmt.Errorf("read: %w", err))
+		if w.Code != want || (want == 503) != (w.Header().Get("Retry-After") != "") {
+			t.Errorf("%#v: %d %v, want %d", err, w.Code, w.Header(), want)
+		}
 	}
 }

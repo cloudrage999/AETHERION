@@ -57,7 +57,10 @@ func (s *Server) workerEvidenceBlob(w http.ResponseWriter, r *http.Request) {
 	}
 	b, err := s.EvidenceVault.BlobFor(r.Context(), job)
 	if err != nil {
-		httpx.Fail(w, r, httpx.Errorf(404, "not_found", "no evidence for this job"))
+		if !httpx.Unavailable(err) {
+			err = httpx.Errorf(404, "not_found", "no evidence for this job")
+		}
+		httpx.Fail(w, r, err)
 		return
 	}
 	w.Header().Set("Content-Type", "application/octet-stream")
