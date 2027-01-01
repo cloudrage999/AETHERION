@@ -5,7 +5,10 @@ package api_test
 // started by scripts/test-targets.sh. Each part skips when its target is not configured.
 
 import (
+	"crypto/tls"
+	"crypto/x509"
 	"encoding/json"
+	"net/http"
 	"os"
 	"os/exec"
 	"strconv"
@@ -107,6 +110,22 @@ spec:
 		if !strings.Contains(strings.ToLower(toJSON(got["verification"])), "rolled out") {
 			t.Fatalf("verification must explain the rollout: %v", got["verification"])
 		}
+		// Undo of an update puts the previous object back, checked in the cluster itself.
+		cm := func(v string) string {
+			return "apiVersion: v1\nkind: ConfigMap\nmetadata: {name: settings, namespace: " + ns + "}\ndata: {level: \"" + v + "\"}\n"
+		}
+		change(id, "kubernetes.apply", map[string]any{"manifest": cm("one")}, "succeeded")
+		second := change(id, "kubernetes.apply", map[string]any{"manifest": cm("two")}, "succeeded")
+		if u := e.do("GET", o+"/changes/"+second["id"].(string)+"/undo", tok, nil, 200); u["available"] != true {
+			t.Fatalf("undo of an update must be available: %v", u)
+		}
+		back := e.do("POST", o+"/changes/"+second["id"].(string)+"/undo", tok, nil, 201)
+		if got := e.waitTerminal(tok, org, back["id"].(string)); got["status"] != "succeeded" {
+			t.Fatalf("undo: %v %v", got["status"], got["verification"])
+		}
+		if level := k8sGet(t, k8s, read("AETHER_TEST_K8S_TOKEN"), read("AETHER_TEST_K8S_CA"), "/api/v1/namespaces/"+ns+"/configmaps/settings")["data"].(map[string]any)["level"]; level != "one" {
+			t.Fatalf("after undo the ConfigMap says %v, want one", level)
+		}
 		change(id, "kubernetes.scale", map[string]any{"kind": "Deployment", "namespace": ns, "name": "api", "replicas": 0, "wait_seconds": 30}, "succeeded")
 		change(id, "kubernetes.delete", map[string]any{"kind": "Namespace", "name": ns, "wait_seconds": 120}, "succeeded")
 	})
@@ -143,6 +162,26 @@ spec:
 			t.Fatalf("an untrusted pull request must never be applied: %v", st)
 		}
 	})
+}
+
+// k8sGet reads one object straight from the API server, to check what a change really did.
+func k8sGet(t *testing.T, server, token, caPEM, path string) map[string]any {
+	t.Helper()
+	pool := x509.NewCertPool()
+	pool.AppendCertsFromPEM([]byte(caPEM))
+	cl := &http.Client{Timeout: 10 * time.Second, Transport: &http.Transport{TLSClientConfig: &tls.Config{RootCAs: pool}}}
+	req, _ := http.NewRequest("GET", strings.TrimRight(server, "/")+path, nil)
+	req.Header.Set("Authorization", "Bearer "+strings.TrimSpace(token))
+	resp, err := cl.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	var out map[string]any
+	if err := json.NewDecoder(resp.Body).Decode(&out); err != nil || resp.StatusCode != 200 {
+		t.Fatalf("GET %s: %d %v", path, resp.StatusCode, err)
+	}
+	return out
 }
 
 func toJSON(v any) string {
