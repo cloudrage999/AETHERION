@@ -81,6 +81,18 @@ export function qs(params: Record<string, string | number | undefined | null | f
 export async function download(path: string): Promise<Blob> {
   const tok = tokenStore.get();
   const res = await fetch(`/api/v1${path}`, { headers: tok ? { Authorization: `Bearer ${tok}` } : {} });
-  if (!res.ok) throw new ApiError(res.status, "download_failed", `download failed: ${res.status}`);
+  if (!res.ok) {
+    const e = ((await res.json().catch(() => null)) as { error?: { code?: string; message?: string } } | null)?.error;
+    throw new ApiError(res.status, e?.code ?? "download_failed", e?.message ?? `download failed: ${res.status}`);
+  }
   return res.blob();
+}
+
+/** Hands a file to the browser to keep. */
+export function saveFile(blob: Blob, name: string) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
 }

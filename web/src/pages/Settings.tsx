@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Bot, Building2, ClipboardCheck, FolderKanban, KeyRound, Laptop, Lock, Plus, Settings as SettingsIcon, Trash2, Users } from "lucide-react";
+import { Bot, Building2, ClipboardCheck, FolderKanban, KeyRound, Laptop, Lock, LogIn, Plus, Settings as SettingsIcon, Trash2, Users } from "lucide-react";
 import { useState, type ReactNode } from "react";
+import { useSearchParams } from "react-router";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
 import { dateTime, timeAgo } from "@/lib/format";
@@ -8,24 +9,29 @@ import { useAuth } from "@/lib/auth";
 import { useOrg } from "@/lib/org";
 import type { Member, Page, ProjectDetail, Token } from "@/lib/types";
 import { AccessReviewsPanel, MemberActions, OrgSettingsPanel, PasswordPanel, SecondFactorReset, ProjectAdmin, SecretGrantsPanel, ServiceAccountsPanel, SessionsPanel } from "@/components/AdminPanels";
+import { SignInSettings } from "@/components/SignInSettings";
 import { SecondFactorPanel } from "@/components/SecondFactor";
 import { Modal } from "@/components/Modal";
 import { Badge, Button, Card, CopyButton, Empty, ErrorBox, Mono, PageHeader, Spinner, Tabs } from "@/components/ui";
 
-type Tab = "org" | "members" | "service" | "tokens" | "projects" | "sessions" | "reviews" | "secrets";
+type Tab = "org" | "signin" | "members" | "service" | "tokens" | "projects" | "sessions" | "reviews" | "secrets";
 
 const tabLabel = (icon: ReactNode, text: string) => <span className="flex items-center gap-1.5">{icon}{text}</span>;
 
 export default function SettingsPage() {
-  const [tab, setTab] = useState<Tab>("members");
+  const [sp, setSp] = useSearchParams();
+  const tab = (sp.get("tab") ?? "members") as Tab;
+  const setTab = (t: Tab) => setSp({ tab: t }, { replace: true });
+  const { can } = useOrg();
   const { me } = useAuth();
   const platformAdmin = me?.user.platform_admin ?? false;
   return (
     <div className="space-y-6">
-      <PageHeader icon={<SettingsIcon className="size-5" />} title="Settings" subtitle="Organisation guardrails, people and service accounts, tokens, projects, sessions and access reviews." />
+      <PageHeader icon={<SettingsIcon className="size-5" />} title="Settings" subtitle="Organisation guardrails, people, single sign-on, service accounts, tokens, projects, sessions and access reviews." />
       <Tabs value={tab} onChange={setTab} tabs={[
         { id: "org", label: tabLabel(<Building2 className="size-3.5" />, "Organisation") },
         { id: "members", label: tabLabel(<Users className="size-3.5" />, "Members") },
+        ...(can("org:admin") ? [{ id: "signin" as const, label: tabLabel(<LogIn className="size-3.5" />, "Single sign-on") }] : []),
         { id: "service", label: tabLabel(<Bot className="size-3.5" />, "Service accounts") },
         { id: "tokens", label: tabLabel(<KeyRound className="size-3.5" />, "API tokens") },
         { id: "projects", label: tabLabel(<FolderKanban className="size-3.5" />, "Projects") },
@@ -35,6 +41,7 @@ export default function SettingsPage() {
       ]} />
       {tab === "org" && <OrgSettingsPanel />}
       {tab === "members" && <Members />}
+      {tab === "signin" && <SignInSettings />}
       {tab === "service" && <ServiceAccountsPanel />}
       {tab === "tokens" && <Tokens />}
       {tab === "projects" && <Projects />}

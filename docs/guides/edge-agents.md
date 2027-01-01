@@ -55,6 +55,10 @@ or site is refused (409). `GET /orgs/{org}/edge-agents` lists the organization's
 their certificate expiry and last contact; `POST /orgs/{org}/edge-agents/{id}/revoke` locks
 one out on its next request.
 
+In the console, **Edge agents** shows each agent's state (an agent that has been quiet for five
+minutes is marked silent), gives the command that starts a new one, and sets which site handles a
+connection. It warns when a site has connections and no agent that is connected.
+
 ## Limits
 
 - Run at least two agents per site for availability. A site job waits until an agent of that

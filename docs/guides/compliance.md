@@ -60,6 +60,10 @@ requirement is `fail` if any of its controls fails.
 `aeth audit export FILE` downloads a JSON-lines export: every entry with its hashes, followed by
 a manifest signed with the organization's ed25519 key. The manifest carries the public key.
 
+The console does the same: **Audit Log**, **Export** saves a range of entries after checking that the
+file arrived whole, and **Compliance**, **Audit & retention** signs an anchor, notes where a copy is kept
+and downloads the statement.
+
 `aeth audit verify-export FILE` needs no server. It re-hashes every entry and checks:
 
 - the chain links between entries

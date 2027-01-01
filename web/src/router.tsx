@@ -50,6 +50,8 @@ const PoliciesPage = lazy(() => import("./pages/Policies"));
 const TransfersPage = lazy(() => import("./pages/Transfers"));
 const FailoverPage = lazy(() => import("./pages/Failover"));
 const WorkspacesPage = lazy(() => import("./pages/Workspaces"));
+const EdgeAgentsPage = lazy(() => import("./pages/EdgeAgents"));
+const LineagePage = lazy(() => import("./pages/Lineage"));
 const AIGatewayPage = lazy(() => import("./pages/AIGateway"));
 
 function RequireAuth() {
@@ -130,6 +132,8 @@ export const router = createBrowserRouter([
           { path: "transfers", element: s(<TransfersPage />) },
           { path: "failover", element: s(<FailoverPage />) },
           { path: "workspaces", element: s(<WorkspacesPage />) },
+          { path: "edge-agents", element: s(<EdgeAgentsPage />) },
+          { path: "lineage", element: s(<LineagePage />) },
           { path: "ai", element: s(<AIGatewayPage />) },
           { path: "environments/:id", element: s(<EnvironmentDetail />) },
         ] }],

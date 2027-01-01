@@ -1,6 +1,6 @@
 import {
   BellRing, Activity, Bot, FolderSync, Gavel, KanbanSquare, Laptop, PhoneCall, ShieldAlert, ArrowRightLeft, Scale, Siren, BookOpenCheck, Boxes, ChevronDown, Container, DatabaseBackup, LifeBuoy, PackageSearch, Rocket, ScanSearch, TerminalSquare, LineChart, Lightbulb, BookMarked, Code2, FileCheck2, GitPullRequestArrow, LayoutDashboard, LogOut,
-  Building2, Network, Package, Plug, Puzzle, ScrollText, Search, Server, Settings, ShieldCheck, Wallet, Workflow,
+  Building2, Network, Package, Plug, Puzzle, ScrollText, Search, Server, Settings, ShieldCheck, Wallet, Waypoints, Workflow, RadioTower,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { NavLink, Navigate, Outlet, useNavigate } from "react-router";
@@ -54,6 +54,7 @@ const nav = [
   { section: "Understand", items: [
     { to: "graph", label: "Resource Graph", icon: Network , perm: "inventory:read" },
     { to: "inventory", label: "Inventory", icon: Boxes , perm: "inventory:read" },
+    { to: "lineage", label: "Lineage", icon: Waypoints, perm: "data:read" },
     { to: "connections", label: "Connections", icon: Plug , perm: "connection:read" },
     { to: "governance", label: "Governance", icon: ShieldCheck , perm: "inventory:read" },
     { to: "policies", label: "Change policies", icon: Gavel, perm: "policy:simulate" },
@@ -64,6 +65,7 @@ const nav = [
   ] },
   { section: "Platform", items: [
     { to: "providers", label: "Providers", icon: Puzzle , perm: "org:read" },
+    { to: "edge-agents", label: "Edge agents", icon: RadioTower, perm: "org:admin" },
     { to: "extensions", label: "Extension pages", icon: Puzzle , perm: "ext:read" },
     { to: "catalog", label: "Capability Catalog", icon: BookOpenCheck , perm: "org:read" },
     { to: "settings", label: "Settings", icon: Settings , perm: "org:read" },
