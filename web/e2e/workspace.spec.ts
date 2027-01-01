@@ -26,7 +26,7 @@ test("command center shows live platform, inventory and change health", async ({
 // CAP-UXW-001: every view of the enterprise workspace loads without errors.
 const views: [string, RegExp][] = [
   ["", /Command Center/], ["inventory", /Inventory/i], ["graph", /graph/i], ["connections", /Connections/i],
-  ["changes", /Changes/i], ["migrations", /Migration/i], ["governance", /Governance/i], ["costs", /Cost/i],
+  ["changes", /Changes/i], ["attention", /Needs attention/i], ["migrations", /Migration/i], ["governance", /Governance/i], ["costs", /Cost/i],
   ["evidence", /Evidence/i], ["audit", /Audit/i], ["compliance", /Compliance/i], ["environments", /Environments/i],
   ["blueprints", /Blueprints/i], ["resources", /Resources/i], ["catalog", /Catalog/i], ["providers", /Providers/i], ["settings", /Settings/i],
 ];
