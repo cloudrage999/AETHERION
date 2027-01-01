@@ -35,6 +35,7 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 	var in struct {
 		Email    string `json:"email"`
 		Password string `json:"password"`
+		Code     string `json:"code"`
 	}
 	if err := httpx.Decode(r, &in); err != nil {
 		httpx.Fail(w, r, err)
@@ -50,21 +51,25 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 		httpx.Fail(w, r, err)
 		return
 	}
-	tok, u, err := s.Identity.Login(r.Context(), in.Email, in.Password, r.UserAgent(), ip, s.Cfg.SessionTTL)
+	tok, u, err := s.Identity.Login(r.Context(), in.Email, in.Password, in.Code, r.UserAgent(), ip, s.Cfg.SessionTTL)
 	if err == nil {
 		err = s.Identity.SignInSucceeded(r.Context(), account, ip)
 	}
 	if err != nil {
-		if err == identity.ErrInvalidCredentials {
+		if errors.Is(err, identity.ErrInvalidCredentials) || errors.Is(err, identity.ErrWrongCode) {
 			if ferr := s.Identity.SignInFailed(r.Context(), account, ip); ferr != nil {
 				httpx.Fail(w, r, ferr) // without the count there is no protection against guessing
 				return
 			}
 			logx.From(r.Context()).Warn("login failed", "email_domain", domainOf(in.Email))
+			if errors.Is(err, identity.ErrWrongCode) {
+				httpx.Fail(w, r, mapErr(err))
+				return
+			}
 			httpx.Fail(w, r, httpx.Errorf(401, "invalid_credentials", "invalid email or password"))
 			return
 		}
-		httpx.Fail(w, r, err)
+		httpx.Fail(w, r, mapErr(err))
 		return
 	}
 	var orgs []tenancy.Org
@@ -94,44 +99,14 @@ func (s *Server) changePassword(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	// A stolen session must not become a way to guess the password.
-	account, ip := identity.NormalizeEmail(p.Email), httpx.ClientIP(r)
-	err := s.Identity.SignInAllowed(r.Context(), account, ip)
 	var ended int64
-	if err == nil {
-		err = s.DB.System(r.Context(), func(tx pgx.Tx) error {
-			var err error
-			if ended, err = s.Identity.ChangePassword(r.Context(), tx, p.UserID, p.SessionID, in.Current, in.New); err != nil {
-				return err
-			}
-			orgs, err := tenancy.OrgsForUser(r.Context(), tx, p.UserID)
-			if err != nil {
-				return err
-			}
-			for _, o := range orgs {
-				if _, err := audit.Append(r.Context(), tx, o.ID, o.CellID, audit.Entry{Actor: p.Actor(), ActorKind: "user", Action: "auth.password_changed",
-					Target: "user:" + p.UserID, Outcome: "success", RequestID: logx.RequestID(r.Context()), Payload: map[string]any{"sessions_ended": ended}}); err != nil {
-					return err
-				}
-			}
-			return nil
-		})
+	if s.accountAction(w, r, "auth.password_changed", func(tx pgx.Tx) (map[string]any, error) {
+		var err error
+		ended, err = s.Identity.ChangePassword(r.Context(), tx, p.UserID, p.SessionID, in.Current, in.New)
+		return map[string]any{"sessions_ended": ended}, err
+	}) {
+		httpx.JSON(w, 200, map[string]any{"sessions_ended": ended})
 	}
-	var te *identity.ThrottledError
-	switch {
-	case errors.As(err, &te):
-		w.Header().Set("Retry-After", strconv.Itoa(int(te.Wait.Seconds())+1))
-		err = httpx.Errorf(429, "sign_in_delayed", "%s", te.Error())
-	case errors.Is(err, identity.ErrInvalidCredentials):
-		if err = s.Identity.SignInFailed(r.Context(), account, ip); err == nil {
-			err = httpx.Errorf(403, "wrong_password", "the current password is not correct")
-		}
-	}
-	if err != nil {
-		httpx.Fail(w, r, mapErr(err))
-		return
-	}
-	httpx.JSON(w, 200, map[string]any{"sessions_ended": ended})
 }
 
 func domainOf(e string) string {
@@ -173,11 +148,15 @@ func (s *Server) me(w http.ResponseWriter, r *http.Request) {
 		orgs = filtered
 	}
 	perms := map[string][]string{}
+	locked := []string{} // organizations that ask for a second factor this session does not have
 	for _, o := range orgs {
 		perms[o.ID] = authz.Roles[o.Role]
+		if p.Kind == "user" && o.SecondFactorRequired && secondFactorMissing(p, o.ID) {
+			locked = append(locked, o.Slug)
+		}
 	}
 	httpx.JSON(w, 200, map[string]any{"user": map[string]any{"id": p.UserID, "email": p.Email, "display_name": p.DisplayName, "platform_admin": p.PlatformAdmin},
-		"auth_kind": p.Kind, "scopes": p.Scopes, "orgs": orgs, "permissions": perms})
+		"auth_kind": p.Kind, "second_factor": p.SecondFactor, "second_factor_missing": locked, "scopes": p.Scopes, "orgs": orgs, "permissions": perms})
 }
 
 func (s *Server) catalog(w http.ResponseWriter, r *http.Request) {

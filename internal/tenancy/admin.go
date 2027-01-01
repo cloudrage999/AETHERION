@@ -39,6 +39,7 @@ type Settings struct {
 	AllowedProviders           []string `json:"allowed_providers"`             // empty: every installed provider
 	MaxTokenTTLDays            int      `json:"max_token_ttl_days"`            // cap for API and service-account tokens
 	DefaultEnvironmentTTLHours int      `json:"default_environment_ttl_hours"` // when an install names none and the blueprint sets none
+	RequireSecondFactor        bool     `json:"require_second_factor"`         // members need a second factor, or this organization's identity provider
 	RequireProjectForChanges   bool     `json:"require_project_for_changes"`   // every change request must name a project
 }
 
@@ -63,6 +64,16 @@ func GetSettings(ctx context.Context, tx pgx.Tx) (Settings, error) {
 		st.AllowedProviders = []string{}
 	}
 	return st, nil
+}
+
+// SecondFactorRequired reports whether an organization asks its members for a second factor.
+func SecondFactorRequired(ctx context.Context, tx pgx.Tx, tenantID string) (bool, error) {
+	var on bool
+	err := tx.QueryRow(ctx, `SELECT coalesce((settings->>'require_second_factor')::boolean,false) FROM org_settings WHERE tenant_id=$1`, tenantID).Scan(&on)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return false, nil
+	}
+	return on, err
 }
 
 // SaveSettings validates and stores settings; known lists the installed providers.

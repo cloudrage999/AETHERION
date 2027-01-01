@@ -60,13 +60,22 @@ func (s *Service) SetUserDisabled(ctx context.Context, tx pgx.Tx, userID string,
 	return nil
 }
 
+// SessionInput says who signed in and how.
+type SessionInput struct {
+	UserID        string
+	SecondFactor  bool   // a second factor was checked here
+	SSOTenantID   string // the organization whose identity provider vouched, if one did
+	UserAgent, IP string
+	TTL           time.Duration
+}
+
 // IssueSession creates a session for an already authenticated user and returns the token once.
-func (s *Service) IssueSession(ctx context.Context, tx pgx.Tx, userID, userAgent, ip string, ttl time.Duration) (string, error) {
+func (s *Service) IssueSession(ctx context.Context, tx pgx.Tx, in SessionInput) (string, error) {
 	token := ids.Token(SessionPrefix)
-	if _, err := tx.Exec(ctx, `INSERT INTO sessions(id,user_id,token_hash,expires_at,user_agent,ip) VALUES ($1,$2,$3,$4,$5,$6)`,
-		ids.New(), userID, hashToken(token), time.Now().Add(ttl), trunc(userAgent, 256), ip); err != nil {
+	if _, err := tx.Exec(ctx, `INSERT INTO sessions(id,user_id,token_hash,expires_at,user_agent,ip,second_factor,sso_tenant_id) VALUES ($1,$2,$3,$4,$5,$6,$7,nullif($8,'')::uuid)`,
+		ids.New(), in.UserID, hashToken(token), time.Now().Add(in.TTL), trunc(in.UserAgent, 256), in.IP, in.SecondFactor, in.SSOTenantID); err != nil {
 		return "", err
 	}
-	_, err := tx.Exec(ctx, `UPDATE users SET last_login_at=now() WHERE id=$1`, userID)
+	_, err := tx.Exec(ctx, `UPDATE users SET last_login_at=now() WHERE id=$1`, in.UserID)
 	return token, err
 }

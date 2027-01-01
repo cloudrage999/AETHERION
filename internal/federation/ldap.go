@@ -306,7 +306,7 @@ func (t *throttle) reset(key string) {
 }
 
 // LDAPLogin authenticates against the organization's directory and returns a session token.
-func (s *Service) LDAPLogin(ctx context.Context, orgSlug, login, password, userAgent, ip string) (string, *identity.User, error) {
+func (s *Service) LDAPLogin(ctx context.Context, orgSlug, login, password, code, userAgent, ip string) (string, *identity.User, error) {
 	login = strings.TrimSpace(login)
 	if login == "" || password == "" || len(login) > 256 || len(password) > 1024 {
 		return "", nil, &Error{401, "invalid username or password"}
@@ -356,7 +356,6 @@ func (s *Service) LDAPLogin(ctx context.Context, orgSlug, login, password, userA
 	if du.Role == "" {
 		return fail("no mapped group", denied("none of your directory groups gives access to this organization"))
 	}
-	ldapThrottle.reset(key)
 	var token string
 	var user *identity.User
 	err = s.DB.System(ctx, func(tx pgx.Tx) error {
@@ -368,6 +367,10 @@ func (s *Service) LDAPLogin(ctx context.Context, orgSlug, login, password, userA
 			if errors.Is(err, identity.ErrDisabled) {
 				return denied("this account is disabled")
 			}
+			return err
+		}
+		second, err := s.Identity.SignInCode(ctx, tx, u.ID, code)
+		if err != nil {
 			return err
 		}
 		role := du.Role
@@ -386,7 +389,7 @@ func (s *Service) LDAPLogin(ctx context.Context, orgSlug, login, password, userA
 				return err
 			}
 		}
-		if token, err = s.Identity.IssueSession(ctx, tx, u.ID, userAgent, ip, s.SessionTTL); err != nil {
+		if token, err = s.Identity.IssueSession(ctx, tx, identity.SessionInput{UserID: u.ID, SecondFactor: second, UserAgent: userAgent, IP: ip, TTL: s.SessionTTL}); err != nil {
 			return err
 		}
 		user = u
@@ -394,6 +397,9 @@ func (s *Service) LDAPLogin(ctx context.Context, orgSlug, login, password, userA
 			Payload: map[string]any{"dn": du.DN, "role": role, "previous_role": cur, "user_created": created, "groups": len(du.Groups), "ip": ip}})
 		return err
 	})
+	if errors.Is(err, identity.ErrWrongCode) {
+		return fail("wrong second-factor code", err)
+	}
 	if err != nil {
 		var fe *Error
 		if errors.As(err, &fe) {
@@ -401,6 +407,7 @@ func (s *Service) LDAPLogin(ctx context.Context, orgSlug, login, password, userA
 		}
 		return "", nil, err
 	}
+	ldapThrottle.reset(key)
 	return token, user, nil
 }
 

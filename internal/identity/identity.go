@@ -28,6 +28,8 @@ type Principal struct {
 	Kind          string // "user" (session) or "api_token" or "worker"
 	PlatformAdmin bool
 	SessionID     string
+	SecondFactor  bool   // the session was signed in with a second factor
+	SSOTenantID   string // the organization whose identity provider signed the session in
 	// For API tokens: the token is bound to one tenant and a set of scopes.
 	TokenTenantID string
 	TokenID       string
@@ -61,7 +63,8 @@ var ErrInvalidCredentials = errors.New("invalid credentials")
 
 // Service implements identity operations.
 type Service struct {
-	DB *db.DB
+	DB     *db.DB
+	Sealer Sealer // protects authenticator secrets
 }
 
 func hashToken(tok string) []byte {
@@ -96,8 +99,8 @@ func (s *Service) FindUserByEmail(ctx context.Context, tx pgx.Tx, email string) 
 	return u, db.NotFound(err)
 }
 
-// Login verifies credentials and creates a session. Returns the plaintext token once.
-func (s *Service) Login(ctx context.Context, email, password, userAgent, ip string, ttl time.Duration) (string, *User, error) {
+// Login verifies credentials, and the code when a second factor is set up, and creates a session. Returns the plaintext token once.
+func (s *Service) Login(ctx context.Context, email, password, code, userAgent, ip string, ttl time.Duration) (string, *User, error) {
 	var token string
 	u := &User{}
 	err := s.DB.System(ctx, func(tx pgx.Tx) error {
@@ -116,14 +119,13 @@ func (s *Service) Login(ctx context.Context, email, password, userAgent, ip stri
 		if hash == nil || disabled || !VerifyPassword(*hash, password) {
 			return ErrInvalidCredentials
 		}
-		token = ids.Token(SessionPrefix)
-		if _, err := tx.Exec(ctx, `INSERT INTO sessions(id,user_id,token_hash,expires_at,user_agent,ip)
-			VALUES ($1,$2,$3,$4,$5,$6)`, ids.New(), u.ID, hashToken(token), time.Now().Add(ttl), trunc(userAgent, 256), ip); err != nil {
+		second, err := s.SignInCode(ctx, tx, u.ID, code)
+		if err != nil {
 			return err
 		}
 		now := time.Now()
 		u.LastLoginAt = &now
-		_, err = tx.Exec(ctx, `UPDATE users SET last_login_at=now() WHERE id=$1`, u.ID)
+		token, err = s.IssueSession(ctx, tx, SessionInput{UserID: u.ID, SecondFactor: second, UserAgent: userAgent, IP: ip, TTL: ttl})
 		return err
 	})
 	return token, u, err
@@ -145,10 +147,10 @@ func (s *Service) Resolve(ctx context.Context, token string) (*Principal, error)
 	err := s.DB.System(ctx, func(tx pgx.Tx) error {
 		if strings.HasPrefix(token, SessionPrefix) {
 			p.Kind = "user"
-			if err := tx.QueryRow(ctx, `SELECT u.id,u.email,u.display_name,u.is_platform_admin,s.id
+			if err := tx.QueryRow(ctx, `SELECT u.id,u.email,u.display_name,u.is_platform_admin,s.id,s.second_factor,coalesce(s.sso_tenant_id::text,'')
 				FROM sessions s JOIN users u ON u.id=s.user_id
 				WHERE s.token_hash=$1 AND s.revoked_at IS NULL AND s.expires_at > now() AND NOT u.disabled AND u.kind='human'`,
-				hashToken(token)).Scan(&p.UserID, &p.Email, &p.DisplayName, &p.PlatformAdmin, &p.SessionID); err != nil {
+				hashToken(token)).Scan(&p.UserID, &p.Email, &p.DisplayName, &p.PlatformAdmin, &p.SessionID, &p.SecondFactor, &p.SSOTenantID); err != nil {
 				return err
 			}
 			_, err := tx.Exec(ctx, `UPDATE sessions SET last_seen_at=now() WHERE id=$1 AND (last_seen_at IS NULL OR last_seen_at < now() - interval '1 minute')`, p.SessionID)

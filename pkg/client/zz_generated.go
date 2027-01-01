@@ -639,6 +639,13 @@ func (c *Client) ConfirmFailoverStep(ctx context.Context, org string, id string,
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/failover/runs/"+url.PathEscape(id)+"/confirm", query, body)
 }
 
+// ConfirmSecondFactor: Turn the second factor on with a first code; ends your other sessions and returns ten recovery codes once
+//
+// POST /auth/second-factor/confirm
+func (c *Client) ConfirmSecondFactor(ctx context.Context, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/auth/second-factor/confirm", query, body)
+}
+
 // ConnectorActionDisable: Pause a connector
 //
 // POST /orgs/{org}/work/connectors/{id}/disable
@@ -1731,6 +1738,13 @@ func (c *Client) DirectoryRoute(ctx context.Context, org string, query url.Value
 	return c.Do(ctx, "GET", "/directory/route/"+url.PathEscape(org)+"", query, nil)
 }
 
+// DisableSecondFactor: Turn the second factor off (needs a code from the app or a recovery code)
+//
+// POST /auth/second-factor/disable
+func (c *Client) DisableSecondFactor(ctx context.Context, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/auth/second-factor/disable", query, body)
+}
+
 // DisableServiceAccount: Disable a service account and revoke its tokens
 //
 // POST /orgs/{org}/service-accounts/{id}/disable
@@ -2751,6 +2765,13 @@ func (c *Client) GetSSO(ctx context.Context, org string, query url.Values) (*Res
 // GET /orgs/{org}/oncall/schedules/{id}
 func (c *Client) GetSchedule(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/oncall/schedules/"+url.PathEscape(id)+"", query, nil)
+}
+
+// GetSecondFactor: Whether your account has a second factor, and how many recovery codes are left
+//
+// GET /auth/second-factor
+func (c *Client) GetSecondFactor(ctx context.Context, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/auth/second-factor", query, nil)
 }
 
 // GetSecretMigration: A secret migration with per-connection results (references only)
@@ -5021,6 +5042,13 @@ func (c *Client) RemoveSecretGrant(ctx context.Context, id string, query url.Val
 	return c.Do(ctx, "DELETE", "/platform/secret-grants/"+url.PathEscape(id)+"", query, nil)
 }
 
+// RenewRecoveryCodes: Replace the recovery codes (needs a code from the app)
+//
+// POST /auth/second-factor/recovery-codes
+func (c *Client) RenewRecoveryCodes(ctx context.Context, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/auth/second-factor/recovery-codes", query, body)
+}
+
 // ReplayDeadLetter: Re-drive a dead letter once, in a new run, for replayable (idempotent) kinds only; audited
 //
 // POST /orgs/{org}/dead-letters/{id}/replay
@@ -5075,6 +5103,13 @@ func (c *Client) RequestDecommission(ctx context.Context, org string, id string,
 // POST /orgs/{org}/work/items/{key}/approvals
 func (c *Client) RequestItemApproval(ctx context.Context, org string, key string, query url.Values, body any) (*Response, error) {
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/work/items/"+url.PathEscape(key)+"/approvals", query, body)
+}
+
+// ResetSecondFactor: Remove the second factor of someone who lost it and end their sessions (platform administrators)
+//
+// POST /platform/second-factor/reset
+func (c *Client) ResetSecondFactor(ctx context.Context, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/platform/second-factor/reset", query, body)
 }
 
 // ResolveAlert: Resolve alert
@@ -5691,6 +5726,13 @@ func (c *Client) StartRehearsal(ctx context.Context, org string, id string, quer
 // POST /orgs/{org}/remote/sessions
 func (c *Client) StartRemoteSession(ctx context.Context, org string, query url.Values, body any) (*Response, error) {
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/remote/sessions", query, body)
+}
+
+// StartSecondFactor: Get a secret for an authenticator app; it counts once confirmed. Asks for the password kept here, if any (interactive sessions only)
+//
+// POST /auth/second-factor
+func (c *Client) StartSecondFactor(ctx context.Context, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/auth/second-factor", query, body)
 }
 
 // StartSprint: Start a sprint (one active per project)

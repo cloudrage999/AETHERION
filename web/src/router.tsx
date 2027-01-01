@@ -1,8 +1,10 @@
-import { lazy, Suspense, type ReactNode } from "react";
+import { lazy, Suspense, useState, type ReactNode } from "react";
 import { createBrowserRouter, Navigate, Outlet } from "react-router";
 import { Layout } from "./components/Layout";
 import { Spinner } from "./components/ui";
+import { SecondFactorGate } from "./components/SecondFactor";
 import { useAuth } from "./lib/auth";
+import { useOrg } from "./lib/org";
 import { FirstOrganization } from "./pages/FirstOrganization";
 import { LoginPage } from "./pages/Login";
 
@@ -49,6 +51,13 @@ function RequireAuth() {
   return <Outlet />;
 }
 
+function OrgGate() {
+  const { me } = useAuth();
+  const { slug, org } = useOrg();
+  const [showing, setShowing] = useState(false); // recovery codes stay on screen until they are saved
+  return showing || me?.second_factor_missing?.includes(slug) ? <SecondFactorGate org={org?.name ?? slug} onShowing={setShowing} /> : <Layout />;
+}
+
 function Home() {
   const { me } = useAuth();
   const first = me?.orgs[0];
@@ -65,7 +74,7 @@ export const router = createBrowserRouter([
       { path: "/", element: <Home /> },
       {
         path: "/orgs/:org",
-        element: <Layout />,
+        element: <OrgGate />,
         children: [
           { index: true, element: s(<Dashboard />) },
           { path: "attention", element: s(<AttentionPage />) },

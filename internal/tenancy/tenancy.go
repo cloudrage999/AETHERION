@@ -21,7 +21,11 @@ type Org struct {
 	CellID    string    `json:"cell_id"`
 	Role      string    `json:"role,omitempty"` // caller's role, when listed for a user
 	CreatedAt time.Time `json:"created_at"`
+	// SecondFactorRequired is set when listed for a user.
+	SecondFactorRequired bool `json:"require_second_factor,omitempty"`
 }
+
+const secondFactorCol = `coalesce((SELECT (st.settings->>'require_second_factor')::boolean FROM org_settings st WHERE st.tenant_id=o.id),false)`
 
 // Member is an organization membership.
 type Member struct {
@@ -85,14 +89,14 @@ func CreateOrg(ctx context.Context, tx pgx.Tx, slug, name, cellID, ownerUserID s
 
 // OrgsForUser lists orgs the user belongs to with their role (system tx).
 func OrgsForUser(ctx context.Context, tx pgx.Tx, userID string) ([]Org, error) {
-	rows, err := tx.Query(ctx, `SELECT o.id,o.slug,o.name,o.cell_id,m.role,o.created_at FROM organizations o
+	rows, err := tx.Query(ctx, `SELECT o.id,o.slug,o.name,o.cell_id,m.role,o.created_at,`+secondFactorCol+` FROM organizations o
 		JOIN memberships m ON m.tenant_id=o.id WHERE m.user_id=$1 ORDER BY o.name`, userID)
 	if err != nil {
 		return nil, err
 	}
 	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (Org, error) {
 		var o Org
-		err := r.Scan(&o.ID, &o.Slug, &o.Name, &o.CellID, &o.Role, &o.CreatedAt)
+		err := r.Scan(&o.ID, &o.Slug, &o.Name, &o.CellID, &o.Role, &o.CreatedAt, &o.SecondFactorRequired)
 		return o, err
 	})
 }
@@ -102,14 +106,14 @@ func OrgsForUser(ctx context.Context, tx pgx.Tx, userID string) ([]Org, error) {
 // API never reveals the existence of other tenants.
 func ResolveMembership(ctx context.Context, tx pgx.Tx, orgRef, userID string) (*Org, error) {
 	o := &Org{}
-	q := `SELECT o.id,o.slug,o.name,o.cell_id,m.role,o.created_at FROM organizations o
+	q := `SELECT o.id,o.slug,o.name,o.cell_id,m.role,o.created_at,` + secondFactorCol + ` FROM organizations o
 		JOIN memberships m ON m.tenant_id=o.id AND m.user_id=$2 WHERE `
 	if ids.Valid(orgRef) {
 		q += `o.id=$1::uuid`
 	} else {
 		q += `o.slug=$1`
 	}
-	err := tx.QueryRow(ctx, q, orgRef, userID).Scan(&o.ID, &o.Slug, &o.Name, &o.CellID, &o.Role, &o.CreatedAt)
+	err := tx.QueryRow(ctx, q, orgRef, userID).Scan(&o.ID, &o.Slug, &o.Name, &o.CellID, &o.Role, &o.CreatedAt, &o.SecondFactorRequired)
 	return o, db.NotFound(err)
 }
 

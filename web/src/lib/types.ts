@@ -4,7 +4,7 @@ export type Role = "owner" | "admin" | "operator" | "developer" | "approver" | "
 
 export interface Org { id: string; slug: string; name: string; cell_id: string; role: Role; created_at: string }
 export interface User { id: string; email: string; display_name: string; platform_admin: boolean }
-export interface Me { auth_kind: string; orgs: Org[]; permissions: Record<string, string[]>; scopes: string[] | null; user: User }
+export interface Me { auth_kind: string; second_factor_missing?: string[]; orgs: Org[]; permissions: Record<string, string[]>; scopes: string[] | null; user: User }
 export interface Meta { product: string; version: string; api_version: string; stage: string; cell_id: string; ai_enabled: boolean; started_at: string }
 export interface LoginResponse { token: string; expires_in: number; orgs: Org[]; user: User }
 
@@ -247,7 +247,7 @@ export interface EntityType { type: string; title: string; category: string; des
 
 export interface ProjectDetail extends Project { kind?: "project" | "product"; access?: "open" | "members"; archived_at?: string | null }
 export interface ProjectMember { user_id: string; email: string; role: "lead" | "contributor" | "viewer"; added_by: string; created_at: string }
-export interface OrgSettings { allowed_providers: string[]; max_token_ttl_days: number; default_environment_ttl_hours: number; require_project_for_changes: boolean }
+export interface OrgSettings { allowed_providers: string[]; max_token_ttl_days: number; default_environment_ttl_hours: number; require_project_for_changes: boolean; require_second_factor: boolean }
 export interface ServiceAccount { id: string; name: string; description: string; role: string; owner_email?: string | null; created_at: string; disabled_at?: string | null; tokens?: Token[] }
 export interface LoginSession { id: string; created_at: string; expires_at: string; last_seen_at?: string | null; revoked_at?: string | null; revoke_reason?: string | null; user_agent?: string | null; ip?: string | null; current: boolean }
 export interface AppNotification { id: string; kind: string; title: string; body: string; link: string; created_at: string; read_at?: string | null }

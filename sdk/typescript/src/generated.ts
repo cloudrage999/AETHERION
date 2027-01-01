@@ -507,6 +507,11 @@ export class AetherionClient {
     return this.request("POST", `/orgs/${enc(org)}/failover/runs/${enc(id)}/confirm`, query, body);
   }
 
+  /** Turn the second factor on with a first code; ends your other sessions and returns ten recovery codes once (POST /auth/second-factor/confirm) */
+  confirmSecondFactor(query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/auth/second-factor/confirm`, query, body);
+  }
+
   /** Pause a connector (POST /orgs/{org}/work/connectors/{id}/disable) */
   connectorActionDisable(org: string, id: string, query?: Query): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/work/connectors/${enc(id)}/disable`, query, undefined);
@@ -1287,6 +1292,11 @@ export class AetherionClient {
     return this.request("GET", `/directory/route/${enc(org)}`, query, undefined);
   }
 
+  /** Turn the second factor off (needs a code from the app or a recovery code) (POST /auth/second-factor/disable) */
+  disableSecondFactor(query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/auth/second-factor/disable`, query, body);
+  }
+
   /** Disable a service account and revoke its tokens (POST /orgs/{org}/service-accounts/{id}/disable) */
   disableServiceAccount(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/service-accounts/${enc(id)}/disable`, query, body);
@@ -2015,6 +2025,11 @@ export class AetherionClient {
   /** Get schedule (GET /orgs/{org}/oncall/schedules/{id}) */
   getSchedule(org: string, id: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/oncall/schedules/${enc(id)}`, query, undefined);
+  }
+
+  /** Whether your account has a second factor, and how many recovery codes are left (GET /auth/second-factor) */
+  getSecondFactor(query?: Query): Promise<any> {
+    return this.request("GET", `/auth/second-factor`, query, undefined);
   }
 
   /** A secret migration with per-connection results (references only) (GET /orgs/{org}/secret-migrations/{id}) */
@@ -3637,6 +3652,11 @@ export class AetherionClient {
     return this.request("DELETE", `/platform/secret-grants/${enc(id)}`, query, undefined);
   }
 
+  /** Replace the recovery codes (needs a code from the app) (POST /auth/second-factor/recovery-codes) */
+  renewRecoveryCodes(query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/auth/second-factor/recovery-codes`, query, body);
+  }
+
   /** Re-drive a dead letter once, in a new run, for replayable (idempotent) kinds only; audited (POST /orgs/{org}/dead-letters/{id}/replay) */
   replayDeadLetter(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/dead-letters/${enc(id)}/replay`, query, body);
@@ -3675,6 +3695,11 @@ export class AetherionClient {
   /** Request approval from another member (POST /orgs/{org}/work/items/{key}/approvals) */
   requestItemApproval(org: string, key: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/work/items/${enc(key)}/approvals`, query, body);
+  }
+
+  /** Remove the second factor of someone who lost it and end their sessions (platform administrators) (POST /platform/second-factor/reset) */
+  resetSecondFactor(query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/platform/second-factor/reset`, query, body);
   }
 
   /** Resolve alert (POST /orgs/{org}/alerts/{id}/resolve) */
@@ -4115,6 +4140,11 @@ export class AetherionClient {
   /** Start a session: an SSH certificate for your public key, or a Guacamole session URL (POST /orgs/{org}/remote/sessions) */
   startRemoteSession(org: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/remote/sessions`, query, body);
+  }
+
+  /** Get a secret for an authenticator app; it counts once confirmed. Asks for the password kept here, if any (interactive sessions only) (POST /auth/second-factor) */
+  startSecondFactor(query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/auth/second-factor`, query, body);
   }
 
   /** Start a sprint (one active per project) (POST /orgs/{org}/work/sprints/{id}/start) */

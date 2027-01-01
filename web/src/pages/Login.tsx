@@ -3,7 +3,7 @@ import { ArrowRight, Building2, KeyRound, Lock, Mail, ShieldCheck } from "lucide
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Navigate, useNavigate } from "react-router";
 import { useQuery } from "@tanstack/react-query";
-import { api, tokenStore } from "@/lib/api";
+import { api, ApiError, tokenStore } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import type { Meta } from "@/lib/types";
 import { Logo } from "@/components/Logo";
@@ -17,6 +17,7 @@ export function LoginPage() {
   const [org, setOrg] = useState(() => localStorage.getItem("aether.sso_org") ?? "");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [code, setCode] = useState<string | null>(null); // null until the server asks for one
   const [token, setToken] = useState("");
   const [remember, setRemember] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -55,11 +56,12 @@ export function LoginPage() {
         window.location.assign(`/api/v1/auth/oidc/${encodeURIComponent(org.trim())}/start?redirect=${encodeURIComponent("/login")}`);
         return;
       }
-      if (mode === "password") await login(email, password, remember);
+      if (mode === "password") await login(email, password, remember, code?.trim());
       else await loginWithToken(token.trim(), remember);
       navigate("/");
     } catch (e) {
-      setErr(e);
+      if (e instanceof ApiError && e.code === "second_factor_needed" && code === null) setCode("");
+      else setErr(e);
     } finally {
       setBusy(false);
     }
@@ -90,8 +92,13 @@ export function LoginPage() {
                 <input className="input ps-9" type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@company.com" autoFocus />
               </Field>
               <Field icon={<Lock className="size-4" />} label={t("Password")}>
-                <input className="input ps-9" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••••••" />
+                <input className="input ps-9" type="password" autoComplete="current-password" required value={password} onChange={(e) => { setPassword(e.target.value); setCode(null); }} placeholder="••••••••••••" />
               </Field>
+              {code !== null && (
+                <Field icon={<ShieldCheck className="size-4" />} label={t("Code from your authenticator app, or a recovery code")}>
+                  <input className="input ps-9 font-mono" autoComplete="one-time-code" required value={code} onChange={(e) => setCode(e.target.value)} placeholder="123456" autoFocus />
+                </Field>
+              )}
             </>
           ) : mode === "sso" ? (
             <Field icon={<Building2 className="size-4" />} label={t("Organization")}>

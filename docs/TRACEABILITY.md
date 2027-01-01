@@ -43,7 +43,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-TEN-001` | Organizations and tenants with explicit cell placement | 🟡 prototype |  | `internal/api/e2e_test.go#TestTenantIsolation` |
 | `CAP-TEN-002` | Teams and memberships | 🟡 prototype |  | `internal/api/e2e_test.go#TestVerticalSlice` |
 | `CAP-TEN-003` | Local bootstrap administrator and break-glass recovery | 🟡 prototype |  | `internal/api/e2e_test.go#TestVerticalSlice` |
-| `CAP-TEN-004` | Local accounts with Argon2id password hashing | 🟡 prototype |  | `internal/identity/password_test.go#TestPasswordHashRoundTrip` |
+| `CAP-TEN-004` | Local accounts with Argon2id password hashing | 🟡 prototype |  | `internal/identity/password_test.go#TestPasswordHashRoundTrip`<br/>`internal/identity/secondfactor.go`<br/>`internal/api/secondfactor_e2e_test.go#TestSecondFactor` |
 | `CAP-TEN-005` | Opaque revocable sessions | 🟡 prototype |  | `internal/api/e2e_test.go#TestVerticalSlice` |
 | `CAP-TEN-006` | Scoped, expiring API tokens | 🟡 prototype |  | `internal/api/e2e_test.go#TestTenantIsolation`<br/>`internal/authz/authz_test.go#TestTokenScopesRestrictRole` |
 | `CAP-TEN-007` | Service accounts and workload identities | 🟡 prototype |  | `internal/api/identity_e2e_test.go#TestIdentityAdmin`<br/>`internal/identity/accounts.go` |

@@ -368,6 +368,10 @@ class _Operations:
         """Confirm the manual step the run is waiting for (POST /orgs/{org}/failover/runs/{id}/confirm)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/failover/runs/{_q(id, safe='')}/confirm", query, body)
 
+    def confirm_second_factor(self, query=None, body=None):
+        """Turn the second factor on with a first code; ends your other sessions and returns ten recovery codes once (POST /auth/second-factor/confirm)"""
+        return self.request("POST", f"/auth/second-factor/confirm", query, body)
+
     def connector_action_disable(self, org, id, query=None):
         """Pause a connector (POST /orgs/{org}/work/connectors/{id}/disable)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/work/connectors/{_q(id, safe='')}/disable", query, None)
@@ -992,6 +996,10 @@ class _Operations:
         """Which cell serves an organization, with its address (public) (GET /directory/route/{org})"""
         return self.request("GET", f"/directory/route/{_q(org, safe='')}", query, None)
 
+    def disable_second_factor(self, query=None, body=None):
+        """Turn the second factor off (needs a code from the app or a recovery code) (POST /auth/second-factor/disable)"""
+        return self.request("POST", f"/auth/second-factor/disable", query, body)
+
     def disable_service_account(self, org, id, query=None, body=None):
         """Disable a service account and revoke its tokens (POST /orgs/{org}/service-accounts/{id}/disable)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/service-accounts/{_q(id, safe='')}/disable", query, body)
@@ -1575,6 +1583,10 @@ class _Operations:
     def get_schedule(self, org, id, query=None):
         """Get schedule (GET /orgs/{org}/oncall/schedules/{id})"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/oncall/schedules/{_q(id, safe='')}", query, None)
+
+    def get_second_factor(self, query=None):
+        """Whether your account has a second factor, and how many recovery codes are left (GET /auth/second-factor)"""
+        return self.request("GET", f"/auth/second-factor", query, None)
 
     def get_secret_migration(self, org, id, query=None):
         """A secret migration with per-connection results (references only) (GET /orgs/{org}/secret-migrations/{id})"""
@@ -2872,6 +2884,10 @@ class _Operations:
         """Withdraw a grant; the next use of a matching reference fails (platform administrators) (DELETE /platform/secret-grants/{id})"""
         return self.request("DELETE", f"/platform/secret-grants/{_q(id, safe='')}", query, None)
 
+    def renew_recovery_codes(self, query=None, body=None):
+        """Replace the recovery codes (needs a code from the app) (POST /auth/second-factor/recovery-codes)"""
+        return self.request("POST", f"/auth/second-factor/recovery-codes", query, body)
+
     def replay_dead_letter(self, org, id, query=None, body=None):
         """Re-drive a dead letter once, in a new run, for replayable (idempotent) kinds only; audited (POST /orgs/{org}/dead-letters/{id}/replay)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/dead-letters/{_q(id, safe='')}/replay", query, body)
@@ -2903,6 +2919,10 @@ class _Operations:
     def request_item_approval(self, org, key, query=None, body=None):
         """Request approval from another member (POST /orgs/{org}/work/items/{key}/approvals)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/work/items/{_q(key, safe='')}/approvals", query, body)
+
+    def reset_second_factor(self, query=None, body=None):
+        """Remove the second factor of someone who lost it and end their sessions (platform administrators) (POST /platform/second-factor/reset)"""
+        return self.request("POST", f"/platform/second-factor/reset", query, body)
 
     def resolve_alert(self, org, id, query=None):
         """Resolve alert (POST /orgs/{org}/alerts/{id}/resolve)"""
@@ -3255,6 +3275,10 @@ class _Operations:
     def start_remote_session(self, org, query=None, body=None):
         """Start a session: an SSH certificate for your public key, or a Guacamole session URL (POST /orgs/{org}/remote/sessions)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/remote/sessions", query, body)
+
+    def start_second_factor(self, query=None, body=None):
+        """Get a secret for an authenticator app; it counts once confirmed. Asks for the password kept here, if any (interactive sessions only) (POST /auth/second-factor)"""
+        return self.request("POST", f"/auth/second-factor", query, body)
 
     def start_sprint(self, org, id, query=None):
         """Start a sprint (one active per project) (POST /orgs/{org}/work/sprints/{id}/start)"""

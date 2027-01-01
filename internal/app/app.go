@@ -157,7 +157,7 @@ func Build(cfg *config.Config, d *db.DB, log *slog.Logger) (*api.Server, error) 
 	wimp.Register()
 	pmSvc.Register(disp)
 	sc := &supplychain.Service{DB: d, Evidence: ev, Blueprints: bps, Log: log}
-	idn := &identity.Service{DB: d}
+	idn := &identity.Service{DB: d, Sealer: sec}
 	qs := &quality.Service{DB: d, Evidence: ev, Log: log}
 	ext := &extensions.Service{DB: d, Engine: eng, SupplyChain: sc, Secrets: sec}
 	ext.Register(disp)
