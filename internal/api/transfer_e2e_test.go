@@ -119,6 +119,14 @@ func TestLiveTransfers(t *testing.T) {
 	hop(s3Conn, bucket+"/data.bin", davConn, "e2e/"+id+"/data.bin")
 	hop(davConn, "e2e/"+id+"/data.bin", smbConn, "e2e/"+id+"/data.bin")
 	hop(smbConn, "e2e/"+id+"/data.bin", sftpConn, "e2e/"+id+"/back.bin")
+	// Exactly the body the console's Transfers page sends (web/src/pages/Transfers.tsx): empty
+	// optional fields included, verify and bandwidth from its form.
+	page := e.do("POST", o+"/transfers", tok, map[string]any{"source_connection_id": s3Conn, "target_connection_id": sftpConn, "verify": "readback",
+		"bandwidth_bps": 0, "allow_unencrypted": true, "source_path": bucket + "/data.bin", "target_path": "e2e/" + id + "/from-page.bin",
+		"overwrite": false, "expected_sha256": "", "reason": ""}, 201)
+	if got := waitTransfer(e, tok, page["id"].(string)); got["status"] != "succeeded" || got["sha256"] != want || got["verified_by"] != "readback_sha256" {
+		t.Fatalf("transfer as the console sends it: %v", got)
+	}
 	// Overwrite is explicit.
 	tr = e.do("POST", o+"/transfers", tok, map[string]any{"source_connection_id": smbConn, "source_path": "e2e/" + id + "/data.bin", "target_connection_id": sftpConn,
 		"target_path": "e2e/" + id + "/back.bin", "allow_unencrypted": true}, 201)
