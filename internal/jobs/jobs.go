@@ -75,6 +75,8 @@ type ChangeInput struct {
 	PlanDigest string `json:"plan_digest,omitempty"`
 	// Recheck, on change.verify, marks the second look after an apply step whose outcome is unknown.
 	Recheck bool `json:"recheck,omitempty"`
+	// Waits counts how often an environment teardown was planned again to wait for discovery.
+	Waits int `json:"waits,omitempty"`
 }
 
 // ChangeApplyResult is the result of change.apply: what the provider reported or, when the approved

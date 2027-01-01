@@ -154,7 +154,7 @@ func (s *Service) Promote(ctx context.Context, tx pgx.Tx, tenantID, cellID, user
 
 // Orphan is a resource that may outlive its environment (CAP-ENV-015).
 type Orphan struct {
-	Kind            string     `json:"kind"` // retained | teardown_failed | still_observed | expired
+	Kind            string     `json:"kind"` // retained | teardown_failed | failed_apply | still_observed | expired
 	EnvironmentID   string     `json:"environment_id"`
 	EnvironmentName string     `json:"environment_name"`
 	EnvironmentType string     `json:"environment_type"`
@@ -171,6 +171,7 @@ type Orphan struct {
 // Orphans finds resources that environments created and may have left behind:
 //   - retained: no teardown step was declared, so teardown deliberately kept it;
 //   - teardown_failed: removal failed or was rejected and the resource is still applied;
+//   - failed_apply: a failed apply may have left something behind (environments torn down before this was handled);
 //   - still_observed: removal was verified, but later discovery saw the target again (drift or re-creation);
 //   - expired: the TTL passed but the environment is not torn down (e.g. waiting on approval or failed).
 func (s *Service) Orphans(ctx context.Context, tx pgx.Tx) ([]Orphan, error) {
@@ -178,6 +179,7 @@ func (s *Service) Orphans(ctx context.Context, tx pgx.Tx) ([]Orphan, error) {
 	rows, err := tx.Query(ctx, `SELECT r.status,e.id,e.name,e.type,e.status,r.resource_id,r.operation,cn.name
 		FROM environment_resources r JOIN environments e ON e.id=r.environment_id JOIN connections cn ON cn.id=r.connection_id
 		WHERE (r.status='retained') OR (r.status IN ('teardown_failed','applied') AND e.status='teardown_failed')
+			OR (r.status='failed' AND e.status='torn_down' AND `+changeMayHaveRun+`)
 		ORDER BY e.created_at DESC, r.position`)
 	if err != nil {
 		return nil, err
@@ -186,7 +188,9 @@ func (s *Service) Orphans(ctx context.Context, tx pgx.Tx) ([]Orphan, error) {
 		var o Orphan
 		var st string
 		err := r.Scan(&st, &o.EnvironmentID, &o.EnvironmentName, &o.EnvironmentType, &o.Status, &o.ResourceID, &o.Operation, &o.ConnectionName)
-		if st == ResRetained {
+		if st == ResFailed {
+			o.Kind, o.Detail = "failed_apply", "applying this resource did not succeed, and the environment was torn down without removing what it may have left"
+		} else if st == ResRetained {
 			o.Kind, o.Detail = "retained", "the blueprint declares no teardown for this resource, so teardown kept it"
 		} else {
 			o.Kind, o.Detail = "teardown_failed", "teardown did not complete; the resource is still applied"

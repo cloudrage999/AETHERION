@@ -4,6 +4,9 @@
 //	local:<name>  encrypted (AES-256-GCM) in the platform database, bound to the tenant
 //	env:<VAR>     environment variable on the control-plane host
 //	vault:<mount>/<path>#<field>  OpenBao / Vault KV v2 (CAP-SEC-014)
+//	plugin:<name>:<path>          a secret-store plugin (CAP-SEC-015)
+//
+// All but local: read installation-wide stores and need a grant (grants.go).
 package secrets
 
 import (
@@ -36,6 +39,10 @@ type Service struct {
 	// Plugins are operator-installed secret-store plugins by name (CAP-SEC-015); a reference
 	// plugin:<name>:<path> resolves through one of them.
 	Plugins map[string]*plugin.SecretClient
+
+	// SharedAllowed decides whether an organization may use a shared reference (grants.go); nil
+	// asks the grants in the database.
+	SharedAllowed func(ctx context.Context, tenantID, ref string) error
 
 	// Customer-managed keys (byok.go).
 	KMSHTTP      *http.Client  // nil: TransitHTTP()
@@ -119,6 +126,11 @@ func (s *Service) Resolve(ctx context.Context, tenantID, ref string) (string, er
 	}
 	if !ValidRef(ref) {
 		return "", fmt.Errorf("invalid secret reference")
+	}
+	if Shared(ref) {
+		if err := s.checkShared(ctx, tenantID, ref); err != nil {
+			return "", err
+		}
 	}
 	kind, rest, _ := strings.Cut(ref, ":")
 	switch kind {

@@ -142,6 +142,13 @@ func (c *Client) AddScheduleOverride(ctx context.Context, org string, id string,
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/oncall/schedules/"+url.PathEscape(id)+"/overrides", query, body)
 }
 
+// AddSecretGrant: Allow an organization one env:, vault: or plugin: reference, or a prefix ending in * (platform administrators)
+//
+// POST /platform/secret-grants
+func (c *Client) AddSecretGrant(ctx context.Context, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/platform/secret-grants", query, body)
+}
+
 // AddTestReport: Upload a JUnit XML test report
 //
 // POST /orgs/{org}/pipeline-runs/{id}/test-reports
@@ -483,6 +490,13 @@ func (c *Client) CatalogMaturity(ctx context.Context, query url.Values) (*Respon
 // GET /orgs/{org}/change-ledger
 func (c *Client) ChangeLedger(ctx context.Context, org string, query url.Values) (*Response, error) {
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/change-ledger", query, nil)
+}
+
+// ChangePassword: Change your own password and end your other sessions (interactive sessions only)
+//
+// POST /auth/password
+func (c *Client) ChangePassword(ctx context.Context, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/auth/password", query, body)
 }
 
 // CheckAIEndpoint: Probe an endpoint
@@ -4062,6 +4076,13 @@ func (c *Client) ListScimTokens(ctx context.Context, org string, query url.Value
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/scim-tokens", query, nil)
 }
 
+// ListSecretGrants: Which organizations may use installation-wide secret references (platform administrators)
+//
+// GET /platform/secret-grants
+func (c *Client) ListSecretGrants(ctx context.Context, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/platform/secret-grants", query, nil)
+}
+
 // ListSecretMigrations: Secret migrations by re-issuance
 //
 // GET /orgs/{org}/secret-migrations
@@ -4963,6 +4984,13 @@ func (c *Client) RemoveOpsDependency(ctx context.Context, org string, id string,
 // DELETE /orgs/{org}/relationship-grants/{id}
 func (c *Client) RemoveRelGrant(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
 	return c.Do(ctx, "DELETE", "/orgs/"+url.PathEscape(org)+"/relationship-grants/"+url.PathEscape(id)+"", query, nil)
+}
+
+// RemoveSecretGrant: Withdraw a grant; the next use of a matching reference fails (platform administrators)
+//
+// DELETE /platform/secret-grants/{id}
+func (c *Client) RemoveSecretGrant(ctx context.Context, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "DELETE", "/platform/secret-grants/"+url.PathEscape(id)+"", query, nil)
 }
 
 // ReplayDeadLetter: Re-drive a dead letter once, in a new run, for replayable (idempotent) kinds only; audited

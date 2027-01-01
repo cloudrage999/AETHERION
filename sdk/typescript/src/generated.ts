@@ -152,6 +152,11 @@ export class AetherionClient {
     return this.request("POST", `/orgs/${enc(org)}/oncall/schedules/${enc(id)}/overrides`, query, body);
   }
 
+  /** Allow an organization one env:, vault: or plugin: reference, or a prefix ending in * (platform administrators) (POST /platform/secret-grants) */
+  addSecretGrant(query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/platform/secret-grants`, query, body);
+  }
+
   /** Upload a JUnit XML test report (POST /orgs/{org}/pipeline-runs/{id}/test-reports) */
   addTestReport(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/pipeline-runs/${enc(id)}/test-reports`, query, body);
@@ -395,6 +400,11 @@ export class AetherionClient {
   /** Engineering change ledger; every status transition, hash-chained per organisation (GET /orgs/{org}/change-ledger) */
   changeLedger(org: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/change-ledger`, query, undefined);
+  }
+
+  /** Change your own password and end your other sessions (interactive sessions only) (POST /auth/password) */
+  changePassword(query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/auth/password`, query, body);
   }
 
   /** Probe an endpoint (POST /orgs/{org}/ai/endpoints/{id}/check) */
@@ -2952,6 +2962,11 @@ export class AetherionClient {
     return this.request("GET", `/orgs/${enc(org)}/scim-tokens`, query, undefined);
   }
 
+  /** Which organizations may use installation-wide secret references (platform administrators) (GET /platform/secret-grants) */
+  listSecretGrants(query?: Query): Promise<any> {
+    return this.request("GET", `/platform/secret-grants`, query, undefined);
+  }
+
   /** Secret migrations by re-issuance (GET /orgs/{org}/secret-migrations) */
   listSecretMigrations(org: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/secret-migrations`, query, undefined);
@@ -3595,6 +3610,11 @@ export class AetherionClient {
   /** Revoke a relationship grant (DELETE /orgs/{org}/relationship-grants/{id}) */
   removeRelGrant(org: string, id: string, query?: Query): Promise<any> {
     return this.request("DELETE", `/orgs/${enc(org)}/relationship-grants/${enc(id)}`, query, undefined);
+  }
+
+  /** Withdraw a grant; the next use of a matching reference fails (platform administrators) (DELETE /platform/secret-grants/{id}) */
+  removeSecretGrant(id: string, query?: Query): Promise<any> {
+    return this.request("DELETE", `/platform/secret-grants/${enc(id)}`, query, undefined);
   }
 
   /** Re-drive a dead letter once, in a new run, for replayable (idempotent) kinds only; audited (POST /orgs/{org}/dead-letters/{id}/replay) */
@@ -5085,6 +5105,16 @@ export interface RetentionPolicy {
 }
 
 export type Role = "owner" | "admin" | "operator" | "developer" | "approver" | "viewer" | "auditor";
+
+export interface SecretGrant {
+  created_at?: string;
+  granted_by?: string;
+  id?: string;
+  /** Organization slug */
+  org?: string;
+  pattern?: string;
+  reason?: string;
+}
 
 export interface Summary {
   entity_types?: Array<{

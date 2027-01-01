@@ -152,6 +152,10 @@ const DefaultPlanTTL = 72 * time.Hour
 // MaxReplans bounds how often a change is planned again because its plan went stale.
 const MaxReplans = 3
 
+// maxDiscoveryWaits bounds how long an environment teardown waits for discovery (about a minute);
+// after that it is decided on what the inventory knows, which at worst asks for approval.
+const maxDiscoveryWaits = 60
+
 // CustomPolicies applies organization-defined change policies.
 type CustomPolicies interface {
 	Apply(ctx context.Context, tx pgx.Tx, tenantID string, in authz.ChangeInput, d authz.ChangeDecision) authz.ChangeDecision
@@ -356,6 +360,23 @@ func (s *Service) decideOnPlan(ctx context.Context, tx pgx.Tx, job *workflow.Job
 	var env, origin string
 	if err := tx.QueryRow(ctx, `SELECT environment,origin FROM change_requests WHERE id=$1 AND tenant_id=$2`, in.ChangeID, job.TenantID).Scan(&env, &origin); err != nil {
 		return err
+	}
+	if origin == "environment_teardown" && in.Waits < maxDiscoveryWaits {
+		// Teardown runs right behind the changes it undoes. While discovery is still reading their
+		// results, the inventory lists what is already gone or misses what was just made, and the
+		// blast radius would be wrong. Plan again once it is done.
+		var reading bool
+		if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM jobs WHERE tenant_id=$1 AND kind=$2 AND status IN ('queued','leased') AND input->'connection'->>'id'=$3)`,
+			job.TenantID, jobs.KindDiscovery, in.Connection.ID).Scan(&reading); err != nil {
+			return err
+		}
+		if reading {
+			in.Waits++
+			in.PlanDigest = ""
+			_, err := s.Engine.Enqueue(ctx, tx, workflow.Spec{TenantID: job.TenantID, CellID: job.CellID, RunID: job.RunID, Pool: jobs.PoolChanges,
+				Kind: jobs.KindChangePlan, Key: fmt.Sprintf("change:%s:plan:wait:%d", in.ChangeID, in.Waits), Input: in, MaxAttempts: 3, Delay: time.Second})
+			return err
+		}
 	}
 	caps, _ := s.Registry.Describe(in.Connection.Provider)
 	op, supported := caps.Operation(in.Request.Operation)

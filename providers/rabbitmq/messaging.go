@@ -291,8 +291,8 @@ func planRedrive(ctx context.Context, cn provider.Connection, c *client, ps para
 		pl.Changes = []provider.PlannedChange{{Action: "noop", Type: "messages", ProviderRef: ref, Detail: rd.src + " has no ready messages"}}
 		return pl, nil
 	}
-	pl.Statements = []string{fmt.Sprintf("basic.get %s; basic.publish to %s with confirm; basic.ack (x %d)", rd.src, rd.dst, move)}
-	pl.Changes = []provider.PlannedChange{{Action: "create", Type: "messages", ProviderRef: ref, Detail: fmt.Sprintf("about %d messages from %s", move, rd.src)}}
+	pl.Statements = []string{fmt.Sprintf("basic.get %s; basic.publish to %s with confirm; basic.ack (at most %d messages)", rd.src, rd.dst, rd.max)}
+	pl.Changes = []provider.PlannedChange{{Action: "create", Type: "messages", ProviderRef: ref, Detail: "messages from " + rd.src}}
 	pl.Warnings = []string{"the count can change before apply as messages arrive or expire", "consumers of the target receive these messages again; make sure they are idempotent"}
 	return pl, nil
 }

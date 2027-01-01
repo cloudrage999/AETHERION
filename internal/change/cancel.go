@@ -20,6 +20,9 @@ func (s *Service) cancelExecuting(ctx context.Context, tx pgx.Tx, tenantID, cell
 		return nil, err
 	}
 	if tag.RowsAffected() == 1 {
+		if _, err := tx.Exec(ctx, `UPDATE change_requests SET execution='not_executed' WHERE id=$1`, c.ID); err != nil {
+			return nil, err
+		}
 		if _, err := s.transition(ctx, tx, tenantID, cellID, c.ID, []string{StatusExecuting}, StatusCancelled, actor, "cancelled before the execution plane picked up the apply step: "+reason); err != nil {
 			return nil, err
 		}

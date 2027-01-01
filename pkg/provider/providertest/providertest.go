@@ -32,6 +32,7 @@ func Cycle(t *testing.T, p provider.Provider, conn provider.Connection, op strin
 	if err != nil {
 		t.Fatalf("%s plan: %v", op, err)
 	}
+	stablePlan(t, p, conn, op, params, pl)
 	if _, err := p.Apply(ctx, conn, r); err != nil {
 		t.Fatalf("%s apply: %v", op, err)
 	}
@@ -46,6 +47,19 @@ func Cycle(t *testing.T, p provider.Provider, conn provider.Connection, op strin
 	return pl, vr
 }
 
+// stablePlan requires that planning again gives the same plan. Approvals are held to the plan's
+// digest, so a time, a random name or a live counter in it would make every approval go stale.
+func stablePlan(t *testing.T, p provider.Provider, conn provider.Connection, op string, params map[string]any, pl *provider.Plan) {
+	t.Helper()
+	again, err := p.Plan(context.Background(), conn, provider.ChangeRequest{Operation: op, Params: params})
+	if err != nil {
+		t.Fatalf("%s second plan: %v", op, err)
+	}
+	if again.Digest() != pl.Digest() {
+		t.Fatalf("%s: two plans of the same state differ: %+v and %+v", op, pl, again)
+	}
+}
+
 // Plan plans one change and fails the test on error.
 func Plan(t *testing.T, p provider.Provider, conn provider.Connection, op string, params map[string]any) *provider.Plan {
 	t.Helper()
@@ -53,6 +67,7 @@ func Plan(t *testing.T, p provider.Provider, conn provider.Connection, op string
 	if err != nil {
 		t.Fatalf("%s plan: %v", op, err)
 	}
+	stablePlan(t, p, conn, op, params, pl)
 	return pl
 }
 

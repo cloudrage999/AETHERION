@@ -1,21 +1,24 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Bot, Building2, ClipboardCheck, FolderKanban, KeyRound, Laptop, Plus, Settings as SettingsIcon, Trash2, Users } from "lucide-react";
+import { Bot, Building2, ClipboardCheck, FolderKanban, KeyRound, Laptop, Lock, Plus, Settings as SettingsIcon, Trash2, Users } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
 import { dateTime, timeAgo } from "@/lib/format";
+import { useAuth } from "@/lib/auth";
 import { useOrg } from "@/lib/org";
 import type { Member, Page, ProjectDetail, Token } from "@/lib/types";
-import { AccessReviewsPanel, MemberActions, OrgSettingsPanel, ProjectAdmin, ServiceAccountsPanel, SessionsPanel } from "@/components/AdminPanels";
+import { AccessReviewsPanel, MemberActions, OrgSettingsPanel, PasswordPanel, ProjectAdmin, SecretGrantsPanel, ServiceAccountsPanel, SessionsPanel } from "@/components/AdminPanels";
 import { Modal } from "@/components/Modal";
 import { Badge, Button, Card, CopyButton, Empty, ErrorBox, Mono, PageHeader, Spinner, Tabs } from "@/components/ui";
 
-type Tab = "org" | "members" | "service" | "tokens" | "projects" | "sessions" | "reviews";
+type Tab = "org" | "members" | "service" | "tokens" | "projects" | "sessions" | "reviews" | "secrets";
 
 const tabLabel = (icon: ReactNode, text: string) => <span className="flex items-center gap-1.5">{icon}{text}</span>;
 
 export default function SettingsPage() {
   const [tab, setTab] = useState<Tab>("members");
+  const { me } = useAuth();
+  const platformAdmin = me?.user.platform_admin ?? false;
   return (
     <div className="space-y-6">
       <PageHeader icon={<SettingsIcon className="size-5" />} title="Settings" subtitle="Organisation guardrails, people and service accounts, tokens, projects, sessions and access reviews." />
@@ -25,16 +28,18 @@ export default function SettingsPage() {
         { id: "service", label: tabLabel(<Bot className="size-3.5" />, "Service accounts") },
         { id: "tokens", label: tabLabel(<KeyRound className="size-3.5" />, "API tokens") },
         { id: "projects", label: tabLabel(<FolderKanban className="size-3.5" />, "Projects") },
-        { id: "sessions", label: tabLabel(<Laptop className="size-3.5" />, "Sessions") },
+        { id: "sessions", label: tabLabel(<Laptop className="size-3.5" />, "Password and sessions") },
         { id: "reviews", label: tabLabel(<ClipboardCheck className="size-3.5" />, "Access reviews") },
+        ...(platformAdmin ? [{ id: "secrets" as const, label: tabLabel(<Lock className="size-3.5" />, "Shared secrets") }] : []),
       ]} />
       {tab === "org" && <OrgSettingsPanel />}
       {tab === "members" && <Members />}
       {tab === "service" && <ServiceAccountsPanel />}
       {tab === "tokens" && <Tokens />}
       {tab === "projects" && <Projects />}
-      {tab === "sessions" && <SessionsPanel />}
+      {tab === "sessions" && <><PasswordPanel /><SessionsPanel /></>}
       {tab === "reviews" && <AccessReviewsPanel />}
+      {tab === "secrets" && platformAdmin && <SecretGrantsPanel />}
     </div>
   );
 }

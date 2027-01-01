@@ -201,6 +201,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/v1/crypto", s.cryptoInfo)
 	mux.HandleFunc("POST /api/v1/auth/login", s.login)
 	mux.HandleFunc("POST /api/v1/auth/logout", s.authn(s.logout))
+	mux.HandleFunc("POST /api/v1/auth/password", s.authn(s.changePassword))
 	mux.HandleFunc("GET /api/v1/me", s.authn(s.me))
 	mux.HandleFunc("GET /api/v1/me/sessions", s.authn(s.mySessions))
 	mux.HandleFunc("DELETE /api/v1/me/sessions/{id}", s.authn(s.revokeMySession))
@@ -1077,6 +1078,9 @@ func (s *Server) Handler() http.Handler {
 	// Worker API (execution plane → control plane).
 	mux.HandleFunc("POST /worker/v1/enroll", s.workerEnroll)
 	mux.HandleFunc("POST /worker/v1/renew", s.workerRenew)
+	mux.HandleFunc("GET /api/v1/platform/secret-grants", s.authn(s.listSecretGrants))
+	mux.HandleFunc("POST /api/v1/platform/secret-grants", s.authn(s.addSecretGrant))
+	mux.HandleFunc("DELETE /api/v1/platform/secret-grants/{id}", s.authn(s.removeSecretGrant))
 	mux.HandleFunc("GET /api/v1/platform/license", s.authn(s.getLicense))
 	mux.HandleFunc("PUT /api/v1/platform/license", s.authn(s.putLicense))
 	mux.HandleFunc("DELETE /api/v1/platform/license", s.authn(s.deleteLicense))
@@ -1226,6 +1230,7 @@ func mapErr(err error) error {
 	var inv *change.ErrInvalid
 	var conf *change.ErrConflict
 	var forb *change.ErrForbidden
+	var ngerr *secrets.NotGrantedError
 	var verr *blueprint.ValidationError
 	var rerr *resource.Error
 	var ierr *inventory.Error
@@ -1436,6 +1441,8 @@ func mapErr(err error) error {
 		return e
 	case errors.As(err, &aerr):
 		return httpx.Errorf(aerr.Code, errCode(aerr.Code), "%s", aerr.Msg)
+	case errors.As(err, &ngerr):
+		return httpx.Errorf(403, "secret_ref_not_granted", "%s", ngerr.Error())
 	case errors.As(err, &iinv):
 		return httpx.Errorf(400, "invalid", "%s", iinv.Msg)
 	case errors.As(err, &dadm):

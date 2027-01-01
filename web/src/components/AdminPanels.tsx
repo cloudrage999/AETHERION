@@ -177,6 +177,74 @@ export function ServiceAccountsPanel() {
   );
 }
 
+/** Change your own password; other sessions end. */
+export function PasswordPanel() {
+  const qc = useQueryClient();
+  const [cur, setCur] = useState("");
+  const [next, setNext] = useState("");
+  const [again, setAgain] = useState("");
+  const m = useMutation({
+    mutationFn: () => api.post<{ sessions_ended: number }>("/auth/password", { current_password: cur, new_password: next }),
+    onSuccess: (r) => {
+      setCur(""); setNext(""); setAgain("");
+      toast.success(`Password changed. Other sessions signed out: ${r.sessions_ended}`);
+      void qc.invalidateQueries({ queryKey: ["me", "sessions"] });
+    },
+  });
+  const problem = next && next.length < 12 ? "Use at least 12 characters." : again && again !== next ? "The new passwords do not match." : "";
+  return (
+    <Card title="Password" subtitle="Changing it signs out your other sessions. API tokens keep working.">
+      <form className="flex flex-wrap items-end gap-3" onSubmit={(e) => { e.preventDefault(); m.mutate(); }}>
+        <label className="text-xs text-ink-300">Current password<input className="input mt-1" type="password" autoComplete="current-password" value={cur} onChange={(e) => setCur(e.target.value)} /></label>
+        <label className="text-xs text-ink-300">New password<input className="input mt-1" type="password" autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} /></label>
+        <label className="text-xs text-ink-300">New password again<input className="input mt-1" type="password" autoComplete="new-password" value={again} onChange={(e) => setAgain(e.target.value)} /></label>
+        <Button type="submit" variant="primary" loading={m.isPending} disabled={!cur || next.length < 12 || next !== again}>Change password</Button>
+      </form>
+      {problem && <p className="mt-2 text-xs text-amber-200">{problem}</p>}
+      {m.error && <div className="mt-3"><ErrorBox error={m.error} /></div>}
+    </Card>
+  );
+}
+
+type SecretGrant = { id: string; org: string; pattern: string; reason: string; granted_by: string; created_at: string };
+
+/** Which organizations may use the installation's own secret stores (platform administrators). */
+export function SecretGrantsPanel() {
+  const { slug } = useOrg();
+  const qc = useQueryClient();
+  const q = useQuery({ queryKey: ["secret-grants"], queryFn: () => api.get<Page<SecretGrant>>("/platform/secret-grants") });
+  const [org, setOrg] = useState(slug);
+  const [pattern, setPattern] = useState("");
+  const [reason, setReason] = useState("");
+  const refresh = () => void qc.invalidateQueries({ queryKey: ["secret-grants"] });
+  const add = useMutation({ mutationFn: () => api.post("/platform/secret-grants", { org, pattern, reason }), onSuccess: () => { setPattern(""); setReason(""); toast.success("Allowed"); refresh(); } });
+  const del = useMutation({ mutationFn: (id: string) => api.del(`/platform/secret-grants/${id}`), onSuccess: () => { toast.success("Withdrawn"); refresh(); } });
+  return (
+    <Card title="Shared secret references" subtitle="env:, vault: and plugin: references read stores that belong to this installation. An organization can use only what is allowed here." bodyClass="p-0">
+      <form className="flex flex-wrap items-end gap-3 p-4" onSubmit={(e) => { e.preventDefault(); add.mutate(); }}>
+        <label className="text-xs text-ink-300">Organization<input className="input mt-1" value={org} onChange={(e) => setOrg(e.target.value)} /></label>
+        <label className="min-w-[240px] flex-1 text-xs text-ink-300">Reference, or prefix ending in *<input className="input mt-1" value={pattern} onChange={(e) => setPattern(e.target.value)} placeholder="vault:secret/acme/*" /></label>
+        <label className="min-w-[200px] flex-1 text-xs text-ink-300">Reason<input className="input mt-1" value={reason} onChange={(e) => setReason(e.target.value)} /></label>
+        <Button type="submit" loading={add.isPending} disabled={!org || !pattern || !reason}>Allow</Button>
+      </form>
+      {add.error && <div className="px-4 pb-4"><ErrorBox error={add.error} /></div>}
+      {q.isPending ? <Spinner /> : q.error ? <div className="p-4"><ErrorBox error={q.error} /></div> : (
+        <table className="table-base">
+          <thead><tr><th>Organization</th><th>Reference</th><th>Reason</th><th>Allowed by</th><th /></tr></thead>
+          <tbody>
+            {q.data.items.map((g) => (
+              <tr key={g.id}>
+                <td>{g.org}</td><td><Mono>{g.pattern}</Mono></td><td className="text-ink-400">{g.reason}</td><td className="text-xs text-ink-400">{g.granted_by}</td>
+                <td className="text-end"><Button size="sm" variant="ghost" loading={del.isPending && del.variables === g.id} onClick={() => del.mutate(g.id)}>Withdraw</Button></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </Card>
+  );
+}
+
 /** Your own sessions, with remote sign-out (CAP-TEN-012). */
 export function SessionsPanel() {
   const qc = useQueryClient();

@@ -78,11 +78,34 @@ paths:
       security: []
       responses:
         "200": { description: OK, content: { application/json: { schema: { type: object } } } }
+  /auth/password:
+    post:
+      operationId: changePassword
+      tags: [meta]
+      summary: Change your own password and end your other sessions (interactive sessions only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [current_password, new_password]
+              properties:
+                current_password: { type: string, format: password }
+                new_password: { type: string, format: password, minLength: 12 }
+      responses:
+        "200":
+          description: Password changed
+          content: { application/json: { schema: { type: object, properties: { sessions_ended: { type: integer } } } } }
+        "400": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
   /auth/login:
     post:
       operationId: login
       tags: [meta]
       summary: Exchange email and password for a session token
+      description: After five failed attempts from one address the next is delayed (2 s, doubling up to 15 minutes) and answered with 429 and Retry-After.
       security: []
       requestBody:
         required: true
@@ -5938,6 +5961,44 @@ paths:
       requestBody: { content: { application/json: { schema: { type: object } } } }
       responses:
         "200": { description: OK }
+  /platform/secret-grants:
+    get:
+      operationId: listSecretGrants
+      tags: [platform]
+      summary: "Which organizations may use installation-wide secret references (platform administrators)"
+      parameters: [{ name: org, in: query, schema: { type: string }, description: Organization slug }]
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { type: object, properties: { items: { type: array, items: { $ref: "#/components/schemas/SecretGrant" } } } } } }
+    post:
+      operationId: addSecretGrant
+      tags: [platform]
+      summary: "Allow an organization one env:, vault: or plugin: reference, or a prefix ending in * (platform administrators)"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [org, pattern, reason]
+              properties:
+                org: { type: string, description: Organization slug }
+                pattern: { type: string, example: "vault:secret/acme/*" }
+                reason: { type: string, maxLength: 500 }
+      responses:
+        "201": { description: Granted }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+  /platform/secret-grants/{id}:
+    parameters: [{ $ref: "#/components/parameters/id" }]
+    delete:
+      operationId: removeSecretGrant
+      tags: [platform]
+      summary: "Withdraw a grant; the next use of a matching reference fails (platform administrators)"
+      responses:
+        "204": { description: Withdrawn }
+        "404": { $ref: "#/components/responses/Error" }
   /platform/license:
     get:
       operationId: getLicense
@@ -8655,6 +8716,15 @@ components:
         updated_at: { type: string, format: date-time }
         timeline: { type: array, items: { type: object, properties: { from: { type: string }, to: { type: string }, actor: { type: string }, note: { type: string }, at: { type: string, format: date-time } } } }
         approvals: { type: array, items: { type: object, properties: { decided_by: { type: string }, email: { type: string }, decision: { type: string }, comment: { type: string }, decided_at: { type: string, format: date-time }, plan_digest: { type: string }, invalidated_at: { type: string, format: date-time, description: "Set when the approved plan went stale; the decision no longer counts." } } } }
+    SecretGrant:
+      type: object
+      properties:
+        id: { type: string }
+        org: { type: string, description: Organization slug }
+        pattern: { type: string }
+        reason: { type: string }
+        granted_by: { type: string }
+        created_at: { type: string, format: date-time }
     BlueprintInput:
       type: object
       description: Provide either `spec` (JSON object) or `source` (YAML or JSON text).

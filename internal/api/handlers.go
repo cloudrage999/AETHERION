@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
@@ -39,9 +40,26 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 		httpx.Fail(w, r, err)
 		return
 	}
-	tok, u, err := s.Identity.Login(r.Context(), in.Email, in.Password, r.UserAgent(), httpx.ClientIP(r), s.Cfg.SessionTTL)
+	account, ip := identity.NormalizeEmail(in.Email), httpx.ClientIP(r)
+	if err := s.Identity.SignInAllowed(r.Context(), account, ip); err != nil {
+		var te *identity.ThrottledError
+		if errors.As(err, &te) {
+			w.Header().Set("Retry-After", strconv.Itoa(int(te.Wait.Seconds())+1))
+			err = httpx.Errorf(429, "sign_in_delayed", "%s", te.Error())
+		}
+		httpx.Fail(w, r, err)
+		return
+	}
+	tok, u, err := s.Identity.Login(r.Context(), in.Email, in.Password, r.UserAgent(), ip, s.Cfg.SessionTTL)
+	if err == nil {
+		err = s.Identity.SignInSucceeded(r.Context(), account, ip)
+	}
 	if err != nil {
 		if err == identity.ErrInvalidCredentials {
+			if ferr := s.Identity.SignInFailed(r.Context(), account, ip); ferr != nil {
+				httpx.Fail(w, r, ferr) // without the count there is no protection against guessing
+				return
+			}
 			logx.From(r.Context()).Warn("login failed", "email_domain", domainOf(in.Email))
 			httpx.Fail(w, r, httpx.Errorf(401, "invalid_credentials", "invalid email or password"))
 			return
@@ -60,6 +78,60 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 		return err
 	})
 	httpx.JSON(w, 200, map[string]any{"token": tok, "expires_in": int(s.Cfg.SessionTTL.Seconds()), "user": u, "orgs": orgs})
+}
+
+// changePassword replaces the caller's own password and ends their other sessions.
+func (s *Server) changePassword(w http.ResponseWriter, r *http.Request) {
+	p := principal(r)
+	if p.Kind != "user" {
+		httpx.Fail(w, r, httpx.Errorf(403, "forbidden", "a password can only be changed from an interactive session"))
+		return
+	}
+	in, ok := decodeInto[struct {
+		Current string `json:"current_password"`
+		New     string `json:"new_password"`
+	}](w, r)
+	if !ok {
+		return
+	}
+	// A stolen session must not become a way to guess the password.
+	account, ip := identity.NormalizeEmail(p.Email), httpx.ClientIP(r)
+	err := s.Identity.SignInAllowed(r.Context(), account, ip)
+	var ended int64
+	if err == nil {
+		err = s.DB.System(r.Context(), func(tx pgx.Tx) error {
+			var err error
+			if ended, err = s.Identity.ChangePassword(r.Context(), tx, p.UserID, p.SessionID, in.Current, in.New); err != nil {
+				return err
+			}
+			orgs, err := tenancy.OrgsForUser(r.Context(), tx, p.UserID)
+			if err != nil {
+				return err
+			}
+			for _, o := range orgs {
+				if _, err := audit.Append(r.Context(), tx, o.ID, o.CellID, audit.Entry{Actor: p.Actor(), ActorKind: "user", Action: "auth.password_changed",
+					Target: "user:" + p.UserID, Outcome: "success", RequestID: logx.RequestID(r.Context()), Payload: map[string]any{"sessions_ended": ended}}); err != nil {
+					return err
+				}
+			}
+			return nil
+		})
+	}
+	var te *identity.ThrottledError
+	switch {
+	case errors.As(err, &te):
+		w.Header().Set("Retry-After", strconv.Itoa(int(te.Wait.Seconds())+1))
+		err = httpx.Errorf(429, "sign_in_delayed", "%s", te.Error())
+	case errors.Is(err, identity.ErrInvalidCredentials):
+		if err = s.Identity.SignInFailed(r.Context(), account, ip); err == nil {
+			err = httpx.Errorf(403, "wrong_password", "the current password is not correct")
+		}
+	}
+	if err != nil {
+		httpx.Fail(w, r, mapErr(err))
+		return
+	}
+	httpx.JSON(w, 200, map[string]any{"sessions_ended": ended})
 }
 
 func domainOf(e string) string {
@@ -303,8 +375,13 @@ func (s *Server) addMember(w http.ResponseWriter, r *http.Request) {
 		userID = u.ID
 		if in.Role != "owner" {
 			var current string
-			_ = tx.QueryRow(r.Context(), `SELECT role FROM memberships WHERE tenant_id=$1 AND user_id=$2`, t.Org.ID, u.ID).Scan(&current)
+			if err := tx.QueryRow(r.Context(), `SELECT role FROM memberships WHERE tenant_id=$1 AND user_id=$2 FOR UPDATE`, t.Org.ID, u.ID).Scan(&current); err != nil && !errors.Is(err, pgx.ErrNoRows) {
+				return err
+			}
 			if current == "owner" {
+				if t.Role != "owner" {
+					return &change.ErrForbidden{Msg: "only owners can change an owner's role"}
+				}
 				if n, _ := tenancy.CountOwners(r.Context(), tx, t.Org.ID); n <= 1 {
 					return &change.ErrConflict{Msg: "cannot demote the last owner"}
 				}
@@ -562,6 +639,10 @@ func (s *Server) createConnection(w http.ResponseWriter, r *http.Request) {
 	}
 	if !secrets.ValidRef(in.SecretRef) {
 		httpx.Fail(w, r, httpx.Errorf(400, "invalid", "secret_ref must be local:<name>, env:AETHER_SECRET_<NAME> or vault:<path>"))
+		return
+	}
+	if err := s.tx(r, t, func(tx pgx.Tx) error { return secrets.CheckRef(r.Context(), tx, t.Org.ID, in.SecretRef) }); err != nil {
+		httpx.Fail(w, r, mapErr(err))
 		return
 	}
 	switch in.ManagementMode {

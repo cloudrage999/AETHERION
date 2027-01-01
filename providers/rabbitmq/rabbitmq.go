@@ -328,9 +328,13 @@ func (p *Provider) Plan(ctx context.Context, cn provider.Connection, r provider.
 	if (q.Messages > 0 || q.Consumers > 0) && !provider.BoolParam(r.Params, "force", false) {
 		return nil, provider.Business("queue %s has %d messages and %d consumers; set force to delete it anyway", ps.queue, q.Messages, q.Consumers)
 	}
+	content := "empty queue" // the count moves on a live queue, so it is a fact and not part of the plan
+	if q.Messages > 0 {
+		content = "queue with messages"
+	}
 	pl.Statements = []string{"DELETE /api" + ps.path()}
-	pl.Changes = []provider.PlannedChange{{Action: "delete", Type: "rabbitmq.queue", ProviderRef: ref, Detail: fmt.Sprintf("%d messages", q.Messages)}}
-	pl.Facts = map[string]any{"previous_arguments": q.Arguments}
+	pl.Changes = []provider.PlannedChange{{Action: "delete", Type: "rabbitmq.queue", ProviderRef: ref, Detail: content}}
+	pl.Facts = map[string]any{"previous_arguments": q.Arguments, "messages": q.Messages}
 	if q.Messages > 0 {
 		pl.Warnings = append(pl.Warnings, fmt.Sprintf("%d messages will be lost", q.Messages))
 	}

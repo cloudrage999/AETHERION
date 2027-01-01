@@ -124,8 +124,10 @@ func (s *Service) Start(ctx context.Context, tx pgx.Tx, tenantID, cellID string,
 	if c.Status == "retired" {
 		return "", ErrRetired
 	}
+	// Join a run that has not started reading. One that is already reading may have missed what the
+	// caller wants to see (usually a change that just finished), so it does not count.
 	var pending string
-	err := tx.QueryRow(ctx, `SELECT run_id::text FROM jobs WHERE kind=$1 AND status IN ('queued','leased') AND input->'connection'->>'id'=$2 LIMIT 1`,
+	err := tx.QueryRow(ctx, `SELECT run_id::text FROM jobs WHERE kind=$1 AND status='queued' AND input->'connection'->>'id'=$2 LIMIT 1`,
 		jobs.KindDiscovery, c.ID).Scan(&pending)
 	if err == nil {
 		return pending, nil

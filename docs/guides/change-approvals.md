@@ -55,3 +55,9 @@ Repeating a request with the same `Idempotency-Key` returns the first change. Us
 different request is refused with `409`.
 
 Tests: `internal/api/change_integrity_e2e_test.go`, `pkg/provider/digest_test.go`.
+
+## For provider authors
+
+Two plans of the same request against the same state must have the same digest. Do not put times,
+random names or live counters in `Statements` or `Changes`; put them in `Facts`, which the digest
+leaves out. The shared provider test helpers plan twice and fail on a difference.
