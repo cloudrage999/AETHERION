@@ -37,10 +37,15 @@ type Config struct {
 	Concurrency  int
 	PollInterval time.Duration
 	JobTimeout   time.Duration
-	Tracer       *tracing.Tracer // optional; spans per job when set
-	Identity     *Identity       // optional workload identity (mTLS); Token may then be empty
-	ServerCAs    *x509.CertPool  // optional roots for the control plane's TLS certificate (token auth)
-	TLSPQC       pqc.Mode        // post-quantum key exchange to the control plane; empty is Go's default (hybrid preferred)
+	// DrainTimeout is how long a running job may continue after shutdown was requested (default
+	// 20 s, inside Kubernetes' 30 s grace period).
+	DrainTimeout time.Duration
+	// ReportTimeout is how long an outcome is re-sent while the control plane is down (default 5 m).
+	ReportTimeout time.Duration
+	Tracer        *tracing.Tracer // optional; spans per job when set
+	Identity      *Identity       // optional workload identity (mTLS); Token may then be empty
+	ServerCAs     *x509.CertPool  // optional roots for the control plane's TLS certificate (token auth)
+	TLSPQC        pqc.Mode        // post-quantum key exchange to the control plane; empty is Go's default (hybrid preferred)
 }
 
 // Worker runs jobs.
@@ -63,6 +68,12 @@ func New(cfg Config, reg *providers.Registry, log *slog.Logger) *Worker {
 	}
 	if cfg.JobTimeout <= 0 {
 		cfg.JobTimeout = 10 * time.Minute
+	}
+	if cfg.DrainTimeout <= 0 {
+		cfg.DrainTimeout = 20 * time.Second
+	}
+	if cfg.ReportTimeout <= 0 {
+		cfg.ReportTimeout = 5 * time.Minute
 	}
 	hc := &http.Client{Timeout: 60 * time.Second}
 	if cfg.Identity != nil {
@@ -180,29 +191,45 @@ func (w *Worker) Once(ctx context.Context) (bool, error) {
 	return true, nil
 }
 
+// process runs one leased job and reports its outcome. Cancelling parent (shutdown) lets the
+// running step finish for DrainTimeout: stopping a change halfway is worse than stopping late.
+// The lease is renewed until the control plane has accepted the report.
 func (w *Worker) process(parent context.Context, job *jobs.Job, lease time.Duration) {
 	log := w.Log.With("job_id", job.ID, "kind", job.Kind, "attempt", job.Attempt, "tenant_id", job.TenantID)
-	ctx, cancel := context.WithTimeout(parent, w.Cfg.JobTimeout)
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(parent), w.Cfg.JobTimeout)
 	defer cancel()
+	stopDrain := context.AfterFunc(parent, func() {
+		t := time.NewTimer(w.Cfg.DrainTimeout)
+		defer t.Stop()
+		select {
+		case <-ctx.Done():
+		case <-t.C:
+			log.Warn("shutdown: stopping a job that did not finish in time")
+			cancel()
+		}
+	})
+	defer stopDrain()
+	if lease <= 0 {
+		lease = time.Minute
+	}
 	lost := make(chan struct{})
+	hbCtx, hbStop := context.WithCancel(context.Background())
 	hbDone := make(chan struct{})
+	defer func() { hbStop(); <-hbDone }()
 	go func() { // heartbeat
 		defer close(hbDone)
-		if lease <= 0 {
-			lease = time.Minute
-		}
 		t := time.NewTicker(lease / 3)
 		defer t.Stop()
 		for {
 			select {
-			case <-ctx.Done():
+			case <-hbCtx.Done():
 				return
 			case <-t.C:
 				hb := map[string]any{}
 				if p, ok := w.progress.Load(job.ID); ok {
 					hb["progress"] = p
 				}
-				if err := w.call(context.Background(), "/worker/v1/jobs/"+job.ID+"/heartbeat", hb, nil); err != nil {
+				if err := w.call(hbCtx, "/worker/v1/jobs/"+job.ID+"/heartbeat", hb, nil); err != nil && hbCtx.Err() == nil {
 					var ae *apiError
 					if errors.As(err, &ae) && ae.Status == 409 {
 						log.Warn("lease lost; abandoning job")
@@ -226,29 +253,60 @@ func (w *Worker) process(parent context.Context, job *jobs.Job, lease time.Durat
 		w.Breaker.Record(key, err)
 	}
 	cancel()
-	<-hbDone
 	w.progress.Delete(job.ID)
-	select {
-	case <-lost:
-		return // another worker owns it now; reporting would be rejected anyway
-	default:
-	}
-	rctx, rcancel := context.WithTimeout(context.Background(), 30*time.Second)
-	defer rcancel()
-	if err != nil {
-		n := provider.Normalize(err)
-		log.Warn("job failed", "class", n.Class, "code", n.Code, "err", err, "duration_ms", time.Since(start).Milliseconds())
-		body := map[string]any{"class": n.Class, "code": n.Code, "message": err.Error(), "retry_after_ms": n.RetryAfter.Milliseconds()}
-		if rerr := w.call(rctx, "/worker/v1/jobs/"+job.ID+"/fail", body, nil); rerr != nil {
-			log.Error("could not report failure", "err", rerr)
+	if err == nil {
+		rerr := w.report(job.ID, "complete", map[string]any{"result": result}, lost)
+		if rerr == nil {
+			log.Info("job completed", "duration_ms", time.Since(start).Milliseconds())
+			return
 		}
-		return
+		var ae *apiError
+		if !errors.As(rerr, &ae) || ae.Status == 409 {
+			log.Error("could not report completion", "err", rerr)
+			return
+		}
+		// The control plane refused the result itself (for example, too large). The step ran, so
+		// its outcome is uncertain, not failed: transient says so.
+		err = provider.Transient("the step ran but its result was refused", rerr)
 	}
-	if rerr := w.call(rctx, "/worker/v1/jobs/"+job.ID+"/complete", map[string]any{"result": result}, nil); rerr != nil {
-		log.Error("could not report completion", "err", rerr)
-		return
+	n := provider.Normalize(err)
+	log.Warn("job failed", "class", n.Class, "code", n.Code, "err", err, "duration_ms", time.Since(start).Milliseconds())
+	body := map[string]any{"class": n.Class, "code": n.Code, "message": err.Error(), "retry_after_ms": n.RetryAfter.Milliseconds()}
+	if rerr := w.report(job.ID, "fail", body, lost); rerr != nil {
+		log.Error("could not report failure", "err", rerr)
 	}
-	log.Info("job completed", "duration_ms", time.Since(start).Milliseconds())
+}
+
+// report delivers a job's outcome, retrying while the control plane is unreachable or failing
+// (up to ReportTimeout), so a restart or a network blip does not lose the result of a step that
+// already ran. It stops when the lease is lost or the control plane refuses the report.
+func (w *Worker) report(jobID, outcome string, body any, lost <-chan struct{}) error {
+	ctx, cancel := context.WithTimeout(context.Background(), w.Cfg.ReportTimeout)
+	defer cancel()
+	delay := 250 * time.Millisecond
+	for {
+		select {
+		case <-lost:
+			return errors.New("lease lost") // another worker owns it now; a report would be rejected
+		default:
+		}
+		err := w.call(ctx, "/worker/v1/jobs/"+jobID+"/"+outcome, body, nil)
+		if err == nil {
+			return nil
+		}
+		var ae *apiError
+		if errors.As(err, &ae) && ae.Status < 500 && ae.Status != http.StatusTooManyRequests && ae.Status != http.StatusRequestTimeout {
+			return err
+		}
+		select {
+		case <-ctx.Done():
+			return err
+		case <-lost:
+			return err
+		case <-time.After(delay):
+			delay = min(delay*2, 10*time.Second)
+		}
+	}
 }
 
 // connectionKey extracts the target connection of a job for circuit breaking.

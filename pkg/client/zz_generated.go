@@ -3439,6 +3439,13 @@ func (c *Client) ListDatasets(ctx context.Context, org string, query url.Values)
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/datasets", query, nil)
 }
 
+// ListDeadEvents: Events a consumer never managed to process after every retry, with the last error
+//
+// GET /orgs/{org}/dead-events
+func (c *Client) ListDeadEvents(ctx context.Context, org string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/dead-events", query, nil)
+}
+
 // ListDeadLetters: Jobs that exhausted their attempts or failed permanently, with replay status
 //
 // GET /orgs/{org}/dead-letters
@@ -5068,6 +5075,13 @@ func (c *Client) RetireDirectoryCell(ctx context.Context, id string, query url.V
 // POST /orgs/{org}/resources/{id}/retire
 func (c *Client) RetireResource(ctx context.Context, org string, id string, query url.Values, body any) (*Response, error) {
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/resources/"+url.PathEscape(id)+"/retire", query, body)
+}
+
+// RetryDeadEvents: Offer one dead event (id) or all of them to the consumers that failed; audited
+//
+// POST /orgs/{org}/dead-events/retry
+func (c *Client) RetryDeadEvents(ctx context.Context, org string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/dead-events/retry", query, body)
 }
 
 // RevokeAIAgent: Revoke an agent: account disabled, tokens revoked, pending calls rejected

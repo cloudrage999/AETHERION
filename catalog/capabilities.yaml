@@ -50,6 +50,9 @@ domains:
         evidence:
           - "internal/workflow/workflow_test.go#TestCrashResumeNoDuplicateSideEffects"
           - "internal/workflow/workflow_test.go#TestTransientRetryBackoffAndBudget"
+          - "internal/workflow/reliability_test.go#TestExpiredJobWithBrokenHandlerIsIsolated"
+          - "internal/worker/report_test.go#TestReportSurvivesControlPlaneOutage"
+          - "internal/worker/report_test.go#TestShutdownDrainsRunningStep"
         notes: "Leases with SKIP LOCKED, reclaim, jittered backoff, attempt budgets. Run-level cancellation is via change cancel only."
       - id: CAP-KRN-005
         title: "Temporal adapter for large installations behind the workflow interface"
@@ -71,6 +74,8 @@ domains:
         airgap: full
         evidence:
           - "internal/api/e2e_test.go#TestVerticalSlice"
+          - "internal/events/delivery_test.go#TestFailingConsumerIsRetriedAlone"
+          - "internal/events/delivery_test.go#TestDeadEventsAreListedAndRetried"
         notes: "Transactional outbox with dispatcher and inbox dedup table; delivery exercised end to end."
       - id: CAP-KRN-007
         title: "Event envelope with correlation, causation, schema version, tenant and cell"

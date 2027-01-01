@@ -264,3 +264,64 @@ func TestBackpressureAndFairness(t *testing.T) {
 		t.Fatal("the tenant with nothing in flight must be served before the busy tenant's older jobs")
 	}
 }
+
+// One job whose outcome handler keeps failing must not stop other jobs, of this or any tenant.
+func TestExpiredJobWithBrokenHandlerIsIsolated(t *testing.T) {
+	d, tenant := setup(t)
+	ctx := context.Background()
+	e := workflow.New(d)
+	calls, seenTenant := 0, ""
+	broken := true
+	e.Register("bad", workflow.Handler{OnFailure: func(ctx context.Context, tx pgx.Tx, j *workflow.Job, c, m string) error {
+		calls++
+		_ = tx.QueryRow(ctx, `SELECT current_setting('app.tenant_id', true)`).Scan(&seenTenant)
+		if broken {
+			return errors.New("handler bug")
+		}
+		return nil
+	}})
+	enq := func(kind string) {
+		t.Helper()
+		if err := d.InTenant(ctx, tenant, func(tx pgx.Tx) error {
+			_, err := e.Enqueue(ctx, tx, workflow.Spec{TenantID: tenant, CellID: "c1", Pool: "p", Kind: kind, Key: kind, Input: 1, MaxAttempts: 1})
+			return err
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	enq("bad")
+	bad, err := e.Claim(ctx, []string{"p"}, "w", time.Millisecond)
+	if err != nil || bad == nil {
+		t.Fatalf("claim: %v %v", bad, err)
+	}
+	time.Sleep(20 * time.Millisecond)
+	enq("good")
+	j, err := e.Claim(ctx, []string{"p"}, "w", time.Minute)
+	if err != nil || j == nil || j.Kind != "good" {
+		t.Fatalf("a healthy job must still be claimable: %v %v", j, err)
+	}
+	if calls != 1 || seenTenant != tenant {
+		t.Fatalf("handler calls=%d tenant=%q (want 1, %s)", calls, seenTenant, tenant)
+	}
+	if err := e.Complete(ctx, bad.ID, "w", []byte(`{}`)); !errors.Is(err, workflow.ErrLeaseLost) {
+		t.Fatalf("the worker that lost the lease must not report any more: %v", err)
+	}
+	// Set aside, not forgotten: once the handler works, the job is settled.
+	broken = false
+	if err := d.System(ctx, func(tx pgx.Tx) error {
+		_, err := tx.Exec(ctx, `UPDATE jobs SET lease_expires_at=now()-interval '1 second' WHERE id=$1`, bad.ID)
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if err := e.Expire(ctx); err != nil {
+		t.Fatal(err)
+	}
+	var status string
+	_ = d.System(ctx, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx, `SELECT status FROM jobs WHERE id=$1`, bad.ID).Scan(&status)
+	})
+	if status != "failed" || calls != 2 {
+		t.Fatalf("status=%s calls=%d", status, calls)
+	}
+}

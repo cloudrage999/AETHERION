@@ -28,3 +28,19 @@ event id makes harmless. While the broker is unreachable, live listeners receive
 
 Tested against Apache Kafka 3.9 (KRaft) and NATS 2.10 with two dispatchers on one database
 (`internal/events/bus`). Redpanda speaks the same protocol and is used by the provider tests.
+
+## Failing consumers
+
+Every consumer of an event (the bus, notifications, alerts, ticket sync, extensions) is tracked on
+its own. When one fails, its work is undone and it is offered the event again after 1 s, 2 s, 4 s
+and so on up to every 2 hours, 20 times in all (about a day). Other consumers are not held up and
+do not see the event twice.
+
+After that the event is *dead*: it is logged as an error, kept, and listed by
+`GET /api/v1/orgs/{org}/dead-events` with the consumer's last error. Fix the cause, then call
+`POST /api/v1/orgs/{org}/dead-events/retry`, with `{"id": "..."}` for one event or an empty body
+for all. Delivered events and consumer receipts are deleted after 30 days; undelivered and dead
+events are never deleted.
+
+Because a failed consumer may have done part of its work outside the database (for example, sent a
+message before failing), delivery is at least once and consumers must accept duplicates.

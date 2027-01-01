@@ -10,6 +10,7 @@ import (
 	"github.com/aetherion/aetherion/internal/change"
 	"github.com/aetherion/aetherion/internal/events"
 	"github.com/aetherion/aetherion/internal/platform/httpx"
+	"github.com/aetherion/aetherion/internal/platform/ids"
 	"github.com/aetherion/aetherion/internal/platform/logx"
 )
 
@@ -25,6 +26,47 @@ func (s *Server) listDeadLetters(w http.ResponseWriter, r *http.Request) {
 			out[i].Input = redactInput(out[i].Input)
 		}
 		return map[string]any{"items": out}, err
+	})
+}
+
+// listDeadEvents lists events that a consumer (notifications, ticket sync, extensions, the event
+// bus) never managed to process.
+func (s *Server) listDeadEvents(w http.ResponseWriter, r *http.Request) {
+	t := s.org(w, r, authz.WorkflowRead)
+	if t == nil {
+		return
+	}
+	run(s, w, r, t, 200, func(tx pgx.Tx) (map[string]any, error) {
+		out, err := events.Dead(r.Context(), tx, t.Org.ID, httpx.QueryInt(r, "limit", 50, 1, 500))
+		return map[string]any{"items": out}, err
+	})
+}
+
+// retryDeadEvents offers one dead event, or all of them, to the consumers that failed.
+func (s *Server) retryDeadEvents(w http.ResponseWriter, r *http.Request) {
+	t := s.org(w, r, authz.WorkflowOperate)
+	if t == nil {
+		return
+	}
+	var in struct {
+		ID string `json:"id"`
+	}
+	if r.ContentLength != 0 {
+		if err := httpx.Decode(r, &in); err != nil {
+			httpx.Fail(w, r, err)
+			return
+		}
+	}
+	if in.ID != "" && !ids.Valid(in.ID) {
+		httpx.Fail(w, r, httpx.Errorf(400, "invalid", "invalid event id"))
+		return
+	}
+	run(s, w, r, t, 202, func(tx pgx.Tx) (map[string]any, error) {
+		n, err := events.RetryDead(r.Context(), tx, t.Org.ID, in.ID)
+		if err != nil {
+			return nil, err
+		}
+		return map[string]any{"retried": n}, s.auditTx(r, tx, t, "event.retry", "events", map[string]any{"id": in.ID, "count": n})
 	})
 }
 

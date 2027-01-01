@@ -2507,6 +2507,11 @@ export class AetherionClient {
     return this.request("GET", `/orgs/${enc(org)}/datasets`, query, undefined);
   }
 
+  /** Events a consumer never managed to process after every retry, with the last error (GET /orgs/{org}/dead-events) */
+  listDeadEvents(org: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/dead-events`, query, undefined);
+  }
+
   /** Jobs that exhausted their attempts or failed permanently, with replay status (GET /orgs/{org}/dead-letters) */
   listDeadLetters(org: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/dead-letters`, query, undefined);
@@ -3670,6 +3675,11 @@ export class AetherionClient {
   /** Retire a resource (no open allocations allowed); the record is kept (POST /orgs/{org}/resources/{id}/retire) */
   retireResource(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/resources/${enc(id)}/retire`, query, body);
+  }
+
+  /** Offer one dead event (id) or all of them to the consumers that failed; audited (POST /orgs/{org}/dead-events/retry) */
+  retryDeadEvents(org: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/dead-events/retry`, query, body);
   }
 
   /** Revoke an agent: account disabled, tokens revoked, pending calls rejected (POST /orgs/{org}/ai/agents/{id}/revoke) */

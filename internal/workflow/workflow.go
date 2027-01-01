@@ -12,6 +12,7 @@ import (
 	"errors"
 	"fmt"
 	"github.com/aetherion/aetherion/internal/jobs"
+	"log/slog"
 	"math/rand/v2"
 	"sync"
 	"time"
@@ -322,11 +323,11 @@ func (e *Engine) claim(ctx context.Context, id string, pools []string, workerID 
 	if len(at) > 0 {
 		pl = at[0]
 	}
+	if err := e.Expire(ctx); err != nil {
+		return nil, err
+	}
 	var job *Job
 	err := e.DB.System(ctx, func(tx pgx.Tx) error {
-		if err := e.expire(ctx, tx); err != nil {
-			return err
-		}
 		row := tx.QueryRow(ctx, `
 			WITH c AS (
 			  SELECT id FROM jobs j
@@ -390,31 +391,54 @@ func splitCols(s string) []string {
 	return append(out, s[start:])
 }
 
-// expire fails jobs whose lease expired on their final attempt (bounded retries).
-func (e *Engine) expire(ctx context.Context, tx pgx.Tx) error {
-	rows, err := tx.Query(ctx, `UPDATE jobs SET status='failed', error_class='transient', error='lease expired on final attempt', finished_at=now()
-		WHERE status='leased' AND lease_expires_at < now() AND attempt >= max_attempts RETURNING `+jobCols)
-	if err != nil {
-		return err
-	}
-	var expired []*Job
-	for rows.Next() {
-		j, err := scanJob(rows)
-		if err != nil {
-			rows.Close()
-			return err
-		}
-		expired = append(expired, j)
-	}
-	rows.Close()
-	for _, j := range expired {
-		metrics.JobsFinished.WithLabelValues(j.Kind, "failed").Inc()
-		if h := e.handler(j.Kind, j.Version); h.OnFailure != nil {
-			if err := h.OnFailure(ctx, tx, j, ClassTransient, "lease expired on final attempt"); err != nil {
+// expiredBatch bounds how many expired jobs one claim settles.
+const expiredBatch = 50
+
+// Expire fails jobs whose lease expired on their final attempt (bounded retries). Every job is
+// settled in its own transaction: a job whose outcome handler fails is logged, set aside for a
+// minute and tried again, and never stops other jobs or other tenants.
+func (e *Engine) Expire(ctx context.Context) error {
+	for range expiredBatch {
+		var j *Job
+		err := e.DB.System(ctx, func(tx pgx.Tx) error {
+			var err error
+			j, err = scanJob(tx.QueryRow(ctx, `UPDATE jobs SET status='failed', error_class='transient', error_code='lease_expired',
+				error='lease expired on final attempt', finished_at=now()
+				WHERE id = (SELECT id FROM jobs WHERE status='leased' AND lease_expires_at < now() AND attempt >= max_attempts
+				  ORDER BY lease_expires_at LIMIT 1 FOR UPDATE SKIP LOCKED) RETURNING `+jobCols))
+			if errors.Is(err, pgx.ErrNoRows) {
+				j = nil
+				return nil
+			}
+			if err != nil {
 				return err
 			}
+			if _, err := tx.Exec(ctx, `SELECT set_config('app.tenant_id', $1, true)`, j.TenantID); err != nil {
+				return err
+			}
+			if h := e.handler(j.Kind, j.Version); h.OnFailure != nil {
+				if err := h.OnFailure(ctx, tx, j, ClassTransient, "lease expired on final attempt"); err != nil {
+					return err
+				}
+			}
+			return e.sagaProgress(ctx, tx, j, false, "lease expired on final attempt")
+		})
+		switch {
+		case j == nil:
+			return err
+		case err == nil:
+			metrics.JobsFinished.WithLabelValues(j.Kind, "failed").Inc()
+			continue
+		case ctx.Err() != nil:
+			return ctx.Err()
 		}
-		if err := e.sagaProgress(ctx, tx, j, false, "lease expired on final attempt"); err != nil {
+		slog.Error("could not settle an expired job; retrying in a minute", "job_id", j.ID, "kind", j.Kind, "tenant_id", j.TenantID, "err", err)
+		if err := e.DB.System(ctx, func(tx pgx.Tx) error {
+			// The worker that held the lease can no longer report: only a later Expire settles the job.
+			_, uerr := tx.Exec(ctx, `UPDATE jobs SET lease_owner=NULL, lease_expires_at=now() + interval '1 minute', error=$2 WHERE id=$1 AND status='leased'`,
+				j.ID, "outcome handler failed: "+err.Error())
+			return uerr
+		}); err != nil {
 			return err
 		}
 	}
