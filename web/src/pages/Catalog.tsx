@@ -5,13 +5,24 @@ import { api } from "@/lib/api";
 import type { Catalog } from "@/lib/types";
 import { Badge, Card, cx, ErrorBox, Mono, PageHeader, Spinner } from "@/components/ui";
 
-const statusTone = { planned: "neutral", prototype: "info", alpha: "violet", beta: "warning", ga: "success", deferred: "neutral", rejected: "danger" } as const;
-const STATUSES = ["planned", "prototype", "alpha", "beta", "ga", "deferred"];
+const statusTone = { planned: "neutral", prototype: "info", beta: "warning", ga: "success", deprecated: "neutral", not_applicable: "neutral" } as const;
+const STATUSES = ["planned", "prototype", "beta", "ga", "deprecated", "not_applicable"];
+
+// What a capability's tests run against, strongest first. Computed from the tests, never typed.
+const TESTED: { level: string; label: string; tone: "success" | "info" | "warning" | "neutral" | "danger" }[] = [
+  { level: "real", label: "Real system", tone: "success" },
+  { level: "platform", label: "Running platform", tone: "info" },
+  { level: "simulated", label: "Stand-in only", tone: "warning" },
+  { level: "unit", label: "Logic alone", tone: "neutral" },
+  { level: "none", label: "No test", tone: "danger" },
+];
+const testedOf = (v?: { level: string; systems?: string[] }) => TESTED.find((t) => t.level === v?.level);
 
 export default function CatalogPage() {
   const q = useQuery({ queryKey: ["catalog"], queryFn: () => api.get<Catalog>("/catalog"), staleTime: 300_000 });
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
+  const [tested, setTested] = useState("");
   const [phase, setPhase] = useState("");
   const [domain, setDomain] = useState("");
 
@@ -22,16 +33,16 @@ export default function CatalogPage() {
       .filter((d) => !domain || d.code === domain)
       .map((d) => ({
         ...d,
-        capabilities: d.capabilities.filter((c) => (!status || c.status === status) && (!phase || String(c.phase) === phase) && (!s || c.id.toLowerCase().includes(s) || c.title.toLowerCase().includes(s))),
+        capabilities: d.capabilities.filter((c) => (!status || c.status === status) && (!tested || c.verification?.level === tested) && (!phase || String(c.phase) === phase) && (!s || c.id.toLowerCase().includes(s) || c.title.toLowerCase().includes(s))),
       }))
       .filter((d) => d.capabilities.length);
-  }, [q.data, search, status, phase, domain]);
+  }, [q.data, search, status, tested, phase, domain]);
 
   if (q.isPending) return <Spinner />;
   if (q.error) return <ErrorBox error={q.error} />;
   const st = q.data.stats;
   const shown = filtered.reduce((n, d) => n + d.capabilities.length, 0);
-  const started = st.total - (st.by_status.planned ?? 0) - (st.by_status.deferred ?? 0);
+  const started = st.total - (st.by_status.planned ?? 0) - (st.by_status.deprecated ?? 0) - (st.by_status.not_applicable ?? 0);
 
   return (
     <div className="space-y-6">
@@ -46,7 +57,7 @@ export default function CatalogPage() {
             {STATUSES.map((s) => (
               <button key={s} onClick={() => setStatus(status === s ? "" : s)} className={cx("rounded-lg border px-3 py-1.5 text-start transition", status === s ? "border-aether-400/50 bg-aether-400/[0.08]" : "border-white/[0.07] hover:border-white/20")}>
                 <div className="text-lg font-semibold tabular-nums text-white">{st.by_status[s] ?? 0}</div>
-                <div className="text-[10px] uppercase tracking-wider text-ink-400">{s}</div>
+                <div className="text-[10px] uppercase tracking-wider text-ink-400">{s.replace("_", " ")}</div>
               </button>
             ))}
           </div>
@@ -54,9 +65,19 @@ export default function CatalogPage() {
         <div className="mt-5 flex h-2 overflow-hidden rounded-full bg-white/[0.04]" role="img" aria-label="Capabilities by status">
           {STATUSES.map((s) => {
             const n = st.by_status[s] ?? 0;
-            const color = { planned: "bg-ink-500", prototype: "bg-aether-400", alpha: "bg-nebula-400", beta: "bg-amber-400", ga: "bg-emerald-400", deferred: "bg-ink-700" }[s];
+            const color = { planned: "bg-ink-500", prototype: "bg-aether-400", beta: "bg-amber-400", ga: "bg-emerald-400", deprecated: "bg-ink-600", not_applicable: "bg-ink-700" }[s];
             return n ? <div key={s} title={`${s}: ${n}`} className={cx(color, "border-e-2 border-ink-900 last:border-0")} style={{ width: `${(n / st.total) * 100}%` }} /> : null;
           })}
+        </div>
+        <div className="mt-5 border-t border-white/[0.06] pt-4">
+          <div className="text-xs text-ink-400">What the tests behind the started capabilities run against. A test against a real system runs only where that system is present, so this shows the test exists, not that every build ran it.</div>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {TESTED.map((t) => (
+              <button key={t.level} aria-pressed={tested === t.level} onClick={() => setTested(tested === t.level ? "" : t.level)} className={cx("rounded-lg border px-3 py-1.5 text-start text-xs transition", tested === t.level ? "border-aether-400/50 bg-aether-400/[0.08]" : "border-white/[0.07] hover:border-white/20")}>
+                <span className="me-2 font-semibold tabular-nums text-white">{st.by_verification[t.level] ?? 0}</span><span className="text-ink-300">{t.label}</span>
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
@@ -85,6 +106,7 @@ export default function CatalogPage() {
                   <Mono className="w-[110px] text-[11.5px] text-ink-400">{c.id}</Mono>
                   <span className="min-w-[200px] flex-1 text-[13px] text-ink-100">{c.title}</span>
                   <Badge tone={statusTone[c.status as keyof typeof statusTone] ?? "neutral"}>{c.status}</Badge>
+                  {c.verification ? <Badge tone={testedOf(c.verification)?.tone ?? "neutral"}>{c.verification.systems?.length ? `tested on ${c.verification.systems.slice(0, 3).join(", ")}${c.verification.systems.length > 3 ? ` +${c.verification.systems.length - 3}` : ""}` : testedOf(c.verification)?.label}</Badge> : null}
                   <Badge>P{c.phase}</Badge>
                   <Badge tone={c.mode === "native" ? "info" : "neutral"}>{c.mode}</Badge>
                   {c.evidence?.length ? <span className="w-full ps-[122px] font-mono text-[11px] text-ink-500">evidence: {c.evidence.join(", ")}</span> : null}

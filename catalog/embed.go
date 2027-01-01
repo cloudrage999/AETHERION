@@ -7,3 +7,8 @@ import _ "embed"
 //
 //go:embed capabilities.yaml
 var YAML []byte
+
+// Verification is the generated catalog/verification.json: what each capability's tests exercise.
+//
+//go:embed verification.json
+var Verification []byte

@@ -9309,7 +9309,7 @@ components:
     Catalog:
       type: object
       properties:
-        stats: { type: object, properties: { total: { type: integer }, by_status: { type: object }, by_phase: { type: object }, by_mode: { type: object } } }
+        stats: { type: object, properties: { total: { type: integer }, by_status: { type: object }, by_phase: { type: object }, by_mode: { type: object }, by_verification: { type: object } } }
         domains:
           type: array
           items:
@@ -9331,3 +9331,9 @@ components:
                     security: { type: string }
                     airgap: { type: string }
                     evidence: { type: array, items: { type: string } }
+                    verification:
+                      type: object
+                      description: What the evidence tests run against, computed from their source. Absent for planned capabilities.
+                      properties:
+                        level: { type: string, enum: [none, unit, simulated, platform, real] }
+                        systems: { type: array, items: { type: string } }

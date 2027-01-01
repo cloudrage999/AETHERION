@@ -15,6 +15,24 @@ var statusBadge = map[string]string{
 	"not_applicable": "➖ n/a",
 }
 
+var verificationText = map[string]string{
+	VerifiedReal:      "a real outside system",
+	VerifiedPlatform:  "the running platform",
+	VerifiedSimulated: "a stand-in",
+	VerifiedUnit:      "its logic alone",
+	VerifiedNone:      "no runnable test",
+}
+
+func tested(v *Verification) string {
+	if v == nil {
+		return ""
+	}
+	if len(v.Systems) > 0 {
+		return esc(strings.Join(v.Systems, ", "))
+	}
+	return verificationText[v.Level]
+}
+
 func esc(s string) string { return strings.ReplaceAll(s, "|", "\\|") }
 
 // RenderMarkdown renders docs/CAPABILITY_CATALOG.md.
@@ -32,6 +50,15 @@ func (c *Catalog) RenderMarkdown() string {
 			fmt.Fprintf(&b, "| %s | %d |\n", statusBadge[s], st.ByStatus[s])
 		}
 	}
+	b.WriteString("\nWhat the tests behind each started capability run against, read from the tests' source (`catalog/verification.json`). ")
+	b.WriteString("A test against a real system runs only where that system is present, so this says the test exists, not that every build ran it.\n\n")
+	b.WriteString("| Tested against | Count |\n|---|---|\n")
+	for i := len(VerificationLevels) - 1; i >= 0; i-- {
+		l := VerificationLevels[i]
+		if n := st.ByVerification[l]; n > 0 {
+			fmt.Fprintf(&b, "| %s | %d |\n", verificationText[l], n)
+		}
+	}
 	b.WriteString("\nModes: **native** (AETHERION builds it) · **managed** (AETHERION installs and operates the tool) · ")
 	b.WriteString("**connected** (works with the customer's existing tool) · **extension** (delivered through the extension ecosystem).\n\n")
 	b.WriteString("## Domains\n\n")
@@ -47,14 +74,14 @@ func (c *Catalog) RenderMarkdown() string {
 	}
 	for _, d := range c.Domains {
 		fmt.Fprintf(&b, "\n## %s %s\n\n_Source: %s_\n\n", d.Code, d.Name, d.Source)
-		b.WriteString("| ID | Capability | Mode | Phase | Status | Security | Providers |\n|---|---|---|---|---|---|---|\n")
+		b.WriteString("| ID | Capability | Mode | Phase | Status | Tested against | Security | Providers |\n|---|---|---|---|---|---|---|---|\n")
 		for _, cp := range d.Capabilities {
 			title := esc(cp.Title)
 			if cp.Notes != "" {
 				title += "<br/><sub>" + esc(cp.Notes) + "</sub>"
 			}
-			fmt.Fprintf(&b, "| `%s` | %s | %s | %d | %s | %s | %s |\n", cp.ID, title, cp.Mode, cp.Phase,
-				statusBadge[cp.Status], cp.Security, esc(strings.Join(cp.Providers, ", ")))
+			fmt.Fprintf(&b, "| `%s` | %s | %s | %d | %s | %s | %s | %s |\n", cp.ID, title, cp.Mode, cp.Phase,
+				statusBadge[cp.Status], tested(cp.Verification), cp.Security, esc(strings.Join(cp.Providers, ", ")))
 		}
 	}
 	return b.String()

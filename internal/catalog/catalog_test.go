@@ -95,3 +95,32 @@ func TestMaturity(t *testing.T) {
 		t.Fatalf("all: %+v", all)
 	}
 }
+
+func TestStatusCannotExceedItsTests(t *testing.T) {
+	c := &Catalog{Domains: []Domain{{Capabilities: []Capability{
+		{ID: "native-ok", Mode: "native", Status: "ga"},
+		{ID: "native-simulated", Mode: "native", Status: "beta"},
+		{ID: "connected-platform", Mode: "connected", Status: "beta"},
+		{ID: "connected-real", Mode: "connected", Status: "beta"},
+		{ID: "missing", Mode: "native", Status: "beta"},
+		{ID: "prototype", Mode: "connected", Status: "prototype"},
+	}}}}
+	errs := c.Overclaims(map[string]Verification{
+		"native-ok": {Level: VerifiedPlatform}, "native-simulated": {Level: VerifiedSimulated},
+		"connected-platform": {Level: VerifiedPlatform}, "connected-real": {Level: VerifiedReal, Systems: []string{"Kafka"}},
+	})
+	var got []string
+	for _, e := range errs {
+		got = append(got, strings.SplitN(e.Error(), ":", 2)[0])
+	}
+	if strings.Join(got, " ") != "native-simulated connected-platform missing" {
+		t.Fatalf("overclaims: %v", errs)
+	}
+}
+
+// The level is computed: writing it in the catalog by hand is refused.
+func TestVerificationCannotBeTyped(t *testing.T) {
+	if _, err := Parse([]byte(sample + "        verification: real\n")); err == nil {
+		t.Fatal("a typed verification level was accepted")
+	}
+}

@@ -4660,6 +4660,11 @@ export interface Catalog {
       security?: string;
       status?: string;
       title?: string;
+      /** What the evidence tests run against, computed from their source. Absent for planned capabilities. */
+      verification?: {
+        level?: "none" | "unit" | "simulated" | "platform" | "real";
+        systems?: Array<string>;
+      };
     }>;
     code?: string;
     name?: string;
@@ -4669,6 +4674,7 @@ export interface Catalog {
     by_mode?: Record<string, unknown>;
     by_phase?: Record<string, unknown>;
     by_status?: Record<string, unknown>;
+    by_verification?: Record<string, unknown>;
     total?: number;
   };
 }
