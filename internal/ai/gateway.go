@@ -1044,6 +1044,7 @@ func (s *Service) GetRequest(ctx context.Context, tx pgx.Tx, id string) (*ChatRe
 
 // RequestFilter filters traces.
 type RequestFilter struct {
+	Before                            string // id of the last entry of the previous page
 	Principal, Alias, Status, AgentID string
 	Limit                             int
 }
@@ -1053,8 +1054,8 @@ func (s *Service) Requests(ctx context.Context, tx pgx.Tx, f RequestFilter) ([]C
 	if f.Limit <= 0 || f.Limit > 500 {
 		f.Limit = 100
 	}
-	return s.requests(ctx, tx, `WHERE ($1='' OR r.principal=$1) AND ($2='' OR r.alias=$2) AND ($3='' OR r.status=$3) AND ($4='' OR r.agent_id::text=$4)
-		ORDER BY r.created_at DESC LIMIT $5`, f.Principal, f.Alias, f.Status, f.AgentID, f.Limit)
+	return s.requests(ctx, tx, `WHERE ($1='' OR r.principal=$1) AND ($2='' OR r.alias=$2) AND ($3='' OR r.status=$3) AND ($4='' OR r.agent_id::text=$4) AND ($6='' OR (r.created_at,r.id) < (SELECT created_at,id FROM ai_requests WHERE id=nullif($6,'')::uuid))
+		ORDER BY r.created_at DESC, r.id DESC LIMIT $5`, f.Principal, f.Alias, f.Status, f.AgentID, f.Limit, f.Before)
 }
 
 func (s *Service) requests(ctx context.Context, tx pgx.Tx, where string, args ...any) ([]ChatResult, error) {

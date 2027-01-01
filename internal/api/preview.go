@@ -34,8 +34,12 @@ func (s *Server) putPreviewSettings(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) listPreviews(w http.ResponseWriter, r *http.Request) {
+	before, ok := beforeID(w, r)
+	if !ok {
+		return
+	}
 	s.opsTx(w, r, authz.DeliveryRead, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
-		out, err := s.Previews.List(r.Context(), tx, r.PathValue("id"), r.URL.Query().Get("number"))
+		out, err := s.Previews.List(r.Context(), tx, r.PathValue("id"), r.URL.Query().Get("number"), before)
 		return map[string]any{"items": orEmpty(out)}, err
 	})
 }

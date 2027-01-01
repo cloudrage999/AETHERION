@@ -631,9 +631,9 @@ func (s *Service) GetRun(ctx context.Context, tx pgx.Tx, id string) (*Run, error
 }
 
 // Runs lists runs, newest first: all of them for managers and approvers, otherwise the caller's own.
-func (s *Service) Runs(ctx context.Context, tx pgx.Tx, c Caller, all bool, status string) ([]Run, error) {
-	q := `SELECT ` + runCols + ` FROM selfservice_runs r JOIN selfservice_actions a ON a.id=r.action_id WHERE ($1 OR r.requester=$2) AND ($3='' OR r.status=$3) ORDER BY r.created_at DESC LIMIT 200`
-	rows, err := tx.Query(ctx, q, all, c.Actor, status)
+func (s *Service) Runs(ctx context.Context, tx pgx.Tx, c Caller, all bool, status string, before string) ([]Run, error) {
+	q := `SELECT ` + runCols + ` FROM selfservice_runs r JOIN selfservice_actions a ON a.id=r.action_id WHERE ($1 OR r.requester=$2) AND ($3='' OR r.status=$3) AND ($4='' OR (r.created_at,r.id) < (SELECT created_at,id FROM selfservice_runs WHERE id=nullif($4,'')::uuid)) ORDER BY r.created_at DESC, r.id DESC LIMIT 200`
+	rows, err := tx.Query(ctx, q, all, c.Actor, status, before)
 	if err != nil {
 		return nil, err
 	}

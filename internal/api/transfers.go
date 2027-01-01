@@ -13,8 +13,12 @@ import (
 // ---- server-to-server transfers (CAP-TRF-001..004) ----
 
 func (s *Server) listTransfers(w http.ResponseWriter, r *http.Request) {
+	before, ok := beforeID(w, r)
+	if !ok {
+		return
+	}
 	s.opsTx(w, r, authz.TransferRead, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
-		out, err := s.Transfers.List(r.Context(), tx, r.URL.Query().Get("status"), httpx.QueryInt(r, "limit", 50, 1, 500))
+		out, err := s.Transfers.List(r.Context(), tx, r.URL.Query().Get("status"), before, httpx.QueryInt(r, "limit", 50, 1, 500))
 		if err != nil {
 			return nil, err
 		}
@@ -64,8 +68,12 @@ func (s *Server) putTransferSettings(w http.ResponseWriter, r *http.Request) {
 // ---- tree migrations: file and object storage (CAP-MIG-022) ----
 
 func (s *Server) listTreeMigrations(w http.ResponseWriter, r *http.Request) {
+	before, ok := beforeID(w, r)
+	if !ok {
+		return
+	}
 	s.opsTx(w, r, authz.TransferRead, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
-		out, err := s.Transfers.ListTrees(r.Context(), tx)
+		out, err := s.Transfers.ListTrees(r.Context(), tx, before)
 		return map[string]any{"items": out}, err
 	})
 }
@@ -91,7 +99,7 @@ func (s *Server) treeMigrationFiles(w http.ResponseWriter, r *http.Request) {
 		if _, err := s.Transfers.GetTree(r.Context(), tx, r.PathValue("id")); err != nil {
 			return nil, err
 		}
-		out, err := s.Transfers.TreeFiles(r.Context(), tx, r.PathValue("id"), r.URL.Query().Get("state"), httpx.QueryInt(r, "limit", 500, 1, 5000))
+		out, err := s.Transfers.TreeFiles(r.Context(), tx, r.PathValue("id"), r.URL.Query().Get("state"), r.URL.Query().Get("after"), httpx.QueryInt(r, "limit", 500, 1, 5000))
 		return map[string]any{"items": out}, err
 	})
 }
@@ -149,8 +157,12 @@ func (s *Server) repoMigration(r *http.Request, tx pgx.Tx, kind string) error {
 
 func (s *Server) listRepoMigrations(kind string) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
+		before, ok := beforeID(w, r)
+		if !ok {
+			return
+		}
 		s.opsTx(w, r, authz.TransferRead, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
-			out, err := s.Transfers.ListRegistries(r.Context(), tx, kind)
+			out, err := s.Transfers.ListRegistries(r.Context(), tx, kind, before)
 			return map[string]any{"items": out}, err
 		})
 	}

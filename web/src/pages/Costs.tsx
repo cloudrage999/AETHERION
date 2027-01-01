@@ -4,11 +4,12 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { api, tokenStore } from "@/lib/api";
 import { dateTime, timeAgo } from "@/lib/format";
+import { usePaged } from "@/lib/pages";
 import { useOrg } from "@/lib/org";
 import type { Budget, BudgetAlert, CostFinding, CostImport, CostRate, CostRecommendation, CostReport, Page, Project } from "@/lib/types";
 import { BarList } from "@/components/BarList";
 import { Modal } from "@/components/Modal";
-import { Badge, Button, Card, Empty, ErrorBox, Mono, PageHeader, Spinner, Stat, Tabs } from "@/components/ui";
+import { Badge, Button, Card, Empty, ErrorBox, Mono, MoreButton, PageHeader, Spinner, Stat, Tabs } from "@/components/ui";
 
 const DIMS = ["project", "team", "product", "service", "environment", "resource", "connection", "entity", "source", "attribution", "month"] as const;
 const fmt = (n: number, cur?: string) => `${n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}${cur ? ` ${cur}` : ""}`;
@@ -20,7 +21,7 @@ export default function CostsPage() {
   const [tab, setTab] = useState<Tab>("spend");
   const report = useQuery({ queryKey: [slug, "costs", "report", "org"], queryFn: () => api.get<CostReport>(`${base}/costs/report?group_by=org`) });
   const budgets = useQuery({ queryKey: [slug, "budgets"], queryFn: () => api.get<Page<Budget>>(`${base}/budgets`) });
-  const recs = useQuery({ queryKey: [slug, "cost-recs", ""], queryFn: () => api.get<Page<CostRecommendation>>(`${base}/cost-recommendations`) });
+  const recs = usePaged<Page<CostRecommendation>>([slug, "cost-recs", ""], `${base}/cost-recommendations`);
   const totals = Object.entries(report.data?.totals ?? {});
   const over = (budgets.data?.items ?? []).filter((b) => b.status === "over").length;
   const warn = (budgets.data?.items ?? []).filter((b) => b.status === "warning").length;
@@ -168,7 +169,7 @@ function Recommendations() {
   const { slug, base, can } = useOrg();
   const qc = useQueryClient();
   const [status, setStatus] = useState("");
-  const q = useQuery({ queryKey: [slug, "cost-recs", status], queryFn: () => api.get<Page<CostRecommendation>>(`${base}/cost-recommendations${status ? `?status=${status}` : ""}`) });
+  const q = usePaged<Page<CostRecommendation>>([slug, "cost-recs", status], `${base}/cost-recommendations${status ? `?status=${status}` : ""}`);
   const refresh = useMutation({ mutationFn: () => api.post<{ opened: number; resolved: number }>(`${base}/cost-recommendations/refresh`), onSuccess: (r) => { toast.success(`${r.opened} new, ${r.resolved} resolved`); void qc.invalidateQueries({ queryKey: [slug, "cost-recs"] }); } });
   const decide = useMutation({ mutationFn: ([id, d, note]: [string, string, string]) => api.post(`${base}/cost-recommendations/${id}/decide`, { decision: d, note }), onSuccess: () => void qc.invalidateQueries({ queryKey: [slug, "cost-recs"] }), onError: (e) => toast.error((e as Error).message) });
   return (
@@ -194,7 +195,7 @@ function Recommendations() {
           </li>
         ))}</ul>
       )}
-    </Card>
+    <MoreButton q={q} /></Card>
   );
 }
 
@@ -220,7 +221,7 @@ function Waste() {
 function Imports() {
   const { slug, base, can } = useOrg();
   const qc = useQueryClient();
-  const q = useQuery({ queryKey: [slug, "cost-imports"], queryFn: () => api.get<Page<CostImport>>(`${base}/costs/imports`) });
+  const q = usePaged<Page<CostImport>>([slug, "cost-imports"], `${base}/costs/imports`);
   const [f, setF] = useState({ source: "", kind: "actual", currency: "EUR", granularity: "day" });
   const [file, setFile] = useState<File | null>(null);
   const [result, setResult] = useState<{ accepted: number; updated: number; rejected: number; errors: { row: number; key?: string; error: string }[] } | null>(null);
@@ -267,7 +268,7 @@ function Imports() {
             ))}</tbody>
           </table>
         )}
-      </Card>
+      <MoreButton q={q} /></Card>
     </div>
   );
 }

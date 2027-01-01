@@ -223,8 +223,8 @@ func (s *Service) Get(ctx context.Context, tx pgx.Tx, id string) (*Migration, er
 }
 
 // List lists migrations, newest first.
-func (s *Service) List(ctx context.Context, tx pgx.Tx) ([]Migration, error) {
-	rows, err := tx.Query(ctx, `SELECT `+cols+` FROM ci_migrations ORDER BY created_at DESC LIMIT 200`)
+func (s *Service) List(ctx context.Context, tx pgx.Tx, before string) ([]Migration, error) {
+	rows, err := tx.Query(ctx, `SELECT `+cols+` FROM ci_migrations WHERE ($1='' OR (created_at,id) < (SELECT created_at,id FROM ci_migrations WHERE id=nullif($1,'')::uuid)) ORDER BY created_at DESC, id DESC LIMIT 200`, before)
 	if err != nil {
 		return nil, err
 	}

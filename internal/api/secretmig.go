@@ -15,8 +15,12 @@ import (
 // Secret migration by re-issuance (CAP-MIG-030).
 
 func (s *Server) listSecretMigrations(w http.ResponseWriter, r *http.Request) {
+	before, ok := beforeID(w, r)
+	if !ok {
+		return
+	}
 	s.opsTx(w, r, authz.MigrationRead, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
-		out, err := s.SecretMigrations.List(r.Context(), tx)
+		out, err := s.SecretMigrations.List(r.Context(), tx, before)
 		return map[string]any{"items": orEmpty(out)}, err
 	})
 }

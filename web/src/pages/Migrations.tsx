@@ -4,10 +4,11 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
 import { timeAgo } from "@/lib/format";
+import { usePaged } from "@/lib/pages";
 import { useOrg } from "@/lib/org";
 import type { Connection, Migration, MigrationApproval, MigrationMapping, MigrationReject, MigrationRun, MigrationWave, Page } from "@/lib/types";
 import { Modal } from "@/components/Modal";
-import { Badge, Button, Card, Empty, ErrorBox, Mono, PageHeader, Spinner, StatusBadge } from "@/components/ui";
+import { Badge, Button, Card, Empty, ErrorBox, Mono, MoreButton, PageHeader, Spinner, StatusBadge } from "@/components/ui";
 
 type Detail = { migration: Migration; mapping?: MigrationMapping; waves: MigrationWave[]; runs: MigrationRun[]; approvals: MigrationApproval[] };
 
@@ -17,7 +18,7 @@ export default function MigrationsPage() {
   const { slug, base, can } = useOrg();
   const [sel, setSel] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
-  const q = useQuery({ queryKey: [slug, "migrations"], queryFn: () => api.get<Page<Migration>>(`${base}/migrations`) });
+  const q = usePaged<Page<Migration>>([slug, "migrations"], `${base}/migrations`);
   return (
     <div className="space-y-6">
       <PageHeader icon={<ArrowRightLeft className="size-5" />} title="Data Migrations"
@@ -33,7 +34,7 @@ export default function MigrationsPage() {
               </button></li>
             ))}</ul>
           )}
-        </Card>
+        <MoreButton q={q} /></Card>
         {sel ? <MigrationDetail id={sel} /> : <Card><Empty title="Select a migration" /></Card>}
       </div>
       <CreateModal open={open} onClose={() => setOpen(false)} onCreated={(id) => { setOpen(false); setSel(id); void q.refetch(); }} />
@@ -74,7 +75,7 @@ function MigrationDetail({ id }: { id: string }) {
   const qc = useQueryClient();
   const key = [slug, "migration", id];
   const q = useQuery({ queryKey: key, queryFn: () => api.get<Detail>(`${base}/migrations/${id}`), refetchInterval: 4000 });
-  const rejects = useQuery({ queryKey: [...key, "rejects"], queryFn: () => api.get<Page<MigrationReject>>(`${base}/migrations/${id}/rejects?status=open`), refetchInterval: 6000 });
+  const rejects = usePaged<Page<MigrationReject>>([...key, "rejects"], `${base}/migrations/${id}/rejects?status=open`, { refetch: 6000 });
   const act = useMutation({
     mutationFn: ([path, body]: [string, Record<string, unknown>?]) => api.post(`${base}/migrations/${id}${path}`, body),
     onSuccess: () => void qc.invalidateQueries({ queryKey: key }), onError: (e) => toast.error((e as Error).message),
@@ -138,7 +139,7 @@ function MigrationDetail({ id }: { id: string }) {
         <Card title={`Rejected records (${rejects.data!.items.length} open)`} subtitle="Rows the target refused. Fix the cause, then re-drive the wave." bodyClass="p-0">
           <table className="table-base"><thead><tr><th>Table</th><th>Key</th><th>Reason</th></tr></thead>
             <tbody>{rejects.data!.items.map((r) => <tr key={r.id}><td className="font-mono text-[12px]">{r.table}</td><td className="font-mono text-[12px]">{r.key || "—"}</td><td className="text-[12px] text-rose-200">{r.reason}</td></tr>)}</tbody></table>
-        </Card>
+        <MoreButton q={rejects} /></Card>
       )}
       {["assessed", "cut_over"].includes(m.status) && runs.some((r) => r.kind === "copy") && can("migration:write") && <Rollback id={id} />}
     </div>

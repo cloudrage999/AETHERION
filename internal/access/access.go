@@ -104,8 +104,8 @@ func scanReview(r pgx.Row) (*Review, error) {
 }
 
 // List returns reviews newest first.
-func (s *Service) List(ctx context.Context, tx pgx.Tx) ([]Review, error) {
-	rows, err := tx.Query(ctx, `SELECT `+reviewCols+` FROM access_reviews r ORDER BY r.created_at DESC LIMIT 100`)
+func (s *Service) List(ctx context.Context, tx pgx.Tx, before string) ([]Review, error) {
+	rows, err := tx.Query(ctx, `SELECT `+reviewCols+` FROM access_reviews r WHERE ($1='' OR (r.created_at,r.id) < (SELECT created_at,id FROM access_reviews WHERE id=nullif($1,'')::uuid)) ORDER BY r.created_at DESC, r.id DESC LIMIT 100`, before)
 	if err != nil {
 		return nil, err
 	}

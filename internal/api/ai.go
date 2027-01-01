@@ -73,9 +73,13 @@ func (s *Server) aiScan(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) listAIRequests(w http.ResponseWriter, r *http.Request) {
+	before, ok := beforeID(w, r)
+	if !ok {
+		return
+	}
 	s.aiRead(w, r, func(t *tenantCtx, tx pgx.Tx) (any, error) {
 		q := r.URL.Query()
-		out, err := s.AI.Requests(r.Context(), tx, ai.RequestFilter{Principal: q.Get("principal"), Alias: q.Get("model"), Status: q.Get("status"),
+		out, err := s.AI.Requests(r.Context(), tx, ai.RequestFilter{Before: before, Principal: q.Get("principal"), Alias: q.Get("model"), Status: q.Get("status"),
 			AgentID: q.Get("agent_id"), Limit: httpx.QueryInt(r, "limit", 100, 1, 500)})
 		return map[string]any{"items": orEmpty(out)}, err
 	})
@@ -342,8 +346,12 @@ func (s *Server) requestAIToolCall(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) listAIToolCalls(w http.ResponseWriter, r *http.Request) {
+	before, ok := beforeID(w, r)
+	if !ok {
+		return
+	}
 	s.aiRead(w, r, func(t *tenantCtx, tx pgx.Tx) (any, error) {
-		out, err := s.AI.ToolCalls(r.Context(), tx, r.URL.Query().Get("agent_id"), r.URL.Query().Get("status"), httpx.QueryInt(r, "limit", 100, 1, 500))
+		out, err := s.AI.ToolCalls(r.Context(), tx, r.URL.Query().Get("agent_id"), r.URL.Query().Get("status"), before, httpx.QueryInt(r, "limit", 100, 1, 500))
 		return map[string]any{"items": orEmpty(out)}, err
 	})
 }

@@ -22,8 +22,12 @@ func (s *Server) evaluateReadiness(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) listReadiness(w http.ResponseWriter, r *http.Request) {
+	before, ok := beforeID(w, r)
+	if !ok {
+		return
+	}
 	s.opsTx(w, r, authz.OpsRead, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
-		out, err := s.Readiness.List(r.Context(), tx, r.URL.Query().Get("service_id"))
+		out, err := s.Readiness.List(r.Context(), tx, r.URL.Query().Get("service_id"), before)
 		return map[string]any{"items": orEmpty(out), "profiles": readiness.Profiles}, err
 	})
 }

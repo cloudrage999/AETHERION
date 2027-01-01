@@ -386,11 +386,11 @@ func (s *Service) Rehearsal(ctx context.Context, tx pgx.Tx, id string) (*Rehears
 }
 
 // Rehearsals lists an environment's rehearsals, newest first.
-func (s *Service) Rehearsals(ctx context.Context, tx pgx.Tx, envID string) ([]Rehearsal, error) {
+func (s *Service) Rehearsals(ctx context.Context, tx pgx.Tx, envID string, before string) ([]Rehearsal, error) {
 	if !ids.Valid(envID) {
 		return nil, invalid("invalid environment id")
 	}
-	rows, err := tx.Query(ctx, `SELECT `+rehearsalCols+rehearsalFrom+` WHERE r.environment_id=$1 ORDER BY r.created_at DESC LIMIT 50`, envID)
+	rows, err := tx.Query(ctx, `SELECT `+rehearsalCols+rehearsalFrom+` WHERE r.environment_id=$1 AND ($2='' OR (r.created_at,r.id) < (SELECT created_at,id FROM environment_rehearsals WHERE id=nullif($2,'')::uuid)) ORDER BY r.created_at DESC, r.id DESC LIMIT 50`, envID, before)
 	if err != nil {
 		return nil, err
 	}

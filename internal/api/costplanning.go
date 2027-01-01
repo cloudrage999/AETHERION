@@ -33,8 +33,12 @@ func (s *Server) putRateCard(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) listCostPlans(w http.ResponseWriter, r *http.Request) {
+	before, ok := beforeID(w, r)
+	if !ok {
+		return
+	}
 	s.opsTx(w, r, authz.CostRead, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
-		out, err := s.FinOps.Plans(r.Context(), tx)
+		out, err := s.FinOps.Plans(r.Context(), tx, before)
 		return map[string]any{"items": orEmpty(out)}, err
 	})
 }

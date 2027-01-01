@@ -14,8 +14,12 @@ import (
 // Coexistence of source and target databases (CAP-MIG-018).
 
 func (s *Server) listCoexistence(w http.ResponseWriter, r *http.Request) {
+	before, ok := beforeID(w, r)
+	if !ok {
+		return
+	}
 	s.opsTx(w, r, authz.MigrationRead, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
-		out, err := s.Coexistence.List(r.Context(), tx)
+		out, err := s.Coexistence.List(r.Context(), tx, before)
 		return map[string]any{"items": out}, err
 	})
 }

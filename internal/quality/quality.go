@@ -250,11 +250,11 @@ func (s *Service) GetScan(ctx context.Context, tx pgx.Tx, id string) (*Scan, err
 }
 
 // Scans lists scans, newest first.
-func (s *Service) Scans(ctx context.Context, tx pgx.Tx, repo, commit string, limit int) ([]Scan, error) {
+func (s *Service) Scans(ctx context.Context, tx pgx.Tx, repo, commit string, before string, limit int) ([]Scan, error) {
 	if limit <= 0 || limit > 500 {
 		limit = 100
 	}
-	rows, err := tx.Query(ctx, `SELECT `+scanCols+` FROM cq_scans WHERE ($1='' OR repo=$1) AND ($2='' OR commit_sha LIKE lower($2)||'%') ORDER BY created_at DESC LIMIT $3`, repo, commit, limit)
+	rows, err := tx.Query(ctx, `SELECT `+scanCols+` FROM cq_scans WHERE ($1='' OR repo=$1) AND ($2='' OR commit_sha LIKE lower($2)||'%') AND ($4='' OR (created_at,id) < (SELECT created_at,id FROM cq_scans WHERE id=nullif($4,'')::uuid)) ORDER BY created_at DESC, id DESC LIMIT $3`, repo, commit, limit, before)
 	if err != nil {
 		return nil, err
 	}
@@ -334,6 +334,7 @@ func (s *Service) suppressions(ctx context.Context, tx pgx.Tx, repo string, acti
 
 // FindingFilter narrows Findings.
 type FindingFilter struct {
+	Before                                           string // id of the last entry of the previous page
 	ScanID, Repo, Commit, Severity, Status, Category string
 	NewOnly                                          bool
 	Limit                                            int
@@ -366,36 +367,44 @@ func (s *Service) Findings(ctx context.Context, tx pgx.Tx, f FindingFilter) ([]S
 	if err != nil {
 		return nil, err
 	}
-	rows, err := tx.Query(ctx, `SELECT f.id::text, f.scan_id::text, f.fingerprint, f.rule_id, f.level, f.severity, f.message, f.file, coalesce(f.line,0), coalesce(f.col,0), sc.tool, f.category, f.is_new, f.tool_suppressed, f.properties
-		FROM cq_findings f JOIN cq_scans sc ON sc.id=f.scan_id WHERE f.scan_id::text = ANY($1) AND ($2='' OR f.severity=$2) AND ($3='' OR f.category=$3) AND (NOT $4 OR f.is_new)
-		ORDER BY CASE f.severity WHEN 'critical' THEN 0 WHEN 'high' THEN 1 WHEN 'medium' THEN 2 WHEN 'low' THEN 3 ELSE 4 END, f.file, f.line LIMIT $5`,
-		scanIDs, f.Severity, f.Category, f.NewOnly, f.Limit)
-	if err != nil {
-		return nil, err
-	}
-	all, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (StoredFinding, error) {
-		var x StoredFinding
-		err := r.Scan(&x.ID, &x.ScanID, &x.Fingerprint, &x.RuleID, &x.Level, &x.Severity, &x.Message, &x.File, &x.Line, &x.Column, &x.Tool, &x.Category, &x.New, &x.ToolSuppressed, &x.Properties)
-		return x, err
-	})
-	if err != nil {
-		return nil, err
-	}
+	// The status is worked out here, not in SQL, so a page may need more than one read to fill.
 	out := []StoredFinding{}
-	for _, x := range all {
-		x.Status = "open"
-		if x.ToolSuppressed {
-			x.Status = "tool_suppressed"
+	for cursor := f.Before; len(out) < f.Limit; {
+		rows, err := tx.Query(ctx, `SELECT f.id::text, f.scan_id::text, f.fingerprint, f.rule_id, f.level, f.severity, f.message, f.file, coalesce(f.line,0), coalesce(f.col,0), sc.tool, f.category, f.is_new, f.tool_suppressed, f.properties
+		FROM cq_findings f JOIN cq_scans sc ON sc.id=f.scan_id WHERE f.scan_id::text = ANY($1) AND ($2='' OR f.severity=$2) AND ($3='' OR f.category=$3) AND (NOT $4 OR f.is_new)
+		AND ($6='' OR (CASE f.severity WHEN 'critical' THEN 0 WHEN 'high' THEN 1 WHEN 'medium' THEN 2 WHEN 'low' THEN 3 ELSE 4 END, coalesce(f.file,''), coalesce(f.line,0), f.id) > (SELECT CASE severity WHEN 'critical' THEN 0 WHEN 'high' THEN 1 WHEN 'medium' THEN 2 WHEN 'low' THEN 3 ELSE 4 END, coalesce(file,''), coalesce(line,0), id FROM cq_findings WHERE id=nullif($6,'')::uuid))
+		ORDER BY CASE f.severity WHEN 'critical' THEN 0 WHEN 'high' THEN 1 WHEN 'medium' THEN 2 WHEN 'low' THEN 3 ELSE 4 END, coalesce(f.file,''), coalesce(f.line,0), f.id LIMIT $5`,
+			scanIDs, f.Severity, f.Category, f.NewOnly, f.Limit, cursor)
+		if err != nil {
+			return nil, err
 		}
-		for i := range sups {
-			if sups[i].matches(&x.Finding) {
-				x.Status, x.SuppressionID = "suppressed", &sups[i].ID
-				break
+		all, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (StoredFinding, error) {
+			var x StoredFinding
+			err := r.Scan(&x.ID, &x.ScanID, &x.Fingerprint, &x.RuleID, &x.Level, &x.Severity, &x.Message, &x.File, &x.Line, &x.Column, &x.Tool, &x.Category, &x.New, &x.ToolSuppressed, &x.Properties)
+			return x, err
+		})
+		if err != nil {
+			return nil, err
+		}
+		for _, x := range all {
+			x.Status = "open"
+			if x.ToolSuppressed {
+				x.Status = "tool_suppressed"
+			}
+			for i := range sups {
+				if sups[i].matches(&x.Finding) {
+					x.Status, x.SuppressionID = "suppressed", &sups[i].ID
+					break
+				}
+			}
+			if (f.Status == "" || f.Status == x.Status) && len(out) < f.Limit {
+				out = append(out, x)
 			}
 		}
-		if f.Status == "" || f.Status == x.Status {
-			out = append(out, x)
+		if len(all) < f.Limit {
+			break
 		}
+		cursor = all[len(all)-1].ID
 	}
 	return out, nil
 }
@@ -537,11 +546,11 @@ func (s *Service) UploadCoverage(ctx context.Context, tx pgx.Tx, tenantID, cellI
 }
 
 // CoverageTrend lists a repo's coverage history, newest first.
-func (s *Service) CoverageTrend(ctx context.Context, tx pgx.Tx, repo string, limit int) ([]CoverageRecord, error) {
+func (s *Service) CoverageTrend(ctx context.Context, tx pgx.Tx, repo string, before string, limit int) ([]CoverageRecord, error) {
 	if limit <= 0 || limit > 500 {
 		limit = 50
 	}
-	rows, err := tx.Query(ctx, `SELECT id::text, repo, commit_sha, format, covered, total, percent::float8, created_at FROM cq_coverage WHERE repo=$1 ORDER BY created_at DESC LIMIT $2`, repo, limit)
+	rows, err := tx.Query(ctx, `SELECT id::text, repo, commit_sha, format, covered, total, percent::float8, created_at FROM cq_coverage WHERE repo=$1 AND ($3='' OR (created_at,id) < (SELECT created_at,id FROM cq_coverage WHERE id=nullif($3,'')::uuid)) ORDER BY created_at DESC, id DESC LIMIT $2`, repo, limit, before)
 	if err != nil {
 		return nil, err
 	}

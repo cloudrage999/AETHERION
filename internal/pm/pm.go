@@ -769,8 +769,19 @@ func keys(m map[string]any) []string {
 
 // ItemFilter filters items.
 type ItemFilter struct {
+	Before                                                                            string // id of the last entry of the previous page
 	Status, Type, AssigneeID, SprintID, MilestoneID, ParentID, Label, Text, ProjectID string
 	Limit                                                                             int
+	noEpics                                                                           bool
+}
+
+const itemWhere = ` WHERE ($1='' OR i.status=$1) AND ($2='' OR i.type=$2) AND ($3='' OR i.assignee_id::text=$3)
+		AND ($4='' OR i.sprint_id::text=$4) AND ($5='' OR i.milestone_id::text=$5) AND ($6='' OR i.parent_id::text=$6) AND ($7='' OR $7=ANY(i.labels))
+		AND ($8='' OR to_tsvector('simple', i.title||' '||i.description) @@ plainto_tsquery('simple',$8) OR i.key=upper($8))
+		AND ($9='' OR i.project_id::text=$9) AND (NOT $10 OR i.type<>'epic')`
+
+func (f ItemFilter) args() []any {
+	return []any{f.Status, f.Type, f.AssigneeID, f.SprintID, f.MilestoneID, f.ParentID, f.Label, f.Text, f.ProjectID, f.noEpics}
 }
 
 // Items lists items by board order.
@@ -778,11 +789,8 @@ func (s *Service) Items(ctx context.Context, tx pgx.Tx, f ItemFilter) ([]Item, e
 	if f.Limit <= 0 || f.Limit > 1000 {
 		f.Limit = 200
 	}
-	rows, err := tx.Query(ctx, itemSelect+` WHERE ($1='' OR i.status=$1) AND ($2='' OR i.type=$2) AND ($3='' OR i.assignee_id::text=$3)
-		AND ($4='' OR i.sprint_id::text=$4) AND ($5='' OR i.milestone_id::text=$5) AND ($6='' OR i.parent_id::text=$6) AND ($7='' OR $7=ANY(i.labels))
-		AND ($8='' OR to_tsvector('simple', i.title||' '||i.description) @@ plainto_tsquery('simple',$8) OR i.key=upper($8))
-		AND ($9='' OR i.project_id::text=$9) ORDER BY i.rank, i.created_at LIMIT $10`,
-		f.Status, f.Type, f.AssigneeID, f.SprintID, f.MilestoneID, f.ParentID, f.Label, f.Text, f.ProjectID, f.Limit)
+	rows, err := tx.Query(ctx, itemSelect+itemWhere+` AND ($12='' OR (i.rank,i.created_at,i.id) > (SELECT rank,created_at,id FROM pm_items WHERE id=nullif($12,'')::uuid))
+		ORDER BY i.rank, i.created_at, i.id LIMIT $11`, append(f.args(), f.Limit, f.Before)...)
 	if err != nil {
 		return nil, err
 	}
@@ -890,19 +898,18 @@ func (s *Service) Move(ctx context.Context, tx pgx.Tx, tenantID, cellID, actor, 
 	return s.Item(ctx, tx, cur.ID)
 }
 
+// boardColumn bounds how many items one board column carries; the list pages through the rest.
+const boardColumn = 200
+
 // Board groups items into status columns with WIP counts and points.
 func (s *Service) Board(ctx context.Context, tx pgx.Tx, f ItemFilter) (map[string]any, error) {
-	f.Status, f.Limit = "", 1000
-	items, err := s.Items(ctx, tx, f)
-	if err != nil {
-		return nil, err
-	}
 	type column struct {
 		Status string  `json:"status"`
 		Count  int     `json:"count"`
 		Points float64 `json:"points"`
 		Items  []Item  `json:"items"`
 	}
+	f.Status, f.Before, f.Limit, f.noEpics = "", "", boardColumn, true
 	cols := map[string]*column{}
 	var order []*column
 	for _, st := range statuses {
@@ -910,15 +917,29 @@ func (s *Service) Board(ctx context.Context, tx pgx.Tx, f ItemFilter) (map[strin
 		cols[st] = c
 		order = append(order, c)
 	}
-	for _, it := range items {
-		if it.Type == "epic" {
+	// Counts and points cover every item; a column carries only its first boardColumn items.
+	rows, err := tx.Query(ctx, `SELECT i.status, count(*), coalesce(sum(i.estimate),0)::float8 FROM pm_items i`+itemWhere+` GROUP BY 1`, f.args()...)
+	if err != nil {
+		return nil, err
+	}
+	var st string
+	var n int
+	var pts float64
+	if _, err := pgx.ForEachRow(rows, []any{&st, &n, &pts}, func() error {
+		if c := cols[st]; c != nil {
+			c.Count, c.Points = n, pts
+		}
+		return nil
+	}); err != nil {
+		return nil, err
+	}
+	for _, c := range order {
+		if c.Count == 0 {
 			continue
 		}
-		c := cols[it.Status]
-		c.Items = append(c.Items, it)
-		c.Count++
-		if it.Estimate != nil {
-			c.Points += *it.Estimate
+		f.Status = c.Status
+		if c.Items, err = s.Items(ctx, tx, f); err != nil {
+			return nil, err
 		}
 	}
 	return map[string]any{"columns": order}, nil

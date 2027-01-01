@@ -153,11 +153,11 @@ func (s *Service) GetArtifact(ctx context.Context, tx pgx.Tx, id string) (*Artif
 }
 
 // Artifacts lists artifacts, newest first, optionally filtered by name substring.
-func (s *Service) Artifacts(ctx context.Context, tx pgx.Tx, q string, limit int) ([]Artifact, error) {
+func (s *Service) Artifacts(ctx context.Context, tx pgx.Tx, q string, before string, limit int) ([]Artifact, error) {
 	if limit <= 0 || limit > 500 {
 		limit = 100
 	}
-	rows, err := tx.Query(ctx, `SELECT `+artifactCols+` FROM sc_artifacts WHERE $1='' OR name ILIKE '%'||$1||'%' ORDER BY created_at DESC LIMIT $2`, q, limit)
+	rows, err := tx.Query(ctx, `SELECT `+artifactCols+` FROM sc_artifacts WHERE ($1='' OR name ILIKE '%'||$1||'%') AND ($3='' OR (created_at,id) < (SELECT created_at,id FROM sc_artifacts WHERE id=nullif($3,'')::uuid)) ORDER BY created_at DESC, id DESC LIMIT $2`, q, limit, before)
 	if err != nil {
 		return nil, err
 	}

@@ -19,9 +19,13 @@ func (s *Server) listDeadLetters(w http.ResponseWriter, r *http.Request) {
 	if t == nil {
 		return
 	}
+	before, ok := beforeID(w, r)
+	if !ok {
+		return
+	}
 	all := r.URL.Query().Get("include_replayed") == "true"
 	run(s, w, r, t, 200, func(tx pgx.Tx) (map[string]any, error) {
-		out, err := s.Engine.DeadLetters(r.Context(), tx, all, httpx.QueryInt(r, "limit", 50, 1, 500))
+		out, err := s.Engine.DeadLetters(r.Context(), tx, all, before, httpx.QueryInt(r, "limit", 50, 1, 500))
 		for i := range out {
 			out[i].Input = redactInput(out[i].Input)
 		}

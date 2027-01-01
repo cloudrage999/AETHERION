@@ -38,9 +38,13 @@ func (s *Server) createGateway(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) listRemoteTargets(w http.ResponseWriter, r *http.Request) {
+	before, ok := beforeID(w, r)
+	if !ok {
+		return
+	}
 	q := r.URL.Query()
 	s.opsTx(w, r, authz.RemoteRead, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
-		out, err := s.Remote.Targets(r.Context(), tx, q.Get("protocol"), q.Get("tier"), q.Get("q"))
+		out, err := s.Remote.Targets(r.Context(), tx, q.Get("protocol"), q.Get("tier"), q.Get("q"), before)
 		return map[string]any{"items": out}, err
 	})
 }
@@ -70,13 +74,17 @@ func (s *Server) deleteRemoteTarget(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) listAccessRequests(w http.ResponseWriter, r *http.Request) {
+	before, ok := beforeID(w, r)
+	if !ok {
+		return
+	}
 	q := r.URL.Query()
 	s.opsTx(w, r, authz.RemoteRead, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
 		user := ""
 		if q.Get("mine") == "true" {
 			user = t.P.UserID
 		}
-		out, err := s.Remote.Grants(r.Context(), tx, user, q.Get("status"), httpx.QueryInt(r, "limit", 100, 1, 500))
+		out, err := s.Remote.Grants(r.Context(), tx, user, q.Get("status"), before, httpx.QueryInt(r, "limit", 100, 1, 500))
 		return map[string]any{"items": out}, err
 	})
 }
@@ -126,9 +134,13 @@ func (s *Server) revokeAccess(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) listRemoteSessions(w http.ResponseWriter, r *http.Request) {
+	before, ok := beforeID(w, r)
+	if !ok {
+		return
+	}
 	q := r.URL.Query()
 	s.opsTx(w, r, authz.RemoteRead, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
-		f := remote.SessionFilter{TargetID: q.Get("target_id"), Status: q.Get("status"), GrantID: q.Get("grant_id"), Limit: httpx.QueryInt(r, "limit", 200, 1, 1000)}
+		f := remote.SessionFilter{Before: before, TargetID: q.Get("target_id"), Status: q.Get("status"), GrantID: q.Get("grant_id"), Limit: httpx.QueryInt(r, "limit", 200, 1, 1000)}
 		if q.Get("mine") == "true" {
 			f.UserID = t.P.UserID
 		}

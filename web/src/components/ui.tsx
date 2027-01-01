@@ -271,5 +271,5 @@ export function ConfidenceBar({ value }: { value: number }) {
 /** Loads the next page of a list, and is not there when everything is loaded. */
 export function MoreButton({ q }: { q: { hasNextPage: boolean; isFetchingNextPage: boolean; fetchNextPage: () => unknown } }) {
   if (!q.hasNextPage) return null;
-  return <div className="p-3 text-center"><Button size="sm" loading={q.isFetchingNextPage} onClick={() => void q.fetchNextPage()}>Load older</Button></div>;
+  return <div className="p-3 text-center"><Button size="sm" loading={q.isFetchingNextPage} onClick={() => void q.fetchNextPage()}>Load more</Button></div>;
 }

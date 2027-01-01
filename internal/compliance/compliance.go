@@ -222,8 +222,9 @@ func (s *Service) getAnchor(ctx context.Context, tx pgx.Tx, id string) (*Anchor,
 }
 
 // Anchors lists anchors, newest first.
-func (s *Service) Anchors(ctx context.Context, tx pgx.Tx) ([]Anchor, error) {
-	rows, err := tx.Query(ctx, `SELECT id::text FROM audit_anchors ORDER BY seq DESC, created_at DESC LIMIT 200`)
+func (s *Service) Anchors(ctx context.Context, tx pgx.Tx, before string) ([]Anchor, error) {
+	rows, err := tx.Query(ctx, `SELECT id::text FROM audit_anchors WHERE ($1='' OR (seq,created_at,id) < (SELECT seq,created_at,id FROM audit_anchors WHERE id=nullif($1,'')::uuid))
+		ORDER BY seq DESC, created_at DESC, id DESC LIMIT 200`, before)
 	if err != nil {
 		return nil, err
 	}
@@ -267,7 +268,7 @@ func (s *Service) VerifyAnchors(ctx context.Context, tx pgx.Tx, tenantID string)
 		return nil, err
 	}
 	rep := &AnchorReport{Valid: v.Valid, Chain: v, Anchors: []AnchorCheck{}}
-	anchors, err := s.Anchors(ctx, tx)
+	anchors, err := s.Anchors(ctx, tx, "")
 	if err != nil {
 		return nil, err
 	}

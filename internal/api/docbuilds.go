@@ -16,8 +16,12 @@ import (
 // ---- documentation builds on the isolated build service (CAP-CQS-017, CAP-EXT-006) ----
 
 func (s *Server) listDocBuilds(w http.ResponseWriter, r *http.Request) {
+	before, ok := beforeID(w, r)
+	if !ok {
+		return
+	}
 	s.opsTx(w, r, authz.QualityRead, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
-		out, err := s.DocBuilds.List(r.Context(), tx, r.URL.Query().Get("repository"))
+		out, err := s.DocBuilds.List(r.Context(), tx, r.URL.Query().Get("repository"), before)
 		return map[string]any{"items": out}, err
 	})
 }

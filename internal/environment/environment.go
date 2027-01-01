@@ -1003,9 +1003,9 @@ func (s *Service) Get(ctx context.Context, tx pgx.Tx, id string) (*Environment, 
 }
 
 // List lists environments, optionally by status.
-func (s *Service) List(ctx context.Context, tx pgx.Tx, status string) ([]Environment, error) {
+func (s *Service) List(ctx context.Context, tx pgx.Tx, status string, before string) ([]Environment, error) {
 	rows, err := tx.Query(ctx, `SELECT `+envCols+` FROM environments e JOIN blueprints b ON b.id=e.blueprint_id
-		WHERE ($1='' OR e.status=$1) ORDER BY e.created_at DESC LIMIT 500`, status)
+		WHERE ($1='' OR e.status=$1) AND ($2='' OR (e.created_at,e.id) < (SELECT created_at,id FROM environments WHERE id=nullif($2,'')::uuid)) ORDER BY e.created_at DESC, e.id DESC LIMIT 500`, status, before)
 	if err != nil {
 		return nil, err
 	}

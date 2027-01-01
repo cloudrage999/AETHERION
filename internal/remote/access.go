@@ -108,12 +108,12 @@ func (s *Service) GetGrant(ctx context.Context, tx pgx.Tx, id string) (*Grant, e
 }
 
 // Grants lists access requests, optionally for one user and status.
-func (s *Service) Grants(ctx context.Context, tx pgx.Tx, userID, status string, limit int) ([]Grant, error) {
+func (s *Service) Grants(ctx context.Context, tx pgx.Tx, userID, status string, before string, limit int) ([]Grant, error) {
 	if limit <= 0 || limit > 500 {
 		limit = 100
 	}
 	rows, err := tx.Query(ctx, `SELECT `+grantCols+` FROM rm_grants g JOIN rm_targets t ON t.id=g.target_id
-		WHERE ($1='' OR g.user_id::text=$1) AND ($2='' OR g.status=$2) ORDER BY g.created_at DESC LIMIT $3`, userID, status, limit)
+		WHERE ($1='' OR g.user_id::text=$1) AND ($2='' OR g.status=$2) AND ($4='' OR (g.created_at,g.id) < (SELECT created_at,id FROM rm_grants WHERE id=nullif($4,'')::uuid)) ORDER BY g.created_at DESC, g.id DESC LIMIT $3`, userID, status, limit, before)
 	if err != nil {
 		return nil, err
 	}
@@ -356,6 +356,7 @@ func (s *Service) GetSession(ctx context.Context, tx pgx.Tx, id string) (*Sessio
 
 // SessionFilter narrows session lists.
 type SessionFilter struct {
+	Before                            string // id of the last entry of the previous page
 	GrantID, TargetID, UserID, Status string
 	Limit                             int
 }
@@ -366,8 +367,8 @@ func (s *Service) Sessions(ctx context.Context, tx pgx.Tx, f SessionFilter) ([]S
 		f.Limit = 200
 	}
 	rows, err := tx.Query(ctx, `SELECT `+sessionCols+` FROM rm_sessions s JOIN rm_targets t ON t.id=s.target_id
-		WHERE ($1='' OR s.grant_id::text=$1) AND ($2='' OR s.target_id::text=$2) AND ($3='' OR s.user_id::text=$3) AND ($4='' OR s.status=$4)
-		ORDER BY s.started_at DESC LIMIT $5`, f.GrantID, f.TargetID, f.UserID, f.Status, f.Limit)
+		WHERE ($1='' OR s.grant_id::text=$1) AND ($2='' OR s.target_id::text=$2) AND ($3='' OR s.user_id::text=$3) AND ($4='' OR s.status=$4) AND ($6='' OR (s.started_at,s.id) < (SELECT started_at,id FROM rm_sessions WHERE id=nullif($6,'')::uuid))
+		ORDER BY s.started_at DESC, s.id DESC LIMIT $5`, f.GrantID, f.TargetID, f.UserID, f.Status, f.Limit, f.Before)
 	if err != nil {
 		return nil, err
 	}

@@ -3,8 +3,9 @@ import { GitBranch, Rocket, ShieldCheck, Undo2 } from "lucide-react";
 import { useState } from "react";
 import { api } from "@/lib/api";
 import { timeAgo } from "@/lib/format";
+import { usePaged } from "@/lib/pages";
 import { useOrg } from "@/lib/org";
-import { Badge, Card, Empty, ErrorBox, Mono, PageHeader, Spinner, Stat, Tabs } from "@/components/ui";
+import { Badge, Card, Empty, ErrorBox, Mono, MoreButton, PageHeader, Spinner, Stat, Tabs } from "@/components/ui";
 
 type Run = { id: string; external_id: string; number?: number; status: string; commit_sha: string; duration_s?: number; started_at?: string; tests?: { tests: number; failures: number; errors: number } };
 type Pipeline = { id: string; name: string; provider: string; repo: string; last_run?: Run; success_rate?: number };
@@ -43,8 +44,8 @@ export default function DeliveryPage() {
   const { slug, base } = useOrg();
   const [tab, setTab] = useState<Tab>("deployments");
   const pipelines = useQuery({ queryKey: [slug, "pipelines"], queryFn: () => api.get<{ items: Pipeline[] }>(`${base}/pipelines`) });
-  const deps = useQuery({ queryKey: [slug, "deployments"], queryFn: () => api.get<{ items: Deployment[] }>(`${base}/deployments?limit=100`), refetchInterval: 5000 });
-  const rels = useQuery({ queryKey: [slug, "releases"], enabled: tab === "releases", queryFn: () => api.get<{ items: Release[] }>(`${base}/releases`) });
+  const deps = usePaged<{ items: Deployment[] }>([slug, "deployments"], `${base}/deployments`, { refetch: 5000 });
+  const rels = usePaged<{ items: Release[] }>([slug, "releases"], `${base}/releases`, { enabled: tab === "releases" });
   const d = deps.data?.items ?? [];
   return (
     <div className="space-y-6">
@@ -63,7 +64,7 @@ export default function DeliveryPage() {
             <table className="table-base"><thead><tr><th>Release</th><th>Stage</th><th>Strategy</th><th>Status</th><th>Detail</th><th>When</th></tr></thead>
               <tbody>{d.map((x) => <DeploymentRow key={x.id} d={x} />)}</tbody></table>
           )}
-        </Card>
+        <MoreButton q={deps} /></Card>
       )}
       {tab === "pipelines" && (
         <Card title="Pipelines" bodyClass="p-0">
@@ -95,7 +96,7 @@ export default function DeliveryPage() {
                 </tr>
               ))}</tbody></table>
           )}
-        </Card>
+        <MoreButton q={rels} /></Card>
       )}
     </div>
   );

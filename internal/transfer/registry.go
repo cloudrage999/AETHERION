@@ -206,10 +206,10 @@ func (s *Service) lockRegistry(ctx context.Context, tx pgx.Tx, id string) (*Regi
 }
 
 // ListRegistries lists registry migrations without their per-tag results.
-func (s *Service) ListRegistries(ctx context.Context, tx pgx.Tx, kind string) ([]RegistryMigration, error) {
+func (s *Service) ListRegistries(ctx context.Context, tx pgx.Tx, kind string, before string) ([]RegistryMigration, error) {
 	rows, err := tx.Query(ctx, `SELECT id,kind,name,source_connection_id,target_connection_id,repositories,target_prefix,status,pass,NULL::jsonb,NULL::jsonb,verified_at,
 		cutover_requested_by,cutover_reason,decided_by,decision_note,evidence_id::text,error,created_by,created_at,updated_at
-		FROM registry_migrations WHERE kind=$1 ORDER BY created_at DESC LIMIT 200`, kind)
+		FROM registry_migrations WHERE kind=$1 AND ($2='' OR (created_at,id) < (SELECT created_at,id FROM registry_migrations WHERE id=nullif($2,'')::uuid)) ORDER BY created_at DESC, id DESC LIMIT 200`, kind, before)
 	if err != nil {
 		return nil, err
 	}

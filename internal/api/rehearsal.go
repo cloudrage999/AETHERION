@@ -47,6 +47,10 @@ func (s *Server) listRehearsals(w http.ResponseWriter, r *http.Request) {
 	if t == nil {
 		return
 	}
+	before, ok := beforeID(w, r)
+	if !ok {
+		return
+	}
 	id, ok := s.entityID(w, r)
 	if !ok {
 		return
@@ -54,7 +58,7 @@ func (s *Server) listRehearsals(w http.ResponseWriter, r *http.Request) {
 	var out []environment.Rehearsal
 	if err := s.tx(r, t, func(tx pgx.Tx) error {
 		var err error
-		out, err = s.Environments.Rehearsals(r.Context(), tx, id)
+		out, err = s.Environments.Rehearsals(r.Context(), tx, id, before)
 		return err
 	}); err != nil {
 		httpx.Fail(w, r, mapErr(err))

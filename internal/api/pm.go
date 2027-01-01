@@ -44,8 +44,13 @@ func (s *Server) setPMSettings(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) listItems(w http.ResponseWriter, r *http.Request) {
+	before, ok := beforeID(w, r)
+	if !ok {
+		return
+	}
 	s.pmRead(w, r, func(t *tenantCtx, tx pgx.Tx) (any, error) {
 		f := itemFilter(r)
+		f.Before = before
 		if r.URL.Query().Get("mine") == "true" {
 			f.AssigneeID = t.P.UserID
 		}
@@ -231,8 +236,12 @@ func (s *Server) editComment(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) listWorkDecisions(w http.ResponseWriter, r *http.Request) {
+	before, ok := beforeID(w, r)
+	if !ok {
+		return
+	}
 	s.pmRead(w, r, func(t *tenantCtx, tx pgx.Tx) (any, error) {
-		out, err := s.PM.Decisions(r.Context(), tx, httpx.QueryInt(r, "limit", 100, 1, 500))
+		out, err := s.PM.Decisions(r.Context(), tx, before, httpx.QueryInt(r, "limit", 100, 1, 500))
 		return map[string]any{"items": out}, err
 	})
 }
@@ -448,8 +457,12 @@ func (s *Server) createConnector(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) connectorDeliveries(w http.ResponseWriter, r *http.Request) {
+	before, ok := beforeID(w, r)
+	if !ok {
+		return
+	}
 	s.pmRead(w, r, func(t *tenantCtx, tx pgx.Tx) (any, error) {
-		out, err := s.PM.Deliveries(r.Context(), tx, r.PathValue("id"))
+		out, err := s.PM.Deliveries(r.Context(), tx, r.PathValue("id"), before)
 		return map[string]any{"items": out}, err
 	})
 }

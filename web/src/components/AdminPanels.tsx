@@ -6,10 +6,11 @@ import { toast } from "sonner";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { dateTime, timeAgo } from "@/lib/format";
+import { usePaged } from "@/lib/pages";
 import { useOrg } from "@/lib/org";
 import type { AccessReview, LoginSession, Member, OrgSettings, Page, ProjectDetail, ProjectMember, ServiceAccount } from "@/lib/types";
 import { Modal } from "./Modal";
-import { Badge, Button, Card, CopyButton, Empty, ErrorBox, Mono, Spinner } from "./ui";
+import { Badge, Button, Card, CopyButton, Empty, ErrorBox, Mono, MoreButton, Spinner } from "./ui";
 
 /** Organisation-wide settings, each enforced by the server (CAP-ADM-001). */
 export function OrgSettingsPanel() {
@@ -280,7 +281,7 @@ export function SessionsPanel() {
 export function AccessReviewsPanel() {
   const { slug, base, can } = useOrg();
   const qc = useQueryClient();
-  const q = useQuery({ queryKey: [slug, "access-reviews"], queryFn: () => api.get<Page<AccessReview>>(`${base}/access-reviews`), enabled: can("org:admin") });
+  const q = usePaged<Page<AccessReview>>([slug, "access-reviews"], `${base}/access-reviews`, { enabled: can("org:admin") });
   const [sel, setSel] = useState<string | null>(null);
   const detail = useQuery({ queryKey: [slug, "access-review", sel], queryFn: () => api.get<AccessReview>(`${base}/access-reviews/${sel}`), enabled: !!sel });
   const refresh = () => { void qc.invalidateQueries({ queryKey: [slug, "access-reviews"] }); void qc.invalidateQueries({ queryKey: [slug, "access-review", sel] }); };
@@ -301,7 +302,7 @@ export function AccessReviewsPanel() {
             </button></li>
           ))}</ul>
         )}
-      </Card>
+      <MoreButton q={q} /></Card>
       <Card title={rv?.name ?? "Select a review"} subtitle={rv ? "Nobody certifies their own access or a service account they own." : undefined}
         actions={rv?.status === "open" && <Button size="sm" variant="primary" icon={<ShieldCheck className="size-3.5" />} disabled={rv.decided < rv.total} loading={complete.isPending} onClick={() => complete.mutate()}>Complete and seal</Button>} bodyClass="p-0">
         {!sel ? <Empty icon={<ClipboardCheck className="size-5" />} title="Pick or start a campaign" /> : detail.isPending ? <Spinner /> : !rv ? null : (

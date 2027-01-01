@@ -188,8 +188,8 @@ func (s *Service) Get(ctx context.Context, tx pgx.Tx, id string) (*Correlation, 
 }
 
 // List returns recent correlations, optionally for one incident.
-func (s *Service) List(ctx context.Context, tx pgx.Tx, incidentID string) ([]Correlation, error) {
-	rows, err := tx.Query(ctx, `SELECT `+cols+` FROM obs_correlations WHERE ($1='' OR incident_id::text=$1) ORDER BY created_at DESC LIMIT 100`, incidentID)
+func (s *Service) List(ctx context.Context, tx pgx.Tx, incidentID string, before string) ([]Correlation, error) {
+	rows, err := tx.Query(ctx, `SELECT `+cols+` FROM obs_correlations WHERE ($1='' OR incident_id::text=$1) AND ($2='' OR (created_at,id) < (SELECT created_at,id FROM obs_correlations WHERE id=nullif($2,'')::uuid)) ORDER BY created_at DESC, id DESC LIMIT 100`, incidentID, before)
 	if err != nil {
 		return nil, err
 	}

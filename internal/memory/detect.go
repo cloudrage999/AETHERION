@@ -329,9 +329,10 @@ func (s *Service) Detect(ctx context.Context, tx pgx.Tx, tenantID, cellID, actor
 }
 
 // Findings lists findings by detector and status.
-func (s *Service) Findings(ctx context.Context, tx pgx.Tx, detector, status string) ([]*Finding, error) {
+func (s *Service) Findings(ctx context.Context, tx pgx.Tx, detector, status, before string) ([]*Finding, error) {
 	rows, err := tx.Query(ctx, `SELECT `+findingCols+` FROM mem_findings WHERE ($1='' OR detector=$1) AND ($2='' OR status=$2)
-		ORDER BY CASE status WHEN 'open' THEN 0 WHEN 'accepted' THEN 1 ELSE 2 END, CASE severity WHEN 'high' THEN 0 WHEN 'medium' THEN 1 ELSE 2 END, last_seen DESC LIMIT 500`, detector, status)
+		AND ($3='' OR (CASE status WHEN 'open' THEN 0 WHEN 'accepted' THEN 1 ELSE 2 END, CASE severity WHEN 'high' THEN 0 WHEN 'medium' THEN 1 ELSE 2 END, -extract(epoch FROM last_seen), id) > (SELECT CASE status WHEN 'open' THEN 0 WHEN 'accepted' THEN 1 ELSE 2 END, CASE severity WHEN 'high' THEN 0 WHEN 'medium' THEN 1 ELSE 2 END, -extract(epoch FROM last_seen), id FROM mem_findings WHERE id=nullif($3,'')::uuid))
+		ORDER BY CASE status WHEN 'open' THEN 0 WHEN 'accepted' THEN 1 ELSE 2 END, CASE severity WHEN 'high' THEN 0 WHEN 'medium' THEN 1 ELSE 2 END, -extract(epoch FROM last_seen), id LIMIT 500`, detector, status, before)
 	if err != nil {
 		return nil, err
 	}
@@ -489,8 +490,9 @@ func scanUnknown(r pgx.Row) (*Unknown, error) {
 }
 
 // Unknowns lists the register.
-func (s *Service) Unknowns(ctx context.Context, tx pgx.Tx, status string) ([]*Unknown, error) {
-	rows, err := tx.Query(ctx, `SELECT `+unknownCols+` FROM mem_unknowns WHERE ($1='' OR status=$1) ORDER BY CASE status WHEN 'open' THEN 0 WHEN 'acknowledged' THEN 1 ELSE 2 END, last_seen DESC LIMIT 500`, status)
+func (s *Service) Unknowns(ctx context.Context, tx pgx.Tx, status, before string) ([]*Unknown, error) {
+	rows, err := tx.Query(ctx, `SELECT `+unknownCols+` FROM mem_unknowns WHERE ($1='' OR status=$1) AND ($2='' OR (CASE status WHEN 'open' THEN 0 WHEN 'acknowledged' THEN 1 ELSE 2 END, -extract(epoch FROM last_seen), id) > (SELECT CASE status WHEN 'open' THEN 0 WHEN 'acknowledged' THEN 1 ELSE 2 END, -extract(epoch FROM last_seen), id FROM mem_unknowns WHERE id=nullif($2,'')::uuid))
+		ORDER BY CASE status WHEN 'open' THEN 0 WHEN 'acknowledged' THEN 1 ELSE 2 END, -extract(epoch FROM last_seen), id LIMIT 500`, status, before)
 	if err != nil {
 		return nil, err
 	}

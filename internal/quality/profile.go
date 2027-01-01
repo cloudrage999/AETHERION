@@ -124,11 +124,11 @@ func (s *Service) GetProfile(ctx context.Context, tx pgx.Tx, id string) (*Profil
 }
 
 // Profiles lists a repository's profiles, newest first, with their ten hottest functions.
-func (s *Service) Profiles(ctx context.Context, tx pgx.Tx, repo, name string, limit int) ([]ProfileRecord, error) {
+func (s *Service) Profiles(ctx context.Context, tx pgx.Tx, repo, name string, before string, limit int) ([]ProfileRecord, error) {
 	if limit <= 0 || limit > 500 {
 		limit = 50
 	}
-	rows, err := tx.Query(ctx, `SELECT `+profileCols+` FROM cq_profiles WHERE repo=$1 AND ($2='' OR name=$2) ORDER BY created_at DESC LIMIT $3`, repo, name, limit)
+	rows, err := tx.Query(ctx, `SELECT `+profileCols+` FROM cq_profiles WHERE repo=$1 AND ($2='' OR name=$2) AND ($4='' OR (created_at,id) < (SELECT created_at,id FROM cq_profiles WHERE id=nullif($4,'')::uuid)) ORDER BY created_at DESC, id DESC LIMIT $3`, repo, name, limit, before)
 	if err != nil {
 		return nil, err
 	}

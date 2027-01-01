@@ -348,12 +348,16 @@ func (s *Service) GetDecision(ctx context.Context, tx pgx.Tx, id string) (*Decis
 }
 
 // Decisions lists decisions, filtered by status, tag or a linked subject.
-func (s *Service) Decisions(ctx context.Context, tx pgx.Tx, status, tag, subjectKind, subjectID string) ([]*Decision, error) {
+func (s *Service) Decisions(ctx context.Context, tx pgx.Tx, status, tag, subjectKind, subjectID, before string) ([]*Decision, error) {
 	q := `SELECT ` + decCols + ` FROM mem_decisions d WHERE ($1='' OR status=$1) AND ($2='' OR $2=ANY(tags))`
 	args := []any{status, tag}
 	if subjectKind != "" && ids.Valid(subjectID) {
 		q += ` AND EXISTS (SELECT 1 FROM mem_links l WHERE l.from_kind='decision' AND l.from_id=d.id AND l.to_kind=$3 AND l.to_id=$4)`
 		args = append(args, subjectKind, subjectID)
+	}
+	if before != "" {
+		args = append(args, before)
+		q += fmt.Sprintf(` AND number < (SELECT number FROM mem_decisions WHERE id=$%d)`, len(args))
 	}
 	rows, err := tx.Query(ctx, q+` ORDER BY number DESC LIMIT 500`, args...)
 	if err != nil {
@@ -573,14 +577,18 @@ func (s *Service) ImportPostmortems(ctx context.Context, tx pgx.Tx, tenantID, ce
 }
 
 // Lessons lists lessons, optionally those linked to a subject.
-func (s *Service) Lessons(ctx context.Context, tx pgx.Tx, tag, subjectKind, subjectID string) ([]*Lesson, error) {
+func (s *Service) Lessons(ctx context.Context, tx pgx.Tx, tag, subjectKind, subjectID, before string) ([]*Lesson, error) {
 	q := `SELECT ` + lessonCols + ` FROM mem_lessons m WHERE status='active' AND ($1='' OR $1=ANY(tags))`
 	args := []any{tag}
 	if subjectKind != "" && ids.Valid(subjectID) {
 		q += ` AND EXISTS (SELECT 1 FROM mem_links l WHERE l.from_kind='lesson' AND l.from_id=m.id AND l.to_kind=$2 AND l.to_id=$3)`
 		args = append(args, subjectKind, subjectID)
 	}
-	rows, err := tx.Query(ctx, q+` ORDER BY created_at DESC LIMIT 500`, args...)
+	if before != "" {
+		args = append(args, before)
+		q += fmt.Sprintf(` AND (created_at,id) < (SELECT created_at,id FROM mem_lessons WHERE id=$%d)`, len(args))
+	}
+	rows, err := tx.Query(ctx, q+` ORDER BY created_at DESC, id DESC LIMIT 500`, args...)
 	if err != nil {
 		return nil, err
 	}

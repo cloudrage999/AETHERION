@@ -245,8 +245,8 @@ func (s *Service) Get(ctx context.Context, tx pgx.Tx, id string) (*Migration, er
 }
 
 // List lists migrations without assessments.
-func (s *Service) List(ctx context.Context, tx pgx.Tx) ([]Migration, error) {
-	rows, err := tx.Query(ctx, `SELECT `+strings.Replace(migCols, "m.assessment", "NULL::jsonb", 1)+migFrom+` ORDER BY m.created_at DESC LIMIT 200`)
+func (s *Service) List(ctx context.Context, tx pgx.Tx, before string) ([]Migration, error) {
+	rows, err := tx.Query(ctx, `SELECT `+strings.Replace(migCols, "m.assessment", "NULL::jsonb", 1)+migFrom+` WHERE ($1='' OR (m.created_at,m.id) < (SELECT created_at,id FROM migrations WHERE id=nullif($1,'')::uuid)) ORDER BY m.created_at DESC, m.id DESC LIMIT 200`, before)
 	if err != nil {
 		return nil, err
 	}

@@ -496,8 +496,8 @@ func (s *Service) GetRequest(ctx context.Context, tx pgx.Tx, id string) (*Reques
 }
 
 // Requests lists requests, newest first.
-func (s *Service) Requests(ctx context.Context, tx pgx.Tx, status string) ([]Request, error) {
-	rows, err := tx.Query(ctx, requestSelect+` WHERE ($1='' OR r.status=$1) ORDER BY r.created_at DESC LIMIT 500`, status)
+func (s *Service) Requests(ctx context.Context, tx pgx.Tx, status string, before string) ([]Request, error) {
+	rows, err := tx.Query(ctx, requestSelect+` WHERE ($1='' OR r.status=$1) AND ($2='' OR (r.created_at,r.id) < (SELECT created_at,id FROM brk_requests WHERE id=nullif($2,'')::uuid)) ORDER BY r.created_at DESC, r.id DESC LIMIT 500`, status, before)
 	if err != nil {
 		return nil, err
 	}

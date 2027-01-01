@@ -14,8 +14,12 @@ import (
 // ---- idea to architecture (CAP-S2P-001..004) ----
 
 func (s *Server) listIdeas(w http.ResponseWriter, r *http.Request) {
+	before, ok := beforeID(w, r)
+	if !ok {
+		return
+	}
 	s.opsTx(w, r, authz.ProjectRead, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
-		out, err := s.Products.Ideas(r.Context(), tx)
+		out, err := s.Products.Ideas(r.Context(), tx, before)
 		return map[string]any{"items": out}, err
 	})
 }

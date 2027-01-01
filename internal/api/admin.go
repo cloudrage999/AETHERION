@@ -691,11 +691,15 @@ func (s *Server) listNotifications(w http.ResponseWriter, r *http.Request) {
 	if t == nil {
 		return
 	}
+	before, ok := beforeID(w, r)
+	if !ok {
+		return
+	}
 	var items []notify.Notification
 	var unread int
 	if err := s.tx(r, t, func(tx pgx.Tx) error {
 		var err error
-		items, unread, err = notify.Inbox(r.Context(), tx, t.P.UserID, r.URL.Query().Get("unread") == "1", httpx.QueryInt(r, "limit", 50, 1, 200))
+		items, unread, err = notify.Inbox(r.Context(), tx, t.P.UserID, r.URL.Query().Get("unread") == "1", before, httpx.QueryInt(r, "limit", 50, 1, 200))
 		return err
 	}); err != nil {
 		httpx.Fail(w, r, mapErr(err))
@@ -752,8 +756,12 @@ func (s *Server) listAccessReviews(w http.ResponseWriter, r *http.Request) {
 	if t == nil {
 		return
 	}
+	before, ok := beforeID(w, r)
+	if !ok {
+		return
+	}
 	var out []access.Review
-	if err := s.tx(r, t, func(tx pgx.Tx) error { var err error; out, err = s.Access.List(r.Context(), tx); return err }); err != nil {
+	if err := s.tx(r, t, func(tx pgx.Tx) error { var err error; out, err = s.Access.List(r.Context(), tx, before); return err }); err != nil {
 		httpx.Fail(w, r, mapErr(err))
 		return
 	}

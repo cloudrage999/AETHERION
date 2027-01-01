@@ -102,8 +102,8 @@ func (s *Service) GetWorkflow(ctx context.Context, tx pgx.Tx, id string) (*Workf
 }
 
 // Workflows lists workflows, newest first.
-func (s *Service) Workflows(ctx context.Context, tx pgx.Tx) ([]Workflow, error) {
-	rows, err := tx.Query(ctx, `SELECT `+wfCols+` FROM agent_workflows ORDER BY created_at DESC LIMIT 200`)
+func (s *Service) Workflows(ctx context.Context, tx pgx.Tx, before string) ([]Workflow, error) {
+	rows, err := tx.Query(ctx, `SELECT `+wfCols+` FROM agent_workflows WHERE ($1='' OR (created_at,id) < (SELECT created_at,id FROM agent_workflows WHERE id=nullif($1,'')::uuid)) ORDER BY created_at DESC, id DESC LIMIT 200`, before)
 	if err != nil {
 		return nil, err
 	}

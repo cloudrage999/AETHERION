@@ -275,9 +275,9 @@ func (s *Service) GetRun(ctx context.Context, tx pgx.Tx, id string) (*Run, error
 }
 
 // Runs lists runs without case results.
-func (s *Service) Runs(ctx context.Context, tx pgx.Tx, suite string) ([]Run, error) {
+func (s *Service) Runs(ctx context.Context, tx pgx.Tx, suite string, before string) ([]Run, error) {
 	rows, err := tx.Query(ctx, `SELECT `+runCols+` FROM ai_eval_runs r JOIN ai_eval_suites s ON s.id=r.suite_id
-		WHERE ($1='' OR s.name=$1 OR s.id::text=$1) ORDER BY r.created_at DESC LIMIT 200`, suite)
+		WHERE ($1='' OR s.name=$1 OR s.id::text=$1) AND ($2='' OR (r.created_at,r.id) < (SELECT created_at,id FROM ai_eval_runs WHERE id=nullif($2,'')::uuid)) ORDER BY r.created_at DESC, r.id DESC LIMIT 200`, suite, before)
 	if err != nil {
 		return nil, err
 	}

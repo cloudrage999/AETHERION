@@ -38,10 +38,14 @@ func (s *Server) listReplacements(w http.ResponseWriter, r *http.Request) {
 	if t == nil {
 		return
 	}
+	before, ok := beforeID(w, r)
+	if !ok {
+		return
+	}
 	var out []migration.Replacement
 	if err := s.tx(r, t, func(tx pgx.Tx) error {
 		var err error
-		out, err = s.Migrations.ListReplacements(r.Context(), tx)
+		out, err = s.Migrations.ListReplacements(r.Context(), tx, before)
 		return err
 	}); err != nil {
 		httpx.Fail(w, r, mapErr(err))

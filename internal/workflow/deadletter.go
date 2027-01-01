@@ -27,11 +27,12 @@ type ErrNotReplayable struct{ Msg string }
 func (e *ErrNotReplayable) Error() string { return e.Msg }
 
 // DeadLetters lists failed jobs of the tenant in tx, newest first.
-func (e *Engine) DeadLetters(ctx context.Context, tx pgx.Tx, includeReplayed bool, limit int) ([]DeadLetter, error) {
+func (e *Engine) DeadLetters(ctx context.Context, tx pgx.Tx, includeReplayed bool, before string, limit int) ([]DeadLetter, error) {
 	rows, err := tx.Query(ctx, `SELECT `+jobColsAs("j")+`, COALESCE(r.kind,''), COALESCE(r.subject,''), j.replayed_at, j.replayed_by, j.replay_reason,
 		(SELECT x.id::text FROM jobs x WHERE x.replay_of=j.id ORDER BY x.created_at DESC LIMIT 1)
 		FROM jobs j LEFT JOIN workflow_runs r ON r.id=j.run_id
-		WHERE j.status='failed' AND j.kind<>'connection.test' AND ($1 OR j.replayed_at IS NULL) ORDER BY j.finished_at DESC NULLS LAST LIMIT $2`, includeReplayed, limit)
+		WHERE j.status='failed' AND j.kind<>'connection.test' AND ($1 OR j.replayed_at IS NULL) AND ($3='' OR (coalesce(j.finished_at,j.created_at),j.id) < (SELECT coalesce(finished_at,created_at),id FROM jobs WHERE id=nullif($3,'')::uuid))
+		ORDER BY coalesce(j.finished_at,j.created_at) DESC, j.id DESC LIMIT $2`, includeReplayed, limit, before)
 	if err != nil {
 		return nil, err
 	}

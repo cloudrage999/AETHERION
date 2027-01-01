@@ -295,8 +295,8 @@ func (s *Service) Get(ctx context.Context, tx pgx.Tx, id string) (*Transfer, err
 }
 
 // List returns recent transfers, optionally by status.
-func (s *Service) List(ctx context.Context, tx pgx.Tx, status string, limit int) ([]Transfer, error) {
-	rows, err := tx.Query(ctx, `SELECT `+cols+` FROM transfers t LEFT JOIN jobs j ON j.id=t.job_id WHERE ($1='' OR t.status=$1) ORDER BY t.created_at DESC LIMIT $2`, status, limit)
+func (s *Service) List(ctx context.Context, tx pgx.Tx, status string, before string, limit int) ([]Transfer, error) {
+	rows, err := tx.Query(ctx, `SELECT `+cols+` FROM transfers t LEFT JOIN jobs j ON j.id=t.job_id WHERE ($1='' OR t.status=$1) AND ($3='' OR (t.created_at,t.id) < (SELECT created_at,id FROM transfers WHERE id=nullif($3,'')::uuid)) ORDER BY t.created_at DESC, t.id DESC LIMIT $2`, status, limit, before)
 	if err != nil {
 		return nil, err
 	}

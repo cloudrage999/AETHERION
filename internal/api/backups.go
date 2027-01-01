@@ -136,6 +136,10 @@ func (s *Server) startBackup(w http.ResponseWriter, r *http.Request, t *tenantCt
 }
 
 func (s *Server) listBackups(w http.ResponseWriter, r *http.Request) {
+	before, ok := beforeID(w, r)
+	if !ok {
+		return
+	}
 	t := s.org(w, r, authz.BackupRead)
 	if t == nil {
 		return
@@ -145,7 +149,7 @@ func (s *Server) listBackups(w http.ResponseWriter, r *http.Request) {
 	var out []backup.Backup
 	if err := s.tx(r, t, func(tx pgx.Tx) error {
 		var err error
-		out, err = s.Backups.List(r.Context(), tx, backup.Filter{PolicyID: q.Get("policy_id"), ConnectionID: q.Get("connection_id"), Status: q.Get("status"), Limit: limit})
+		out, err = s.Backups.List(r.Context(), tx, backup.Filter{Before: before, PolicyID: q.Get("policy_id"), ConnectionID: q.Get("connection_id"), Status: q.Get("status"), Limit: limit})
 		return err
 	}); err != nil {
 		httpx.Fail(w, r, mapErr(err))
@@ -232,10 +236,14 @@ func (s *Server) listRestores(w http.ResponseWriter, r *http.Request) {
 	if t == nil {
 		return
 	}
+	before, ok := beforeID(w, r)
+	if !ok {
+		return
+	}
 	var out []backup.RestoreRun
 	if err := s.tx(r, t, func(tx pgx.Tx) error {
 		var err error
-		out, err = s.Backups.Restores(r.Context(), tx, "", 200)
+		out, err = s.Backups.Restores(r.Context(), tx, "", before, 200)
 		return err
 	}); err != nil {
 		httpx.Fail(w, r, mapErr(err))

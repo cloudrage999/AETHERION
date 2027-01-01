@@ -404,6 +404,7 @@ func (s *Service) GetRun(ctx context.Context, tx pgx.Tx, id string) (*Run, error
 
 // RunFilter narrows Runs.
 type RunFilter struct {
+	Before                        string // id of the last entry of the previous page
 	PipelineID, CommitSHA, Status string
 	Limit                         int
 }
@@ -413,8 +414,8 @@ func (s *Service) Runs(ctx context.Context, tx pgx.Tx, f RunFilter) ([]Run, erro
 	if f.Limit <= 0 || f.Limit > 500 {
 		f.Limit = 100
 	}
-	rows, err := tx.Query(ctx, `SELECT `+runCols+` FROM dl_runs WHERE ($1='' OR pipeline_id::text=$1) AND ($2='' OR commit_sha LIKE lower($2)||'%') AND ($3='' OR status=$3)
-		ORDER BY coalesce(started_at, updated_at) DESC LIMIT $4`, f.PipelineID, f.CommitSHA, f.Status, f.Limit)
+	rows, err := tx.Query(ctx, `SELECT `+runCols+` FROM dl_runs WHERE ($1='' OR pipeline_id::text=$1) AND ($2='' OR commit_sha LIKE lower($2)||'%') AND ($3='' OR status=$3) AND ($5='' OR (coalesce(started_at, updated_at),id) < (SELECT coalesce(started_at, updated_at),id FROM dl_runs WHERE id=nullif($5,'')::uuid))
+		ORDER BY coalesce(started_at, updated_at) DESC, id DESC LIMIT $4`, f.PipelineID, f.CommitSHA, f.Status, f.Limit, f.Before)
 	if err != nil {
 		return nil, err
 	}

@@ -262,13 +262,14 @@ func (s *Service) ImportAdvisories(ctx context.Context, tx pgx.Tx, tenantID, cel
 }
 
 // Advisories lists advisories, optionally filtered by id/alias or package name.
-func (s *Service) Advisories(ctx context.Context, tx pgx.Tx, q string, limit int) ([]Advisory, error) {
+func (s *Service) Advisories(ctx context.Context, tx pgx.Tx, q, before string, limit int) ([]Advisory, error) {
 	if limit <= 0 || limit > 500 {
 		limit = 100
 	}
 	rows, err := tx.Query(ctx, `SELECT id, aliases, summary, severity, affected, modified_at, withdrawn, imported_at FROM sc_advisories
-		WHERE $1='' OR id ILIKE $1 OR $1 ILIKE ANY(aliases) OR affected::text ILIKE '%"name": "'||$1||'"%'
-		ORDER BY coalesce(modified_at, imported_at) DESC LIMIT $2`, q, limit)
+		WHERE ($1='' OR id ILIKE $1 OR $1 ILIKE ANY(aliases) OR affected::text ILIKE '%"name": "'||$1||'"%')
+		AND ($3='' OR (coalesce(modified_at, imported_at),id) < (SELECT coalesce(modified_at, imported_at),id FROM sc_advisories WHERE id=$3))
+		ORDER BY coalesce(modified_at, imported_at) DESC, id DESC LIMIT $2`, q, limit, before)
 	if err != nil {
 		return nil, err
 	}
@@ -431,8 +432,8 @@ func (s *Service) CreateException(ctx context.Context, tx pgx.Tx, tenantID, cell
 }
 
 // Exceptions lists exceptions, newest first.
-func (s *Service) Exceptions(ctx context.Context, tx pgx.Tx) ([]Exception, error) {
-	rows, err := tx.Query(ctx, `SELECT id::text, advisory_id, artifact_id::text, reason, expires_at, created_by, created_at FROM sc_vuln_exceptions ORDER BY created_at DESC LIMIT 500`)
+func (s *Service) Exceptions(ctx context.Context, tx pgx.Tx, before string) ([]Exception, error) {
+	rows, err := tx.Query(ctx, `SELECT id::text, advisory_id, artifact_id::text, reason, expires_at, created_by, created_at FROM sc_vuln_exceptions WHERE ($1='' OR (created_at,id) < (SELECT created_at,id FROM sc_vuln_exceptions WHERE id=nullif($1,'')::uuid)) ORDER BY created_at DESC, id DESC LIMIT 500`, before)
 	if err != nil {
 		return nil, err
 	}

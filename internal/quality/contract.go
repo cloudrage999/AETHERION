@@ -103,12 +103,12 @@ func (s *Service) UploadContract(ctx context.Context, tx pgx.Tx, tenantID, cellI
 }
 
 // Contracts lists a repository's contract history, newest first, without the diff reports.
-func (s *Service) Contracts(ctx context.Context, tx pgx.Tx, repo, name string, limit int) ([]Contract, error) {
+func (s *Service) Contracts(ctx context.Context, tx pgx.Tx, repo, name string, before string, limit int) ([]Contract, error) {
 	if limit <= 0 || limit > 500 {
 		limit = 50
 	}
 	rows, err := tx.Query(ctx, `SELECT id::text, repo, commit_sha, name, format, title, version, operations, baseline_id::text, compatible, breaking_count, nonbreaking_count, evidence_id::text, created_by, created_at
-		FROM cq_contracts WHERE repo=$1 AND ($2='' OR name=$2) ORDER BY created_at DESC LIMIT $3`, repo, name, limit)
+		FROM cq_contracts WHERE repo=$1 AND ($2='' OR name=$2) AND ($4='' OR (created_at,id) < (SELECT created_at,id FROM cq_contracts WHERE id=nullif($4,'')::uuid)) ORDER BY created_at DESC, id DESC LIMIT $3`, repo, name, limit, before)
 	if err != nil {
 		return nil, err
 	}

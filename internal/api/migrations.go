@@ -35,8 +35,12 @@ func (s *Server) migrationModes(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) listMigrations(w http.ResponseWriter, r *http.Request) {
+	before, ok := beforeID(w, r)
+	if !ok {
+		return
+	}
 	s.migTx(w, r, authz.MigrationRead, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
-		out, err := s.Migrations.List(r.Context(), tx)
+		out, err := s.Migrations.List(r.Context(), tx, before)
 		return map[string]any{"items": orEmpty(out)}, err
 	})
 }
@@ -58,6 +62,10 @@ func (s *Server) createMigration(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) getMigration(w http.ResponseWriter, r *http.Request) {
+	before, ok := beforeID(w, r)
+	if !ok {
+		return
+	}
 	s.migTx(w, r, authz.MigrationRead, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
 		id := r.PathValue("id")
 		m, err := s.Migrations.Get(r.Context(), tx, id)
@@ -72,7 +80,7 @@ func (s *Server) getMigration(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			return nil, err
 		}
-		runs, err := s.Migrations.Runs(r.Context(), tx, id)
+		runs, err := s.Migrations.Runs(r.Context(), tx, id, before)
 		if err != nil {
 			return nil, err
 		}
@@ -189,9 +197,13 @@ func (s *Server) setRunPaused(w http.ResponseWriter, r *http.Request, pause bool
 }
 
 func (s *Server) listMigrationRejects(w http.ResponseWriter, r *http.Request) {
+	before, ok := beforeID(w, r)
+	if !ok {
+		return
+	}
 	s.migTx(w, r, authz.MigrationRead, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
 		limit, _ := strconv.Atoi(r.URL.Query().Get("limit"))
-		out, err := s.Migrations.Rejects(r.Context(), tx, r.PathValue("id"), r.URL.Query().Get("status"), limit)
+		out, err := s.Migrations.Rejects(r.Context(), tx, r.PathValue("id"), r.URL.Query().Get("status"), before, limit)
 		return map[string]any{"items": orEmpty(out)}, err
 	})
 }

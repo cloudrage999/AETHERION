@@ -12,8 +12,12 @@ import (
 // ---- model training runs, MLOps promotion and the training queue (CAP-AIC-011..013) ----
 
 func (s *Server) listTrainingRuns(w http.ResponseWriter, r *http.Request) {
+	before, ok := beforeID(w, r)
+	if !ok {
+		return
+	}
 	s.opsTx(w, r, authz.AIRead, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
-		out, err := s.MLOps.List(r.Context(), tx, r.URL.Query().Get("status"))
+		out, err := s.MLOps.List(r.Context(), tx, r.URL.Query().Get("status"), before)
 		return map[string]any{"items": out}, err
 	})
 }

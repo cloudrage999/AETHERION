@@ -1,6 +1,6 @@
 import { KanbanSquare, Plus } from "lucide-react";
 import { useState } from "react";
-import { FormModal, list, Loaded, num, opt, useAct, useGet, useMembers, who, type Field } from "@/components/kit";
+import { FormModal, list, Loaded, num, opt, useAct, useGet, useList, useMembers, who, type Field } from "@/components/kit";
 import { Modal } from "@/components/Modal";
 import { Badge, Button, Card, ErrorBox, Mono, PageHeader, Spinner, StatusBadge, Tabs } from "@/components/ui";
 import { api, qs } from "@/lib/api";
@@ -92,7 +92,7 @@ function Board({ sprint, text, onOpen, write }: { sprint: string; text: string; 
               <div className="mt-1 text-ink-100">{i.title}</div>
               <div className="mt-1 text-[11px] text-ink-400">{i.assignee ?? "Nobody yet"}{i.due_date && ` · due ${i.due_date}`}</div>
             </button>
-          ))}</div>
+          ))}{c.count > c.items.length && <p className="px-1 py-2 text-center text-[11.5px] text-ink-400">The first {c.items.length} of {c.count}. The list shows all of them.</p>}</div>
         </section>
       ))}
     </div>
@@ -100,7 +100,7 @@ function Board({ sprint, text, onOpen, write }: { sprint: string; text: string; 
 }
 
 function ItemList({ sprint, text, mine, onOpen }: { sprint: string; text: string; mine: boolean; onOpen: (k: string) => void }) {
-  const q = useGet<{ items: Item[] }>(`/work/items${qs({ sprint_id: sprint, q: text, mine: mine && "true", limit: 1000 })}`);
+  const q = useList<{ items: Item[] }>(`/work/items${qs({ sprint_id: sprint, q: text, mine: mine && "true" })}`);
   return (
     <Card title="Tickets" bodyClass="p-0"><Loaded q={q} empty="No tickets">{(items) => (
       <table className="table-base"><thead><tr><th>Key</th><th>Title</th><th>Type</th><th>Status</th><th>Priority</th><th>Assignee</th><th>Due</th><th>Updated</th></tr></thead>

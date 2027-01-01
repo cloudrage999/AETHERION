@@ -16,8 +16,12 @@ func (t *tenantCtx) evoCaller() evolution.Caller {
 }
 
 func (s *Server) listEvolutionPaths(w http.ResponseWriter, r *http.Request) {
+	before, ok := beforeID(w, r)
+	if !ok {
+		return
+	}
 	s.opsTx(w, r, authz.MemoryRead, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
-		out, err := s.Evolution.List(r.Context(), tx)
+		out, err := s.Evolution.List(r.Context(), tx, before)
 		return map[string]any{"items": out}, err
 	})
 }

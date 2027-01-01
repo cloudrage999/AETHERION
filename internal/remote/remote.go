@@ -302,9 +302,9 @@ func (s *Service) GetTarget(ctx context.Context, tx pgx.Tx, id string) (*Target,
 }
 
 // Targets lists targets, optionally by protocol, tier or a search string.
-func (s *Service) Targets(ctx context.Context, tx pgx.Tx, protocol, tier, q string) ([]Target, error) {
+func (s *Service) Targets(ctx context.Context, tx pgx.Tx, protocol, tier, q, before string) ([]Target, error) {
 	rows, err := tx.Query(ctx, `SELECT `+targetCols+` FROM rm_targets t WHERE ($1='' OR t.protocol=$1) AND ($2='' OR t.tier=$2)
-		AND ($3='' OR t.name ILIKE '%'||$3||'%' OR t.host ILIKE '%'||$3||'%') ORDER BY t.name LIMIT 1000`, protocol, tier, q)
+		AND ($3='' OR t.name ILIKE '%'||$3||'%' OR t.host ILIKE '%'||$3||'%') AND ($4='' OR (t.name,t.id) > (SELECT name,id FROM rm_targets WHERE id=nullif($4,'')::uuid)) ORDER BY t.name, t.id LIMIT 1000`, protocol, tier, q, before)
 	if err != nil {
 		return nil, err
 	}

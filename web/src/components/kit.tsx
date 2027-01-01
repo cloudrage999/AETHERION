@@ -2,14 +2,21 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useId, useState, type FormEvent, type ReactNode } from "react";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
+import { usePaged } from "@/lib/pages";
 import { useOrg } from "@/lib/org";
 import { Modal } from "./Modal";
-import { Button, Empty, ErrorBox, Spinner } from "./ui";
+import { Button, Empty, ErrorBox, MoreButton, Spinner } from "./ui";
 
 /** Reads an organization path. Every read made through here is refreshed after an action of useAct. */
 export function useGet<T>(path: string, o: { enabled?: boolean; refetch?: number } = {}) {
   const { slug, base } = useOrg();
   return useQuery({ queryKey: [slug, "get", path], queryFn: () => api.get<T>(base + path), enabled: o.enabled, refetchInterval: o.refetch });
+}
+
+/** useGet for a long list, page by page; show a MoreButton under it. */
+export function useList<R extends { items: { id: string }[] }>(path: string, o: { enabled?: boolean; refetch?: number } = {}) {
+  const { slug, base } = useOrg();
+  return usePaged<R>([slug, "get", path], base + path, o);
 }
 
 /** Runs one action at a time, reports how it ended, and refreshes what the page shows. */
@@ -132,9 +139,12 @@ export function FormModal({ title, subtitle, fields, submit = "Create", onSubmit
 }
 
 /** Loading, failure and nothing-there states of a read, in one place. */
-export function Loaded<T>({ q, empty, icon, hint, children }: { q: { isPending: boolean; error: unknown; data?: { items: T[] } | undefined }; empty: string; icon?: ReactNode; hint?: ReactNode; children: (items: T[]) => ReactNode }) {
+type More = Parameters<typeof MoreButton>[0]["q"];
+
+/** A list answer: its error, its spinner, its empty state, its entries and the button for more. */
+export function Loaded<T>({ q, empty, icon, hint, children }: { q: { isPending: boolean; error: unknown; data?: { items: T[] } | undefined } & Partial<More>; empty: string; icon?: ReactNode; hint?: ReactNode; children: (items: T[]) => ReactNode }) {
   if (q.error) return <div className="p-4"><ErrorBox error={q.error} /></div>;
   if (q.isPending || !q.data) return <Spinner />;
   if (!q.data.items.length) return <Empty icon={icon} title={empty}>{hint}</Empty>;
-  return <>{children(q.data.items)}</>;
+  return <>{children(q.data.items)}{q.fetchNextPage && <MoreButton q={q as More} />}</>;
 }

@@ -287,8 +287,12 @@ func (s *Server) invokeExtension(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) listExtInvocations(w http.ResponseWriter, r *http.Request) {
+	before, ok := beforeID(w, r)
+	if !ok {
+		return
+	}
 	s.extRead(w, r, func(t *tenantCtx, tx pgx.Tx) (any, error) {
-		out, err := s.Extensions.Invocations(r.Context(), tx, r.PathValue("id"), httpx.QueryInt(r, "limit", 50, 1, 500))
+		out, err := s.Extensions.Invocations(r.Context(), tx, r.PathValue("id"), before, httpx.QueryInt(r, "limit", 50, 1, 500))
 		return map[string]any{"items": orEmpty(out)}, err
 	})
 }

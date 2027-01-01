@@ -12,8 +12,12 @@ import (
 // ---- correlated metrics, logs and traces (CAP-OBS-002) ----
 
 func (s *Server) listCorrelations(w http.ResponseWriter, r *http.Request) {
+	before, ok := beforeID(w, r)
+	if !ok {
+		return
+	}
 	s.opsTx(w, r, authz.OpsRead, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
-		out, err := s.Observe.List(r.Context(), tx, r.URL.Query().Get("incident_id"))
+		out, err := s.Observe.List(r.Context(), tx, r.URL.Query().Get("incident_id"), before)
 		return map[string]any{"items": orEmpty(out)}, err
 	})
 }

@@ -470,8 +470,8 @@ func (s *Service) steps(ctx context.Context, tx pgx.Tx, id string) ([]StepState,
 }
 
 // List lists intents, newest first.
-func (s *Service) List(ctx context.Context, tx pgx.Tx) ([]Intent, error) {
-	rows, err := tx.Query(ctx, `SELECT id::text FROM intents ORDER BY created_at DESC LIMIT 200`)
+func (s *Service) List(ctx context.Context, tx pgx.Tx, before string) ([]Intent, error) {
+	rows, err := tx.Query(ctx, `SELECT id::text FROM intents WHERE ($1='' OR (created_at,id) < (SELECT created_at,id FROM intents WHERE id=nullif($1,'')::uuid)) ORDER BY created_at DESC, id DESC LIMIT 200`, before)
 	if err != nil {
 		return nil, err
 	}

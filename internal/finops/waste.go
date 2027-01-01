@@ -222,9 +222,9 @@ func scanRec(r pgx.CollectableRow) (Recommendation, error) {
 }
 
 // Recommendations lists recommendations by status ("" = open and accepted).
-func (s *Service) Recommendations(ctx context.Context, tx pgx.Tx, status string) ([]Recommendation, error) {
-	rows, err := tx.Query(ctx, `SELECT `+recCols+` FROM cost_recommendations WHERE ($1 = '' AND status IN ('open','accepted','remediating')) OR status=$1
-		ORDER BY impact DESC, created_at LIMIT 200`, status)
+func (s *Service) Recommendations(ctx context.Context, tx pgx.Tx, status, before string) ([]Recommendation, error) {
+	rows, err := tx.Query(ctx, `SELECT `+recCols+` FROM cost_recommendations WHERE (($1 = '' AND status IN ('open','accepted','remediating')) OR status=$1)
+		AND ($2='' OR (-impact,created_at,id) > (SELECT -impact,created_at,id FROM cost_recommendations WHERE id=nullif($2,'')::uuid)) ORDER BY -impact, created_at, id LIMIT 200`, status, before)
 	if err != nil {
 		return nil, err
 	}

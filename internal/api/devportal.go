@@ -58,8 +58,12 @@ func (s *Server) importAPIVersion(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) listContractRuns(w http.ResponseWriter, r *http.Request) {
+	before, ok := beforeID(w, r)
+	if !ok {
+		return
+	}
 	s.opsTx(w, r, authz.DevPortalRead, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
-		out, err := s.DevPortal.ContractRuns(r.Context(), tx, r.PathValue("api"))
+		out, err := s.DevPortal.ContractRuns(r.Context(), tx, r.PathValue("api"), before)
 		return map[string]any{"items": orEmpty(out)}, err
 	})
 }

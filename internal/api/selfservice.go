@@ -66,8 +66,12 @@ func (s *Server) runSelfServiceAction(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) listSelfServiceRuns(w http.ResponseWriter, r *http.Request) {
+	before, ok := beforeID(w, r)
+	if !ok {
+		return
+	}
 	s.opsTx(w, r, authz.DevPortalRead, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
-		out, err := s.SelfService.Runs(r.Context(), tx, t.caller(), t.seesAllRuns(), r.URL.Query().Get("status"))
+		out, err := s.SelfService.Runs(r.Context(), tx, t.caller(), t.seesAllRuns(), r.URL.Query().Get("status"), before)
 		return map[string]any{"items": out}, err
 	})
 }

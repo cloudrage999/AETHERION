@@ -174,8 +174,8 @@ func (s *Service) GetIdea(ctx context.Context, tx pgx.Tx, id string) (*Idea, err
 }
 
 // Ideas lists ideas, newest first.
-func (s *Service) Ideas(ctx context.Context, tx pgx.Tx) ([]Idea, error) {
-	rows, err := tx.Query(ctx, `SELECT `+ideaCols+` FROM product_ideas ORDER BY created_at DESC LIMIT 200`)
+func (s *Service) Ideas(ctx context.Context, tx pgx.Tx, before string) ([]Idea, error) {
+	rows, err := tx.Query(ctx, `SELECT `+ideaCols+` FROM product_ideas WHERE ($1='' OR (created_at,id) < (SELECT created_at,id FROM product_ideas WHERE id=nullif($1,'')::uuid)) ORDER BY created_at DESC, id DESC LIMIT 200`, before)
 	if err != nil {
 		return nil, err
 	}

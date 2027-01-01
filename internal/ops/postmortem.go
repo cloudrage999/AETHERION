@@ -338,6 +338,7 @@ func (s *Service) GetTask(ctx context.Context, tx pgx.Tx, id string) (*Task, err
 
 // TaskFilter narrows Tasks.
 type TaskFilter struct {
+	Before     string // id of the last entry of the previous page
 	IncidentID string
 	Status     string
 	Source     string
@@ -350,7 +351,8 @@ func (s *Service) Tasks(ctx context.Context, tx pgx.Tx, f TaskFilter) ([]Task, e
 	rows, err := tx.Query(ctx, `SELECT `+taskCols+` FROM ops_tasks t LEFT JOIN incidents i ON i.id=t.incident_id
 		WHERE ($1='' OR t.incident_id::text=$1) AND ($2='' OR t.status=$2) AND ($3='' OR t.source=$3) AND ($4='' OR t.owner_id::text=$4)
 		AND (NOT $5 OR (t.status IN ('open','in_progress') AND t.due_at < now()))
-		ORDER BY (t.status IN ('done','wont_do')), t.due_at NULLS LAST, t.created_at LIMIT 500`, f.IncidentID, f.Status, f.Source, f.OwnerID, f.Overdue)
+		AND ($6='' OR ((t.status IN ('done','wont_do')), coalesce(t.due_at,'infinity'), t.created_at, t.id) > (SELECT (status IN ('done','wont_do')), coalesce(due_at,'infinity'), created_at, id FROM ops_tasks WHERE id=nullif($6,'')::uuid))
+		ORDER BY (t.status IN ('done','wont_do')), coalesce(t.due_at,'infinity'), t.created_at, t.id LIMIT 500`, f.IncidentID, f.Status, f.Source, f.OwnerID, f.Overdue, f.Before)
 	if err != nil {
 		return nil, err
 	}

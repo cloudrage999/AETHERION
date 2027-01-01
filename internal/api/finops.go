@@ -77,8 +77,12 @@ func (s *Server) listCostImports(w http.ResponseWriter, r *http.Request) {
 	if t == nil {
 		return
 	}
+	before, ok := beforeID(w, r)
+	if !ok {
+		return
+	}
 	var out []finops.ImportSummary
-	if err := s.tx(r, t, func(tx pgx.Tx) error { var err error; out, err = s.FinOps.Imports(r.Context(), tx); return err }); err != nil {
+	if err := s.tx(r, t, func(tx pgx.Tx) error { var err error; out, err = s.FinOps.Imports(r.Context(), tx, before); return err }); err != nil {
 		httpx.Fail(w, r, mapErr(err))
 		return
 	}
@@ -421,6 +425,10 @@ func (s *Server) listRecommendations(w http.ResponseWriter, r *http.Request) {
 	if t == nil {
 		return
 	}
+	before, ok := beforeID(w, r)
+	if !ok {
+		return
+	}
 	st := r.URL.Query().Get("status")
 	switch st {
 	case "", "open", "accepted", "dismissed", "resolved":
@@ -431,7 +439,7 @@ func (s *Server) listRecommendations(w http.ResponseWriter, r *http.Request) {
 	var out []finops.Recommendation
 	if err := s.tx(r, t, func(tx pgx.Tx) error {
 		var err error
-		out, err = s.FinOps.Recommendations(r.Context(), tx, st)
+		out, err = s.FinOps.Recommendations(r.Context(), tx, st, before)
 		return err
 	}); err != nil {
 		httpx.Fail(w, r, mapErr(err))

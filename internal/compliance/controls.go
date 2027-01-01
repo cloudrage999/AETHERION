@@ -510,11 +510,11 @@ func (s *Service) GetAssessment(ctx context.Context, tx pgx.Tx, id string) (*Ass
 }
 
 // Assessments lists assessments (summaries only), newest first.
-func (s *Service) Assessments(ctx context.Context, tx pgx.Tx, limit int) ([]Assessment, error) {
+func (s *Service) Assessments(ctx context.Context, tx pgx.Tx, before string, limit int) ([]Assessment, error) {
 	if limit <= 0 || limit > 200 {
 		limit = 50
 	}
-	rows, err := tx.Query(ctx, `SELECT id,summary,evidence_id::text,requested_by,created_at FROM compliance_assessments ORDER BY created_at DESC LIMIT $1`, limit)
+	rows, err := tx.Query(ctx, `SELECT id,summary,evidence_id::text,requested_by,created_at FROM compliance_assessments WHERE ($2='' OR (created_at,id) < (SELECT created_at,id FROM compliance_assessments WHERE id=nullif($2,'')::uuid)) ORDER BY created_at DESC, id DESC LIMIT $1`, limit, before)
 	if err != nil {
 		return nil, err
 	}

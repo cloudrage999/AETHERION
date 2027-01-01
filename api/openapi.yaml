@@ -710,7 +710,7 @@ paths:
       tags: [trust]
       summary: Jobs that exhausted their attempts or failed permanently, with replay status
       x-permission: workflow:read
-      parameters: [{ name: include_replayed, in: query, schema: { type: boolean } }, { name: limit, in: query, schema: { type: integer } }]
+      parameters: [{ name: include_replayed, in: query, schema: { type: boolean } }, { name: limit, in: query, schema: { type: integer } }, { $ref: "#/components/parameters/before" }]
       responses:
         "200": { description: Dead letters, content: { application/json: { schema: { type: object, properties: { items: { type: array, items: { $ref: "#/components/schemas/DeadLetter" } } } } } } }
   /orgs/{org}/dead-letters/{id}/replay:
@@ -942,6 +942,8 @@ paths:
       tags: [blueprints]
       summary: Test runs for a blueprint version, newest first
       x-permission: blueprint:read
+      parameters:
+        - { $ref: "#/components/parameters/before" }
       responses:
         "200":
           description: Test runs
@@ -1028,7 +1030,7 @@ paths:
       tags: [environments]
       summary: List environments
       x-permission: environment:read
-      parameters: [{ name: status, in: query, schema: { $ref: "#/components/schemas/EnvironmentStatus" } }]
+      parameters: [{ name: status, in: query, schema: { $ref: "#/components/schemas/EnvironmentStatus" } }, { $ref: "#/components/parameters/before" }]
       responses:
         "200": { description: OK, content: { application/json: { schema: { type: object, properties: { items: { type: array, items: { $ref: "#/components/schemas/Environment" } } } } } } }
     post:
@@ -1672,6 +1674,8 @@ paths:
       tags: [admin]
       summary: "Your notifications in this organisation"
       x-permission: org:read
+      parameters:
+        - { $ref: "#/components/parameters/before" }
       responses:
         "200": { description: OK }
   /orgs/{org}/notifications/read-all:
@@ -1708,6 +1712,8 @@ paths:
       tags: [security]
       summary: "Access review campaigns"
       x-permission: org:admin
+      parameters:
+        - { $ref: "#/components/parameters/before" }
       responses:
         "200": { description: OK }
     post:
@@ -1773,6 +1779,8 @@ paths:
       tags: [costs]
       summary: "Recent cost imports"
       x-permission: cost:read
+      parameters:
+        - { $ref: "#/components/parameters/before" }
       responses:
         "200": { description: OK }
   /orgs/{org}/costs/report:
@@ -1886,6 +1894,8 @@ paths:
       tags: [costs]
       summary: "Optimisation recommendations with evidence, impact, risk, change cost and rollback"
       x-permission: cost:read
+      parameters:
+        - { $ref: "#/components/parameters/before" }
       responses:
         "200": { description: OK }
   /orgs/{org}/cost-recommendations/refresh:
@@ -1967,6 +1977,8 @@ paths:
       tags: [backups]
       summary: "Backups, newest first (filter by policy_id, connection_id, status)"
       x-permission: backup:read
+      parameters:
+        - { $ref: "#/components/parameters/before" }
       responses:
         "200": { description: OK }
     post:
@@ -2012,6 +2024,8 @@ paths:
       tags: [backups]
       summary: "Restore tests and restores"
       x-permission: backup:read
+      parameters:
+        - { $ref: "#/components/parameters/before" }
       responses:
         "200": { description: OK }
   /orgs/{org}/restores/{id}:
@@ -2057,6 +2071,8 @@ paths:
       tags: [migrations]
       summary: "Migrations"
       x-permission: migration:read
+      parameters:
+        - { $ref: "#/components/parameters/before" }
       responses:
         "200": { description: OK }
     post:
@@ -2074,6 +2090,8 @@ paths:
       tags: [migrations]
       summary: "A migration with its assessment, latest mapping, waves, runs and approvals"
       x-permission: migration:read
+      parameters:
+        - { $ref: "#/components/parameters/before" }
       responses:
         "200": { description: OK }
   /orgs/{org}/migrations/{id}/assess:
@@ -2176,6 +2194,8 @@ paths:
       tags: [migrations]
       summary: "Dead-lettered records with reasons (filter by status)"
       x-permission: migration:read
+      parameters:
+        - { $ref: "#/components/parameters/before" }
       responses:
         "200": { description: OK }
   /orgs/{org}/migrations/{id}/cutover:
@@ -2430,6 +2450,8 @@ paths:
       tags: [incidents]
       summary: "List alerts"
       x-permission: ops:read
+      parameters:
+        - { $ref: "#/components/parameters/before" }
       responses:
         "200": { description: OK }
     post:
@@ -2484,6 +2506,8 @@ paths:
       tags: [incidents]
       summary: "List incidents"
       x-permission: ops:read
+      parameters:
+        - { $ref: "#/components/parameters/before" }
       responses:
         "200": { description: OK }
     post:
@@ -2638,6 +2662,8 @@ paths:
       tags: [incidents]
       summary: "List ops tasks"
       x-permission: ops:read
+      parameters:
+        - { $ref: "#/components/parameters/before" }
       responses:
         "200": { description: OK }
     post:
@@ -2736,6 +2762,8 @@ paths:
       tags: [compliance]
       summary: "Signed audit chain anchors"
       x-permission: compliance:read
+      parameters:
+        - { $ref: "#/components/parameters/before" }
       responses:
         "200": { description: OK }
     post:
@@ -2815,6 +2843,8 @@ paths:
       tags: [compliance]
       summary: "Compliance assessments"
       x-permission: compliance:read
+      parameters:
+        - { $ref: "#/components/parameters/before" }
       responses:
         "200": { description: OK }
     post:
@@ -2857,6 +2887,8 @@ paths:
       tags: [dr]
       summary: "A DR plan and its drills"
       x-permission: backup:read
+      parameters:
+        - { $ref: "#/components/parameters/before" }
       responses:
         "200": { description: OK }
   /orgs/{org}/dr/plans/{id}/drills:
@@ -2884,6 +2916,8 @@ paths:
       tags: [supply-chain]
       summary: "Tracked artifacts"
       x-permission: supplychain:read
+      parameters:
+        - { $ref: "#/components/parameters/before" }
       responses:
         "200": { description: OK }
     post:
@@ -2994,6 +3028,8 @@ paths:
       tags: [supply-chain]
       summary: "Imported vulnerability advisories"
       x-permission: supplychain:read
+      parameters:
+        - { $ref: "#/components/parameters/before" }
       responses:
         "200": { description: OK }
   /orgs/{org}/advisories/import:
@@ -3013,6 +3049,8 @@ paths:
       tags: [supply-chain]
       summary: "Time-boxed vulnerability risk acceptances"
       x-permission: supplychain:read
+      parameters:
+        - { $ref: "#/components/parameters/before" }
       responses:
         "200": { description: OK }
     post:
@@ -3091,6 +3129,8 @@ paths:
       tags: [delivery]
       summary: "Runs of a pipeline"
       x-permission: delivery:read
+      parameters:
+        - { $ref: "#/components/parameters/before" }
       responses:
         "200": { description: OK }
     post:
@@ -3147,6 +3187,8 @@ paths:
       tags: [delivery]
       summary: "Releases"
       x-permission: delivery:read
+      parameters:
+        - { $ref: "#/components/parameters/before" }
       responses:
         "200": { description: OK }
     post:
@@ -3208,6 +3250,8 @@ paths:
       tags: [delivery]
       summary: "Deployments"
       x-permission: delivery:read
+      parameters:
+        - { $ref: "#/components/parameters/before" }
       responses:
         "200": { description: OK }
     post:
@@ -3353,6 +3397,8 @@ paths:
       tags: [quality]
       summary: "List scans"
       x-permission: quality:read
+      parameters:
+        - { $ref: "#/components/parameters/before" }
       responses:
         "200": { description: OK }
   /orgs/{org}/quality/scans/{id}:
@@ -3371,6 +3417,8 @@ paths:
       tags: [quality]
       summary: "List normalized findings with suppressions applied (filter by scan, repo, commit, severity, status, category, new)"
       x-permission: quality:read
+      parameters:
+        - { $ref: "#/components/parameters/before" }
       responses:
         "200": { description: OK }
   /orgs/{org}/quality/suppressions:
@@ -3414,6 +3462,8 @@ paths:
       tags: [quality]
       summary: "Coverage trend for a repo"
       x-permission: quality:read
+      parameters:
+        - { $ref: "#/components/parameters/before" }
       responses:
         "200": { description: OK }
   /orgs/{org}/quality/gate:
@@ -3488,6 +3538,8 @@ paths:
       tags: [remote]
       summary: "List remote targets (filter by protocol, tier, q)"
       x-permission: remote:read
+      parameters:
+        - { $ref: "#/components/parameters/before" }
       responses:
         "200": { description: OK }
     post:
@@ -3521,6 +3573,8 @@ paths:
       tags: [remote]
       summary: "List just-in-time access requests (mine, status)"
       x-permission: remote:read
+      parameters:
+        - { $ref: "#/components/parameters/before" }
       responses:
         "200": { description: OK }
     post:
@@ -3568,6 +3622,8 @@ paths:
       tags: [remote]
       summary: "List sessions (mine, target, grant, status)"
       x-permission: remote:read
+      parameters:
+        - { $ref: "#/components/parameters/before" }
       responses:
         "200": { description: OK }
     post:
@@ -3824,6 +3880,8 @@ paths:
       tags: [memory]
       summary: "List architecture decisions (filter by status, tag, subject_kind/subject_id)"
       x-permission: memory:read
+      parameters:
+        - { $ref: "#/components/parameters/before" }
       responses:
         "200": { description: OK }
     post:
@@ -3868,6 +3926,8 @@ paths:
       tags: [memory]
       summary: "List lessons (filter by tag or linked subject)"
       x-permission: memory:read
+      parameters:
+        - { $ref: "#/components/parameters/before" }
       responses:
         "200": { description: OK }
     post:
@@ -3967,6 +4027,8 @@ paths:
       tags: [memory]
       summary: "Evolution findings and SPOF register (filter by detector, status)"
       x-permission: memory:read
+      parameters:
+        - { $ref: "#/components/parameters/before" }
       responses:
         "200": { description: OK }
   /orgs/{org}/evolution/findings/{id}:
@@ -3986,6 +4048,8 @@ paths:
       tags: [memory]
       summary: "Known-unknowns register"
       x-permission: memory:read
+      parameters:
+        - { $ref: "#/components/parameters/before" }
       responses:
         "200": { description: OK }
     post:
@@ -4065,6 +4129,8 @@ paths:
       tags: [devportal]
       summary: "Recent contract checks"
       x-permission: devportal:read
+      parameters:
+        - { $ref: "#/components/parameters/before" }
       responses:
         "200": { description: OK }
     post:
@@ -4294,6 +4360,8 @@ paths:
       tags: [data]
       summary: "Query history (profile_id, status, kind, q, mine)"
       x-permission: data:read
+      parameters:
+        - { $ref: "#/components/parameters/before" }
       responses:
         "200": { description: OK }
   /orgs/{org}/data/queries/{id}:
@@ -4368,6 +4436,8 @@ paths:
       tags: [work]
       summary: "Work items (status, type, assignee_id, sprint_id, milestone_id, parent_id, label, q, mine)"
       x-permission: work:read
+      parameters:
+        - { $ref: "#/components/parameters/before" }
       responses:
         "200": { description: OK }
     post:
@@ -4582,6 +4652,8 @@ paths:
       tags: [work]
       summary: "Organization decision log"
       x-permission: work:read
+      parameters:
+        - { $ref: "#/components/parameters/before" }
       responses:
         "200": { description: OK }
   /orgs/{org}/work/milestones:
@@ -4661,6 +4733,8 @@ paths:
       tags: [work]
       summary: "Connector delivery log"
       x-permission: work:read
+      parameters:
+        - { $ref: "#/components/parameters/before" }
       responses:
         "200": { description: OK }
   /orgs/{org}/work/connectors/{id}/enable:
@@ -4983,6 +5057,8 @@ paths:
       tags: [extensions]
       summary: "Recent invocations"
       x-permission: ext:read
+      parameters:
+        - { $ref: "#/components/parameters/before" }
       responses:
         "200": { description: OK }
   /orgs/{org}/extensions/invocations/{id}:
@@ -5021,6 +5097,8 @@ paths:
       tags: [ai]
       summary: "Request traces (principal, model, status, agent_id); prompts and outputs are never stored"
       x-permission: ai:read
+      parameters:
+        - { $ref: "#/components/parameters/before" }
       responses:
         "200": { description: OK }
   /orgs/{org}/ai/requests/{id}:
@@ -5243,6 +5321,8 @@ paths:
       tags: [ai]
       summary: "Tool-call decisions (agent_id, status)"
       x-permission: ai:read
+      parameters:
+        - { $ref: "#/components/parameters/before" }
       responses:
         "200": { description: OK }
     post:
@@ -5371,6 +5451,8 @@ paths:
       tags: [brokerage]
       summary: "Acquisition requests"
       x-permission: brokerage:read
+      parameters:
+        - { $ref: "#/components/parameters/before" }
       responses:
         "200": { description: OK }
     post:
@@ -5447,6 +5529,8 @@ paths:
       tags: [transfers]
       summary: "Recent transfers with live progress and bytes moved in the last 24 hours"
       x-permission: transfer:read
+      parameters:
+        - { $ref: "#/components/parameters/before" }
       responses:
         "200": { description: OK }
     post:
@@ -6028,6 +6112,8 @@ paths:
       tags: [delivery]
       summary: "List a deployment's external verifications with their probe results"
       x-permission: delivery:read
+      parameters:
+        - { $ref: "#/components/parameters/before" }
       responses:
         "200": { description: OK }
   /orgs/{org}/deployments/{id}/verifications/{vid}:
@@ -6083,6 +6169,8 @@ paths:
       tags: [transfers]
       summary: "File and object storage migrations (directory trees) with file counts by state"
       x-permission: transfer:read
+      parameters:
+        - { $ref: "#/components/parameters/before" }
       responses:
         "200": { description: OK }
     post:
@@ -6109,6 +6197,10 @@ paths:
       tags: [transfers]
       summary: "Files of a tree migration, optionally in one state (pending, copied, same, failed) or verdict (match, mismatch, error)"
       x-permission: transfer:read
+      parameters:
+        - { name: state, in: query, schema: { type: string } }
+        - { name: after, in: query, schema: { type: string }, description: "Path of the last file of the previous page" }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 5000, default: 500 } }
       responses:
         "200": { description: OK }
   /orgs/{org}/tree-migrations/{id}/sync:
@@ -6214,6 +6306,8 @@ paths:
       tags: [operations]
       summary: "List metric/log/trace correlations"
       x-permission: ops:read
+      parameters:
+        - { $ref: "#/components/parameters/before" }
       responses:
         "200": { description: OK }
     post:
@@ -6250,6 +6344,8 @@ paths:
       tags: [transfers]
       summary: "List artifact repository migrations"
       x-permission: transfer:read
+      parameters:
+        - { $ref: "#/components/parameters/before" }
       responses:
         "200": { description: OK }
     post:
@@ -6314,6 +6410,8 @@ paths:
       tags: [transfers]
       summary: "List source-control migrations"
       x-permission: transfer:read
+      parameters:
+        - { $ref: "#/components/parameters/before" }
       responses:
         "200": { description: OK }
     post:
@@ -6378,6 +6476,8 @@ paths:
       tags: [transfers]
       summary: "List monitoring migrations (Grafana to Grafana)"
       x-permission: transfer:read
+      parameters:
+        - { $ref: "#/components/parameters/before" }
       responses:
         "200": { description: OK }
     post:
@@ -6442,6 +6542,8 @@ paths:
       tags: [transfers]
       summary: "List backup repository migrations (restic to restic)"
       x-permission: transfer:read
+      parameters:
+        - { $ref: "#/components/parameters/before" }
       responses:
         "200": { description: OK }
     post:
@@ -6523,6 +6625,7 @@ paths:
         - { name: repo, in: query, schema: { type: string } }
         - { name: name, in: query, schema: { type: string } }
         - { $ref: "#/components/parameters/limit" }
+        - { $ref: "#/components/parameters/before" }
       responses:
         "200": { description: OK, content: { application/json: { schema: { type: object, required: [items], properties: { items: { type: array, items: { $ref: "#/components/schemas/ApiContract" } } } } } } }
   /orgs/{org}/quality/contracts/{id}:
@@ -6541,6 +6644,8 @@ paths:
       tags: [quality]
       summary: "List documentation builds (query repository); logs are left out"
       x-permission: quality:read
+      parameters:
+        - { $ref: "#/components/parameters/before" }
       responses:
         "200": { description: OK }
     post:
@@ -6593,6 +6698,8 @@ paths:
       tags: [dr]
       summary: "Get a failover plan with its recent runs"
       x-permission: backup:read
+      parameters:
+        - { $ref: "#/components/parameters/before" }
       responses:
         "200": { description: OK }
   /orgs/{org}/failover/plans/{id}/runs:
@@ -6641,6 +6748,8 @@ paths:
       tags: [quality]
       summary: "List isolated builds (documentation and toolchain); logs are left out"
       x-permission: quality:read
+      parameters:
+        - { $ref: "#/components/parameters/before" }
       responses:
         "200": { description: OK }
     post:
@@ -6676,6 +6785,8 @@ paths:
       tags: [data]
       summary: "List data analyses (results and logs left out)"
       x-permission: data:read
+      parameters:
+        - { $ref: "#/components/parameters/before" }
       responses:
         "200": { description: OK }
     post:
@@ -6702,6 +6813,8 @@ paths:
       tags: [ops]
       summary: "List fault-injection experiments (probe samples left out)"
       x-permission: ops:read
+      parameters:
+        - { $ref: "#/components/parameters/before" }
       responses:
         "200": { description: OK }
     post:
@@ -6796,6 +6909,8 @@ paths:
       tags: [finops]
       summary: "Automatic cost remediation policies and the recommendation kinds that may be automated"
       x-permission: cost:read
+      parameters:
+        - { $ref: "#/components/parameters/before" }
       responses:
         "200": { description: OK }
     post:
@@ -6832,6 +6947,8 @@ paths:
       tags: [ops]
       summary: "Readiness evaluations, newest first (filter by service_id), and the checks each profile requires"
       x-permission: ops:read
+      parameters:
+        - { $ref: "#/components/parameters/before" }
       responses:
         "200": { description: OK }
     post:
@@ -6875,6 +6992,8 @@ paths:
       tags: [finops]
       summary: "Architecture cost plans"
       x-permission: cost:read
+      parameters:
+        - { $ref: "#/components/parameters/before" }
       responses:
         "200": { description: OK }
     post:
@@ -6911,6 +7030,8 @@ paths:
       tags: [migrations]
       summary: "Secret migrations by re-issuance"
       x-permission: migration:read
+      parameters:
+        - { $ref: "#/components/parameters/before" }
       responses:
         "200": { description: OK }
     post:
@@ -6946,6 +7067,8 @@ paths:
       tags: [delivery]
       summary: "Preview environments of a pipeline's pull or merge requests (?number= for one)"
       x-permission: delivery:read
+      parameters:
+        - { $ref: "#/components/parameters/before" }
       responses:
         "200": { description: OK }
   /orgs/{org}/pipelines/{id}/preview-settings:
@@ -7123,6 +7246,8 @@ paths:
       tags: [delivery]
       summary: "Repository initializations"
       x-permission: delivery:read
+      parameters:
+        - { $ref: "#/components/parameters/before" }
       responses:
         "200": { description: OK }
   /orgs/{org}/repository-inits/{id}:
@@ -7213,6 +7338,8 @@ paths:
       tags: [environments]
       summary: "Rehearsals of an environment, newest first"
       x-permission: environment:read
+      parameters:
+        - { $ref: "#/components/parameters/before" }
       responses:
         "200": { description: OK }
   /orgs/{org}/rehearsals/{id}:
@@ -7231,6 +7358,8 @@ paths:
       tags: [product]
       summary: "Product ideas, newest first"
       x-permission: project:read
+      parameters:
+        - { $ref: "#/components/parameters/before" }
       responses:
         "200": { description: OK }
     post:
@@ -7410,6 +7539,8 @@ paths:
       tags: [work]
       summary: "List imports of issues, milestones and wiki pages from a forge, newest first"
       x-permission: work:read
+      parameters:
+        - { $ref: "#/components/parameters/before" }
       responses:
         "200": { description: OK }
     post:
@@ -7472,6 +7603,8 @@ paths:
       tags: [developer]
       summary: "List self-service runs (own runs, or all for approvers and admins), optionally by status"
       x-permission: devportal:read
+      parameters:
+        - { $ref: "#/components/parameters/before" }
       responses:
         "200": { description: OK }
   /orgs/{org}/self-service/runs/{id}:
@@ -7576,6 +7709,8 @@ paths:
       tags: [nexus]
       summary: "List staged evolution paths"
       x-permission: memory:read
+      parameters:
+        - { $ref: "#/components/parameters/before" }
       responses:
         "200": { description: OK }
     post:
@@ -7715,6 +7850,8 @@ paths:
       tags: [migrations]
       summary: "List DNS zone migrations"
       x-permission: migration:read
+      parameters:
+        - { $ref: "#/components/parameters/before" }
       responses:
         "200": { description: OK }
     post:
@@ -7741,6 +7878,8 @@ paths:
       tags: [migrations]
       summary: "List source/target coexistences"
       x-permission: migration:read
+      parameters:
+        - { $ref: "#/components/parameters/before" }
       responses:
         "200": { description: OK }
     post:
@@ -7862,6 +8001,8 @@ paths:
       tags: [changes]
       summary: "List intents with their plans and step states"
       x-permission: change:read
+      parameters:
+        - { $ref: "#/components/parameters/before" }
       responses:
         "200": { description: OK }
     post:
@@ -8056,6 +8197,8 @@ paths:
       tags: [migrations]
       summary: "List provider replacements"
       x-permission: migration:read
+      parameters:
+        - { $ref: "#/components/parameters/before" }
       responses:
         "200": { description: OK }
   /orgs/{org}/provider-replacements/{id}:
@@ -8101,6 +8244,8 @@ paths:
       tags: [migrations]
       summary: "List CI/CD pipeline migrations"
       x-permission: migration:read
+      parameters:
+        - { $ref: "#/components/parameters/before" }
       responses:
         "200": { description: OK }
     post:
@@ -8144,6 +8289,8 @@ paths:
       tags: [ai]
       summary: "List an agent's sandboxed runs"
       x-permission: ai:read
+      parameters:
+        - { $ref: "#/components/parameters/before" }
       responses:
         "200": { description: OK }
     post:
@@ -8170,6 +8317,8 @@ paths:
       tags: [ai]
       summary: "List multi-agent workflows"
       x-permission: ai:read
+      parameters:
+        - { $ref: "#/components/parameters/before" }
       responses:
         "200": { description: OK }
     post:
@@ -8250,6 +8399,8 @@ paths:
       tags: [ai]
       summary: "List evaluation runs"
       x-permission: ai:read
+      parameters:
+        - { $ref: "#/components/parameters/before" }
       responses:
         "200": { description: OK }
     post:
@@ -8284,6 +8435,8 @@ paths:
       tags: [quality]
       summary: "List a repository's CPU profiles with their hottest functions"
       x-permission: quality:read
+      parameters:
+        - { $ref: "#/components/parameters/before" }
       responses:
         "200": { description: OK }
   /orgs/{org}/quality/profiles/{id}:
@@ -8311,6 +8464,8 @@ paths:
       tags: [transfers]
       summary: "List virtual machine migrations (libvirt to libvirt)"
       x-permission: transfer:read
+      parameters:
+        - { $ref: "#/components/parameters/before" }
       responses:
         "200": { description: OK }
     post:
@@ -8375,6 +8530,8 @@ paths:
       tags: [ai]
       summary: "Training runs, newest first (filter by status)"
       x-permission: ai:read
+      parameters:
+        - { $ref: "#/components/parameters/before" }
       responses:
         "200": { description: OK }
     post:
@@ -8478,6 +8635,8 @@ paths:
       tags: [transfers]
       summary: "List Kubernetes workload migrations (namespaces between clusters)"
       x-permission: transfer:read
+      parameters:
+        - { $ref: "#/components/parameters/before" }
       responses:
         "200": { description: OK }
     post:
@@ -8623,6 +8782,7 @@ components:
       scheme: bearer
       description: Session token (aes_…) or API token (aet_…)
   parameters:
+    before: { name: before, in: query, schema: { type: string }, description: "Id of the last entry of the previous page; the next page follows it" }
     org: { name: org, in: path, required: true, description: Organisation slug, schema: { type: string } }
     id: { name: id, in: path, required: true, schema: { type: string } }
     limit: { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 500, default: 50 } }
