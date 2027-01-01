@@ -24,6 +24,7 @@ import (
 	"github.com/aetherion/aetherion/internal/jobs"
 	"github.com/aetherion/aetherion/internal/platform/ids"
 	"github.com/aetherion/aetherion/internal/workflow"
+	"github.com/aetherion/aetherion/pkg/clip"
 )
 
 // Error is a typed failure with an HTTP status.
@@ -418,7 +419,7 @@ func (s *Service) onFail(ctx context.Context, tx pgx.Tx, job *workflow.Job, clas
 
 func truncate(s string, n int) string {
 	if len(s) > n {
-		return s[:n]
+		return clip.Text(s, n)
 	}
 	return s
 }

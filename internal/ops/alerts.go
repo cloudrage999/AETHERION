@@ -16,6 +16,7 @@ import (
 	"github.com/aetherion/aetherion/internal/events"
 	"github.com/aetherion/aetherion/internal/platform/db"
 	"github.com/aetherion/aetherion/internal/platform/ids"
+	"github.com/aetherion/aetherion/pkg/clip"
 )
 
 // ---- alert routing rules (CAP-OBS-006/011) ----
@@ -295,7 +296,7 @@ func normalize(in *AlertInput) error {
 		return bad("title is required (at most 300 characters)")
 	}
 	if len(in.Summary) > 4000 {
-		in.Summary = in.Summary[:4000]
+		in.Summary = clip.Text(in.Summary, 4000)
 	}
 	if in.Source == "" {
 		in.Source = "api"

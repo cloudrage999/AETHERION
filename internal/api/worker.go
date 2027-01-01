@@ -220,7 +220,7 @@ func (s *Server) workerComplete(w http.ResponseWriter, r *http.Request) {
 		httpx.Fail(w, r, httpx.Errorf(400, "invalid", "result required"))
 		return
 	}
-	if err := s.Engine.Complete(r.Context(), r.PathValue("id"), workerID(r), in.Result, jobAttempt(r)); err != nil {
+	if err := s.Engine.Complete(r.Context(), r.PathValue("id"), workerID(r), httpx.DropNUL(in.Result), jobAttempt(r)); err != nil {
 		s.leaseErr(w, r, err)
 		return
 	}
@@ -234,8 +234,8 @@ func (s *Server) workerFail(w http.ResponseWriter, r *http.Request) {
 		Message      string `json:"message"`
 		RetryAfterMS int64  `json:"retry_after_ms"`
 	}
-	if err := httpx.Decode(r, &in); err != nil {
-		httpx.Fail(w, r, err)
+	if body, err := io.ReadAll(io.LimitReader(r.Body, httpx.MaxBodyBytes)); err != nil || json.Unmarshal(httpx.DropNUL(body), &in) != nil {
+		httpx.Fail(w, r, httpx.Errorf(400, "invalid_body", "class, code and message of the failure required"))
 		return
 	}
 	f := workflow.Failure{Class: in.Class, Code: in.Code, Msg: in.Message, RetryAfter: time.Duration(min(max(in.RetryAfterMS, 0), 3_600_000)) * time.Millisecond, Attempt: jobAttempt(r)}

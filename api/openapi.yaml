@@ -6884,6 +6884,7 @@ paths:
       operationId: samlMetadata
       tags: [auth]
       summary: "Service provider metadata XML for the organization"
+      security: []
       responses:
         "200": { description: OK }
   /auth/saml/{org}/start:
@@ -6892,6 +6893,7 @@ paths:
       operationId: samlStart
       tags: [auth]
       summary: "Start SP-initiated SAML sign-in; redirects to the IdP (HTTP-Redirect binding)"
+      security: []
       responses:
         "302": { description: OK }
   /auth/saml/{org}/acs:
@@ -6900,6 +6902,7 @@ paths:
       operationId: samlACS
       tags: [auth]
       summary: "Assertion consumer service (HTTP-POST binding); redirects to the console with a one-time code to exchange at /auth/oidc/exchange"
+      security: []
       responses:
         "303": { description: OK }
   /orgs/{org}/cost-remediation-policies:

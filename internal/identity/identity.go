@@ -12,6 +12,7 @@ import (
 
 	"github.com/aetherion/aetherion/internal/platform/db"
 	"github.com/aetherion/aetherion/internal/platform/ids"
+	"github.com/aetherion/aetherion/pkg/clip"
 )
 
 // Token prefixes make leaked tokens recognisable by secret scanners.
@@ -149,7 +150,7 @@ func (s *Service) Login(ctx context.Context, email, password, code, userAgent, i
 
 func trunc(s string, n int) string {
 	if len(s) > n {
-		return s[:n]
+		return clip.Text(s, n)
 	}
 	return s
 }

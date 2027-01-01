@@ -107,6 +107,15 @@ func (s *Service) CreateAPI(ctx context.Context, tx pgx.Tx, tenantID, cellID, ac
 	if in.ServiceID != nil && !ids.Valid(*in.ServiceID) {
 		return nil, bad("invalid service_id")
 	}
+	if in.ServiceID != nil {
+		// A query sees only this organization's services, unlike the foreign key.
+		var ok bool
+		if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM ops_services WHERE id=$1)`, *in.ServiceID).Scan(&ok); err != nil {
+			return nil, err
+		} else if !ok {
+			return nil, notFound("service")
+		}
+	}
 	id := ids.New()
 	if _, err := tx.Exec(ctx, `INSERT INTO dp_apis (id, tenant_id, cell_id, name, title, service_id, description, created_by) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
 		id, tenantID, cellID, in.Name, in.Title, in.ServiceID, in.Description, actor); err != nil {

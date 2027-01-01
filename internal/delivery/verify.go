@@ -27,6 +27,7 @@ import (
 	"github.com/aetherion/aetherion/internal/platform/db"
 	"github.com/aetherion/aetherion/internal/platform/ids"
 	"github.com/aetherion/aetherion/internal/workflow"
+	"github.com/aetherion/aetherion/pkg/clip"
 )
 
 // Register installs the verification job handlers. Verifications decide deployment steps,
@@ -280,7 +281,7 @@ func (s *Service) decide(ctx context.Context, tx pgx.Tx, job *workflow.Job, v *V
 		return "step_moved", nil
 	}
 	if len(note) > 1000 {
-		note = note[:997] + "..."
+		note = clip.Text(note, 997) + "..."
 	}
 	outcome, verdict := "advanced", "succeeded"
 	if !passed {

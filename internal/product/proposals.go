@@ -19,6 +19,7 @@ import (
 	"github.com/aetherion/aetherion/internal/ops"
 	"github.com/aetherion/aetherion/internal/repoinit"
 	"github.com/aetherion/aetherion/internal/tenancy"
+	"github.com/aetherion/aetherion/pkg/clip"
 )
 
 func providersOf(p Proposal) []string {
@@ -324,7 +325,7 @@ func (s *Service) Accept(ctx context.Context, tx pgx.Tx, tenantID, cellID, userI
 	}
 	out.RepositoryInit.Description = x.Title + ": " + x.Problem
 	if len(out.RepositoryInit.Description) > 300 {
-		out.RepositoryInit.Description = out.RepositoryInit.Description[:300]
+		out.RepositoryInit.Description = clip.Text(out.RepositoryInit.Description, 300)
 	}
 	decision := map[string]any{"proposal": chosen.Key, "title": chosen.Title, "spec_version": ps.SpecVersion, "spec_digest": ps.SpecDigest,
 		"accepted_by": actor, "accepted_at": time.Now().UTC(), "service_id": svc.ID, "project_id": proj.ID, "providers": providersOf(*chosen)}

@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/aetherion/aetherion/internal/jobs"
+	"github.com/aetherion/aetherion/pkg/clip"
 	"github.com/aetherion/aetherion/pkg/provider"
 	"github.com/aetherion/aetherion/providers/loki"
 	"github.com/aetherion/aetherion/providers/prometheus"
@@ -146,7 +147,7 @@ func Correlate(ctx context.Context, in jobs.CorrelateInput, tc provider.Connecti
 		for _, l := range lines {
 			text := l.Text
 			if len(text) > 500 {
-				text = text[:500] + "…"
+				text = clip.Text(text, 500) + "…"
 			}
 			res.Logs = append(res.Logs, jobs.CorrelateLog{At: l.At, Service: l.Labels[label], Text: text})
 		}

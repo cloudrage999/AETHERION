@@ -161,6 +161,24 @@ func validDate(d *string) error {
 	return nil
 }
 
+// ownProject checks that a project is one of this organization's. A query sees only those, unlike a
+// foreign key, which also accepts a row that row-level security hides.
+func ownProject(ctx context.Context, tx pgx.Tx, id *string) error {
+	if id == nil {
+		return nil
+	}
+	var ok bool
+	if ids.Valid(*id) {
+		if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM projects WHERE id=$1)`, *id).Scan(&ok); err != nil {
+			return err
+		}
+	}
+	if !ok {
+		return bad("project not found")
+	}
+	return nil
+}
+
 // CreateMilestone creates a milestone.
 func (s *Service) CreateMilestone(ctx context.Context, tx pgx.Tx, tenantID, cellID, actor string, in MilestoneInput) (*Milestone, error) {
 	in.Name = strings.TrimSpace(in.Name)
@@ -168,6 +186,9 @@ func (s *Service) CreateMilestone(ctx context.Context, tx pgx.Tx, tenantID, cell
 		return nil, bad("name is required")
 	}
 	if err := validDate(in.DueDate); err != nil {
+		return nil, err
+	}
+	if err := ownProject(ctx, tx, in.ProjectID); err != nil {
 		return nil, err
 	}
 	id := ids.New()
@@ -272,6 +293,9 @@ func (s *Service) CreateSprint(ctx context.Context, tx pgx.Tx, tenantID, cellID,
 	}
 	if err := validDate(&in.EndDate); err != nil || in.EndDate == "" || in.EndDate < in.StartDate {
 		return nil, bad("end_date is required and must not be before start_date")
+	}
+	if err := ownProject(ctx, tx, in.ProjectID); err != nil {
+		return nil, err
 	}
 	id := ids.New()
 	if _, err := tx.Exec(ctx, `INSERT INTO pm_sprints (id, tenant_id, cell_id, project_id, name, goal, start_date, end_date, created_by) VALUES ($1,$2,$3,$4,$5,$6,$7::date,$8::date,$9)`,

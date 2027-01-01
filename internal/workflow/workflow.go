@@ -12,8 +12,10 @@ import (
 	"errors"
 	"fmt"
 	"github.com/aetherion/aetherion/internal/jobs"
+	"github.com/aetherion/aetherion/pkg/clip"
 	"log/slog"
 	"math/rand/v2"
+	"strings"
 	"sync"
 	"time"
 
@@ -610,7 +612,7 @@ type Failure struct {
 // FailWith records a classified failure. A retry waits for the larger of the backoff and
 // RetryAfter (bounded by BackoffCap).
 func (e *Engine) FailWith(ctx context.Context, jobID, workerID string, f Failure) error {
-	class, msg := f.Class, f.Msg
+	class, msg := f.Class, strings.ReplaceAll(f.Msg, "\x00", "") // PostgreSQL stores no NUL
 	if len(f.Code) > 32 {
 		f.Code = f.Code[:32]
 	}
@@ -618,7 +620,7 @@ func (e *Engine) FailWith(ctx context.Context, jobID, workerID string, f Failure
 		class = ClassPermanent
 	}
 	if len(msg) > 4000 {
-		msg = msg[:4000]
+		msg = clip.Text(msg, 4000)
 	}
 	return e.DB.System(ctx, func(tx pgx.Tx) error {
 		j, err := scanJob(tx.QueryRow(ctx, `SELECT `+jobCols+` FROM jobs WHERE id=$1 AND status='leased' AND lease_owner=$2 AND ($3=0 OR attempt=$3) FOR UPDATE`, jobID, workerID, f.Attempt))

@@ -466,6 +466,9 @@ func Snapshot(ctx context.Context, tx pgx.Tx, asOf *time.Time, typePrefix string
 		in[n.ID] = true
 	}
 	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
 	cond := `r.valid_to IS NULL`
 	args := []any{}
 	if asOf != nil {

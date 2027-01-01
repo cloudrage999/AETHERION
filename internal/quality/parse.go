@@ -5,6 +5,8 @@
 package quality
 
 import (
+	"github.com/aetherion/aetherion/pkg/clip"
+
 	"bufio"
 	"bytes"
 	"crypto/sha256"
@@ -132,7 +134,7 @@ func finish(p *Parsed, category string) *Parsed {
 			f.Fingerprint = fmt.Sprintf("%s-%d", f.Fingerprint, n)
 		}
 		if len(f.Message) > 2000 {
-			f.Message = f.Message[:2000]
+			f.Message = clip.Text(f.Message, 2000)
 		}
 	}
 	if p.Findings == nil {

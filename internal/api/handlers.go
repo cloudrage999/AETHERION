@@ -433,7 +433,7 @@ func (s *Server) createProject(w http.ResponseWriter, r *http.Request) {
 	err := s.tx(r, t, func(tx pgx.Tx) error {
 		var err error
 		if p, err = tenancy.CreateProject(r.Context(), tx, t.Org.ID, t.Org.CellID, in.Slug, in.Name, in.Description, in.OwnerRef); err != nil {
-			if !db_unique(err) {
+			if !tenancy.ValidSlug(in.Slug) {
 				return &change.ErrInvalid{Msg: err.Error()}
 			}
 			return err

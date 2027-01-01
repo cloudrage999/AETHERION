@@ -9,6 +9,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/aetherion/aetherion/internal/platform/ids"
+	"github.com/aetherion/aetherion/pkg/clip"
 )
 
 // ItemByExt finds the item linked to an external system's key; nil when none is.
@@ -42,7 +43,7 @@ func (s *Service) ImportComment(ctx context.Context, tx pgx.Tx, tenantID, cellID
 		return false, nil
 	}
 	if len(body) > 20000 {
-		body = body[:19950] + "\n\n[truncated by the migration]"
+		body = clip.Text(body, 19950) + "\n\n[truncated by the migration]"
 	}
 	tag, err := tx.Exec(ctx, `INSERT INTO pm_comments (id, tenant_id, cell_id, item_id, kind, author, body, mentions, ext_id, created_at)
 		VALUES ($1,$2,$3,$4,'comment',$5,$6,'{}'::uuid[],$7,$8) ON CONFLICT (item_id, ext_id) WHERE ext_id IS NOT NULL DO NOTHING`,

@@ -1,6 +1,8 @@
 package delivery
 
 import (
+	"github.com/aetherion/aetherion/pkg/clip"
+
 	"bytes"
 	"encoding/xml"
 	"fmt"
@@ -139,7 +141,7 @@ func msg(f xFail) string {
 		m = m[:i]
 	}
 	if len(m) > 300 {
-		m = m[:300]
+		m = clip.Text(m, 300)
 	}
 	return m
 }

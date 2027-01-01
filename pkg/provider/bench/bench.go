@@ -6,6 +6,8 @@
 package bench
 
 import (
+	"github.com/aetherion/aetherion/pkg/clip"
+
 	"bufio"
 	"context"
 	"errors"
@@ -146,7 +148,7 @@ func (r *recorder) add(d time.Duration, err error) {
 		if len(r.samples) < 5 {
 			msg := err.Error()
 			if len(msg) > 200 {
-				msg = msg[:200]
+				msg = clip.Text(msg, 200)
 			}
 			if !slices.Contains(r.samples, msg) {
 				r.samples = append(r.samples, msg)

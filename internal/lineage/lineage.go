@@ -23,6 +23,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/aetherion/aetherion/internal/audit"
+	"github.com/aetherion/aetherion/pkg/clip"
 )
 
 // Error is a typed failure with an HTTP status.
@@ -178,7 +179,7 @@ func (s *Service) Ingest(ctx context.Context, tx pgx.Tx, tenantID, cellID, actor
 
 func truncate(s string, n int) string {
 	if len(s) > n {
-		return s[:n]
+		return clip.Text(s, n)
 	}
 	return s
 }

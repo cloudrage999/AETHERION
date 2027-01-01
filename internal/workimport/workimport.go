@@ -30,6 +30,7 @@ import (
 	"github.com/aetherion/aetherion/internal/pm"
 	"github.com/aetherion/aetherion/internal/providers"
 	"github.com/aetherion/aetherion/internal/workflow"
+	"github.com/aetherion/aetherion/pkg/clip"
 	"github.com/aetherion/aetherion/pkg/provider"
 )
 
@@ -596,7 +597,7 @@ func (m *mapper) page(ctx context.Context, pg provider.WikiPage) error {
 		title = "Untitled"
 	}
 	if len(title) > 300 {
-		title = title[:300]
+		title = clip.Text(title, 300)
 	}
 	note := "Imported from the " + m.imp.Repository + " wiki"
 	if local != "" {

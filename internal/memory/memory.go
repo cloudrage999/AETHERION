@@ -18,6 +18,8 @@ import (
 	"github.com/aetherion/aetherion/internal/audit"
 	"github.com/aetherion/aetherion/internal/platform/db"
 	"github.com/aetherion/aetherion/internal/platform/ids"
+	"github.com/aetherion/aetherion/pkg/clip"
+	"unicode/utf8"
 )
 
 // Error is a typed failure with an HTTP-like status.
@@ -510,7 +512,7 @@ func scanLesson(r pgx.Row) (*Lesson, error) {
 
 // CreateLesson records a lesson by hand.
 func (s *Service) CreateLesson(ctx context.Context, tx pgx.Tx, tenantID, cellID, actor string, in LessonInput) (*Lesson, error) {
-	if len(strings.TrimSpace(in.Title)) < 3 || len(in.Title) > 200 {
+	if n := utf8.RuneCountInString(in.Title); utf8.RuneCountInString(strings.TrimSpace(in.Title)) < 3 || n > 200 {
 		return nil, bad("title must be 3 to 200 characters")
 	}
 	tags, err := validTags(in.Tags)
@@ -555,7 +557,7 @@ func (s *Service) ImportPostmortems(ctx context.Context, tx pgx.Tx, tenantID, ce
 		lid := ids.New()
 		t := fmt.Sprintf("INC-%d: %s", p.num, p.title)
 		if len(t) > 200 {
-			t = t[:200]
+			t = clip.Text(t, 200)
 		}
 		if _, err := tx.Exec(ctx, `INSERT INTO mem_lessons (id, tenant_id, cell_id, title, body, source_kind, source_id, tags, created_by) VALUES ($1,$2,$3,$4,$5,'postmortem',$6,'{incident}',$7)`,
 			lid, tenantID, cellID, t, p.lessons, p.id, actor); err != nil {

@@ -13,6 +13,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/aetherion/aetherion/internal/platform/ids"
+	"github.com/aetherion/aetherion/pkg/clip"
 )
 
 // ---- task-to-code traceability (CAP-DEV-014) ----
@@ -62,7 +63,7 @@ func (s *Service) RecordCommits(ctx context.Context, tx pgx.Tx, tenantID, cellID
 			return 0, bad("commit %d needs a repo and a hex sha", i+1)
 		}
 		if len(c.Message) > 20000 {
-			c.Message = c.Message[:20000]
+			c.Message = clip.Text(c.Message, 20000)
 		}
 		tag, err := tx.Exec(ctx, `INSERT INTO dp_commits (id, tenant_id, cell_id, repo, sha, message, author, committed_at, issue_keys) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
 			ON CONFLICT (tenant_id, repo, sha) DO NOTHING`, ids.New(), tenantID, cellID, strings.TrimSuffix(c.Repo, ".git"), c.SHA, c.Message, c.Author, c.CommittedAt, IssueKeys(c.Message))

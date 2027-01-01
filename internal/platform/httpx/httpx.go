@@ -2,6 +2,7 @@
 package httpx
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -14,6 +15,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/jackc/pgx/v5/pgconn"
 
 	"github.com/aetherion/aetherion/internal/platform/ids"
 	"github.com/aetherion/aetherion/internal/platform/logx"
@@ -54,10 +57,29 @@ func JSON(w http.ResponseWriter, status int, v any) {
 	}
 }
 
+// unusable are PostgreSQL's complaints about a value itself: its form, size or encoding. Queries
+// are fixed and take every value as a parameter, so such a value came with the request, for example
+// a path id that is not a uuid or a name with a NUL byte.
+var unusable = map[string]bool{
+	"22P02": true, // invalid text representation
+	"22P05": true, // untranslatable character
+	"22021": true, // character not in repertoire
+	"22001": true, // string too long
+	"22003": true, // number out of range
+	"22007": true, // invalid date format
+	"22008": true, // date out of range
+	"22023": true, // invalid parameter value
+}
+
 // Fail writes an error response; unknown errors become 500 without leaking internals.
 func Fail(w http.ResponseWriter, r *http.Request, err error) {
 	var ae *Error
-	if !errors.As(err, &ae) {
+	var pg *pgconn.PgError
+	if !errors.As(err, &ae) && errors.As(err, &pg) && unusable[pg.Code] {
+		logx.From(r.Context()).Warn("the request has a value that the database does not accept", "code", pg.Code, "err", err)
+		ae = &Error{Status: 400, Code: "invalid", Message: "a value in the request has the wrong form (for example an id, date, number or character)"}
+	}
+	if ae == nil {
 		logx.From(r.Context()).Error("internal error", "err", err)
 		ae = &Error{Status: 500, Code: "internal", Message: "internal error"}
 	}
@@ -66,14 +88,57 @@ func Fail(w http.ResponseWriter, r *http.Request, err error) {
 	}})
 }
 
+// OnDecode, when a test sets it, learns which Go value each route reads its body into, so that the
+// attack sweeps can fill every field that a route accepts. It is nil otherwise.
+var OnDecode func(r *http.Request, v any)
+
 // Decode strictly decodes a bounded JSON body into v.
 func Decode(r *http.Request, v any) error {
-	dec := json.NewDecoder(io.LimitReader(r.Body, MaxBodyBytes))
+	if OnDecode != nil {
+		OnDecode(r, v)
+	}
+	body, err := io.ReadAll(io.LimitReader(r.Body, MaxBodyBytes))
+	if err != nil {
+		return Errorf(400, "invalid_body", "the body could not be read: %v", err)
+	}
+	if nulEscape(body, 0) >= 0 {
+		return Errorf(400, "invalid_body", "text must not contain the NUL character")
+	}
+	dec := json.NewDecoder(bytes.NewReader(body))
 	dec.DisallowUnknownFields()
 	if err := dec.Decode(v); err != nil {
 		return Errorf(400, "invalid_body", "invalid JSON body: %v", err)
 	}
 	return nil
+}
+
+// nulEscape finds the next \u0000 escape in JSON at or after from, or returns -1. An escaped
+// backslash followed by the letters u0000 is ordinary text.
+func nulEscape(b []byte, from int) int {
+	for i := from; i < len(b); i++ {
+		if b[i] != '\\' {
+			continue
+		}
+		if bytes.HasPrefix(b[i:], []byte(`\u0000`)) {
+			return i
+		}
+		i++ // the character that this backslash escapes
+	}
+	return -1
+}
+
+// DropNUL replaces NUL characters in JSON with the replacement character. PostgreSQL stores none,
+// and what a worker reports about a step that already ran must not be refused over one.
+func DropNUL(b []byte) []byte {
+	i := nulEscape(b, 0)
+	if i < 0 {
+		return b
+	}
+	b = bytes.Clone(b)
+	for ; i >= 0; i = nulEscape(b, i+6) {
+		copy(b[i:], `\ufffd`)
+	}
+	return b
 }
 
 // QueryInt parses an integer query parameter with bounds.
