@@ -21,6 +21,7 @@ import (
 
 	"github.com/aetherion/aetherion/internal/events"
 	"github.com/aetherion/aetherion/internal/platform/ids"
+	"github.com/aetherion/aetherion/pkg/provider/netguard"
 )
 
 // ---- Connectors (CAP-PMC-007/008/010/011, CAP-INT-103/104) ----
@@ -79,7 +80,7 @@ func ValidateURL(raw string, allowPrivate bool) error {
 		return bad("cannot resolve %s", host)
 	}
 	for _, ip := range ips {
-		if ip.IsLoopback() || ip.IsPrivate() || ip.IsLinkLocalUnicast() || ip.IsLinkLocalMulticast() || ip.IsUnspecified() {
+		if netguard.IsPrivate(ip) {
 			return bad("url resolves to a private address; set AETHER_PM_ALLOW_PRIVATE_URLS for on-premises tools")
 		}
 	}
@@ -102,6 +103,17 @@ func scanConnector(r pgx.Row) (*Connector, error) {
 
 // AllowPrivateURLs lets connectors target private addresses (on-premises tools).
 var AllowPrivateURLs = false
+
+var publicHTTP, privateHTTP = netguard.PublicOnly().Client(15 * time.Second), (&netguard.Policy{}).Client(15 * time.Second)
+
+// deliveryClient checks the address again when it connects: the name may resolve elsewhere
+// than when the connector was created, or the receiver may redirect.
+func deliveryClient() *http.Client {
+	if AllowPrivateURLs {
+		return privateHTTP
+	}
+	return publicHTTP
+}
 
 // CreateConnector registers a connector.
 func (s *Service) CreateConnector(ctx context.Context, tx pgx.Tx, tenantID, cellID, actor string, in ConnectorInput) (*Connector, error) {
@@ -417,7 +429,7 @@ func (s *Service) Deliver(ctx context.Context, batch int) (int, error) {
 	}
 	client := s.HTTP
 	if client == nil {
-		client = &http.Client{Timeout: 15 * time.Second}
+		client = deliveryClient()
 	}
 	sent := 0
 	for _, d := range list {

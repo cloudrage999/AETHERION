@@ -51,7 +51,7 @@ func New(cn provider.Connection) (*Client, error) {
 		tr := &http.Transport{DialContext: func(ctx context.Context, _, _ string) (net.Conn, error) {
 			return (&net.Dialer{Timeout: 5 * time.Second}).DialContext(ctx, "unix", path)
 		}}
-		return &Client{base: "http://docker/" + APIVersion, http: &http.Client{Timeout: 120 * time.Second, Transport: tr}}, nil
+		return &Client{base: "http://docker/" + APIVersion, http: &http.Client{CheckRedirect: netguard.SameHostRedirect, Timeout: 120 * time.Second, Transport: tr}}, nil
 	case strings.HasPrefix(host, "tcp://"):
 		u, err := url.Parse(host)
 		if err != nil || u.Host == "" {
@@ -79,7 +79,7 @@ func New(cn provider.Connection) (*Client, error) {
 			}
 			cfg.Certificates = []tls.Certificate{kp}
 		}
-		return &Client{base: "https://" + u.Host + "/" + APIVersion, http: &http.Client{Timeout: 120 * time.Second, Transport: &http.Transport{DialContext: netguard.DialContext, TLSClientConfig: cfg}}}, nil
+		return &Client{base: "https://" + u.Host + "/" + APIVersion, http: &http.Client{CheckRedirect: netguard.SameHostRedirect, Timeout: 120 * time.Second, Transport: &http.Transport{DialContext: netguard.DialContext, TLSClientConfig: cfg}}}, nil
 	}
 	return nil, provider.Permanent("host must be unix:///var/run/docker.sock or tcp://host:2376", nil)
 }

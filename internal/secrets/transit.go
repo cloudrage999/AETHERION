@@ -31,6 +31,9 @@ type Transit struct {
 	HTTP  *http.Client
 }
 
+// baoHTTP keeps the store token on the configured host.
+var baoHTTP = &http.Client{Timeout: 10 * time.Second, CheckRedirect: netguard.SameHostRedirect}
+
 var transitNameRe = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$`)
 
 // TransitHTTP is the client for customer key services: it refuses cloud metadata and

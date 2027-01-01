@@ -243,20 +243,36 @@ type instance struct {
 
 func last(u string) string { return u[strings.LastIndex(u, "/")+1:] }
 
+// maxPages bounds one list at 500 items a page.
+const maxPages = 200
+
+// pages follows nextPageToken. It fails rather than return part of a list, because what is
+// missing from a list reads as deleted.
+func (c *client) pages(path string, get func(path string) (next string, err error)) error {
+	tok := ""
+	for i := 0; i < maxPages; i++ {
+		p := c.p(path + "?maxResults=500")
+		if tok != "" {
+			p += "&pageToken=" + url.QueryEscape(tok)
+		}
+		next, err := get(p)
+		if err != nil || next == "" {
+			return err
+		}
+		tok = next
+	}
+	return provider.Business("more than %d items under %s; split the connection by project", maxPages*500, path)
+}
+
 // aggregated pages an aggregatedList endpoint and decodes each scoped item list.
 func (c *client) aggregated(ctx context.Context, kind, field string, each func(json.RawMessage)) error {
-	tok := ""
-	for i := 0; i < 20; i++ {
-		path := c.p("/aggregated/" + kind + "?maxResults=500")
-		if tok != "" {
-			path += "&pageToken=" + url.QueryEscape(tok)
-		}
+	return c.pages("/aggregated/"+kind, func(path string) (string, error) {
 		var page struct {
 			Items         map[string]map[string]json.RawMessage `json:"items"`
 			NextPageToken string                                `json:"nextPageToken"`
 		}
 		if _, err := c.get(ctx, path, &page); err != nil {
-			return err
+			return "", err
 		}
 		keys := make([]string, 0, len(page.Items))
 		for k := range page.Items {
@@ -270,11 +286,8 @@ func (c *client) aggregated(ctx context.Context, kind, field string, each func(j
 				each(it)
 			}
 		}
-		if tok = page.NextPageToken; tok == "" {
-			return nil
-		}
-	}
-	return nil
+		return page.NextPageToken, nil
+	})
 }
 
 // Discover reads instances, disks, networks and firewall rules.
@@ -336,33 +349,47 @@ func (p *Provider) Discover(ctx context.Context, cn provider.Connection) (*provi
 		return nil, err
 	}
 	cov["disks"] = n
-	var nets struct {
-		Items []struct {
-			Name                  string `json:"name"`
-			AutoCreateSubnetworks bool   `json:"autoCreateSubnetworks"`
-		} `json:"items"`
+	type netsItem struct {
+		Name                  string `json:"name"`
+		AutoCreateSubnetworks bool   `json:"autoCreateSubnetworks"`
 	}
-	if _, err := c.get(ctx, c.p("/global/networks"), &nets); err != nil {
+	var nets struct{ Items []netsItem }
+	if err := c.pages("/global/networks", func(path string) (string, error) {
+		var page struct {
+			Items         []netsItem `json:"items"`
+			NextPageToken string     `json:"nextPageToken"`
+		}
+		_, err := c.get(ctx, path, &page)
+		nets.Items = append(nets.Items, page.Items...)
+		return page.NextPageToken, err
+	}); err != nil {
 		return nil, err
 	}
 	for _, nw := range nets.Items {
 		o.Entities = append(o.Entities, provider.EntityObservation{Type: "gcp.network", Name: nw.Name, ProviderRef: ref("networks", "", nw.Name), Attrs: map[string]any{"auto_subnets": nw.AutoCreateSubnetworks}})
 	}
 	cov["networks"] = len(nets.Items)
-	var fws struct {
-		Items []struct {
-			Name         string   `json:"name"`
-			Network      string   `json:"network"`
-			Direction    string   `json:"direction"`
-			Disabled     bool     `json:"disabled"`
-			SourceRanges []string `json:"sourceRanges"`
-			Allowed      []struct {
-				Protocol string   `json:"IPProtocol"`
-				Ports    []string `json:"ports"`
-			} `json:"allowed"`
-		} `json:"items"`
+	type fwsItem struct {
+		Name         string   `json:"name"`
+		Network      string   `json:"network"`
+		Direction    string   `json:"direction"`
+		Disabled     bool     `json:"disabled"`
+		SourceRanges []string `json:"sourceRanges"`
+		Allowed      []struct {
+			Protocol string   `json:"IPProtocol"`
+			Ports    []string `json:"ports"`
+		} `json:"allowed"`
 	}
-	if _, err := c.get(ctx, c.p("/global/firewalls"), &fws); err != nil {
+	var fws struct{ Items []fwsItem }
+	if err := c.pages("/global/firewalls", func(path string) (string, error) {
+		var page struct {
+			Items         []fwsItem `json:"items"`
+			NextPageToken string    `json:"nextPageToken"`
+		}
+		_, err := c.get(ctx, path, &page)
+		fws.Items = append(fws.Items, page.Items...)
+		return page.NextPageToken, err
+	}); err != nil {
 		return nil, err
 	}
 	for _, f := range fws.Items {

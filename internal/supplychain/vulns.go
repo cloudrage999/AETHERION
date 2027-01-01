@@ -229,7 +229,7 @@ func (s *Service) ImportAdvisories(ctx context.Context, tx pgx.Tx, tenantID, cel
 			summary = o.Details
 		}
 		if len(summary) > 500 {
-			summary = summary[:500]
+			summary = strings.ToValidUTF8(summary[:500], "")
 		}
 		affJSON, _ := json.Marshal(aff)
 		if o.Aliases == nil {

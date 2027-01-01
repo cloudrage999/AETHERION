@@ -55,7 +55,7 @@ func newClient(cn provider.Connection) (*client, error) {
 		region = "us-east-1"
 	}
 	c := &client{endpoint: u, region: region, pathStyle: provider.BoolParam(cn.Config, "path_style", true),
-		http: &http.Client{Timeout: 60 * time.Second, Transport: &http.Transport{Proxy: http.ProxyFromEnvironment, DialContext: netguard.DialContext}}}
+		http: &http.Client{CheckRedirect: netguard.SameHostRedirect, Timeout: 60 * time.Second, Transport: &http.Transport{Proxy: http.ProxyFromEnvironment, DialContext: netguard.DialContext}}}
 	if cn.Secret != "" {
 		var s struct {
 			AccessKey string `json:"access_key"`

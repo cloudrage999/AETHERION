@@ -66,7 +66,7 @@ declared, not measured. The test suite uses local servers that speak each wire f
 | Step | Behaviour |
 |---|---|
 | Access | `allowed_roles` on the alias. Agents need `agents_allowed`. |
-| Rate and budget | Requests per minute per principal, including refused requests. Daily tokens and cost per user, from policy, or per agent. |
+| Rate and budget | Requests per minute per principal, including refused requests. Daily tokens and cost per user, from policy, or per agent. Requests that are still running count with what they may use (input size plus `max_tokens`), so a burst cannot pass together. A caller that hangs up still pays: the request is finished and recorded. |
 | Eligibility | An endpoint is skipped, with the reason recorded, when it is disabled, when the request's classification is above its `max_classification`, when its region is outside `allowed_regions`, or when its circuit is open. |
 | Injection fencing | Messages marked `untrusted` (logs, tickets, repositories, web pages, tool output) are cleaned of invisible and control characters, scanned, and wrapped in `<untrusted_data>` fences with a random id. A guard instruction is added, and untrusted content can never speak as the system. |
 | Redaction | Private keys, cloud and API keys, JWTs, bearer tokens, password assignments, connection strings, emails and card numbers (Luhn-checked) are redacted, plus the organization's own patterns. The mode `block` refuses such requests instead. |
@@ -129,7 +129,9 @@ If nothing denies the call, the **mode** decides:
 
 **Taint tracking:** a call that cites a model response or a tool result containing likely
 prompt injection needs a person's approval, in every mode, unless the call is read-only. Tool
-results are scanned when they are reported.
+results are scanned when they are reported. The agent names its context itself, so the same rule
+applies for 30 minutes after any of its model requests or tool results contained likely
+injection, whether the call cites it or not.
 
 ### Stopping agents
 

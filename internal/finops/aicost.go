@@ -241,6 +241,9 @@ func (s *Service) AnalyzeAI(ctx context.Context, tx pgx.Tx, from, to time.Time, 
 		exts = append(exts, x)
 	}
 	erows.Close()
+	if err := erows.Err(); err != nil {
+		return nil, err
+	}
 	hrows, err := tx.Query(ctx, `SELECT e.name, COALESCE(sum(r.input_tokens),0), COALESCE(sum(r.output_tokens),0)
 		FROM ai_endpoints e LEFT JOIN ai_requests r ON r.endpoint_id=e.id AND r.status='succeeded' AND r.created_at >= $1 AND r.created_at < $2
 		WHERE e.deployment_kind='customer_hosted' GROUP BY e.name ORDER BY e.name`, from, to)

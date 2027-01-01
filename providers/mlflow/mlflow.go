@@ -213,9 +213,13 @@ func (p *Provider) Discover(ctx context.Context, cn provider.Connection) (*provi
 			Location  string `json:"artifact_location"`
 			Tags      []kv   `json:"tags"`
 		} `json:"experiments"`
+		Next string `json:"next_page_token"`
 	}
 	if _, err := c.Do(ctx, "POST", api+"/experiments/search", map[string]any{"max_results": 200, "view_type": "ALL"}, &exps); err != nil {
 		return nil, err
+	}
+	if exps.Next != "" {
+		o.NotRead("experiments discovered for the first 200 only", provider.Scope{Type: "mlflow.experiment"})
 	}
 	for _, e := range exps.Experiments {
 		ref := root + "/experiment/" + e.ID
@@ -225,9 +229,13 @@ func (p *Provider) Discover(ctx context.Context, cn provider.Connection) (*provi
 	}
 	var models struct {
 		Models []registeredModel `json:"registered_models"`
+		Next   string            `json:"next_page_token"`
 	}
 	if _, err := c.Do(ctx, "GET", api+"/registered-models/search?max_results=200", nil, &models); err != nil {
 		return nil, err
+	}
+	if models.Next != "" {
+		o.NotRead("registered models discovered for the first 200 only", provider.Scope{Type: "mlflow.registered_model"}, provider.Scope{Type: "mlflow.model_version"})
 	}
 	for _, m := range models.Models {
 		mref := root + "/model/" + m.Name
@@ -238,6 +246,8 @@ func (p *Provider) Discover(ctx context.Context, cn provider.Connection) (*provi
 		vs, err := versions(ctx, c, m.Name)
 		if err != nil {
 			o.NotRead("versions of "+m.Name+" not readable", provider.Scope{Under: mref + "/version/"})
+		} else if len(vs) == 50 {
+			o.NotRead("versions of "+m.Name+" discovered for the first 50 only", provider.Scope{Under: mref + "/version/"})
 		}
 		latest := ""
 		if len(vs) > 0 {

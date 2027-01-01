@@ -230,7 +230,7 @@ func cut(s string) string {
 
 func snippet(b []byte) string {
 	if len(b) > 200 {
-		return string(b[:200])
+		return strings.ToValidUTF8(string(b[:200]), "")
 	}
 	return string(b)
 }

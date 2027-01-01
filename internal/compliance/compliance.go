@@ -516,6 +516,9 @@ func (s *Service) applyRetention(ctx context.Context, tx pgx.Tx, tenantID, cellI
 		old = append(old, e)
 	}
 	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, nil, err
+	}
 	var blobs []string
 	for _, e := range old {
 		if _, err := tx.Exec(ctx, `SAVEPOINT ev`); err != nil {

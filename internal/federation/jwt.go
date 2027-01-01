@@ -17,6 +17,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/aetherion/aetherion/pkg/provider/netguard"
 )
 
 // Minimal, strict OpenID Connect ID token verification: RS256 and ES256 only, keys from the
@@ -50,6 +52,11 @@ type cached struct {
 	fetched time.Time
 }
 
+// idpHTTP reaches identity providers. Any organization owner can name one, so cloud metadata
+// and link-local addresses are refused; private addresses stay allowed because self-hosted
+// identity providers usually live there.
+var idpHTTP = (&netguard.Policy{}).Client(10 * time.Second)
+
 // Provider fetches and caches discovery documents and keys per issuer.
 type Provider struct {
 	HTTP  *http.Client
@@ -61,7 +68,7 @@ func (p *Provider) client() *http.Client {
 	if p.HTTP != nil {
 		return p.HTTP
 	}
-	return &http.Client{Timeout: 10 * time.Second}
+	return idpHTTP
 }
 
 func (p *Provider) getJSON(ctx context.Context, u string, out any) error {

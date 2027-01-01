@@ -63,6 +63,9 @@ func (s *Server) diagnostics(w http.ResponseWriter, r *http.Request) {
 			migs = append(migs, v)
 		}
 		rows.Close()
+		if err := rows.Err(); err != nil {
+			return err
+		}
 		b["migrations"] = migs
 		q := func(name, sql string) error {
 			rows, err := tx.Query(ctx, sql)

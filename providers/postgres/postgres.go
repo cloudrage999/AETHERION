@@ -267,6 +267,9 @@ func (p *Provider) Discover(ctx context.Context, c provider.Connection) (*provid
 		obs.Relationships = append(obs.Relationships, provider.RelationshipObservation{SrcRef: sref, DstRef: ref, Type: "contains", Method: provider.MethodObservedConfig, Confidence: 1})
 	}
 	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, classify("list roles", err)
+	}
 
 	type dbinfo struct {
 		name  string
@@ -289,6 +292,9 @@ func (p *Provider) Discover(ctx context.Context, c provider.Connection) (*provid
 		dbs = append(dbs, d)
 	}
 	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, classify("list databases", err)
+	}
 
 	inspected, skipped := []string{}, []string{}
 	others := 0
@@ -349,6 +355,9 @@ func discoverDatabase(ctx context.Context, conn *pgx.Conn, dref, sref string, ob
 		obs.Relationships = append(obs.Relationships, provider.RelationshipObservation{SrcRef: dref, DstRef: ref, Type: "contains", Method: provider.MethodObservedConfig, Confidence: 1})
 	}
 	rows.Close()
+	if err := rows.Err(); err != nil {
+		return classify("list schemas", err)
+	}
 
 	rows, err = conn.Query(ctx, `SELECT n.nspname, c.relname, c.relkind::text, c.reltuples::bigint, coalesce(pg_total_relation_size(c.oid), 0),
 		(SELECT count(*) FROM pg_index i WHERE i.indrelid=c.oid), c.relrowsecurity, coalesce(obj_description(c.oid, 'pg_class'), '')
@@ -387,6 +396,9 @@ func discoverDatabase(ctx context.Context, conn *pgx.Conn, dref, sref string, ob
 		obs.Relationships = append(obs.Relationships, provider.RelationshipObservation{SrcRef: dref + "/schema/" + schema, DstRef: ref, Type: "contains", Method: provider.MethodObservedConfig, Confidence: 1})
 	}
 	rows.Close()
+	if err := rows.Err(); err != nil {
+		return classify("list relations", err)
+	}
 
 	// Foreign keys: referencing table depends_on referenced table.
 	rows, err = conn.Query(ctx, `SELECT DISTINCT sn.nspname, s.relname, tn.nspname, t.relname, con.conname
@@ -408,6 +420,9 @@ func discoverDatabase(ctx context.Context, conn *pgx.Conn, dref, sref string, ob
 			Type: "depends_on", Method: provider.MethodObservedConfig, Confidence: 1})
 	}
 	rows.Close()
+	if err := rows.Err(); err != nil {
+		return classify("list foreign keys", err)
+	}
 
 	// Views depend on the relations they read (pg_depend through the rewrite rule).
 	rows, err = conn.Query(ctx, `SELECT DISTINCT vn.nspname, v.relname, tn.nspname, t.relname
@@ -431,6 +446,9 @@ func discoverDatabase(ctx context.Context, conn *pgx.Conn, dref, sref string, ob
 			Type: "depends_on", Method: provider.MethodObservedConfig, Confidence: 0.95})
 	}
 	rows.Close()
+	if err := rows.Err(); err != nil {
+		return classify("list view dependencies", err)
+	}
 
 	rows, err = conn.Query(ctx, `SELECT extname, extversion FROM pg_extension ORDER BY 1`)
 	if err != nil {
@@ -447,6 +465,9 @@ func discoverDatabase(ctx context.Context, conn *pgx.Conn, dref, sref string, ob
 		obs.Relationships = append(obs.Relationships, provider.RelationshipObservation{SrcRef: dref, DstRef: ref, Type: "contains", Method: provider.MethodObservedConfig, Confidence: 1})
 	}
 	rows.Close()
+	if err := rows.Err(); err != nil {
+		return classify("list extensions", err)
+	}
 	return nil
 }
 
@@ -568,6 +589,9 @@ func (p *Provider) Plan(ctx context.Context, c provider.Connection, r provider.C
 			plan.Changes = append(plan.Changes, provider.PlannedChange{Action: "delete", Type: "postgres.relation", ProviderRef: sref + "/rel/" + n, Detail: "relkind " + k})
 		}
 		rows.Close()
+		if err := rows.Err(); err != nil {
+			return nil, classify("inspect schema contents", err)
+		}
 		plan.Facts["contained_objects"] = len(objects)
 		plan.Facts["estimated_rows_lost"] = map[string]any{"value": rowsLost, "level": "estimate", "source": "pg_class.reltuples"}
 		stmt := "DROP SCHEMA " + qi(o.schema)
@@ -700,6 +724,9 @@ func maskPlan(ctx context.Context, conn *pgx.Conn, o op) (*masking.Plan, []srcCo
 		cols = append(cols, c)
 	}
 	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, nil, classify("inspect source columns", err)
+	}
 	if len(cols) == 0 {
 		return nil, nil, provider.Business("source table %s.%s does not exist or has no columns", o.sourceSchema, o.table)
 	}

@@ -119,6 +119,9 @@ func (s *Service) planReplacement(ctx context.Context, tx pgx.Tx, from, to strin
 		p.Dependents = append(p.Dependents, check(d))
 	}
 	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
 	// Environment bindings (upgrades and new resources resolve through them).
 	rows, err = tx.Query(ctx, `SELECT id::text, name, bindings FROM environments WHERE status NOT IN ('torn_down') AND bindings::text LIKE '%'||$1||'%' ORDER BY name`, from)
 	if err != nil {
@@ -147,6 +150,9 @@ func (s *Service) planReplacement(ctx context.Context, tx pgx.Tx, from, to strin
 		}
 	}
 	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
 	// Self-service actions whose template targets the connection.
 	rows, err = tx.Query(ctx, `SELECT id::text, name, coalesce(template->>'operation','') FROM selfservice_actions WHERE template->>'connection_id'=$1 ORDER BY name`, from)
 	if err != nil {
@@ -166,6 +172,9 @@ func (s *Service) planReplacement(ctx context.Context, tx pgx.Tx, from, to strin
 		p.Dependents = append(p.Dependents, check(d))
 	}
 	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
 	// Backup policies run the provider's backup support, so the provider must not change.
 	rows, err = tx.Query(ctx, `SELECT id::text, name FROM backup_policies WHERE connection_id=$1 AND enabled ORDER BY name`, from)
 	if err != nil {
@@ -184,6 +193,9 @@ func (s *Service) planReplacement(ctx context.Context, tx pgx.Tx, from, to strin
 		p.Dependents = append(p.Dependents, d)
 	}
 	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
 	p.Compatible = len(p.Blockers) == 0
 	return p, nil
 }
@@ -391,6 +403,9 @@ func (s *Service) RollbackReplacement(ctx context.Context, tx pgx.Tx, tenantID, 
 		items = append(items, it)
 	}
 	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, 0, err
+	}
 	skipped := 0
 	for _, it := range items {
 		var n int64

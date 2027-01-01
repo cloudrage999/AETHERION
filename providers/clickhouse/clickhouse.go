@@ -22,6 +22,9 @@ import (
 // Name is the provider identifier.
 const Name = "clickhouse"
 
+// maxTables bounds one discovery.
+const maxTables = 5000
+
 // Provider implements provider.Provider for ClickHouse.
 type Provider struct{}
 
@@ -48,7 +51,7 @@ func newClient(cn provider.Connection) (*client, error) {
 	if user == "" {
 		user = "default"
 	}
-	return &client{base: u, user: user, pass: cn.Secret, http: &http.Client{Timeout: 60 * time.Second, Transport: &http.Transport{Proxy: nil, DialContext: netguard.DialContext}}}, nil
+	return &client{base: u, user: user, pass: cn.Secret, http: &http.Client{CheckRedirect: netguard.SameHostRedirect, Timeout: 60 * time.Second, Transport: &http.Transport{Proxy: nil, DialContext: netguard.DialContext}}}, nil
 }
 
 // query runs SQL and decodes FORMAT JSON rows.
@@ -72,7 +75,7 @@ func (c *client) query(ctx context.Context, sql string, readonly bool) ([]map[st
 	if resp.StatusCode != 200 {
 		msg := strings.TrimSpace(string(b))
 		if len(msg) > 500 {
-			msg = msg[:500]
+			msg = strings.ToValidUTF8(msg[:500], "")
 		}
 		if strings.Contains(msg, "AUTHENTICATION_FAILED") || strings.Contains(msg, "Code: 516") || resp.StatusCode == 401 || resp.StatusCode == 403 {
 			return nil, provider.WithCode(provider.Permanent("authentication failed", nil), provider.CodeAuth)
@@ -167,9 +170,13 @@ func (p *Provider) Discover(ctx context.Context, cn provider.Connection) (*provi
 		rel(srv, ref)
 	}
 	tables, err := c.query(ctx, `SELECT database, name, engine, total_rows, total_bytes, partition_key, sorting_key FROM system.tables
-		WHERE database NOT IN ('system','information_schema','INFORMATION_SCHEMA') AND NOT is_temporary LIMIT 5000`, true)
+		WHERE database NOT IN ('system','information_schema','INFORMATION_SCHEMA') AND NOT is_temporary ORDER BY database, name LIMIT 5001`, true)
 	if err != nil {
 		return nil, err
+	}
+	if len(tables) > maxTables {
+		tables = tables[:maxTables]
+		o.NotRead(fmt.Sprintf("tables discovered for the first %d only", maxTables), provider.Scope{Type: "clickhouse.table"})
 	}
 	for _, t := range tables {
 		ref := srv + "/" + s(t["database"]) + "/" + s(t["name"])

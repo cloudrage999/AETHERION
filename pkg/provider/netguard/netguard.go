@@ -89,7 +89,7 @@ func (p *Policy) Check(a netip.Addr) error {
 	a = a.Unmap()
 	switch {
 	case in(p.Deny, a):
-		return &Refused{a.String(), "denied by the worker egress policy"}
+		return &Refused{a.String(), "denied by the egress policy"}
 	case len(p.Allow) > 0 && !in(p.Allow, a):
 		return &Refused{a.String(), "not in the worker egress allowlist (AETHER_WORKER_EGRESS_ALLOW)"}
 	case len(p.Allow) == 0 && in(DefaultDeny, a):
@@ -109,10 +109,11 @@ func Current() *Policy { return current.Load() }
 // Control is a net.Dialer Control hook enforcing the installed policy on the resolved
 // address of every TCP and UDP connection. Unix sockets are not network egress.
 func Control(network, address string, c syscall.RawConn) error {
-	return Current().control(network, address, c)
+	return Current().Control(network, address, c)
 }
 
-func (p *Policy) control(network, address string, _ syscall.RawConn) error {
+// Control enforces this policy from a net.Dialer.
+func (p *Policy) Control(network, address string, _ syscall.RawConn) error {
 	if p == nil || strings.HasPrefix(network, "unix") {
 		return nil
 	}
@@ -136,7 +137,7 @@ func DialContext(ctx context.Context, network, addr string) (net.Conn, error) {
 // DialContext dials through this policy rather than the installed one; for clients outside
 // the worker, such as the control plane's calls to a customer key service.
 func (p *Policy) DialContext(ctx context.Context, network, addr string) (net.Conn, error) {
-	return (&net.Dialer{Timeout: 15 * time.Second, Control: p.control}).DialContext(ctx, network, addr)
+	return (&net.Dialer{Timeout: 15 * time.Second, Control: p.Control}).DialContext(ctx, network, addr)
 }
 
 // IsRefused reports whether err (or an error it wraps) is a policy refusal.

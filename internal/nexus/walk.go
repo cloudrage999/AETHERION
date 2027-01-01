@@ -32,16 +32,20 @@ type reached struct {
 	methods []string
 }
 
-// walk follows live relationships from start, layer by layer. It keeps the best path per entity
+// walk follows live relationships from the starts, layer by layer. It keeps the best path per entity
 // instead of every path, because the number of paths grows exponentially in a dense graph.
-func walk(ctx context.Context, tx pgx.Tx, start string, maxDepth int, toDst, toSrc []string) (out []reached, truncated bool, err error) {
+func walk(ctx context.Context, tx pgx.Tx, starts []string, maxDepth int, toDst, toSrc []string) (out []reached, truncated bool, err error) {
 	type edge struct {
 		next, typ, method string
 		conf              float64
 	}
-	best := map[string]reached{start: {id: start, conf: 1}}
+	best := map[string]reached{}
+	for _, id := range starts {
+		best[id] = reached{id: id, conf: 1}
+	}
+	limit := maxReached + len(best)
 	edges := map[string][]edge{} // loaded once per entity
-	frontier := []string{start}
+	frontier := append([]string{}, starts...)
 	for depth := 1; depth <= maxDepth && len(frontier) > 0; depth++ {
 		var load []string
 		for _, id := range frontier {
@@ -83,7 +87,7 @@ func walk(ctx context.Context, tx pgx.Tx, start string, maxDepth int, toDst, toS
 				if n, ok := next[e.next]; ok && n.conf >= conf {
 					continue
 				}
-				if _, known := best[e.next]; !known && len(best)+len(next) > maxReached {
+				if _, known := best[e.next]; !known && len(best)+len(next) >= limit {
 					truncated = true
 					continue
 				}
@@ -96,7 +100,9 @@ func walk(ctx context.Context, tx pgx.Tx, start string, maxDepth int, toDst, toS
 			frontier = append(frontier, id)
 		}
 	}
-	delete(best, start)
+	for _, id := range starts {
+		delete(best, id)
+	}
 	for _, n := range best {
 		out = append(out, n)
 	}

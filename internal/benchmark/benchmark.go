@@ -372,6 +372,9 @@ func (s *Service) onRun(ctx context.Context, tx pgx.Tx, job *workflow.Job, resul
 		}
 	}
 	rows.Close()
+	if err := rows.Err(); err != nil {
+		return err
+	}
 	cmp := Compare(&res, prior, tol)
 	if _, err := tx.Exec(ctx, `UPDATE bench_runs SET status='succeeded', result=$2, comparison=$3, finished_at=now() WHERE id=$1`, in.RunID, result, cmp); err != nil {
 		return err

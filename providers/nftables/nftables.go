@@ -164,7 +164,7 @@ func (h *host) exec(ctx context.Context, cmd string) (string, error) {
 	if code != 0 {
 		msg := strings.TrimSpace(errOut + "\n" + out)
 		if len(msg) > 800 {
-			msg = msg[:800]
+			msg = strings.ToValidUTF8(msg[:800], "")
 		}
 		return out, provider.Business("command exited %d: %s", code, msg)
 	}

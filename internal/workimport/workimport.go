@@ -596,7 +596,7 @@ func (m *mapper) page(ctx context.Context, pg provider.WikiPage) error {
 		title = "Untitled"
 	}
 	if len(title) > 300 {
-		title = title[:300]
+		title = strings.ToValidUTF8(title[:300], "")
 	}
 	note := "Imported from the " + m.imp.Repository + " wiki"
 	if local != "" {

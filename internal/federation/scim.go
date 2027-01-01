@@ -646,6 +646,9 @@ func (s *Service) loadGroup(ctx context.Context, tx pgx.Tx, id string, withMembe
 			}
 			g.Members = append(g.Members, r)
 		}
+		if err := rows.Err(); err != nil {
+			return nil, nil, err
+		}
 	}
 	return g, members, nil
 }

@@ -97,7 +97,7 @@ func New(conn provider.Connection, agent string) (*Client, error) {
 		tc.RootCAs = pool
 	}
 	tr := &http.Transport{DialContext: netguard.DialContext, TLSClientConfig: tc, MaxIdleConns: 4, IdleConnTimeout: 30 * time.Second, TLSHandshakeTimeout: 10 * time.Second}
-	return &Client{Cfg: cfg, token: strings.TrimSpace(conn.Secret), http: &http.Client{Transport: tr, Timeout: 30 * time.Second}, agent: agent}, nil
+	return &Client{Cfg: cfg, token: strings.TrimSpace(conn.Secret), http: &http.Client{CheckRedirect: netguard.SameHostRedirect, Transport: tr, Timeout: 30 * time.Second}, agent: agent}, nil
 }
 
 // APIError is a Kubernetes Status response.

@@ -376,6 +376,9 @@ func (s *Service) Map(ctx context.Context, tx pgx.Tx) (*ServiceMap, error) {
 		m.Edges = append(m.Edges, MapEdge{From: a, To: b, Kind: "declared", Confidence: 1})
 	}
 	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
 	rows, err = tx.Query(ctx, `
 		WITH RECURSIVE walk(origin, id, depth, conf, path) AS (
 		  SELECT s.id, s.entity_id, 0, 1.0::double precision, ARRAY[s.entity_id] FROM ops_services s WHERE s.entity_id IS NOT NULL

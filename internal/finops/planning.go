@@ -304,6 +304,9 @@ func (s *Service) GetPlan(ctx context.Context, tx pgx.Tx, id string, cardIDs []s
 			}
 		}
 		rows.Close()
+		if err := rows.Err(); err != nil {
+			return nil, err
+		}
 		v.Delta = round2(v.Actual30d - v.Projected)
 		switch {
 		case v.Records == 0:

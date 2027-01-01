@@ -378,7 +378,7 @@ func (s *Service) execute(ctx context.Context, tenantID, cellID string, c ai.Cal
 			if in.StoreOutputs {
 				cr.Output = res.Content
 				if len(cr.Output) > 2048 {
-					cr.Output = cr.Output[:2048]
+					cr.Output = strings.ToValidUTF8(cr.Output[:2048], "")
 				}
 			}
 			results = append(results, cr)
