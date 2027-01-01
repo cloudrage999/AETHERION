@@ -302,7 +302,7 @@ func (s *Server) summary(w http.ResponseWriter, r *http.Request) {
 		var oldest, newest *time.Time
 		_ = tx.QueryRow(r.Context(), `SELECT min(last_discovery_at), max(last_discovery_at) FROM connections`).Scan(&oldest, &newest)
 		out["freshness"] = map[string]any{"oldest_discovery": oldest, "newest_discovery": newest}
-		recent, err := s.Changes.List(r.Context(), tx, "", 6)
+		recent, err := s.Changes.List(r.Context(), tx, "", "", 6)
 		out["recent_changes"] = recent
 		if err != nil {
 			return err
@@ -906,15 +906,29 @@ func (s *Server) graph(w http.ResponseWriter, r *http.Request) {
 
 // ---- changes ----
 
+// beforeID reads ?before=<id>: a list goes on with what is older than that entry.
+func beforeID(w http.ResponseWriter, r *http.Request) (string, bool) {
+	id := r.URL.Query().Get("before")
+	if id != "" && !ids.Valid(id) {
+		httpx.Fail(w, r, httpx.Errorf(400, "invalid", "before must be the id of a listed entry"))
+		return "", false
+	}
+	return id, true
+}
+
 func (s *Server) listChanges(w http.ResponseWriter, r *http.Request) {
 	t := s.org(w, r, authz.ChangeRead)
 	if t == nil {
 		return
 	}
+	before, ok := beforeID(w, r)
+	if !ok {
+		return
+	}
 	var cs []change.Change
 	err := s.tx(r, t, func(tx pgx.Tx) error {
 		var err error
-		cs, err = s.Changes.List(r.Context(), tx, r.URL.Query().Get("status"), httpx.QueryInt(r, "limit", 50, 1, 200))
+		cs, err = s.Changes.List(r.Context(), tx, r.URL.Query().Get("status"), before, httpx.QueryInt(r, "limit", 50, 1, 200))
 		return err
 	})
 	if err != nil {
@@ -1071,10 +1085,14 @@ func (s *Server) listRuns(w http.ResponseWriter, r *http.Request) {
 	if t == nil {
 		return
 	}
+	before, ok := beforeID(w, r)
+	if !ok {
+		return
+	}
 	var runs []workflow.Run
 	err := s.tx(r, t, func(tx pgx.Tx) error {
 		var err error
-		runs, err = s.Engine.ListRuns(r.Context(), tx, httpx.QueryInt(r, "limit", 50, 1, 200))
+		runs, err = s.Engine.ListRuns(r.Context(), tx, before, httpx.QueryInt(r, "limit", 50, 1, 200))
 		return err
 	})
 	if err != nil {
@@ -1155,10 +1173,14 @@ func (s *Server) listEvidence(w http.ResponseWriter, r *http.Request) {
 	if t == nil {
 		return
 	}
+	before, ok := beforeID(w, r)
+	if !ok {
+		return
+	}
 	var recs []evidence.Record
 	if err := s.tx(r, t, func(tx pgx.Tx) error {
 		var err error
-		recs, err = s.Evidence.List(r.Context(), tx, httpx.QueryInt(r, "limit", 50, 1, 200))
+		recs, err = s.Evidence.List(r.Context(), tx, before, httpx.QueryInt(r, "limit", 50, 1, 200))
 		return err
 	}); err != nil {
 		httpx.Fail(w, r, err)

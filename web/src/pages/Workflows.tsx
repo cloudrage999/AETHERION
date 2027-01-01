@@ -6,9 +6,10 @@ import { Link, useNavigate, useParams } from "react-router";
 import { api } from "@/lib/api";
 import { dateTime, shortId, timeAgo } from "@/lib/format";
 import { useOrg } from "@/lib/org";
+import { usePages } from "@/lib/pages";
 import type { DeadLetter, Page, Run } from "@/lib/types";
 import { Modal } from "@/components/Modal";
-import { Badge, Button, Card, Empty, ErrorBox, JsonView, KV, Mono, PageHeader, Spinner, StatusBadge, Tabs } from "@/components/ui";
+import { Badge, Button, Card, Empty, ErrorBox, JsonView, KV, Mono, MoreButton, PageHeader, Spinner, StatusBadge, Tabs } from "@/components/ui";
 
 function duration(a: string, b?: string) {
   if (!b) return "running";
@@ -81,18 +82,18 @@ function DeadLetters({ items, loading, error }: { items?: DeadLetter[]; loading:
 }
 
 function Runs() {
-  const { slug, base } = useOrg();
+  const { base } = useOrg();
   const navigate = useNavigate();
-  const q = useQuery({ queryKey: [slug, "workflows"], queryFn: () => api.get<Page<Run>>(`/orgs/${slug}/workflows?limit=200`), refetchInterval: 10_000 });
+  const q = usePages<Run>("workflows", {}, 10_000);
   return (
     <div>
       <Card bodyClass="p-0">
-        {q.isPending ? <Spinner /> : q.error ? <div className="p-4"><ErrorBox error={q.error} /></div> : q.data.items.length === 0 ? <Empty icon={<Workflow className="size-5" />} title="No workflow runs yet" /> : (
+        {q.isPending ? <Spinner /> : q.error ? <div className="p-4"><ErrorBox error={q.error} /></div> : q.items.length === 0 ? <Empty icon={<Workflow className="size-5" />} title="No workflow runs yet" /> : (
           <div className="overflow-x-auto">
             <table className="table-base">
               <thead><tr><th>Run</th><th>Kind</th><th>Subject</th><th>Status</th><th>Correlation</th><th>Duration</th><th>Started</th></tr></thead>
               <tbody>
-                {q.data.items.map((r) => (
+                {q.items.map((r) => (
                   <tr key={r.id} className="cursor-pointer" onClick={() => navigate(`${base}/workflows/${r.id}`)}>
                     <td><Mono>…{shortId(r.id)}</Mono></td>
                     <td><Badge tone="info">{r.kind}</Badge></td>
@@ -107,6 +108,7 @@ function Runs() {
             </table>
           </div>
         )}
+        <MoreButton q={q} />
       </Card>
     </div>
   );

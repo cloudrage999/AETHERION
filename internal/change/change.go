@@ -1106,9 +1106,10 @@ func (s *Service) Get(ctx context.Context, tx pgx.Tx, id string) (*Change, error
 }
 
 // List lists changes, optionally filtered by status.
-func (s *Service) List(ctx context.Context, tx pgx.Tx, status string, limit int) ([]Change, error) {
+func (s *Service) List(ctx context.Context, tx pgx.Tx, status, before string, limit int) ([]Change, error) {
 	rows, err := tx.Query(ctx, `SELECT `+changeCols+` FROM change_requests c JOIN connections cn ON cn.id=c.connection_id JOIN users u ON u.id=c.requested_by
-		WHERE ($1='' OR c.status=$1) ORDER BY c.created_at DESC LIMIT $2`, status, limit)
+		WHERE ($1='' OR c.status=$1) AND ($3='' OR (c.created_at,c.id) < (SELECT created_at,id FROM change_requests WHERE id=nullif($3,'')::uuid))
+		ORDER BY c.created_at DESC, c.id DESC LIMIT $2`, status, limit, before)
 	if err != nil {
 		return nil, err
 	}

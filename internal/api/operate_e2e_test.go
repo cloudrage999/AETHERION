@@ -3,11 +3,14 @@ package api_test
 import (
 	"context"
 	"encoding/json"
+	"net/http"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/jackc/pgx/v5"
+
+	"github.com/aetherion/aetherion/internal/events"
 )
 
 func inboxGroup(e *env, tok, kind, source string) map[string]any {
@@ -154,4 +157,73 @@ func TestAttentionInbox(t *testing.T) {
 func jsonOf(v any) string {
 	b, _ := json.Marshal(v)
 	return string(b)
+}
+
+func TestListsGoOnPastOnePage(t *testing.T) {
+	e := setup(t)
+	tok := e.login(adminEmail, adminPass)
+	conn := simConnection(e, tok, nil)
+	for n := 1; n <= 5; n++ {
+		e.waitTerminal(tok, "acme", scaleCheckout(e, tok, conn, "development", n+2, nil))
+	}
+	for _, list := range []string{"changes", "workflows", "evidence"} {
+		seen, before := map[string]bool{}, ""
+		for {
+			items := e.do("GET", acme+"/"+list+"?limit=2&before="+before, tok, nil, 200)["items"].([]any)
+			if len(items) == 0 {
+				break
+			}
+			for _, it := range items {
+				before = it.(map[string]any)["id"].(string)
+				if seen[before] {
+					t.Fatalf("%s: %s listed twice", list, before)
+				}
+				seen[before] = true
+			}
+		}
+		if all := e.do("GET", acme+"/"+list+"?limit=200", tok, nil, 200)["items"].([]any); len(seen) != len(all) || len(all) < 5 {
+			t.Fatalf("%s: %d entries page by page, %d at once", list, len(seen), len(all))
+		}
+		e.do("GET", acme+"/"+list+"?before=nonsense", tok, nil, 400)
+	}
+
+	// Old discovery runs are removed; runs of changes stay, because the change refers to them.
+	e.drive(func() bool {
+		return !strings.Contains(jsonOf(e.do("GET", acme+"/workflows?limit=200", tok, nil, 200)), `"status":"running"`)
+	})
+	ctx := context.Background()
+	if err := e.srv.DB.System(ctx, func(tx pgx.Tx) error {
+		_, err := tx.Exec(ctx, `UPDATE workflow_runs SET finished_at=now()-interval '40 days' WHERE status<>'running'`)
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.srv.Dispatcher.Prune(ctx, events.Retention); err != nil {
+		t.Fatal(err)
+	}
+	runs := jsonOf(e.do("GET", acme+"/workflows?limit=200", tok, nil, 200))
+	if strings.Contains(runs, `"kind":"discovery"`) || strings.Count(runs, `"kind":"change"`) != 5 {
+		t.Fatalf("after retention: %s", runs)
+	}
+}
+
+func TestMetricsToken(t *testing.T) {
+	e := setup(t)
+	get := func(auth string) int {
+		r, _ := http.NewRequest("GET", e.ts.URL+"/metrics", nil)
+		r.Header.Set("Authorization", auth)
+		res, err := http.DefaultClient.Do(r)
+		if err != nil {
+			t.Fatal(err)
+		}
+		res.Body.Close()
+		return res.StatusCode
+	}
+	if get("") != 200 {
+		t.Fatal("open unless a token is set")
+	}
+	e.srv.Cfg.MetricsToken = "scrape-me"
+	if get("") != 401 || get("Bearer wrong") != 401 || get("Bearer scrape-me") != 200 {
+		t.Fatal("the token decides")
+	}
 }

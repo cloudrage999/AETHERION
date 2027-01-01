@@ -10,6 +10,8 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+
+	"github.com/aetherion/aetherion/pkg/auditexport"
 )
 
 // GenesisHash is prev_hash of the first entry in every tenant chain.
@@ -60,12 +62,6 @@ func canonicalPayload(p map[string]any) ([]byte, error) {
 
 func sum(b []byte) string { h := sha256.Sum256(b); return hex.EncodeToString(h[:]) }
 
-// EntryHash computes the chained hash of a record.
-func EntryHash(prev string, seq int64, ts time.Time, actor, actorKind, action, target, outcome, payloadHash string) string {
-	b, _ := json.Marshal([]any{prev, seq, ts.UTC().Format(time.RFC3339Nano), actor, actorKind, action, target, outcome, payloadHash})
-	return sum(b)
-}
-
 // Append writes an entry inside tx. A per-tenant transaction advisory lock serialises the chain.
 func Append(ctx context.Context, tx pgx.Tx, tenantID, cellID string, e Entry) (*Record, error) {
 	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended('audit:' || $1, 0))`, tenantID); err != nil {
@@ -86,7 +82,7 @@ func Append(ctx context.Context, tx pgx.Tx, tenantID, cellID string, e Entry) (*
 	if r.Outcome == "" {
 		r.Outcome = "success"
 	}
-	r.EntryHash = EntryHash(r.PrevHash, r.Seq, r.TS, r.Actor, r.ActorKind, r.Action, r.Target, r.Outcome, r.PayloadHash)
+	r.EntryHash = auditexport.EntryHashV2(r.PrevHash, r.Seq, r.TS, r.Actor, r.ActorKind, r.Action, r.Target, r.Outcome, r.PayloadHash, r.RequestID)
 	_, err = tx.Exec(ctx, `INSERT INTO audit_log(tenant_id,seq,cell_id,ts,actor,actor_kind,action,target,outcome,request_id,payload,payload_hash,prev_hash,entry_hash)
 		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)`,
 		tenantID, r.Seq, cellID, r.TS, r.Actor, r.ActorKind, r.Action, r.Target, r.Outcome, r.RequestID, pb, r.PayloadHash, r.PrevHash, r.EntryHash)
@@ -160,7 +156,8 @@ func Verify(ctx context.Context, tx pgx.Tx, tenantID string) (*VerifyResult, err
 			fail("prev_hash does not match previous entry")
 		case sum(pb) != x.PayloadHash:
 			fail("payload does not match payload_hash")
-		case EntryHash(x.PrevHash, x.Seq, x.TS, x.Actor, x.ActorKind, x.Action, x.Target, x.Outcome, x.PayloadHash) != x.EntryHash:
+		case !auditexport.ValidEntry(&auditexport.Entry{PrevHash: x.PrevHash, Seq: x.Seq, TS: x.TS, Actor: x.Actor, ActorKind: x.ActorKind, Action: x.Action,
+			Target: x.Target, Outcome: x.Outcome, PayloadHash: x.PayloadHash, RequestID: x.RequestID, EntryHash: x.EntryHash}):
 			fail("entry_hash mismatch (fields modified)")
 		}
 		if !res.Valid {

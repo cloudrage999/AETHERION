@@ -1,13 +1,18 @@
 package api
 
 import (
+	"crypto/subtle"
 	"net/http"
+	"strings"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/prometheus/client_golang/prometheus/promhttp"
 
 	"github.com/aetherion/aetherion/internal/attention"
 	"github.com/aetherion/aetherion/internal/authz"
 	"github.com/aetherion/aetherion/internal/change"
+	"github.com/aetherion/aetherion/internal/platform/httpx"
+	"github.com/aetherion/aetherion/internal/platform/metrics"
 )
 
 // What waits for a person (internal/attention) and change freezes (internal/change/freeze.go).
@@ -58,4 +63,18 @@ func (s *Server) endFreeze(w http.ResponseWriter, r *http.Request) {
 		}
 		return f, s.auditTx(r, tx, t, "change_freeze.end", "change-freeze:"+id, map[string]any{"name": f.Name, "reason": in.Reason})
 	})
+}
+
+// metrics serves Prometheus metrics. They name organizations' activity only in numbers, but still
+// tell a stranger what is installed and how busy it is, so an exposed installation sets a token.
+func (s *Server) metrics(w http.ResponseWriter, r *http.Request) {
+	if want := s.Cfg.MetricsToken; want != "" {
+		got, _ := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
+		if subtle.ConstantTimeCompare([]byte(got), []byte(want)) != 1 {
+			w.Header().Set("WWW-Authenticate", "Bearer")
+			httpx.Fail(w, r, httpx.Errorf(401, "unauthorized", "metrics need the bearer token AETHER_METRICS_TOKEN"))
+			return
+		}
+	}
+	promhttp.HandlerFor(metrics.Registry, promhttp.HandlerOpts{}).ServeHTTP(w, r)
 }
