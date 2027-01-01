@@ -47,10 +47,10 @@ func TestFailTellsAWrongValueFromAnError(t *testing.T) {
 
 func TestFailTellsAnOutageFromAnError(t *testing.T) {
 	for err, want := range map[error]int{
-		&pgconn.PgError{Code: "57P01"}:                                  503,
-		&pgconn.PgError{Code: "08006"}:                                  503,
-		&pgconn.ConnectError{}:                                          503,
-		io.ErrUnexpectedEOF:                                             503,
+		&pgconn.PgError{Code: "57P01"}: 503,
+		&pgconn.PgError{Code: "08006"}: 503,
+		&pgconn.ConnectError{}:         503,
+		io.ErrUnexpectedEOF:            503,
 		&net.OpError{Op: "dial", Err: errors.New("connection refused")}: 503,
 		&pgconn.PgError{Code: "42P01"}:                                  500,
 		ErrNotFound:                                                     404, // a decision, not a failure
