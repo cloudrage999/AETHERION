@@ -3,8 +3,9 @@ import { BadgeCheck, Bug, FileSignature, PackageSearch, ShieldAlert } from "luci
 import { useState } from "react";
 import { api } from "@/lib/api";
 import { timeAgo } from "@/lib/format";
+import { loaded, usePaged } from "@/lib/pages";
 import { useOrg } from "@/lib/org";
-import { Badge, Card, Empty, ErrorBox, Mono, PageHeader, Spinner, Stat, Tabs } from "@/components/ui";
+import { Badge, Card, Empty, ErrorBox, Mono, MoreButton, PageHeader, Spinner, Stat, Tabs } from "@/components/ui";
 
 type Artifact = { id: string; name: string; digest: string; kind: string; created_at: string; sbom?: { format: string; spec_version: string; components: number; created_at: string } };
 type Check = { name: string; status: string; detail: string };
@@ -65,8 +66,8 @@ function ArtifactDetail({ a }: { a: Artifact }) {
 export default function SupplyChainPage() {
   const { slug, base } = useOrg();
   const [sel, setSel] = useState<string | null>(null);
-  const arts = useQuery({ queryKey: [slug, "sc-artifacts"], queryFn: () => api.get<{ items: Artifact[] }>(`${base}/artifacts`) });
-  const advs = useQuery({ queryKey: [slug, "sc-advisories"], queryFn: () => api.get<{ items: unknown[] }>(`${base}/advisories?limit=500`) });
+  const arts = usePaged<{ items: Artifact[] }>([slug, "sc-artifacts"], `${base}/artifacts`);
+  const advs = usePaged<{ items: { id: string }[] }>([slug, "sc-advisories"], `${base}/advisories`, { size: 500 });
   const items = arts.data?.items ?? [];
   const selected = items.find((a) => a.id === sel) ?? items[0];
   return (
@@ -74,8 +75,8 @@ export default function SupplyChainPage() {
       <PageHeader icon={<PackageSearch className="size-5" />} title="Supply Chain"
         subtitle="Artifacts by digest with SBOMs, vulnerability matching against imported OSV advisories, organization-key signatures, in-toto attestations and license policy, combined into one admission decision." />
       <div className="grid gap-4 sm:grid-cols-3">
-        <Stat label="Artifacts" value={`${items.length}`} hint={`${items.filter((a) => a.sbom).length} with an SBOM`} tone="info" icon={<PackageSearch className="size-4" />} />
-        <Stat label="Advisories imported" value={`${advs.data?.items.length ?? 0}${(advs.data?.items.length ?? 0) >= 500 ? "+" : ""}`} hint="OSV format, works air-gapped" tone="violet" icon={<Bug className="size-4" />} />
+        <Stat label="Artifacts" value={loaded(arts)} hint={`${items.filter((a) => a.sbom).length} with an SBOM`} tone="info" icon={<PackageSearch className="size-4" />} />
+        <Stat label="Advisories imported" value={loaded(advs)} hint="OSV format, works air-gapped" tone="violet" icon={<Bug className="size-4" />} />
         <Stat label="Signing" value="Org key" hint="ed25519 · cosign payload · DSSE" tone="success" icon={<FileSignature className="size-4" />} />
       </div>
       <div className="grid gap-6 xl:grid-cols-[360px_1fr]">
@@ -88,7 +89,7 @@ export default function SupplyChainPage() {
               </button></li>
             ))}</ul>
           )}
-        </Card>
+        <MoreButton q={arts} /></Card>
         {selected ? <ArtifactDetail key={selected.id} a={selected} /> : <div />}
       </div>
     </div>

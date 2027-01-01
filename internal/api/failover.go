@@ -31,12 +31,16 @@ func (s *Server) createFailoverPlan(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) getFailoverPlan(w http.ResponseWriter, r *http.Request) {
+	before, ok := beforeID(w, r)
+	if !ok {
+		return
+	}
 	s.opsTx(w, r, authz.BackupRead, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
 		p, err := s.Failover.GetPlan(r.Context(), tx, r.PathValue("id"))
 		if err != nil {
 			return nil, err
 		}
-		runs, err := s.Failover.Runs(r.Context(), tx, p.ID, 50)
+		runs, err := s.Failover.Runs(r.Context(), tx, p.ID, before, 50)
 		return map[string]any{"plan": p, "runs": runs}, err
 	})
 }

@@ -163,13 +163,13 @@ func withPermission(ctx context.Context, tx pgx.Tx, perm string) ([]string, erro
 }
 
 // Inbox lists a person's notifications in the tenant of tx.
-func Inbox(ctx context.Context, tx pgx.Tx, userID string, unreadOnly bool, limit int) ([]Notification, int, error) {
+func Inbox(ctx context.Context, tx pgx.Tx, userID string, unreadOnly bool, before string, limit int) ([]Notification, int, error) {
 	var unread int
 	if err := tx.QueryRow(ctx, `SELECT count(*) FROM notifications WHERE user_id=$1 AND read_at IS NULL`, userID).Scan(&unread); err != nil {
 		return nil, 0, err
 	}
 	rows, err := tx.Query(ctx, `SELECT id,kind,title,body,link,created_at,read_at FROM notifications
-		WHERE user_id=$1 AND (NOT $2 OR read_at IS NULL) ORDER BY created_at DESC LIMIT $3`, userID, unreadOnly, limit)
+		WHERE user_id=$1 AND (NOT $2 OR read_at IS NULL) AND ($4='' OR (created_at,id) < (SELECT created_at,id FROM notifications WHERE id=nullif($4,'')::uuid)) ORDER BY created_at DESC, id DESC LIMIT $3`, userID, unreadOnly, limit, before)
 	if err != nil {
 		return nil, 0, err
 	}

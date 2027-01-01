@@ -612,11 +612,11 @@ func (s *Service) GetToolCall(ctx context.Context, tx pgx.Tx, id string) (*ToolC
 }
 
 // ToolCalls lists calls, newest first.
-func (s *Service) ToolCalls(ctx context.Context, tx pgx.Tx, agentID, status string, limit int) ([]ToolCall, error) {
+func (s *Service) ToolCalls(ctx context.Context, tx pgx.Tx, agentID, status string, before string, limit int) ([]ToolCall, error) {
 	if limit <= 0 || limit > 500 {
 		limit = 100
 	}
-	rows, err := tx.Query(ctx, callSelect+` WHERE ($1='' OR c.agent_id::text=$1) AND ($2='' OR c.status=$2) ORDER BY c.created_at DESC LIMIT $3`, agentID, status, limit)
+	rows, err := tx.Query(ctx, callSelect+` WHERE ($1='' OR c.agent_id::text=$1) AND ($2='' OR c.status=$2) AND ($4='' OR (c.created_at,c.id) < (SELECT created_at,id FROM ai_tool_calls WHERE id=nullif($4,'')::uuid)) ORDER BY c.created_at DESC, c.id DESC LIMIT $3`, agentID, status, limit, before)
 	if err != nil {
 		return nil, err
 	}

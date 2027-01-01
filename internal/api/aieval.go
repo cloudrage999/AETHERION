@@ -39,8 +39,12 @@ func (s *Server) getEvalSuite(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) listEvalRuns(w http.ResponseWriter, r *http.Request) {
+	before, ok := beforeID(w, r)
+	if !ok {
+		return
+	}
 	s.aiRead(w, r, func(t *tenantCtx, tx pgx.Tx) (any, error) {
-		items, err := s.AIEval.Runs(r.Context(), tx, r.URL.Query().Get("suite"))
+		items, err := s.AIEval.Runs(r.Context(), tx, r.URL.Query().Get("suite"), before)
 		return map[string]any{"items": items}, err
 	})
 }

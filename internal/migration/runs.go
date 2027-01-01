@@ -227,8 +227,8 @@ func (s *Service) GetRun(ctx context.Context, tx pgx.Tx, migID, id string) (*Run
 }
 
 // Runs lists runs of a migration, newest first.
-func (s *Service) Runs(ctx context.Context, tx pgx.Tx, migID string) ([]Run, error) {
-	rows, err := tx.Query(ctx, `SELECT `+runCols+` FROM migration_runs WHERE migration_id=$1 ORDER BY started_at DESC LIMIT 200`, migID)
+func (s *Service) Runs(ctx context.Context, tx pgx.Tx, migID string, before string) ([]Run, error) {
+	rows, err := tx.Query(ctx, `SELECT `+runCols+` FROM migration_runs WHERE migration_id=$1 AND ($2='' OR (started_at,id) < (SELECT started_at,id FROM migration_runs WHERE id=nullif($2,'')::uuid)) ORDER BY started_at DESC, id DESC LIMIT 200`, migID, before)
 	if err != nil {
 		return nil, err
 	}
@@ -459,12 +459,13 @@ type Reject struct {
 }
 
 // Rejects lists dead-lettered records ("" = all statuses).
-func (s *Service) Rejects(ctx context.Context, tx pgx.Tx, migID, status string, limit int) ([]Reject, error) {
+func (s *Service) Rejects(ctx context.Context, tx pgx.Tx, migID, status, before string, limit int) ([]Reject, error) {
 	if limit <= 0 || limit > 1000 {
 		limit = 200
 	}
 	rows, err := tx.Query(ctx, `SELECT id,run_id,chunk_id,table_name,row_key,reason,row_data,status,created_at,resolved_at FROM migration_rejects
-		WHERE migration_id=$1 AND ($2='' OR status=$2) ORDER BY created_at DESC, table_name, row_key LIMIT $3`, migID, status, limit)
+		WHERE migration_id=$1 AND ($2='' OR status=$2) AND ($4='' OR (created_at,id) < (SELECT created_at,id FROM migration_rejects WHERE id=nullif($4,'')::uuid))
+		ORDER BY created_at DESC, id DESC LIMIT $3`, migID, status, limit, before)
 	if err != nil {
 		return nil, err
 	}

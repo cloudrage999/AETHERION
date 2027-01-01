@@ -14,8 +14,12 @@ import (
 // Automatic cost remediation for low-risk, pre-approved cases (CAP-FIN-014).
 
 func (s *Server) listRemediationPolicies(w http.ResponseWriter, r *http.Request) {
+	before, ok := beforeID(w, r)
+	if !ok {
+		return
+	}
 	s.opsTx(w, r, authz.CostRead, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
-		out, err := s.FinOps.Policies(r.Context(), tx)
+		out, err := s.FinOps.Policies(r.Context(), tx, before)
 		return map[string]any{"items": orEmpty(out), "automatable_kinds": finops.AutoRemediable}, err
 	})
 }

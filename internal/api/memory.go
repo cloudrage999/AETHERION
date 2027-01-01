@@ -31,9 +31,13 @@ func queryTime(r *http.Request, key string, def time.Time) (time.Time, error) {
 // ---- decisions and lessons ----
 
 func (s *Server) listDecisions(w http.ResponseWriter, r *http.Request) {
+	before, ok := beforeID(w, r)
+	if !ok {
+		return
+	}
 	q := r.URL.Query()
 	s.opsTx(w, r, authz.MemoryRead, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
-		out, err := s.Memory.Decisions(r.Context(), tx, q.Get("status"), q.Get("tag"), q.Get("subject_kind"), q.Get("subject_id"))
+		out, err := s.Memory.Decisions(r.Context(), tx, q.Get("status"), q.Get("tag"), q.Get("subject_kind"), q.Get("subject_id"), before)
 		return map[string]any{"items": out}, err
 	})
 }
@@ -79,9 +83,13 @@ func (s *Server) supersedeDecision(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) listLessons(w http.ResponseWriter, r *http.Request) {
+	before, ok := beforeID(w, r)
+	if !ok {
+		return
+	}
 	q := r.URL.Query()
 	s.opsTx(w, r, authz.MemoryRead, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
-		out, err := s.Memory.Lessons(r.Context(), tx, q.Get("tag"), q.Get("subject_kind"), q.Get("subject_id"))
+		out, err := s.Memory.Lessons(r.Context(), tx, q.Get("tag"), q.Get("subject_kind"), q.Get("subject_id"), before)
 		return map[string]any{"items": orEmpty(out)}, err
 	})
 }
@@ -219,9 +227,13 @@ func (s *Server) runDetectors(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) listFindings(w http.ResponseWriter, r *http.Request) {
+	before, ok := beforeID(w, r)
+	if !ok {
+		return
+	}
 	q := r.URL.Query()
 	s.opsTx(w, r, authz.MemoryRead, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
-		out, err := s.Memory.Findings(r.Context(), tx, q.Get("detector"), q.Get("status"))
+		out, err := s.Memory.Findings(r.Context(), tx, q.Get("detector"), q.Get("status"), before)
 		return map[string]any{"items": orEmpty(out)}, err
 	})
 }
@@ -241,8 +253,12 @@ func (s *Server) updateFinding(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) listUnknowns(w http.ResponseWriter, r *http.Request) {
+	before, ok := beforeID(w, r)
+	if !ok {
+		return
+	}
 	s.opsTx(w, r, authz.MemoryRead, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
-		out, err := s.Memory.Unknowns(r.Context(), tx, r.URL.Query().Get("status"))
+		out, err := s.Memory.Unknowns(r.Context(), tx, r.URL.Query().Get("status"), before)
 		return map[string]any{"items": orEmpty(out)}, err
 	})
 }

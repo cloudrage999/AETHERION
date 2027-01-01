@@ -25,7 +25,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-KRN-015` | Idempotency keys on API mutations and jobs | 🟡 prototype |  | `internal/workflow/workflow_test.go#TestEnqueueIsIdempotent`<br/>`internal/api/e2e_test.go#TestVerticalSlice` |
 | `CAP-KRN-016` | Bounded retries with transient/permanent/business error classification | 🟡 prototype |  | `internal/workflow/workflow_test.go#TestTransientRetryBackoffAndBudget`<br/>`internal/workflow/workflow_test.go#TestBackoffBounded` |
 | `CAP-KRN-017` | Versioned REST API with OpenAPI 3.1 contract | 🟡 prototype |  | `internal/api/openapi_test.go#TestOpenAPICoversRoutes` |
-| `CAP-KRN-018` | Consistent error model, pagination, filtering and optimistic concurrency | 🟡 prototype |  | `internal/api/e2e_test.go#TestVerticalSlice` |
+| `CAP-KRN-018` | Consistent error model, pagination, filtering and optimistic concurrency | 🟡 prototype |  | `internal/api/e2e_test.go#TestVerticalSlice`<br/>`internal/api/paging_e2e_test.go#TestPagesReachEveryRecord`<br/>`internal/api/paging_e2e_test.go#TestEveryPagedListTakesACursor` |
 | `CAP-KRN-019` | Rate limiting per client and per token | 🟡 prototype |  | `internal/platform/httpx/ratelimit_test.go#TestRateLimiterMiddleware` |
 | `CAP-KRN-020` | aeth CLI (login, context, discovery, plan, approve, run, logs, evidence, diagnostics) | 🟡 prototype |  | `cmd/aeth/main.go`<br/>`internal/api/cli_e2e_test.go#TestCLI` |
 | `CAP-KRN-021` | Go SDK for automation and extension authors | 🟡 prototype |  | `internal/api/sdk_e2e_test.go#TestSDKGo`<br/>`pkg/client/client.go`<br/>`pkg/client/zz_generated.go`<br/>`tools/sdkgen/main.go` |

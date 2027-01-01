@@ -4,9 +4,10 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { api } from "@/lib/api";
 import { timeAgo } from "@/lib/format";
+import { usePaged } from "@/lib/pages";
 import { useOrg } from "@/lib/org";
 import type { ActivityItem, AppNotification } from "@/lib/types";
-import { cx } from "./ui";
+import { cx, MoreButton } from "./ui";
 
 /** Personal inbox plus the organisation activity feed (CAP-ADM-003). */
 export function NotificationBell() {
@@ -16,12 +17,7 @@ export function NotificationBell() {
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<"inbox" | "activity">("inbox");
   const ref = useRef<HTMLDivElement>(null);
-  const inbox = useQuery({
-    queryKey: [slug, "notifications"],
-    queryFn: () => api.get<{ items: AppNotification[]; unread: number }>(`${base}/notifications?limit=30`),
-    refetchInterval: 30_000,
-    enabled: !!slug,
-  });
+  const inbox = usePaged<{ items: AppNotification[]; unread: number }>([slug, "notifications"], `${base}/notifications`, { refetch: 30_000, enabled: !!slug, size: 30 });
   const feed = useQuery({
     queryKey: [slug, "activity"],
     queryFn: () => api.get<{ items: ActivityItem[] }>(`${base}/activity?limit=30`),
@@ -71,7 +67,7 @@ export function NotificationBell() {
                     <span className="block text-[10.5px] text-ink-600">{timeAgo(n.created_at)}</span>
                   </span>
                 </button>
-              ))
+              )).concat(<MoreButton key="more" q={inbox} />)
             ) : (
               (feed.data?.items ?? []).map((a) => (
                 <div key={a.seq} className="border-b border-white/[0.04] px-3 py-2">

@@ -103,7 +103,7 @@ func TestDeadLetterReplay(t *testing.T) {
 	var dls []workflow.DeadLetter
 	_ = d.InTenant(ctx, tenant, func(tx pgx.Tx) error {
 		var err error
-		dls, err = e.DeadLetters(ctx, tx, false, 10)
+		dls, err = e.DeadLetters(ctx, tx, false, "", 10)
 		return err
 	})
 	if len(dls) != 2 {
@@ -147,7 +147,7 @@ func TestDeadLetterReplay(t *testing.T) {
 		t.Fatalf("normalized code must be kept: %q", code)
 	}
 	_ = d.InTenant(ctx, tenant, func(tx pgx.Tx) error {
-		dls, _ = e.DeadLetters(ctx, tx, false, 10)
+		dls, _ = e.DeadLetters(ctx, tx, false, "", 10)
 		return nil
 	})
 	if len(dls) != 1 {

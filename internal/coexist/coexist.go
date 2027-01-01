@@ -102,8 +102,8 @@ func (s *Service) Get(ctx context.Context, tx pgx.Tx, id string) (*Coexistence, 
 }
 
 // List lists coexistences, newest first.
-func (s *Service) List(ctx context.Context, tx pgx.Tx) ([]Coexistence, error) {
-	rows, err := tx.Query(ctx, `SELECT `+cols+` FROM migration_coexistence ORDER BY created_at DESC LIMIT 200`)
+func (s *Service) List(ctx context.Context, tx pgx.Tx, before string) ([]Coexistence, error) {
+	rows, err := tx.Query(ctx, `SELECT `+cols+` FROM migration_coexistence WHERE ($1='' OR (created_at,id) < (SELECT created_at,id FROM migration_coexistence WHERE id=nullif($1,'')::uuid)) ORDER BY created_at DESC, id DESC LIMIT 200`, before)
 	if err != nil {
 		return nil, err
 	}

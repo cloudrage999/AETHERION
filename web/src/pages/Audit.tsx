@@ -76,7 +76,7 @@ export default function Audit() {
                 ))}
               </tbody>
             </table>
-            {list.hasNextPage && <div className="p-3 text-center"><Button size="sm" loading={list.isFetchingNextPage} onClick={() => list.fetchNextPage()}>Load older</Button></div>}
+            {list.hasNextPage && <div className="p-3 text-center"><Button size="sm" loading={list.isFetchingNextPage} onClick={() => list.fetchNextPage()}>Load more</Button></div>}
           </div>
         )}
       </Card>

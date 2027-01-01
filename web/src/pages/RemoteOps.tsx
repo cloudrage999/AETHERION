@@ -1,11 +1,12 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { KeyRound, MonitorSmartphone, ShieldAlert, TerminalSquare, Timer } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
 import { timeAgo } from "@/lib/format";
+import { loaded, usePaged } from "@/lib/pages";
 import { useOrg } from "@/lib/org";
-import { Badge, Button, Card, Empty, ErrorBox, Mono, PageHeader, Spinner, Stat, Tabs } from "@/components/ui";
+import { Badge, Button, Card, Empty, ErrorBox, Mono, MoreButton, PageHeader, Spinner, Stat, Tabs } from "@/components/ui";
 
 type Target = { id: string; name: string; protocol: string; host: string; port: number; username: string; tier: string; credential_mode: string; require_approval: boolean; max_minutes: number; record: boolean; active_sessions: number };
 type Grant = { id: string; target_id: string; target_name: string; requested_by: string; reason: string; minutes: number; status: string; decided_by?: string; expires_at?: string; created_at: string };
@@ -18,9 +19,9 @@ export default function RemoteOpsPage() {
   const { slug, base, can } = useOrg();
   const qc = useQueryClient();
   const [tab, setTab] = useState<Tab>("targets");
-  const targets = useQuery({ queryKey: [slug, "rm-targets"], queryFn: () => api.get<{ items: Target[] }>(`${base}/remote/targets`) });
-  const grants = useQuery({ queryKey: [slug, "rm-grants"], queryFn: () => api.get<{ items: Grant[] }>(`${base}/remote/access-requests`), refetchInterval: 10000 });
-  const sessions = useQuery({ queryKey: [slug, "rm-sessions"], queryFn: () => api.get<{ items: Session[] }>(`${base}/remote/sessions`), refetchInterval: 10000 });
+  const targets = usePaged<{ items: Target[] }>([slug, "rm-targets"], `${base}/remote/targets`);
+  const grants = usePaged<{ items: Grant[] }>([slug, "rm-grants"], `${base}/remote/access-requests`, { refetch: 10000 });
+  const sessions = usePaged<{ items: Session[] }>([slug, "rm-sessions"], `${base}/remote/sessions`, { refetch: 10000 });
   const refresh = () => { void qc.invalidateQueries({ queryKey: [slug, "rm-grants"] }); void qc.invalidateQueries({ queryKey: [slug, "rm-sessions"] }); };
   const fail = (e: unknown) => toast.error((e as Error).message);
   const decide = useMutation({ mutationFn: (v: { id: string; action: "approve" | "deny" }) => api.post(`${base}/remote/access-requests/${v.id}/${v.action}`, {}), onSuccess: refresh, onError: fail });
@@ -41,7 +42,7 @@ export default function RemoteOpsPage() {
       <PageHeader icon={<TerminalSquare className="size-5" />} title="Remote access"
         subtitle="Time-boxed access to servers and desktops. Production access is approved by someone other than the requester. SSH uses short-lived certificates for your own key; RDP and VNC open through Guacamole with the credential encrypted for the gateway, so no browser or agent ever sees it." />
       <div className="grid gap-4 sm:grid-cols-4">
-        <Stat label="Targets" value={`${targets.data?.items.length ?? 0}`} hint="SSH, RDP, VNC" tone="info" icon={<MonitorSmartphone className="size-4" />} />
+        <Stat label="Targets" value={loaded(targets)} hint="SSH, RDP, VNC" tone="info" icon={<MonitorSmartphone className="size-4" />} />
         <Stat label="Active sessions" value={`${sx.filter((x) => x.status === "active").length}`} hint="right now" tone="violet" icon={<Timer className="size-4" />} />
         <Stat label="Pending requests" value={`${pending.length}`} hint="waiting for approval" tone="warning" icon={<KeyRound className="size-4" />} />
         <Stat label="Revoked" value={`${sx.filter((x) => x.status === "revoked").length}`} hint="recent sessions" tone="danger" icon={<ShieldAlert className="size-4" />} />
@@ -62,7 +63,7 @@ export default function RemoteOpsPage() {
                 </tr>
               ))}</tbody></table>
           )}
-        </Card>
+        <MoreButton q={targets} /></Card>
       )}
       {tab === "requests" && (
         <Card title="Access requests" bodyClass="p-0">
@@ -82,7 +83,7 @@ export default function RemoteOpsPage() {
                 </tr>
               ))}</tbody></table>
           )}
-        </Card>
+        <MoreButton q={grants} /></Card>
       )}
       {tab === "sessions" && (
         <Card title="Sessions" subtitle="Every ended session is sealed as evidence with its recording reference." bodyClass="p-0">
@@ -100,7 +101,7 @@ export default function RemoteOpsPage() {
                 </tr>
               ))}</tbody></table>
           )}
-        </Card>
+        <MoreButton q={sessions} /></Card>
       )}
     </div>
   );

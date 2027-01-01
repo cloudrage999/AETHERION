@@ -186,11 +186,11 @@ func (s *Service) GetVerification(ctx context.Context, tx pgx.Tx, id string) (*V
 }
 
 // Verifications lists a deployment's verifications, newest first.
-func (s *Service) Verifications(ctx context.Context, tx pgx.Tx, deploymentID string) ([]Verification, error) {
+func (s *Service) Verifications(ctx context.Context, tx pgx.Tx, deploymentID string, before string) ([]Verification, error) {
 	if !ids.Valid(deploymentID) {
 		return nil, db.ErrNotFound
 	}
-	rows, err := tx.Query(ctx, `SELECT `+verifyCols+` FROM dl_verifications WHERE deployment_id=$1 ORDER BY created_at DESC LIMIT 100`, deploymentID)
+	rows, err := tx.Query(ctx, `SELECT `+verifyCols+` FROM dl_verifications WHERE deployment_id=$1 AND ($2='' OR (created_at,id) < (SELECT created_at,id FROM dl_verifications WHERE id=nullif($2,'')::uuid)) ORDER BY created_at DESC, id DESC LIMIT 100`, deploymentID, before)
 	if err != nil {
 		return nil, err
 	}

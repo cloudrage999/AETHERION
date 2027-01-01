@@ -47,8 +47,12 @@ func (s *Server) pipelineHistory(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) listPipelineRuns(w http.ResponseWriter, r *http.Request) {
+	before, ok := beforeID(w, r)
+	if !ok {
+		return
+	}
 	s.opsTx(w, r, authz.DeliveryRead, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
-		out, err := s.Delivery.Runs(r.Context(), tx, delivery.RunFilter{PipelineID: r.PathValue("id"), Status: r.URL.Query().Get("status"), CommitSHA: r.URL.Query().Get("commit"), Limit: httpx.QueryInt(r, "limit", 50, 1, 500)})
+		out, err := s.Delivery.Runs(r.Context(), tx, delivery.RunFilter{Before: before, PipelineID: r.PathValue("id"), Status: r.URL.Query().Get("status"), CommitSHA: r.URL.Query().Get("commit"), Limit: httpx.QueryInt(r, "limit", 50, 1, 500)})
 		return map[string]any{"items": out}, err
 	})
 }
@@ -166,8 +170,12 @@ func (s *Server) pipelineWebhook(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) listReleases(w http.ResponseWriter, r *http.Request) {
+	before, ok := beforeID(w, r)
+	if !ok {
+		return
+	}
 	s.opsTx(w, r, authz.DeliveryRead, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
-		out, err := s.Delivery.Releases(r.Context(), tx, r.URL.Query().Get("service_id"), httpx.QueryInt(r, "limit", 50, 1, 200))
+		out, err := s.Delivery.Releases(r.Context(), tx, r.URL.Query().Get("service_id"), before, httpx.QueryInt(r, "limit", 50, 1, 200))
 		return map[string]any{"items": out}, err
 	})
 }
@@ -225,8 +233,12 @@ func (s *Server) serviceContext(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) listDeployments(w http.ResponseWriter, r *http.Request) {
+	before, ok := beforeID(w, r)
+	if !ok {
+		return
+	}
 	s.opsTx(w, r, authz.DeliveryRead, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
-		out, err := s.Delivery.Deployments(r.Context(), tx, r.URL.Query().Get("service_id"), r.URL.Query().Get("stage"), httpx.QueryInt(r, "limit", 50, 1, 500))
+		out, err := s.Delivery.Deployments(r.Context(), tx, r.URL.Query().Get("service_id"), r.URL.Query().Get("stage"), before, httpx.QueryInt(r, "limit", 50, 1, 500))
 		return map[string]any{"items": out}, err
 	})
 }
@@ -321,8 +333,12 @@ func (s *Server) verifyDeployment(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) listVerifications(w http.ResponseWriter, r *http.Request) {
+	before, ok := beforeID(w, r)
+	if !ok {
+		return
+	}
 	s.opsTx(w, r, authz.DeliveryRead, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
-		v, err := s.Delivery.Verifications(r.Context(), tx, r.PathValue("id"))
+		v, err := s.Delivery.Verifications(r.Context(), tx, r.PathValue("id"), before)
 		return map[string]any{"items": v}, err
 	})
 }

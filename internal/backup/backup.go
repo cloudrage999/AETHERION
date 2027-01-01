@@ -475,15 +475,16 @@ func (s *Service) Get(ctx context.Context, tx pgx.Tx, id string) (*Backup, error
 	if err != nil {
 		return nil, db.NotFound(err)
 	}
-	if b.Restores, err = s.Restores(ctx, tx, id, 50); err != nil {
+	if b.Restores, err = s.Restores(ctx, tx, id, "", 50); err != nil {
 		return nil, err
 	}
-	b.Copies, err = s.Copies(ctx, tx, id)
+	b.Copies, err = s.Copies(ctx, tx, id, "")
 	return b, err
 }
 
 // Filter narrows List.
 type Filter struct {
+	Before                         string // id of the last entry of the previous page
 	PolicyID, ConnectionID, Status string
 	Limit                          int
 }
@@ -494,8 +495,8 @@ func (s *Service) List(ctx context.Context, tx pgx.Tx, f Filter) ([]Backup, erro
 		f.Limit = 100
 	}
 	rows, err := tx.Query(ctx, `SELECT `+strings.Replace(backupCols, "b.manifest", "NULL::jsonb", 1)+backupFrom+`
-		WHERE ($1='' OR b.policy_id::text=$1) AND ($2='' OR b.connection_id::text=$2) AND ($3='' OR b.status=$3)
-		ORDER BY b.started_at DESC LIMIT $4`, f.PolicyID, f.ConnectionID, f.Status, f.Limit)
+		WHERE ($1='' OR b.policy_id::text=$1) AND ($2='' OR b.connection_id::text=$2) AND ($3='' OR b.status=$3) AND ($5='' OR (b.started_at,b.id) < (SELECT started_at,id FROM backups WHERE id=nullif($5,'')::uuid))
+		ORDER BY b.started_at DESC, b.id DESC LIMIT $4`, f.PolicyID, f.ConnectionID, f.Status, f.Limit, f.Before)
 	if err != nil {
 		return nil, err
 	}
@@ -503,9 +504,9 @@ func (s *Service) List(ctx context.Context, tx pgx.Tx, f Filter) ([]Backup, erro
 }
 
 // Restores lists restore runs of a backup ("" = all).
-func (s *Service) Restores(ctx context.Context, tx pgx.Tx, backupID string, limit int) ([]RestoreRun, error) {
+func (s *Service) Restores(ctx context.Context, tx pgx.Tx, backupID string, before string, limit int) ([]RestoreRun, error) {
 	rows, err := tx.Query(ctx, `SELECT id,backup_id,connection_id,purpose,schema_map,status,comparison,duration_ms,reason,requested_by,run_id::text,
-		error,started_at,finished_at,evidence_id::text FROM restore_runs WHERE ($1='' OR backup_id::text=$1) ORDER BY started_at DESC LIMIT $2`, backupID, limit)
+		error,started_at,finished_at,evidence_id::text FROM restore_runs WHERE ($1='' OR backup_id::text=$1) AND ($3='' OR (started_at,id) < (SELECT started_at,id FROM restore_runs WHERE id=nullif($3,'')::uuid)) ORDER BY started_at DESC, id DESC LIMIT $2`, backupID, limit, before)
 	if err != nil {
 		return nil, err
 	}

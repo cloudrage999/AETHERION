@@ -342,7 +342,7 @@ func (s *Service) Delivery(ctx context.Context, tx pgx.Tx, tenantID, serviceID s
 		if cur != nil {
 			ss.Running = &cur.Version
 		}
-		if ds, err := s.Deployments(ctx, tx, serviceID, st, 1); err != nil {
+		if ds, err := s.Deployments(ctx, tx, serviceID, st, "", 1); err != nil {
 			return nil, err
 		} else if len(ds) > 0 {
 			ss.Last = &ds[0]

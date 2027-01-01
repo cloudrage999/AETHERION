@@ -27,8 +27,12 @@ func (s *Server) putAgentSandbox(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) listAgentRuns(w http.ResponseWriter, r *http.Request) {
+	before, ok := beforeID(w, r)
+	if !ok {
+		return
+	}
 	s.aiRead(w, r, func(t *tenantCtx, tx pgx.Tx) (any, error) {
-		runs, err := s.AgentRuns.List(r.Context(), tx, r.PathValue("id"))
+		runs, err := s.AgentRuns.List(r.Context(), tx, r.PathValue("id"), before)
 		return map[string]any{"items": runs}, err
 	})
 }
@@ -50,8 +54,12 @@ func (s *Server) getAgentRun(w http.ResponseWriter, r *http.Request) {
 // ---- multi-agent workflows (CAP-AIF-012) ----
 
 func (s *Server) listAgentWorkflows(w http.ResponseWriter, r *http.Request) {
+	before, ok := beforeID(w, r)
+	if !ok {
+		return
+	}
 	s.aiRead(w, r, func(t *tenantCtx, tx pgx.Tx) (any, error) {
-		items, err := s.AgentRuns.Workflows(r.Context(), tx)
+		items, err := s.AgentRuns.Workflows(r.Context(), tx, before)
 		return map[string]any{"items": items}, err
 	})
 }

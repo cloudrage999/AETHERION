@@ -1,7 +1,7 @@
 import { FolderSync, Plus } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";
-import { FormModal, Loaded, num, useAct, useGet, who, type Field } from "@/components/kit";
+import { FormModal, Loaded, num, useAct, useGet, useList, who, type Field } from "@/components/kit";
 import { Modal } from "@/components/Modal";
 import { Badge, Button, Card, ErrorBox, Hash, KV, PageHeader, Spinner, StatusBadge, Tabs } from "@/components/ui";
 import { api } from "@/lib/api";
@@ -50,7 +50,7 @@ type Sub = { name: (id: string) => string; fields: Field[]; body: (v: Record<str
 
 function Files({ name, fields, body }: Sub) {
   const { can, slug } = useOrg();
-  const q = useGet<{ items: Transfer[]; bytes_last_24h: number }>("/transfers", { refetch: 5000 });
+  const q = useList<{ items: Transfer[]; bytes_last_24h: number }>("/transfers", { refetch: 5000 });
   const { act, busy } = useAct();
   const [adding, setAdding] = useState(false);
   const [sel, setSel] = useState<Transfer | null>(null);
@@ -76,7 +76,7 @@ function Files({ name, fields, body }: Sub) {
 
 function Trees({ name, fields, body }: Sub) {
   const { can } = useOrg();
-  const q = useGet<{ items: Tree[] }>("/tree-migrations", { refetch: 5000 });
+  const q = useList<{ items: Tree[] }>("/tree-migrations", { refetch: 5000 });
   const [adding, setAdding] = useState(false);
   const [sel, setSel] = useState<string | null>(null);
   return (

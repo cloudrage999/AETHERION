@@ -142,9 +142,9 @@ func scanCopy(r pgx.Row) (*Copy, error) {
 }
 
 // Copies lists a backup's copies and recoveries, newest first.
-func (s *Service) Copies(ctx context.Context, tx pgx.Tx, backupID string) ([]Copy, error) {
+func (s *Service) Copies(ctx context.Context, tx pgx.Tx, backupID string, before string) ([]Copy, error) {
 	rows, err := tx.Query(ctx, `SELECT `+copyCols+` FROM backup_copies x JOIN connections c ON c.id=x.connection_id
-		WHERE x.backup_id=$1 ORDER BY x.started_at DESC LIMIT 100`, backupID)
+		WHERE x.backup_id=$1 AND ($2='' OR (x.started_at,x.id) < (SELECT started_at,id FROM backup_copies WHERE id=nullif($2,'')::uuid)) ORDER BY x.started_at DESC, x.id DESC LIMIT 100`, backupID, before)
 	if err != nil {
 		return nil, err
 	}

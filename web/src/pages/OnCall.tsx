@@ -1,6 +1,6 @@
 import { PhoneCall, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
-import { FormModal, Loaded, num, opt, useAct, useGet, useMembers, type Field } from "@/components/kit";
+import { FormModal, Loaded, num, opt, useAct, useGet, useList, useMembers, type Field } from "@/components/kit";
 import { Modal } from "@/components/Modal";
 import { Badge, Button, Card, ErrorBox, Mono, PageHeader, StatusBadge, Tabs } from "@/components/ui";
 import { api } from "@/lib/api";
@@ -172,7 +172,7 @@ function Rules({ configure }: { configure: boolean }) {
 
 function Tasks() {
   const { can } = useOrg();
-  const q = useGet<{ items: Task[] }>("/ops-tasks");
+  const q = useList<{ items: Task[] }>("/ops-tasks");
   const members = useMembers();
   const { act, busy } = useAct();
   const [adding, setAdding] = useState(false);

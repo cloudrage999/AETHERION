@@ -40,8 +40,12 @@ func (s *Server) uploadQualityScan(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) listQualityScans(w http.ResponseWriter, r *http.Request) {
+	before, ok := beforeID(w, r)
+	if !ok {
+		return
+	}
 	s.opsTx(w, r, authz.QualityRead, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
-		out, err := s.Quality.Scans(r.Context(), tx, r.URL.Query().Get("repo"), r.URL.Query().Get("commit"), httpx.QueryInt(r, "limit", 50, 1, 500))
+		out, err := s.Quality.Scans(r.Context(), tx, r.URL.Query().Get("repo"), r.URL.Query().Get("commit"), before, httpx.QueryInt(r, "limit", 50, 1, 500))
 		return map[string]any{"items": out}, err
 	})
 }
@@ -54,8 +58,12 @@ func (s *Server) getQualityScan(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) listQualityFindings(w http.ResponseWriter, r *http.Request) {
+	before, ok := beforeID(w, r)
+	if !ok {
+		return
+	}
 	q := r.URL.Query()
-	f := quality.FindingFilter{ScanID: q.Get("scan_id"), Repo: q.Get("repo"), Commit: q.Get("commit"), Severity: q.Get("severity"), Status: q.Get("status"), Category: q.Get("category"), NewOnly: q.Get("new") == "true", Limit: httpx.QueryInt(r, "limit", 500, 1, 5000)}
+	f := quality.FindingFilter{Before: before, ScanID: q.Get("scan_id"), Repo: q.Get("repo"), Commit: q.Get("commit"), Severity: q.Get("severity"), Status: q.Get("status"), Category: q.Get("category"), NewOnly: q.Get("new") == "true", Limit: httpx.QueryInt(r, "limit", 500, 1, 5000)}
 	s.opsTx(w, r, authz.QualityRead, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
 		out, err := s.Quality.Findings(r.Context(), tx, f)
 		return map[string]any{"items": out}, err
@@ -98,8 +106,12 @@ func (s *Server) uploadCoverage(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) coverageTrend(w http.ResponseWriter, r *http.Request) {
+	before, ok := beforeID(w, r)
+	if !ok {
+		return
+	}
 	s.opsTx(w, r, authz.QualityRead, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
-		out, err := s.Quality.CoverageTrend(r.Context(), tx, r.URL.Query().Get("repo"), httpx.QueryInt(r, "limit", 30, 1, 500))
+		out, err := s.Quality.CoverageTrend(r.Context(), tx, r.URL.Query().Get("repo"), before, httpx.QueryInt(r, "limit", 30, 1, 500))
 		return map[string]any{"items": out}, err
 	})
 }
@@ -162,8 +174,12 @@ func (s *Server) uploadContract(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) listContracts(w http.ResponseWriter, r *http.Request) {
+	before, ok := beforeID(w, r)
+	if !ok {
+		return
+	}
 	s.opsTx(w, r, authz.QualityRead, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
-		out, err := s.Quality.Contracts(r.Context(), tx, r.URL.Query().Get("repo"), r.URL.Query().Get("name"), httpx.QueryInt(r, "limit", 50, 1, 500))
+		out, err := s.Quality.Contracts(r.Context(), tx, r.URL.Query().Get("repo"), r.URL.Query().Get("name"), before, httpx.QueryInt(r, "limit", 50, 1, 500))
 		return map[string]any{"items": out}, err
 	})
 }
@@ -189,8 +205,12 @@ func (s *Server) uploadProfile(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) listProfiles(w http.ResponseWriter, r *http.Request) {
+	before, ok := beforeID(w, r)
+	if !ok {
+		return
+	}
 	s.opsTx(w, r, authz.QualityRead, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
-		out, err := s.Quality.Profiles(r.Context(), tx, r.URL.Query().Get("repo"), r.URL.Query().Get("name"), httpx.QueryInt(r, "limit", 50, 1, 500))
+		out, err := s.Quality.Profiles(r.Context(), tx, r.URL.Query().Get("repo"), r.URL.Query().Get("name"), before, httpx.QueryInt(r, "limit", 50, 1, 500))
 		return map[string]any{"items": out}, err
 	})
 }

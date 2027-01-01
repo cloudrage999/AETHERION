@@ -243,7 +243,7 @@ func (s *Service) Context(ctx context.Context, tx pgx.Tx, serviceID string) (*Se
 	if c.Pipelines, err = s.Pipelines(ctx, tx, sv.ID); err != nil {
 		return nil, err
 	}
-	if c.Releases, err = s.Releases(ctx, tx, sv.ID, 10); err != nil {
+	if c.Releases, err = s.Releases(ctx, tx, sv.ID, "", 10); err != nil {
 		return nil, err
 	}
 	path, err := s.GetPath(ctx, tx, sv.ID)

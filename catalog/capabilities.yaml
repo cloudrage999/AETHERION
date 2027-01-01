@@ -213,7 +213,9 @@ domains:
         airgap: full
         evidence:
           - "internal/api/e2e_test.go#TestVerticalSlice"
-        notes: "Single error envelope with request IDs, offset pagination and filters. Optimistic concurrency (ETag/If-Match) not yet implemented."
+          - "internal/api/paging_e2e_test.go#TestPagesReachEveryRecord"
+          - "internal/api/paging_e2e_test.go#TestEveryPagedListTakesACursor"
+        notes: "Single error envelope with request IDs, filters, and cursor pagination on every list of records (offset for inventory). Optimistic concurrency (ETag/If-Match) not yet implemented."
       - id: CAP-KRN-019
         title: "Rate limiting per client and per token"
         mode: native

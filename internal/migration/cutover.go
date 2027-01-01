@@ -381,7 +381,7 @@ func (s *Service) Report(ctx context.Context, tx pgx.Tx, migID string) (*Report,
 	if err != nil {
 		return nil, err
 	}
-	runs, err := s.Runs(ctx, tx, migID)
+	runs, err := s.Runs(ctx, tx, migID, "")
 	if err != nil {
 		return nil, err
 	}

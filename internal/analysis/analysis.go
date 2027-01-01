@@ -214,8 +214,8 @@ func (s *Service) Get(ctx context.Context, tx pgx.Tx, id string) (*Analysis, err
 }
 
 // List returns recent analyses without results or logs.
-func (s *Service) List(ctx context.Context, tx pgx.Tx) ([]Analysis, error) {
-	rows, err := tx.Query(ctx, `SELECT `+cols+` FROM analyses ORDER BY created_at DESC LIMIT 100`)
+func (s *Service) List(ctx context.Context, tx pgx.Tx, before string) ([]Analysis, error) {
+	rows, err := tx.Query(ctx, `SELECT `+cols+` FROM analyses WHERE ($1='' OR (created_at,id) < (SELECT created_at,id FROM analyses WHERE id=nullif($1,'')::uuid)) ORDER BY created_at DESC, id DESC LIMIT 100`, before)
 	if err != nil {
 		return nil, err
 	}

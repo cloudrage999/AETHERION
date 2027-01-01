@@ -49,8 +49,12 @@ func (s *Server) createIntent(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) listIntents(w http.ResponseWriter, r *http.Request) {
+	before, ok := beforeID(w, r)
+	if !ok {
+		return
+	}
 	s.opsTx(w, r, authz.ChangeRead, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
-		xs, err := s.Intents.List(r.Context(), tx)
+		xs, err := s.Intents.List(r.Context(), tx, before)
 		return map[string]any{"items": xs}, err
 	})
 }

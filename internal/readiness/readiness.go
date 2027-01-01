@@ -337,9 +337,9 @@ func scan(r pgx.CollectableRow) (Evaluation, error) {
 }
 
 // List returns evaluations, newest first, optionally for one service.
-func (s *Service) List(ctx context.Context, tx pgx.Tx, serviceID string) ([]Evaluation, error) {
+func (s *Service) List(ctx context.Context, tx pgx.Tx, serviceID string, before string) ([]Evaluation, error) {
 	rows, err := tx.Query(ctx, `SELECT `+cols+` FROM readiness_evaluations e JOIN ops_services s ON s.id=e.service_id
-		WHERE $1 = '' OR e.service_id::text = $1 ORDER BY e.created_at DESC LIMIT 100`, serviceID)
+		WHERE ($1 = '' OR e.service_id::text = $1) AND ($2='' OR (e.created_at,e.id) < (SELECT created_at,id FROM readiness_evaluations WHERE id=nullif($2,'')::uuid)) ORDER BY e.created_at DESC, e.id DESC LIMIT 100`, serviceID, before)
 	if err != nil {
 		return nil, err
 	}

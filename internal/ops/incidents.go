@@ -286,6 +286,7 @@ func (s *Service) GetIncident(ctx context.Context, tx pgx.Tx, id string) (*Incid
 
 // IncidentFilter narrows Incidents.
 type IncidentFilter struct {
+	Before    string // id of the last entry of the previous page
 	Open      bool
 	ServiceID string
 	Limit     int
@@ -297,8 +298,8 @@ func (s *Service) Incidents(ctx context.Context, tx pgx.Tx, f IncidentFilter) ([
 		f.Limit = 100
 	}
 	rows, err := tx.Query(ctx, `SELECT `+incidentCols+` FROM incidents i LEFT JOIN ops_services sv ON sv.id=i.service_id
-		WHERE (NOT $1 OR i.status IN ('triggered','acknowledged','mitigated')) AND ($2='' OR i.service_id::text=$2)
-		ORDER BY i.started_at DESC LIMIT $3`, f.Open, f.ServiceID, f.Limit)
+		WHERE (NOT $1 OR i.status IN ('triggered','acknowledged','mitigated')) AND ($2='' OR i.service_id::text=$2) AND ($4='' OR (i.started_at,i.id) < (SELECT started_at,id FROM incidents WHERE id=nullif($4,'')::uuid))
+		ORDER BY i.started_at DESC, i.id DESC LIMIT $3`, f.Open, f.ServiceID, f.Limit, f.Before)
 	if err != nil {
 		return nil, err
 	}

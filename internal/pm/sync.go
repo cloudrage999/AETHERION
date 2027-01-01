@@ -209,12 +209,12 @@ func (s *Service) SetConnectorEnabled(ctx context.Context, tx pgx.Tx, tenantID, 
 }
 
 // Deliveries lists a connector's outbox, newest first.
-func (s *Service) Deliveries(ctx context.Context, tx pgx.Tx, id string) ([]map[string]any, error) {
+func (s *Service) Deliveries(ctx context.Context, tx pgx.Tx, id string, before string) ([]map[string]any, error) {
 	if _, err := s.Connector(ctx, tx, id); err != nil {
 		return nil, err
 	}
 	rows, err := tx.Query(ctx, `SELECT id::text, topic, dedup_key, status, attempts, last_status, last_error, created_at, delivered_at FROM pm_outbox
-		WHERE connector_id=$1 ORDER BY created_at DESC LIMIT 200`, id)
+		WHERE connector_id=$1 AND ($2='' OR (created_at,id) < (SELECT created_at,id FROM pm_outbox WHERE id=nullif($2,'')::uuid)) ORDER BY created_at DESC, id DESC LIMIT 200`, id, before)
 	if err != nil {
 		return nil, err
 	}

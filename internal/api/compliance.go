@@ -37,8 +37,12 @@ func (s *Server) exportAudit(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) listAnchors(w http.ResponseWriter, r *http.Request) {
+	before, ok := beforeID(w, r)
+	if !ok {
+		return
+	}
 	s.opsTx(w, r, authz.ComplianceRead, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
-		out, err := s.Compliance.Anchors(r.Context(), tx)
+		out, err := s.Compliance.Anchors(r.Context(), tx, before)
 		return map[string]any{"items": out}, err
 	})
 }
@@ -117,8 +121,12 @@ func (s *Server) complianceFrameworks(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) listAssessments(w http.ResponseWriter, r *http.Request) {
+	before, ok := beforeID(w, r)
+	if !ok {
+		return
+	}
 	s.opsTx(w, r, authz.ComplianceRead, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
-		out, err := s.Compliance.Assessments(r.Context(), tx, httpx.QueryInt(r, "limit", 50, 1, 200))
+		out, err := s.Compliance.Assessments(r.Context(), tx, before, httpx.QueryInt(r, "limit", 50, 1, 200))
 		return map[string]any{"items": out}, err
 	})
 }

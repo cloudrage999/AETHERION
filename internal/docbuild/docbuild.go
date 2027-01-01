@@ -222,8 +222,8 @@ func (s *Service) Get(ctx context.Context, tx pgx.Tx, id string) (*Build, error)
 }
 
 // List returns recent builds, optionally of one repository; logs are left out.
-func (s *Service) List(ctx context.Context, tx pgx.Tx, repo string) ([]Build, error) {
-	rows, err := tx.Query(ctx, `SELECT `+cols+` FROM doc_builds WHERE ($1='' OR repository=$1) ORDER BY created_at DESC LIMIT 100`, repo)
+func (s *Service) List(ctx context.Context, tx pgx.Tx, repo string, before string) ([]Build, error) {
+	rows, err := tx.Query(ctx, `SELECT `+cols+` FROM doc_builds WHERE ($1='' OR repository=$1) AND ($2='' OR (created_at,id) < (SELECT created_at,id FROM doc_builds WHERE id=nullif($2,'')::uuid)) ORDER BY created_at DESC, id DESC LIMIT 100`, repo, before)
 	if err != nil {
 		return nil, err
 	}

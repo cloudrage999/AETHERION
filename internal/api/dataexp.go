@@ -136,9 +136,13 @@ func (s *Server) importDataCSV(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) listDataQueries(w http.ResponseWriter, r *http.Request) {
+	before, ok := beforeID(w, r)
+	if !ok {
+		return
+	}
 	q := r.URL.Query()
 	s.opsTx(w, r, authz.DataRead, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
-		f := dataexp.QueryFilter{ProfileID: q.Get("profile_id"), Status: q.Get("status"), Kind: q.Get("kind"), Text: q.Get("q"),
+		f := dataexp.QueryFilter{Before: before, ProfileID: q.Get("profile_id"), Status: q.Get("status"), Kind: q.Get("kind"), Text: q.Get("q"),
 			RequestedBy: q.Get("requested_by"), Limit: httpx.QueryInt(r, "limit", 100, 1, 500)}
 		if q.Get("mine") == "true" {
 			f.RequestedBy = t.actor()

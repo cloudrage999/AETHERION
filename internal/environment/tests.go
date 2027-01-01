@@ -162,9 +162,9 @@ func (s *Service) Test(ctx context.Context, tx pgx.Tx, id string) (*BlueprintTes
 }
 
 // Tests lists test runs for a blueprint version, newest first.
-func (s *Service) Tests(ctx context.Context, tx pgx.Tx, blueprintID string) ([]BlueprintTest, error) {
+func (s *Service) Tests(ctx context.Context, tx pgx.Tx, blueprintID string, before string) ([]BlueprintTest, error) {
 	rows, err := tx.Query(ctx, `SELECT `+testCols+` FROM blueprint_tests t LEFT JOIN environments e ON e.id=t.environment_id
-		WHERE t.blueprint_id=$1 ORDER BY t.created_at DESC LIMIT 50`, blueprintID)
+		WHERE t.blueprint_id=$1 AND ($2='' OR (t.created_at,t.id) < (SELECT created_at,id FROM blueprint_tests WHERE id=nullif($2,'')::uuid)) ORDER BY t.created_at DESC, t.id DESC LIMIT 50`, blueprintID, before)
 	if err != nil {
 		return nil, err
 	}

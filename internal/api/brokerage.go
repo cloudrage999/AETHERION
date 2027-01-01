@@ -84,8 +84,12 @@ func (s *Server) putBrkSettings(w http.ResponseWriter, r *http.Request) {
 // ---- acquisition (CAP-BRK-009..011) ----
 
 func (s *Server) listBrkRequests(w http.ResponseWriter, r *http.Request) {
+	before, ok := beforeID(w, r)
+	if !ok {
+		return
+	}
 	s.opsTx(w, r, authz.BrokerRead, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
-		out, err := s.Brokerage.Requests(r.Context(), tx, r.URL.Query().Get("status"))
+		out, err := s.Brokerage.Requests(r.Context(), tx, r.URL.Query().Get("status"), before)
 		return map[string]any{"items": orEmpty(out)}, err
 	})
 }

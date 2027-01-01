@@ -1,7 +1,7 @@
 import { Bot, OctagonX, Plus } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { useStoredSecret } from "@/components/ConnectionTest";
-import { FieldInput, FormModal, list, Loaded, num, useAct, useGet, useMembers, who, type Field } from "@/components/kit";
+import { FieldInput, FormModal, list, Loaded, num, useAct, useGet, useList, useMembers, who, type Field } from "@/components/kit";
 import { Modal } from "@/components/Modal";
 import { Badge, Button, Card, CopyButton, ErrorBox, JsonView, KV, Mono, PageHeader, Spinner, StatusBadge, Tabs } from "@/components/ui";
 import { ApiError, api } from "@/lib/api";
@@ -102,7 +102,7 @@ function UsageCard() {
 function Calls() {
   const { can } = useOrg();
   const [status, setStatus] = useState("pending");
-  const q = useGet<{ items: ToolCall[] }>(`/ai/tool-calls?status=${status}`, { refetch: 5000 });
+  const q = useList<{ items: ToolCall[] }>(`/ai/tool-calls?status=${status}`, { refetch: 5000 });
   const { act, busy } = useAct();
   const go = (c: ToolCall, d: "approve" | "reject") => void act(d + c.id, (b) => api.post(`${b}/ai/tool-calls/${c.id}/${d}`, { note: "" }), d === "approve" ? "Approved" : "Turned down");
   return (

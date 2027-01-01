@@ -381,11 +381,11 @@ func (s *Service) GetDrill(ctx context.Context, tx pgx.Tx, id string) (*Drill, e
 }
 
 // Drills lists the drills of a plan, newest first.
-func (s *Service) Drills(ctx context.Context, tx pgx.Tx, planID string, limit int) ([]Drill, error) {
+func (s *Service) Drills(ctx context.Context, tx pgx.Tx, planID string, before string, limit int) ([]Drill, error) {
 	if limit <= 0 || limit > 200 {
 		limit = 50
 	}
-	rows, err := tx.Query(ctx, `SELECT `+drillCols+` FROM dr_drills WHERE plan_id::text=$1 ORDER BY started_at DESC LIMIT $2`, planID, limit)
+	rows, err := tx.Query(ctx, `SELECT `+drillCols+` FROM dr_drills WHERE plan_id::text=$1 AND ($3='' OR (started_at,id) < (SELECT started_at,id FROM dr_drills WHERE id=nullif($3,'')::uuid)) ORDER BY started_at DESC, id DESC LIMIT $2`, planID, limit, before)
 	if err != nil {
 		return nil, err
 	}

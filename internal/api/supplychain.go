@@ -15,8 +15,12 @@ import (
 // Supply-chain API (CAP-SEC-021/022/023/024/025).
 
 func (s *Server) listArtifacts(w http.ResponseWriter, r *http.Request) {
+	before, ok := beforeID(w, r)
+	if !ok {
+		return
+	}
 	s.opsTx(w, r, authz.SupplyChainRead, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
-		out, err := s.SupplyChain.Artifacts(r.Context(), tx, r.URL.Query().Get("q"), httpx.QueryInt(r, "limit", 100, 1, 500))
+		out, err := s.SupplyChain.Artifacts(r.Context(), tx, r.URL.Query().Get("q"), before, httpx.QueryInt(r, "limit", 100, 1, 500))
 		return map[string]any{"items": out}, err
 	})
 }
@@ -135,7 +139,7 @@ func (s *Server) verifyArtifact(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) listAdvisories(w http.ResponseWriter, r *http.Request) {
 	s.opsTx(w, r, authz.SupplyChainRead, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
-		out, err := s.SupplyChain.Advisories(r.Context(), tx, r.URL.Query().Get("q"), httpx.QueryInt(r, "limit", 100, 1, 500))
+		out, err := s.SupplyChain.Advisories(r.Context(), tx, r.URL.Query().Get("q"), r.URL.Query().Get("before"), httpx.QueryInt(r, "limit", 100, 1, 500))
 		return map[string]any{"items": out}, err
 	})
 }
@@ -157,8 +161,12 @@ func (s *Server) importAdvisories(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) listVulnExceptions(w http.ResponseWriter, r *http.Request) {
+	before, ok := beforeID(w, r)
+	if !ok {
+		return
+	}
 	s.opsTx(w, r, authz.SupplyChainRead, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
-		out, err := s.SupplyChain.Exceptions(r.Context(), tx)
+		out, err := s.SupplyChain.Exceptions(r.Context(), tx, before)
 		return map[string]any{"items": out}, err
 	})
 }

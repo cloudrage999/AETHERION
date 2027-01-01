@@ -721,11 +721,11 @@ func (s *Service) GetInvocation(ctx context.Context, tx pgx.Tx, id string) (*Inv
 }
 
 // Invocations lists recent invocations of an install.
-func (s *Service) Invocations(ctx context.Context, tx pgx.Tx, installID string, limit int) ([]Invocation, error) {
+func (s *Service) Invocations(ctx context.Context, tx pgx.Tx, installID string, before string, limit int) ([]Invocation, error) {
 	if limit <= 0 || limit > 500 {
 		limit = 50
 	}
-	rows, err := tx.Query(ctx, invocationSelect+` WHERE x.install_id=$1 ORDER BY x.created_at DESC LIMIT $2`, installID, limit)
+	rows, err := tx.Query(ctx, invocationSelect+` WHERE x.install_id=$1 AND ($3='' OR (x.created_at,x.id) < (SELECT created_at,id FROM ext_invocations WHERE id=nullif($3,'')::uuid)) ORDER BY x.created_at DESC, x.id DESC LIMIT $2`, installID, limit, before)
 	if err != nil {
 		return nil, err
 	}

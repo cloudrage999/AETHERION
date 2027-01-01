@@ -5,9 +5,10 @@ import { Link } from "react-router";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
 import { timeAgo } from "@/lib/format";
+import { loaded, usePaged } from "@/lib/pages";
 import { useOrg } from "@/lib/org";
 import { Modal } from "@/components/Modal";
-import { Badge, Button, Card, Empty, ErrorBox, Mono, PageHeader, Spinner, Stat } from "@/components/ui";
+import { Badge, Button, Card, Empty, ErrorBox, Mono, MoreButton, PageHeader, Spinner, Stat } from "@/components/ui";
 
 // Startup workspace (CAP-UXW-002): idea intake, requirements discovery, specification and
 // architecture proposals (CAP-S2P-001..004), then the hand-off to delivery and operations.
@@ -28,7 +29,7 @@ const prioTone = (p: string) => (p === "must" ? "danger" : p === "should" ? "war
 export default function StartupPage() {
   const { slug, base, can } = useOrg();
   const qc = useQueryClient();
-  const ideas = useQuery({ queryKey: [slug, "ideas"], queryFn: () => api.get<{ items: Idea[] }>(`${base}/product-ideas`) });
+  const ideas = usePaged<{ items: Idea[] }>([slug, "ideas"], `${base}/product-ideas`);
   const [sel, setSel] = useState<string>("");
   const [open, setOpen] = useState(false);
   const items = ideas.data?.items ?? [];
@@ -39,7 +40,7 @@ export default function StartupPage() {
         subtitle="From an idea to an accepted architecture: discovery questions, requirements, a reviewed specification and architecture proposals with their reasons. Rule-based; no AI needed."
         actions={can("project:write") && <Button variant="primary" icon={<Plus className="size-3.5" />} onClick={() => setOpen(true)}>New idea</Button>} />
       <div className="grid gap-4 sm:grid-cols-4">
-        <Stat label="Ideas" value={`${items.length}`} icon={<Lightbulb className="size-4" />} />
+        <Stat label="Ideas" value={loaded(ideas)} icon={<Lightbulb className="size-4" />} />
         <Stat label="In discovery" value={`${items.filter((i) => i.status === "discovering" || i.status === "intake").length}`} tone="info" icon={<ListChecks className="size-4" />} />
         <Stat label="Specified" value={`${items.filter((i) => i.status === "specified").length}`} tone="violet" icon={<FileText className="size-4" />} />
         <Stat label="Architecture accepted" value={`${items.filter((i) => i.status === "accepted").length}`} tone="success" icon={<CheckCircle2 className="size-4" />} />
@@ -57,7 +58,7 @@ export default function StartupPage() {
                 </button>
               </li>
             ))}</ul>
-          </Card>
+          <MoreButton q={ideas} /></Card>
           {current && <IdeaView key={current.id} idea={current} />}
         </div>
       )}
@@ -216,7 +217,7 @@ type Pipeline = { id: string; name: string; provider: string };
 function LaunchCard({ serviceId, constraints }: { serviceId: string; constraints: Constraints }) {
   const { slug, base } = useOrg();
   const dv = useQuery({ queryKey: [slug, "idea-dv", serviceId], queryFn: () => api.get<Delivery>(`${base}/ops/services/${serviceId}/delivery`) });
-  const rd = useQuery({ queryKey: [slug, "idea-rd", serviceId], queryFn: () => api.get<{ items: Readiness[] }>(`${base}/readiness-evaluations?service_id=${serviceId}`) });
+  const rd = usePaged<{ items: Readiness[] }>([slug, "idea-rd", serviceId], `${base}/readiness-evaluations?service_id=${serviceId}`);
   const pl = useQuery({ queryKey: [slug, "idea-pl", serviceId], queryFn: () => api.get<{ items: Pipeline[] }>(`${base}/pipelines?service_id=${serviceId}`) });
   const last = rd.data?.items[0];
   return (

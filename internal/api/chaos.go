@@ -13,8 +13,12 @@ import (
 // it needs change:create; deciding needs change:approve and a second person.
 
 func (s *Server) listFaultExperiments(w http.ResponseWriter, r *http.Request) {
+	before, ok := beforeID(w, r)
+	if !ok {
+		return
+	}
 	s.opsTx(w, r, authz.OpsRead, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
-		out, err := s.Chaos.List(r.Context(), tx)
+		out, err := s.Chaos.List(r.Context(), tx, before)
 		return map[string]any{"items": out}, err
 	})
 }

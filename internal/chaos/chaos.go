@@ -264,8 +264,8 @@ func (s *Service) Get(ctx context.Context, tx pgx.Tx, id string) (*Experiment, e
 }
 
 // List returns recent experiments without their probe samples.
-func (s *Service) List(ctx context.Context, tx pgx.Tx) ([]Experiment, error) {
-	rows, err := tx.Query(ctx, `SELECT `+cols+` FROM fault_experiments ORDER BY created_at DESC LIMIT 100`)
+func (s *Service) List(ctx context.Context, tx pgx.Tx, before string) ([]Experiment, error) {
+	rows, err := tx.Query(ctx, `SELECT `+cols+` FROM fault_experiments WHERE ($1='' OR (created_at,id) < (SELECT created_at,id FROM fault_experiments WHERE id=nullif($1,'')::uuid)) ORDER BY created_at DESC, id DESC LIMIT 100`, before)
 	if err != nil {
 		return nil, err
 	}

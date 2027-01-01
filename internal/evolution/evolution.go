@@ -258,8 +258,8 @@ func (s *Service) Get(ctx context.Context, tx pgx.Tx, id string) (*Path, error) 
 }
 
 // List lists paths, newest first.
-func (s *Service) List(ctx context.Context, tx pgx.Tx) ([]Path, error) {
-	rows, err := tx.Query(ctx, `SELECT id::text FROM evolution_paths ORDER BY created_at DESC LIMIT 200`)
+func (s *Service) List(ctx context.Context, tx pgx.Tx, before string) ([]Path, error) {
+	rows, err := tx.Query(ctx, `SELECT id::text FROM evolution_paths WHERE ($1='' OR (created_at,id) < (SELECT created_at,id FROM evolution_paths WHERE id=nullif($1,'')::uuid)) ORDER BY created_at DESC, id DESC LIMIT 200`, before)
 	if err != nil {
 		return nil, err
 	}

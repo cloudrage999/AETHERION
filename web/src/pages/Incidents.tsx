@@ -4,10 +4,11 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
 import { dateTime, timeAgo } from "@/lib/format";
+import { loaded, usePaged } from "@/lib/pages";
 import { useOrg } from "@/lib/org";
 import { useMembers } from "@/components/kit";
 import { StartRunbook } from "@/pages/OnCall";
-import { Badge, Button, Card, Empty, ErrorBox, Mono, PageHeader, Spinner, Stat, StatusBadge, Tabs } from "@/components/ui";
+import { Badge, Button, Card, Empty, ErrorBox, Mono, MoreButton, PageHeader, Spinner, Stat, StatusBadge, Tabs } from "@/components/ui";
 
 type Incident = {
   id: string; number: number; title: string; severity: string; status: string; impact: string; service?: string; commander_id?: string;
@@ -30,9 +31,9 @@ const open = (s: string) => ["triggered", "acknowledged", "mitigated"].includes(
 export default function IncidentsPage() {
   const { slug, base } = useOrg();
   const [tab, setTab] = useState<Tab>("incidents");
-  const incidents = useQuery({ queryKey: [slug, "incidents"], queryFn: () => api.get<{ items: Incident[] }>(`${base}/incidents`), refetchInterval: 5000 });
+  const incidents = usePaged<{ items: Incident[] }>([slug, "incidents"], `${base}/incidents`, { refetch: 5000 });
   const health = useQuery({ queryKey: [slug, "ops-health"], queryFn: () => api.get<{ items: Health[]; counts: Record<string, number> }>(`${base}/ops/health`), refetchInterval: 10000 });
-  const alerts = useQuery({ queryKey: [slug, "alerts", "firing"], queryFn: () => api.get<{ items: Alert[] }>(`${base}/alerts?status=firing`), refetchInterval: 5000 });
+  const alerts = usePaged<{ items: Alert[] }>([slug, "alerts", "firing"], `${base}/alerts?status=firing`, { refetch: 5000 });
   const live = (incidents.data?.items ?? []).filter((i) => open(i.status));
   const resolved = (incidents.data?.items ?? []).filter((i) => i.time_to_ack_seconds != null);
   const mtta = resolved.length ? resolved.reduce((a, i) => a + (i.time_to_ack_seconds ?? 0), 0) / resolved.length : undefined;
@@ -42,14 +43,14 @@ export default function IncidentsPage() {
       <PageHeader icon={<Siren className="size-5" />} title="Incidents & Reliability"
         subtitle="Deduplicated, routed alerts; incidents with a timeline, paging and evidence; SLOs, SLAs and service health computed from recorded facts." />
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Stat label="Open incidents" value={`${live.length}`} hint={`${live.filter((i) => i.status === "triggered").length} unacknowledged`} tone={live.length ? "danger" : "success"} icon={<Siren className="size-4" />} />
-        <Stat label="Firing alerts" value={`${alerts.data?.items.length ?? 0}`} hint="after dedup and suppression" tone={(alerts.data?.items.length ?? 0) ? "warning" : "success"} icon={<BellRing className="size-4" />} />
+        <Stat label="Open incidents" value={`${live.length}${incidents.hasNextPage ? "+" : ""}`} hint={`${live.filter((i) => i.status === "triggered").length} unacknowledged`} tone={live.length ? "danger" : "success"} icon={<Siren className="size-4" />} />
+        <Stat label="Firing alerts" value={loaded(alerts)} hint="after dedup and suppression" tone={(alerts.data?.items.length ?? 0) ? "warning" : "success"} icon={<BellRing className="size-4" />} />
         <Stat label="Service health" value={`${hc.healthy ?? 0} healthy`} hint={`${hc.degraded ?? 0} degraded · ${hc.down ?? 0} down · ${hc.unknown ?? 0} unknown`} tone={(hc.down ?? 0) ? "danger" : (hc.degraded ?? 0) ? "warning" : "success"} icon={<HeartPulse className="size-4" />} />
         <Stat label="Mean time to acknowledge" value={dur(mtta == null ? undefined : Math.round(mtta))} hint={`over ${resolved.length} incident(s)`} tone="violet" icon={<Activity className="size-4" />} />
       </div>
       <Tabs value={tab} onChange={setTab} tabs={[{ id: "incidents", label: "Incidents", count: live.length }, { id: "alerts", label: "Alerts" }, { id: "health", label: "Service health" },
         { id: "oncall", label: "On-call" }, { id: "slos", label: "SLOs" }]} />
-      {tab === "incidents" && <Incidents items={incidents.data?.items} pending={incidents.isPending} error={incidents.error} />}
+      {tab === "incidents" && <Incidents items={incidents.data?.items} pending={incidents.isPending} error={incidents.error} more={incidents} />}
       {tab === "alerts" && <Alerts />}
       {tab === "health" && <HealthView items={health.data?.items} pending={health.isPending} />}
       {tab === "oncall" && <OnCallView />}
@@ -58,7 +59,7 @@ export default function IncidentsPage() {
   );
 }
 
-function Incidents({ items, pending, error }: { items?: Incident[]; pending: boolean; error: unknown }) {
+function Incidents({ items, pending, error, more }: { items?: Incident[]; pending: boolean; error: unknown; more: Parameters<typeof MoreButton>[0]["q"] }) {
   const [sel, setSel] = useState<string | null>(null);
   return (
     <div className="grid gap-6 xl:grid-cols-[1fr_520px]">
@@ -79,7 +80,7 @@ function Incidents({ items, pending, error }: { items?: Incident[]; pending: boo
             ))}</tbody>
           </table>
         )}
-      </Card>
+      <MoreButton q={more} /></Card>
       {sel ? <IncidentDetail id={sel} /> : <Card title="Details"><Empty title="Select an incident" /></Card>}
     </div>
   );
@@ -164,7 +165,7 @@ function IncidentDetail({ id }: { id: string }) {
 function Alerts() {
   const { slug, base } = useOrg();
   const [status, setStatus] = useState("firing");
-  const q = useQuery({ queryKey: [slug, "alerts", status], queryFn: () => api.get<{ items: Alert[] }>(`${base}/alerts?status=${status}`), refetchInterval: 5000 });
+  const q = usePaged<{ items: Alert[] }>([slug, "alerts", status], `${base}/alerts?status=${status}`, { refetch: 5000 });
   return (
     <Card title="Alerts" subtitle="Repeats of an open alert only raise its count. Rules route, group into incidents, create tasks or suppress."
       actions={<Tabs value={status} onChange={setStatus} tabs={[{ id: "firing", label: "Firing" }, { id: "suppressed", label: "Suppressed" }, { id: "resolved", label: "Resolved" }]} />} bodyClass="p-0">
@@ -180,7 +181,7 @@ function Alerts() {
           ))}</tbody>
         </table>
       )}
-    </Card>
+    <MoreButton q={q} /></Card>
   );
 }
 

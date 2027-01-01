@@ -34,12 +34,16 @@ func (s *Server) createDRPlan(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) getDRPlan(w http.ResponseWriter, r *http.Request) {
+	before, ok := beforeID(w, r)
+	if !ok {
+		return
+	}
 	s.opsTx(w, r, authz.BackupRead, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
 		p, err := s.DR.GetPlan(r.Context(), tx, r.PathValue("id"))
 		if err != nil {
 			return nil, err
 		}
-		drills, err := s.DR.Drills(r.Context(), tx, p.ID, 50)
+		drills, err := s.DR.Drills(r.Context(), tx, p.ID, before, 50)
 		return map[string]any{"plan": p, "drills": drills}, err
 	})
 }

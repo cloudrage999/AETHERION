@@ -342,13 +342,13 @@ func (s *Service) CheckContract(ctx context.Context, tx pgx.Tx, tenantID, cellID
 }
 
 // ContractRuns lists recent contract checks of an API.
-func (s *Service) ContractRuns(ctx context.Context, tx pgx.Tx, apiRef string) ([]*ContractRun, error) {
+func (s *Service) ContractRuns(ctx context.Context, tx pgx.Tx, apiRef string, before string) ([]*ContractRun, error) {
 	a, err := s.GetAPI(ctx, tx, apiRef)
 	if err != nil {
 		return nil, err
 	}
 	rows, err := tx.Query(ctx, `SELECT c.id::text, c.api_id::text, v.version, c.commit_sha, c.total, c.passed, c.failed, c.results, c.created_by, c.created_at
-		FROM dp_contract_runs c JOIN dp_api_versions v ON v.id=c.version_id WHERE c.api_id=$1 ORDER BY c.created_at DESC LIMIT 50`, a.ID)
+		FROM dp_contract_runs c JOIN dp_api_versions v ON v.id=c.version_id WHERE c.api_id=$1 AND ($2='' OR (c.created_at,c.id) < (SELECT created_at,id FROM dp_contract_runs WHERE id=nullif($2,'')::uuid)) ORDER BY c.created_at DESC, c.id DESC LIMIT 50`, a.ID, before)
 	if err != nil {
 		return nil, err
 	}

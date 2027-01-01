@@ -496,6 +496,7 @@ func (s *Service) GetAlert(ctx context.Context, tx pgx.Tx, id string) (*Alert, e
 
 // AlertFilter narrows Alerts.
 type AlertFilter struct {
+	Before     string // id of the last entry of the previous page
 	Status     string
 	ServiceID  string
 	IncidentID string
@@ -508,7 +509,7 @@ func (s *Service) Alerts(ctx context.Context, tx pgx.Tx, f AlertFilter) ([]Alert
 		f.Limit = 100
 	}
 	rows, err := tx.Query(ctx, `SELECT `+alertCols+alertFrom+` WHERE ($1='' OR a.status=$1) AND ($2='' OR a.service_id::text=$2)
-		AND ($3='' OR a.incident_id::text=$3) ORDER BY a.last_at DESC LIMIT $4`, f.Status, f.ServiceID, f.IncidentID, f.Limit)
+		AND ($3='' OR a.incident_id::text=$3) AND ($5='' OR (a.last_at,a.id) < (SELECT last_at,id FROM alerts WHERE id=nullif($5,'')::uuid)) ORDER BY a.last_at DESC, a.id DESC LIMIT $4`, f.Status, f.ServiceID, f.IncidentID, f.Limit, f.Before)
 	if err != nil {
 		return nil, err
 	}

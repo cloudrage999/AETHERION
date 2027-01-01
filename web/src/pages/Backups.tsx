@@ -4,10 +4,11 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
 import { dateTime, timeAgo } from "@/lib/format";
+import { usePaged } from "@/lib/pages";
 import { useOrg } from "@/lib/org";
 import type { Backup, BackupCoverage, BackupPolicy, BackupPolicyReport, Connection, Page, RestoreRun } from "@/lib/types";
 import { Modal } from "@/components/Modal";
-import { Badge, Button, Card, Empty, ErrorBox, Mono, PageHeader, Spinner, Stat, StatusBadge, Tabs } from "@/components/ui";
+import { Badge, Button, Card, Empty, ErrorBox, Mono, MoreButton, PageHeader, Spinner, Stat, StatusBadge, Tabs } from "@/components/ui";
 
 type Tab = "backups" | "policies" | "report" | "coverage";
 
@@ -45,7 +46,7 @@ function Backups() {
   const { slug, base, can } = useOrg();
   const qc = useQueryClient();
   const [sel, setSel] = useState<string | null>(null);
-  const q = useQuery({ queryKey: [slug, "backups"], queryFn: () => api.get<Page<Backup>>(`${base}/backups`), refetchInterval: 5000 });
+  const q = usePaged<Page<Backup>>([slug, "backups"], `${base}/backups`, { refetch: 5000 });
   const verify = useMutation({ mutationFn: (id: string) => api.post(`${base}/backups/${id}/verify`), onSuccess: () => { toast.success("Restore test started"); void qc.invalidateQueries({ queryKey: [slug, "backups"] }); }, onError: (e) => toast.error((e as Error).message) });
   return (
     <div className="grid gap-6 xl:grid-cols-[1fr_440px]">
@@ -66,7 +67,7 @@ function Backups() {
             ))}</tbody>
           </table>
         )}
-      </Card>
+      <MoreButton q={q} /></Card>
       {sel ? <BackupDetail id={sel} /> : <Card title="Details"><Empty title="Select a backup" /></Card>}
     </div>
   );

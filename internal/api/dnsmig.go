@@ -13,8 +13,12 @@ import (
 // DNS zone, endpoint and certificate migrations (CAP-MIG-033).
 
 func (s *Server) listDNSMigrations(w http.ResponseWriter, r *http.Request) {
+	before, ok := beforeID(w, r)
+	if !ok {
+		return
+	}
 	s.opsTx(w, r, authz.MigrationRead, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
-		out, err := s.DNSMigrations.List(r.Context(), tx)
+		out, err := s.DNSMigrations.List(r.Context(), tx, before)
 		return map[string]any{"items": out}, err
 	})
 }

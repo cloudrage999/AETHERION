@@ -13,8 +13,12 @@ import (
 // Work migrations from a forge (CAP-MIG-031).
 
 func (s *Server) listWorkImports(w http.ResponseWriter, r *http.Request) {
+	before, ok := beforeID(w, r)
+	if !ok {
+		return
+	}
 	s.opsTx(w, r, authz.WorkRead, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
-		out, err := s.WorkImports.List(r.Context(), tx)
+		out, err := s.WorkImports.List(r.Context(), tx, before)
 		return map[string]any{"items": out}, err
 	})
 }

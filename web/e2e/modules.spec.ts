@@ -47,6 +47,29 @@ test("work: a ticket goes through a sprint", async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+test("a long list loads further pages", async ({ page }) => {
+  await login(page);
+  await go(page, "work");
+  const label = `bulk-${tag}`;
+  const made = await page.evaluate(async (l) => {
+    const headers = { Authorization: `Bearer ${sessionStorage.getItem("aether.token") ?? localStorage.getItem("aether.token")}`, "Content-Type": "application/json" };
+    const r = await Promise.all(Array.from({ length: 205 }, (_, i) => fetch("/api/v1/orgs/acme/work/items", { method: "POST", headers, body: JSON.stringify({ type: "task", title: `${l} ${i}`, status: "todo" }) })));
+    return r.filter((x) => x.ok).length;
+  }, label);
+  expect(made).toBe(205);
+  await page.reload();
+  await page.getByLabel("Search tickets").fill(label);
+  await expect(page.getByText("The first 200 of 205. The list shows all of them.")).toBeVisible();
+  await page.getByRole("button", { name: "List", exact: true }).click();
+  const rows = page.locator("main tbody tr");
+  await expect(rows).toHaveCount(100);
+  await page.getByRole("button", { name: "Load more" }).click();
+  await expect(rows).toHaveCount(200);
+  await page.getByRole("button", { name: "Load more" }).click();
+  await expect(rows).toHaveCount(205);
+  await expect(page.getByRole("button", { name: "Load more" })).toHaveCount(0);
+});
+
 test("on-call: a schedule pages, and a runbook is followed in an incident", async ({ page }) => {
   const errors = watchErrors(page);
   await login(page);

@@ -165,11 +165,11 @@ func (s *Service) decorateRelease(ctx context.Context, tx pgx.Tx, r *Release) er
 }
 
 // Releases lists a service's releases, newest first.
-func (s *Service) Releases(ctx context.Context, tx pgx.Tx, serviceID string, limit int) ([]Release, error) {
+func (s *Service) Releases(ctx context.Context, tx pgx.Tx, serviceID string, before string, limit int) ([]Release, error) {
 	if limit <= 0 || limit > 200 {
 		limit = 50
 	}
-	rows, err := tx.Query(ctx, `SELECT `+releaseCols+` FROM dl_releases WHERE $1='' OR service_id::text=$1 ORDER BY created_at DESC LIMIT $2`, serviceID, limit)
+	rows, err := tx.Query(ctx, `SELECT `+releaseCols+` FROM dl_releases WHERE ($1='' OR service_id::text=$1) AND ($3='' OR (created_at,id) < (SELECT created_at,id FROM dl_releases WHERE id=nullif($3,'')::uuid)) ORDER BY created_at DESC, id DESC LIMIT $2`, serviceID, limit, before)
 	if err != nil {
 		return nil, err
 	}
@@ -398,11 +398,11 @@ func (s *Service) GetDeployment(ctx context.Context, tx pgx.Tx, id string) (*Dep
 }
 
 // Deployments lists deployments, newest first.
-func (s *Service) Deployments(ctx context.Context, tx pgx.Tx, serviceID, stage string, limit int) ([]Deployment, error) {
+func (s *Service) Deployments(ctx context.Context, tx pgx.Tx, serviceID, stage string, before string, limit int) ([]Deployment, error) {
 	if limit <= 0 || limit > 500 {
 		limit = 100
 	}
-	rows, err := tx.Query(ctx, `SELECT `+deployCols+deployFrom+` WHERE ($1='' OR d.service_id::text=$1) AND ($2='' OR d.stage=$2) ORDER BY d.created_at DESC LIMIT $3`, serviceID, stage, limit)
+	rows, err := tx.Query(ctx, `SELECT `+deployCols+deployFrom+` WHERE ($1='' OR d.service_id::text=$1) AND ($2='' OR d.stage=$2) AND ($4='' OR (d.created_at,d.id) < (SELECT created_at,id FROM dl_deployments WHERE id=nullif($4,'')::uuid)) ORDER BY d.created_at DESC, d.id DESC LIMIT $3`, serviceID, stage, limit, before)
 	if err != nil {
 		return nil, err
 	}

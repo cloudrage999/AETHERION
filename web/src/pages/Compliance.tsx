@@ -4,8 +4,9 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
 import { dateTime, timeAgo } from "@/lib/format";
+import { usePaged } from "@/lib/pages";
 import { useOrg } from "@/lib/org";
-import { Badge, Button, Card, Empty, ErrorBox, Mono, PageHeader, Spinner, Stat, StatusBadge, Tabs } from "@/components/ui";
+import { Badge, Button, Card, Empty, ErrorBox, Mono, MoreButton, PageHeader, Spinner, Stat, StatusBadge, Tabs } from "@/components/ui";
 
 type Result = { control: string; title: string; category: string; status: string; detail: string; mappings: { framework: string; clause: string }[] };
 type Summary = { pass: number; fail: number; not_applicable: number; unknown: number; score: number };
@@ -128,7 +129,7 @@ function AuditRetention({ anchors }: { anchors?: AnchorCheck[] }) {
 
 function Assessments() {
   const { slug, base } = useOrg();
-  const q = useQuery({ queryKey: [slug, "assessments"], queryFn: () => api.get<{ items: Assessment[] }>(`${base}/compliance/assessments`) });
+  const q = usePaged<{ items: Assessment[] }>([slug, "assessments"], `${base}/compliance/assessments`);
   return (
     <Card title="Assessments" subtitle="Point-in-time evidence collection; a control that newly fails raises an alert. A daily run happens automatically." bodyClass="p-0">
       {q.isPending ? <Spinner /> : q.error ? <ErrorBox error={q.error} /> : !q.data.items.length ? <Empty icon={<FileCheck2 className="size-5" />} title="No assessments yet" /> : (
@@ -141,6 +142,6 @@ function Assessments() {
           ))}</tbody>
         </table>
       )}
-    </Card>
+    <MoreButton q={q} /></Card>
   );
 }

@@ -332,6 +332,7 @@ func (s *Service) Query(ctx context.Context, tx pgx.Tx, id string, canUnmask boo
 
 // QueryFilter filters query history.
 type QueryFilter struct {
+	Before                                     string // id of the last entry of the previous page
 	ProfileID, Status, Kind, Text, RequestedBy string
 	Limit                                      int
 }
@@ -342,8 +343,8 @@ func (s *Service) Queries(ctx context.Context, tx pgx.Tx, f QueryFilter) ([]Quer
 		f.Limit = 100
 	}
 	rows, err := tx.Query(ctx, querySelect+` WHERE ($1='' OR q.profile_id::text=$1) AND ($2='' OR q.status=$2) AND ($3='' OR q.kind=$3)
-		AND ($4='' OR q.sql ILIKE '%'||$4||'%') AND ($5='' OR q.requested_by=$5) ORDER BY q.created_at DESC LIMIT $6`,
-		f.ProfileID, f.Status, f.Kind, f.Text, f.RequestedBy, f.Limit)
+		AND ($4='' OR q.sql ILIKE '%'||$4||'%') AND ($5='' OR q.requested_by=$5) AND ($7='' OR (q.created_at,q.id) < (SELECT created_at,id FROM dx_queries WHERE id=nullif($7,'')::uuid)) ORDER BY q.created_at DESC, q.id DESC LIMIT $6`,
+		f.ProfileID, f.Status, f.Kind, f.Text, f.RequestedBy, f.Limit, f.Before)
 	if err != nil {
 		return nil, err
 	}

@@ -205,8 +205,8 @@ func (s *Service) Get(ctx context.Context, tx pgx.Tx, id string) (*Import, error
 }
 
 // List lists imports, newest first.
-func (s *Service) List(ctx context.Context, tx pgx.Tx) ([]Import, error) {
-	rows, err := tx.Query(ctx, `SELECT `+cols+` FROM work_imports ORDER BY created_at DESC LIMIT 200`)
+func (s *Service) List(ctx context.Context, tx pgx.Tx, before string) ([]Import, error) {
+	rows, err := tx.Query(ctx, `SELECT `+cols+` FROM work_imports WHERE ($1='' OR (created_at,id) < (SELECT created_at,id FROM work_imports WHERE id=nullif($1,'')::uuid)) ORDER BY created_at DESC, id DESC LIMIT 200`, before)
 	if err != nil {
 		return nil, err
 	}

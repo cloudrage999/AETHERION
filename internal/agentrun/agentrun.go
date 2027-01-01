@@ -209,8 +209,8 @@ func (s *Service) Get(ctx context.Context, tx pgx.Tx, id string) (*Run, error) {
 }
 
 // List returns an agent's runs, newest first.
-func (s *Service) List(ctx context.Context, tx pgx.Tx, agentID string) ([]Run, error) {
-	rows, err := tx.Query(ctx, `SELECT `+runCols+` FROM agent_runs WHERE agent_id::text=$1 ORDER BY created_at DESC LIMIT 200`, agentID)
+func (s *Service) List(ctx context.Context, tx pgx.Tx, agentID string, before string) ([]Run, error) {
+	rows, err := tx.Query(ctx, `SELECT `+runCols+` FROM agent_runs WHERE agent_id::text=$1 AND ($2='' OR (created_at,id) < (SELECT created_at,id FROM agent_runs WHERE id=nullif($2,'')::uuid)) ORDER BY created_at DESC, id DESC LIMIT 200`, agentID, before)
 	if err != nil {
 		return nil, err
 	}

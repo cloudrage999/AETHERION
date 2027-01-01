@@ -58,7 +58,14 @@ It does not mean that the account may do everything you plan: discovery and chan
 
 ## Keeping an installation tidy
 
-- Lists of changes, workflow runs and evidence go on with `?before=<id of the last entry>`.
+- Lists of records (changes, runs, incidents, alerts, tickets, transfers, findings and about 70
+  others) go on with `?before=<id of the last entry>`; `api/openapi.yaml` marks each one. A page
+  shorter than `limit` is the last. The console shows "Load more" under these lists. Advisories
+  use their public id, and the files of a folder migration go on with `?after=<path>`.
+- Still cut off at a fixed number, because they hold settings or search results rather than
+  records: blueprints, published APIs, component search (500), change freezes (100), budget
+  alerts and document search (200). Narrow them with their filters.
+- The ticket board shows the first 200 tickets of each column; its counts cover all of them.
 - Finished discovery runs are deleted after 30 days, like delivered events and ended sessions. Runs of
   changes, and failed events, stay.
 - `/metrics` asks for a bearer token when `AETHER_METRICS_TOKEN` (or `AETHER_METRICS_TOKEN_FILE`) is set.

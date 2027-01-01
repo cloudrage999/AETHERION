@@ -191,8 +191,8 @@ func (s *Service) GetTree(ctx context.Context, tx pgx.Tx, id string) (*TreeMigra
 }
 
 // ListTrees lists tree migrations, newest first.
-func (s *Service) ListTrees(ctx context.Context, tx pgx.Tx) ([]TreeMigration, error) {
-	rows, err := tx.Query(ctx, `SELECT id FROM tree_migrations ORDER BY created_at DESC LIMIT 200`)
+func (s *Service) ListTrees(ctx context.Context, tx pgx.Tx, before string) ([]TreeMigration, error) {
+	rows, err := tx.Query(ctx, `SELECT id FROM tree_migrations WHERE ($1='' OR (created_at,id) < (SELECT created_at,id FROM tree_migrations WHERE id=nullif($1,'')::uuid)) ORDER BY created_at DESC, id DESC LIMIT 200`, before)
 	if err != nil {
 		return nil, err
 	}
@@ -212,9 +212,9 @@ func (s *Service) ListTrees(ctx context.Context, tx pgx.Tx) ([]TreeMigration, er
 }
 
 // TreeFiles lists a migration's files, optionally in one state.
-func (s *Service) TreeFiles(ctx context.Context, tx pgx.Tx, id, state string, limit int) ([]TreeFile, error) {
+func (s *Service) TreeFiles(ctx context.Context, tx pgx.Tx, id, state, after string, limit int) ([]TreeFile, error) {
 	rows, err := tx.Query(ctx, `SELECT path,size,state,sha256,verified,error,pass FROM tree_migration_files WHERE migration_id=$1 AND ($2='' OR state=$2 OR verified=$2)
-		ORDER BY path LIMIT $3`, id, state, limit)
+		AND path > $4 ORDER BY path LIMIT $3`, id, state, limit, after)
 	if err != nil {
 		return nil, err
 	}
@@ -410,7 +410,7 @@ func (s *Service) DecideTreeCutover(ctx context.Context, tx pgx.Tx, tenantID, ce
 		}
 		return s.GetTree(ctx, tx, id)
 	}
-	files, err := s.TreeFiles(ctx, tx, id, "", TreeMaxFiles)
+	files, err := s.TreeFiles(ctx, tx, id, "", "", TreeMaxFiles)
 	if err != nil {
 		return nil, err
 	}

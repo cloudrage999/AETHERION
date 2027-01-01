@@ -328,8 +328,8 @@ func (s *Service) GetPlan(ctx context.Context, tx pgx.Tx, id string, cardIDs []s
 }
 
 // Plans lists plans, newest first.
-func (s *Service) Plans(ctx context.Context, tx pgx.Tx) ([]Plan, error) {
-	rows, err := tx.Query(ctx, `SELECT id FROM cost_plans ORDER BY created_at DESC LIMIT 200`)
+func (s *Service) Plans(ctx context.Context, tx pgx.Tx, before string) ([]Plan, error) {
+	rows, err := tx.Query(ctx, `SELECT id FROM cost_plans WHERE ($1='' OR (created_at,id) < (SELECT created_at,id FROM cost_plans WHERE id=nullif($1,'')::uuid)) ORDER BY created_at DESC, id DESC LIMIT 200`, before)
 	if err != nil {
 		return nil, err
 	}

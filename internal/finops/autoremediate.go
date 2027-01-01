@@ -112,8 +112,8 @@ func (s *Service) policy(ctx context.Context, tx pgx.Tx, id string) (*Remediatio
 }
 
 // Policies lists remediation policies, newest first.
-func (s *Service) Policies(ctx context.Context, tx pgx.Tx) ([]RemediationPolicy, error) {
-	rows, err := tx.Query(ctx, `SELECT `+polCols+` FROM cost_remediation_policies ORDER BY created_at DESC LIMIT 200`)
+func (s *Service) Policies(ctx context.Context, tx pgx.Tx, before string) ([]RemediationPolicy, error) {
+	rows, err := tx.Query(ctx, `SELECT `+polCols+` FROM cost_remediation_policies WHERE ($1='' OR (created_at,id) < (SELECT created_at,id FROM cost_remediation_policies WHERE id=nullif($1,'')::uuid)) ORDER BY created_at DESC, id DESC LIMIT 200`, before)
 	if err != nil {
 		return nil, err
 	}

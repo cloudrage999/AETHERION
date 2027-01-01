@@ -393,8 +393,8 @@ func (s *Service) GetRun(ctx context.Context, tx pgx.Tx, id string) (*Run, error
 }
 
 // Runs lists a plan's runs, newest first.
-func (s *Service) Runs(ctx context.Context, tx pgx.Tx, planID string, limit int) ([]Run, error) {
-	rows, err := tx.Query(ctx, `SELECT `+runCols+` FROM failover_runs r JOIN failover_plans p ON p.id=r.plan_id WHERE r.plan_id=$1 ORDER BY r.started_at DESC LIMIT $2`, planID, limit)
+func (s *Service) Runs(ctx context.Context, tx pgx.Tx, planID string, before string, limit int) ([]Run, error) {
+	rows, err := tx.Query(ctx, `SELECT `+runCols+` FROM failover_runs r JOIN failover_plans p ON p.id=r.plan_id WHERE r.plan_id=$1 AND ($3='' OR (r.started_at,r.id) < (SELECT started_at,id FROM failover_runs WHERE id=nullif($3,'')::uuid)) ORDER BY r.started_at DESC, r.id DESC LIMIT $2`, planID, limit, before)
 	if err != nil {
 		return nil, err
 	}

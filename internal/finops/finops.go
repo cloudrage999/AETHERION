@@ -487,8 +487,8 @@ type ImportSummary struct {
 }
 
 // Imports lists recent imports.
-func (s *Service) Imports(ctx context.Context, tx pgx.Tx) ([]ImportSummary, error) {
-	rows, err := tx.Query(ctx, `SELECT id,source,kind,format,accepted,updated,rejected,errors,imported_by,created_at FROM cost_imports ORDER BY created_at DESC LIMIT 100`)
+func (s *Service) Imports(ctx context.Context, tx pgx.Tx, before string) ([]ImportSummary, error) {
+	rows, err := tx.Query(ctx, `SELECT id,source,kind,format,accepted,updated,rejected,errors,imported_by,created_at FROM cost_imports WHERE ($1='' OR (created_at,id) < (SELECT created_at,id FROM cost_imports WHERE id=nullif($1,'')::uuid)) ORDER BY created_at DESC, id DESC LIMIT 100`, before)
 	if err != nil {
 		return nil, err
 	}

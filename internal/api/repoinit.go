@@ -39,8 +39,12 @@ func (s *Server) createRepoInit(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) listRepoInits(w http.ResponseWriter, r *http.Request) {
+	before, ok := beforeID(w, r)
+	if !ok {
+		return
+	}
 	s.opsTx(w, r, authz.DeliveryRead, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
-		l, err := s.RepoInits.List(r.Context(), tx)
+		l, err := s.RepoInits.List(r.Context(), tx, before)
 		return map[string]any{"items": orEmpty(l)}, err
 	})
 }

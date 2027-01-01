@@ -163,12 +163,12 @@ func (s *Service) EditComment(ctx context.Context, tx pgx.Tx, tenantID, cellID, 
 }
 
 // Decisions is the organization-wide decision log, newest first.
-func (s *Service) Decisions(ctx context.Context, tx pgx.Tx, limit int) ([]map[string]any, error) {
+func (s *Service) Decisions(ctx context.Context, tx pgx.Tx, before string, limit int) ([]map[string]any, error) {
 	if limit <= 0 || limit > 500 {
 		limit = 100
 	}
 	rows, err := tx.Query(ctx, `SELECT c.id::text, i.key, i.title, c.author, c.body, c.created_at FROM pm_comments c JOIN pm_items i ON i.id=c.item_id
-		WHERE c.kind='decision' ORDER BY c.created_at DESC LIMIT $1`, limit)
+		WHERE c.kind='decision' AND ($2='' OR (c.created_at,c.id) < (SELECT created_at,id FROM pm_comments WHERE id=nullif($2,'')::uuid)) ORDER BY c.created_at DESC, c.id DESC LIMIT $1`, limit, before)
 	if err != nil {
 		return nil, err
 	}

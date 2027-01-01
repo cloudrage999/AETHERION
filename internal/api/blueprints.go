@@ -230,10 +230,14 @@ func (s *Server) listEnvironments(w http.ResponseWriter, r *http.Request) {
 	if t == nil {
 		return
 	}
+	before, ok := beforeID(w, r)
+	if !ok {
+		return
+	}
 	var out []environment.Environment
 	if err := s.tx(r, t, func(tx pgx.Tx) error {
 		var err error
-		out, err = s.Environments.List(r.Context(), tx, r.URL.Query().Get("status"))
+		out, err = s.Environments.List(r.Context(), tx, r.URL.Query().Get("status"), before)
 		return err
 	}); err != nil {
 		httpx.Fail(w, r, mapErr(err))
@@ -632,6 +636,10 @@ func (s *Server) listBlueprintTests(w http.ResponseWriter, r *http.Request) {
 	if t == nil {
 		return
 	}
+	before, ok := beforeID(w, r)
+	if !ok {
+		return
+	}
 	id, ok := s.entityID(w, r)
 	if !ok {
 		return
@@ -639,7 +647,7 @@ func (s *Server) listBlueprintTests(w http.ResponseWriter, r *http.Request) {
 	var out []environment.BlueprintTest
 	if err := s.tx(r, t, func(tx pgx.Tx) error {
 		var err error
-		out, err = s.Environments.Tests(r.Context(), tx, id)
+		out, err = s.Environments.Tests(r.Context(), tx, id, before)
 		return err
 	}); err != nil {
 		httpx.Fail(w, r, mapErr(err))

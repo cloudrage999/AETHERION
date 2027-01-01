@@ -322,7 +322,7 @@ func (s *Service) Handle(ctx context.Context, tx pgx.Tx, tenantID, cellID, pipel
 }
 
 // List returns previews of a pipeline, newest first.
-func (s *Service) List(ctx context.Context, tx pgx.Tx, pipelineID, number string) ([]Preview, error) {
+func (s *Service) List(ctx context.Context, tx pgx.Tx, pipelineID, number string, before string) ([]Preview, error) {
 	n := -1
 	if number != "" {
 		v, err := strconv.Atoi(number)
@@ -332,7 +332,7 @@ func (s *Service) List(ctx context.Context, tx pgx.Tx, pipelineID, number string
 		n = v
 	}
 	rows, err := tx.Query(ctx, `SELECT p.id, p.pipeline_id::text, p.number, p.head_sha, p.branch, p.author, p.environment_id::text, e.name, e.status, p.status, p.detail, p.created_at, p.closed_at
-		FROM dl_previews p LEFT JOIN environments e ON e.id=p.environment_id WHERE p.pipeline_id=$1 AND ($2 < 0 OR p.number=$2) ORDER BY p.created_at DESC LIMIT 200`, pipelineID, n)
+		FROM dl_previews p LEFT JOIN environments e ON e.id=p.environment_id WHERE p.pipeline_id=$1 AND ($2 < 0 OR p.number=$2) AND ($3='' OR (p.created_at,p.id) < (SELECT created_at,id FROM dl_previews WHERE id=nullif($3,'')::uuid)) ORDER BY p.created_at DESC, p.id DESC LIMIT 200`, pipelineID, n, before)
 	if err != nil {
 		return nil, err
 	}

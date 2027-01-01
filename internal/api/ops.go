@@ -245,9 +245,13 @@ func (s *Server) updateAlertRule(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) listAlerts(w http.ResponseWriter, r *http.Request) {
+	before, ok := beforeID(w, r)
+	if !ok {
+		return
+	}
 	q := r.URL.Query()
 	s.opsTx(w, r, authz.OpsRead, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
-		out, err := s.Ops.Alerts(r.Context(), tx, ops.AlertFilter{Status: q.Get("status"), ServiceID: q.Get("service_id"), IncidentID: q.Get("incident_id"),
+		out, err := s.Ops.Alerts(r.Context(), tx, ops.AlertFilter{Before: before, Status: q.Get("status"), ServiceID: q.Get("service_id"), IncidentID: q.Get("incident_id"),
 			Limit: httpx.QueryInt(r, "limit", 100, 1, 500)})
 		return map[string]any{"items": orEmpty(out)}, err
 	})
@@ -321,9 +325,13 @@ func (s *Server) resolveAlert(w http.ResponseWriter, r *http.Request) {
 // ---- incidents ----
 
 func (s *Server) listIncidents(w http.ResponseWriter, r *http.Request) {
+	before, ok := beforeID(w, r)
+	if !ok {
+		return
+	}
 	q := r.URL.Query()
 	s.opsTx(w, r, authz.OpsRead, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
-		out, err := s.Ops.Incidents(r.Context(), tx, ops.IncidentFilter{Open: q.Get("open") == "true", ServiceID: q.Get("service_id"), Limit: httpx.QueryInt(r, "limit", 100, 1, 500)})
+		out, err := s.Ops.Incidents(r.Context(), tx, ops.IncidentFilter{Before: before, Open: q.Get("open") == "true", ServiceID: q.Get("service_id"), Limit: httpx.QueryInt(r, "limit", 100, 1, 500)})
 		return map[string]any{"items": orEmpty(out)}, err
 	})
 }
@@ -526,9 +534,13 @@ func (s *Server) addPostmortemAction(w http.ResponseWriter, r *http.Request) {
 // ---- tasks ----
 
 func (s *Server) listOpsTasks(w http.ResponseWriter, r *http.Request) {
+	before, ok := beforeID(w, r)
+	if !ok {
+		return
+	}
 	q := r.URL.Query()
 	s.opsTx(w, r, authz.OpsRead, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
-		f := ops.TaskFilter{IncidentID: q.Get("incident_id"), Status: q.Get("status"), Source: q.Get("source"), Overdue: q.Get("overdue") == "true"}
+		f := ops.TaskFilter{Before: before, IncidentID: q.Get("incident_id"), Status: q.Get("status"), Source: q.Get("source"), Overdue: q.Get("overdue") == "true"}
 		if q.Get("mine") == "true" {
 			f.OwnerID = t.P.UserID
 		}

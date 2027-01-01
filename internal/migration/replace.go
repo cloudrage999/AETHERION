@@ -239,8 +239,8 @@ func (s *Service) GetReplacement(ctx context.Context, tx pgx.Tx, id string) (*Re
 }
 
 // ListReplacements lists replacements, newest first.
-func (s *Service) ListReplacements(ctx context.Context, tx pgx.Tx) ([]Replacement, error) {
-	rows, err := tx.Query(ctx, `SELECT `+replCols+` FROM provider_replacements ORDER BY created_at DESC LIMIT 200`)
+func (s *Service) ListReplacements(ctx context.Context, tx pgx.Tx, before string) ([]Replacement, error) {
+	rows, err := tx.Query(ctx, `SELECT `+replCols+` FROM provider_replacements WHERE ($1='' OR (created_at,id) < (SELECT created_at,id FROM provider_replacements WHERE id=nullif($1,'')::uuid)) ORDER BY created_at DESC, id DESC LIMIT 200`, before)
 	if err != nil {
 		return nil, err
 	}
