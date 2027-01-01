@@ -43,9 +43,22 @@ that has classified columns, computed columns (`email || ''`, `upper(email)`) ar
 Holders of `data:unmask` (admins and owners) see values in clear. Their results are recorded as
 unmasked, and other people get `result_withheld` instead of the rows.
 
-Limits: masking follows result columns back to their source table column. A view is matched on
-its own column names, so classify view columns too, or give unmask-free users access only
-through tables.
+Masking follows the data, not only the name. For every statement the worker reads PostgreSQL's
+dependency records and the plan of that statement, and also masks:
+
+- columns of views and materialized views over a classified table, unless the plan traces the
+  column to one table column that is not classified;
+- the same column in partitions and parent tables;
+- computed columns whenever the plan, a function written in SQL or a procedural language, or a
+  function that runs SQL given as text may reach a classified table;
+- value samples in `pg_stats`;
+- the text of errors that can quote a value, such as a failed cast.
+
+If that cannot be worked out, the column is masked. Limits: a person may still filter on a
+masked column (`WHERE email = '...'`) and learn from the number of rows, or from a plan,
+whether a guess is right. Do not give the data explorer to people who must not learn even that.
+
+Tested: `providers/postgres/masking_scope_test.go`.
 
 ## History, explain, export and import
 

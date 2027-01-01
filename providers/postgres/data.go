@@ -63,6 +63,9 @@ func (p *Provider) DataSchema(ctx context.Context, c provider.Connection, req pr
 		rels = append(rels, r)
 	}
 	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, classify("tables", err)
+	}
 	if len(rels) > maxSchemaTables {
 		rels, out.Truncated = rels[:maxSchemaTables], true
 	}
@@ -86,6 +89,9 @@ func (p *Provider) DataSchema(ctx context.Context, c provider.Connection, req pr
 			t.Columns = append(t.Columns, col)
 		}
 		crow.Close()
+		if err := crow.Err(); err != nil {
+			return nil, classify("columns", err)
+		}
 		irow, err := tx.Query(ctx, `SELECT ic.relname, pg_get_indexdef(i.indexrelid), i.indisunique, i.indisprimary,
 				coalesce((SELECT array_agg(a.attname ORDER BY k.ord) FROM unnest(i.indkey) WITH ORDINALITY k(attnum, ord) JOIN pg_attribute a ON a.attrelid=i.indrelid AND a.attnum=k.attnum), '{}')
 			FROM pg_index i JOIN pg_class ic ON ic.oid=i.indexrelid WHERE i.indrelid=$1 ORDER BY ic.relname`, r.oid)
@@ -106,6 +112,9 @@ func (p *Provider) DataSchema(ctx context.Context, c provider.Connection, req pr
 			t.Indexes = append(t.Indexes, ix)
 		}
 		irow.Close()
+		if err := irow.Err(); err != nil {
+			return nil, classify("indexes", err)
+		}
 		frow, err := tx.Query(ctx, `SELECT con.conname, pg_get_constraintdef(con.oid),
 				coalesce((SELECT array_agg(a.attname ORDER BY k.ord) FROM unnest(con.conkey) WITH ORDINALITY k(attnum, ord) JOIN pg_attribute a ON a.attrelid=con.conrelid AND a.attnum=k.attnum), '{}')
 			FROM pg_constraint con WHERE con.conrelid=$1 AND con.contype='f' ORDER BY con.conname`, r.oid)
@@ -125,6 +134,9 @@ func (p *Provider) DataSchema(ctx context.Context, c provider.Connection, req pr
 			t.ForeignKeys = append(t.ForeignKeys, fk)
 		}
 		frow.Close()
+		if err := frow.Err(); err != nil {
+			return nil, classify("foreign keys", err)
+		}
 		i, ok := idx[r.schema]
 		if !ok {
 			out.Schemas = append(out.Schemas, provider.SchemaInfo{Name: r.schema, Tables: []provider.TableInfo{}})
@@ -181,10 +193,14 @@ func (p *Provider) DataQuery(ctx context.Context, c provider.Connection, req pro
 		res.Plan, res.CommandTag = json.RawMessage(plan), "EXPLAIN"
 		return res, nil
 	}
+	scope, err := readMaskScope(ctx, tx, req)
+	if err != nil {
+		return nil, classify("masking", err)
+	}
 	start := time.Now()
 	rows, err := tx.Query(ctx, req.SQL, pgx.QueryExecModeExec) // extended protocol: exactly one statement per call
 	if err != nil {
-		return nil, classify("query", err)
+		return nil, classify("query", scope.hide(err))
 	}
 	fds := append([]pgconn.FieldDescription{}, rows.FieldDescriptions()...) // the driver reuses this buffer on the next query
 	var raws [][][]byte
@@ -205,24 +221,23 @@ func (p *Provider) DataQuery(ctx context.Context, c provider.Connection, req pro
 	}
 	rows.Close()
 	if err := rows.Err(); err != nil {
-		return nil, classify("query", err)
+		return nil, classify("query", scope.hide(err))
 	}
 	// The connection is free again: resolve where each column comes from, then mask.
 	masked := make([]bool, len(fds))
-	sources := sourceNames(ctx, conn, fds)
+	sources, err := sourceNames(ctx, conn, fds)
+	if err != nil { // without the sources nothing says what to mask
+		return nil, classify("result columns", err)
+	}
 	for i, fd := range fds {
 		typ := fmt.Sprint(fd.DataTypeOID)
 		if t, ok := conn.TypeMap().TypeForOID(fd.DataTypeOID); ok {
 			typ = t.Name
 		}
 		col := provider.QueryColumn{Name: fd.Name, Type: typ, Source: sources[i]}
-		if sources[i] == "" && req.MaskComputed {
+		attr := sources[i][strings.LastIndex(sources[i], ".")+1:]
+		if scope.masks(i, fd.TableOID, attr) {
 			col.Masked, masked[i] = true, true
-		}
-		for _, m := range req.Mask {
-			if sources[i] != "" && sources[i] == m.Schema+"."+m.Table+"."+m.Column {
-				col.Masked, masked[i] = true, true
-			}
 		}
 		res.Columns = append(res.Columns, col)
 	}
@@ -265,7 +280,7 @@ func mask(s string) string {
 }
 
 // sourceNames resolves result columns that come straight from a table column.
-func sourceNames(ctx context.Context, conn *pgx.Conn, fds []pgconn.FieldDescription) []string {
+func sourceNames(ctx context.Context, conn *pgx.Conn, fds []pgconn.FieldDescription) ([]string, error) {
 	out := make([]string, len(fds))
 	var oids []uint32
 	var nums []int16
@@ -276,12 +291,12 @@ func sourceNames(ctx context.Context, conn *pgx.Conn, fds []pgconn.FieldDescript
 		}
 	}
 	if len(oids) == 0 {
-		return out
+		return out, nil
 	}
 	rows, err := conn.Query(ctx, `SELECT x.oid, x.num, n.nspname || '.' || c.relname || '.' || a.attname FROM unnest($1::oid[], $2::int2[]) AS x(oid, num)
 		JOIN pg_class c ON c.oid=x.oid JOIN pg_namespace n ON n.oid=c.relnamespace JOIN pg_attribute a ON a.attrelid=x.oid AND a.attnum=x.num`, oids, nums)
 	if err != nil {
-		return out
+		return nil, err
 	}
 	defer rows.Close()
 	names := map[[2]int64]string{}
@@ -289,14 +304,18 @@ func sourceNames(ctx context.Context, conn *pgx.Conn, fds []pgconn.FieldDescript
 		var oid uint32
 		var num int16
 		var name string
-		if rows.Scan(&oid, &num, &name) == nil {
-			names[[2]int64{int64(oid), int64(num)}] = name
+		if err := rows.Scan(&oid, &num, &name); err != nil {
+			return nil, err
 		}
+		names[[2]int64{int64(oid), int64(num)}] = name
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
 	}
 	for i, fd := range fds {
 		out[i] = names[[2]int64{int64(fd.TableOID), int64(fd.TableAttributeNumber)}]
 	}
-	return out
+	return out, nil
 }
 
 // DataHealth reports replication, slots, connections, sizes and long-running sessions.
@@ -321,7 +340,9 @@ func (p *Provider) DataHealth(ctx context.Context, c provider.Connection, databa
 			}
 		}
 		rows.Close()
-	} else {
+		err = rows.Err()
+	}
+	if err != nil {
 		h.Findings = append(h.Findings, "replication status unavailable to this role")
 	}
 	rows, err = conn.Query(ctx, `SELECT slot_name, slot_type, active, coalesce(pg_wal_lsn_diff(CASE WHEN pg_is_in_recovery() THEN pg_last_wal_receive_lsn() ELSE pg_current_wal_lsn() END, restart_lsn), 0)::bigint FROM pg_replication_slots`)
@@ -336,6 +357,10 @@ func (p *Provider) DataHealth(ctx context.Context, c provider.Connection, databa
 			}
 		}
 		rows.Close()
+		err = rows.Err()
+	}
+	if err != nil {
+		h.Findings = append(h.Findings, "replication slots could not be read")
 	}
 	rows, err = conn.Query(ctx, `SELECT datname, coalesce(pg_database_size(oid), 0) FROM pg_database WHERE datallowconn AND has_database_privilege(datname, 'CONNECT') ORDER BY 2 DESC LIMIT 50`)
 	if err == nil {
@@ -346,6 +371,10 @@ func (p *Provider) DataHealth(ctx context.Context, c provider.Connection, databa
 			}
 		}
 		rows.Close()
+		err = rows.Err()
+	}
+	if err != nil {
+		h.Findings = append(h.Findings, "database sizes could not be read")
 	}
 	rows, err = conn.Query(ctx, `SELECT pid, coalesce(usename,''), coalesce(application_name,''), coalesce(state,''), extract(epoch FROM now() - query_start)::float8, coalesce(wait_event_type,'')
 		FROM pg_stat_activity WHERE state <> 'idle' AND pid <> pg_backend_pid() AND query_start < now() - interval '1 minute' ORDER BY query_start LIMIT 20`)
@@ -357,6 +386,10 @@ func (p *Provider) DataHealth(ctx context.Context, c provider.Connection, databa
 			}
 		}
 		rows.Close()
+		err = rows.Err()
+	}
+	if err != nil {
+		h.Findings = append(h.Findings, "running statements could not be read")
 	}
 	if h.MaxConnections > 0 && h.Connections*100/h.MaxConnections >= 80 {
 		h.Findings = append(h.Findings, fmt.Sprintf("%d of %d connections in use", h.Connections, h.MaxConnections))
