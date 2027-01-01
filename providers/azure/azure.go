@@ -154,6 +154,7 @@ func (p *Provider) Describe() provider.Capabilities {
 			{Name: "azure.set_vm_power", Title: "Start, deallocate or power off a VM", Support: provider.Supported, BaseRisk: "medium", Idempotent: true, PlanExact: true,
 				Description: "running starts; deallocated stops and releases compute (no compute charges); stopped powers off but keeps the host (still billed).",
 				Rollback:    "azure.set_vm_power with the previous state",
+				Undo:        provider.UndoBy("azure.set_vm_power", "resource_group", "vm", "state=$fact:previous_state"),
 				Params:      []provider.ParamSpec{rg, {Name: "vm", Type: "string", Required: true}, {Name: "state", Type: "string", Required: true, Enum: []string{"running", "deallocated", "stopped"}}}},
 			{Name: "azure.create_disk_snapshot", Title: "Snapshot a managed disk", Support: provider.Supported, BaseRisk: "low", Idempotent: true, PlanExact: true,
 				Description: "Creates a full snapshot of a managed disk in the disk's resource group and region. An existing snapshot with the name is a no-op.",

@@ -154,6 +154,7 @@ func (p *Provider) Describe() provider.Capabilities {
 		Operations: []provider.OperationSpec{
 			{Name: "openstack.set_power", Title: "Start or stop a server", Support: provider.Supported, BaseRisk: "medium", Idempotent: true, PlanExact: true,
 				Description: "running starts a SHUTOFF server; stopped stops an ACTIVE one. Waits for the new status.", Rollback: "openstack.set_power with the previous state",
+				Undo:   []provider.Undo{{Operation: "openstack.set_power", Params: map[string]any{"server": "$param:server", "state": "$fact:previous_status"}, Values: map[string]map[string]any{"state": {"ACTIVE": "running", "SHUTOFF": "stopped"}}}},
 				Params: []provider.ParamSpec{srv, {Name: "state", Type: "string", Required: true, Enum: []string{"running", "stopped"}}}},
 			{Name: "openstack.create_image", Title: "Snapshot a server to an image", Support: provider.Supported, BaseRisk: "low", Idempotent: true, PlanExact: true,
 				Description: "Creates a Glance image from the server and waits until it is active. An image with the name is a no-op.", Rollback: "delete the image in Glance",

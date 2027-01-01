@@ -67,6 +67,7 @@ func (p *Provider) Describe() provider.Capabilities {
 			{Name: "openfga.write_tuples", Title: "Write relationship tuples", Support: provider.Supported, BaseRisk: "medium", Idempotent: true, PlanExact: true,
 				Description: "Adds and removes relationship tuples (user, relation, object) in one transaction. Tuples that already exist (or are already absent) are left out of the plan. Verified by reading every tuple back.",
 				Rollback:    "the same operation with writes and deletes swapped",
+				Undo:        []provider.Undo{{Operation: "openfga.write_tuples", Params: map[string]any{"store": "$param:store", "writes": "$?param:deletes", "deletes": "$?param:writes"}, When: map[string]any{"$fact:already_present": 0, "$fact:already_absent": 0}}},
 				Params: []provider.ParamSpec{st, {Name: "writes", Type: "array", Description: "[{user, relation, object}]"},
 					{Name: "deletes", Type: "array", Description: "[{user, relation, object}]"}}},
 		},

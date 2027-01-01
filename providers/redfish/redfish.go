@@ -86,6 +86,7 @@ func (p *Provider) Describe() provider.Capabilities {
 			{Name: "redfish.set_boot_override", Title: "Set boot override", Support: provider.Supported, BaseRisk: "medium", Idempotent: true, PlanExact: true,
 				Description: "Sets BootSourceOverrideTarget and BootSourceOverrideEnabled (Once or Continuous, or Disabled) with PATCH, then reads the system back.",
 				Rollback:    "set the previous override recorded in the plan",
+				Undo:        provider.UndoBy("redfish.set_boot_override", "system", "target=$fact:previous_target", "enabled=$fact:previous_enabled"),
 				Params: []provider.ParamSpec{sys, {Name: "target", Type: "string", Required: true, Enum: targets},
 					{Name: "enabled", Type: "string", Default: "Once", Enum: []string{"Once", "Continuous", "Disabled"}}}},
 			{Name: "redfish.power", Title: "Power action", Support: provider.Supported, BaseRisk: "high", Destructive: true, Idempotent: false, PlanExact: true,

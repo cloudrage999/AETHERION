@@ -106,7 +106,8 @@ func (p *Provider) Describe() provider.Capabilities {
 		SecretHint: "The user's password, stored as a secret reference.",
 		Operations: []provider.OperationSpec{
 			{Name: "clickhouse.create_database", Title: "Create database", Support: provider.Supported, BaseRisk: "low", Idempotent: true, PlanExact: true,
-				Description: "CREATE DATABASE IF NOT EXISTS with the Atomic engine.", Rollback: "clickhouse.drop_database while it is empty", Params: []provider.ParamSpec{db}},
+				Description: "CREATE DATABASE IF NOT EXISTS with the Atomic engine.", Rollback: "clickhouse.drop_database while it is empty",
+				Undo: provider.UndoBy("clickhouse.drop_database", "database"), Params: []provider.ParamSpec{db}},
 			{Name: "clickhouse.drop_database", Title: "Drop database", Support: provider.Supported, BaseRisk: "high", Destructive: true, Idempotent: true, PlanExact: true,
 				Description: "DROP DATABASE; refused while it holds tables unless force is set.", Rollback: "none: data is only recoverable from a backup",
 				Params: []provider.ParamSpec{db, {Name: "force", Type: "bool", Default: false}}},

@@ -53,7 +53,8 @@ type OperationSpec struct {
 	BaseRisk    string       `json:"base_risk"` // low | medium | high | critical
 	Idempotent  bool         `json:"idempotent"`
 	PlanExact   bool         `json:"plan_exact"`
-	Rollback    string       `json:"rollback"` // how (or whether) the change can be undone
+	Rollback    string       `json:"rollback"`       // how (or whether) the change can be undone
+	Undo        []Undo       `json:"undo,omitempty"` // ways to undo it with one click, in order of preference
 	Params      []ParamSpec  `json:"params"`
 	Limitations []string     `json:"limitations,omitempty"`
 	Deprecated  *Deprecation `json:"deprecated,omitempty"`

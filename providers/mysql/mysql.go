@@ -77,6 +77,7 @@ func (p *Provider) Describe() provider.Capabilities {
 		Operations: []provider.OperationSpec{
 			{Name: "mysql.create_database", Title: "Create database", Support: provider.Supported, BaseRisk: "low", Idempotent: true, PlanExact: true,
 				Description: "CREATE DATABASE IF NOT EXISTS with a character set and collation.", Rollback: "mysql.drop_database while it is still empty",
+				Undo:   provider.UndoBy("mysql.drop_database", "database"),
 				Params: []provider.ParamSpec{db, {Name: "charset", Type: "string", Default: "utf8mb4"}, {Name: "collation", Type: "string", Default: "utf8mb4_0900_ai_ci"}}},
 			{Name: "mysql.drop_database", Title: "Drop database", Support: provider.Supported, BaseRisk: "high", Destructive: true, Idempotent: true, PlanExact: true,
 				Description: "DROP DATABASE; refused while it holds tables unless force is set.", Rollback: "none: data is only recoverable from a backup",

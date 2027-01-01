@@ -1248,6 +1248,10 @@ class _Operations:
         """A change policy with its module, tests, mode and version (GET /orgs/{org}/change-policies/{id})"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/change-policies/{_q(id, safe='')}", query, None)
 
+    def get_change_undo(self, org, id, query=None):
+        """Whether and how a change can be undone (GET /orgs/{org}/changes/{id}/undo)"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/changes/{_q(id, safe='')}/undo", query, None)
+
     def get_coexistence(self, org, id, query=None):
         """Read a coexistence with its assessment and replication status (GET /orgs/{org}/coexistence/{id})"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/coexistence/{_q(id, safe='')}", query, None)
@@ -3379,6 +3383,10 @@ class _Operations:
     def tree_migration_files(self, org, id, query=None):
         """Files of a tree migration, optionally in one state (pending, copied, same, failed) or verdict (match, mismatch, error) (GET /orgs/{org}/tree-migrations/{id}/files)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/tree-migrations/{_q(id, safe='')}/files", query, None)
+
+    def undo_change(self, org, id, query=None, body=None):
+        """Open the change that undoes this one (POST /orgs/{org}/changes/{id}/undo)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/changes/{_q(id, safe='')}/undo", query, body)
 
     def uninstall_extension(self, org, id, query=None):
         """Uninstall (and dependencies installed only for it) (DELETE /orgs/{org}/extensions/installs/{id})"""

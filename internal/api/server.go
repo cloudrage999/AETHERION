@@ -313,6 +313,8 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST "+o+"/changes/{id}/approve", s.authn(s.decide("approve")))
 	mux.HandleFunc("POST "+o+"/changes/{id}/reject", s.authn(s.decide("reject")))
 	mux.HandleFunc("POST "+o+"/changes/{id}/cancel", s.authn(s.cancelChange))
+	mux.HandleFunc("GET "+o+"/changes/{id}/undo", s.authn(s.getUndo))
+	mux.HandleFunc("POST "+o+"/changes/{id}/undo", s.authn(s.undoChange))
 	mux.HandleFunc("GET "+o+"/workflows", s.authn(s.listRuns))
 	mux.HandleFunc("GET "+o+"/workflows/{id}", s.authn(s.getRun))
 	mux.HandleFunc("GET "+o+"/dead-letters", s.authn(s.listDeadLetters))

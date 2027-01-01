@@ -97,11 +97,16 @@ export interface Change {
   status: ChangeStatus; risk_level?: string; risk?: Risk; plan?: Plan; impact?: Impact; intelligence?: Intelligence; policy?: Policy;
   verification?: Verification; outcome?: string; requested_by: string; requester_email: string;
   run_id?: string; evidence_id?: string; created_at: string; updated_at: string;
-  origin?: "user" | "environment_apply" | "environment_teardown" | "drift_remediation"; environment_id?: string;
+  origin?: "user" | "environment_apply" | "environment_teardown" | "drift_remediation" | "undo"; environment_id?: string; undoes?: string;
   timeline?: { from: string; to: string; actor: string; note: string; at: string }[];
   approvals?: { decided_by: string; email: string; decision: string; comment: string; decided_at: string; plan_digest?: string; invalidated_at?: string }[];
   plan_digest?: string; plan_expires_at?: string; replans: number;
   execution: "not_started" | "not_executed" | "running" | "reported" | "failed" | "unknown";
+}
+
+export interface ChangeUndo {
+  available: boolean; reason?: string; by_hand?: string; operation?: string; title?: string; params?: Record<string, unknown>;
+  destructive: boolean; change_id?: string; later?: { id: string; title: string; status: string }[];
 }
 
 export interface Run {

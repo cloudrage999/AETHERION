@@ -79,6 +79,7 @@ func (p *Provider) Describe() provider.Capabilities {
 		Operations: []provider.OperationSpec{{Name: "redis.set_config", Title: "Change runtime setting", Support: provider.SupportedWithLimits, BaseRisk: "medium",
 			Description: "CONFIG SET of one allowlisted setting; the plan shows the current value and verification reads it back with CONFIG GET.",
 			Idempotent:  true, PlanExact: true, Rollback: "set the previous value recorded in the plan",
+			Undo:        provider.UndoBy("redis.set_config", "setting", "value=$fact:previous"),
 			Params:      []provider.ParamSpec{{Name: "setting", Type: "string", Required: true, Enum: keys()}, {Name: "value", Type: "string", Required: true}},
 			Limitations: []string{"runtime only: not written to the config file (CONFIG REWRITE is not run)", "cluster mode: applies to the connected node only"}}},
 		Limitations: []string{"Discovery reads INFO and DBSIZE; key names and values are never read.", "Sentinel and cluster topologies are not discovered.",

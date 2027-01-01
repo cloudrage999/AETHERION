@@ -22,6 +22,7 @@ func replicationOps() []provider.OperationSpec {
 		{Name: "postgres.set_read_only", Title: "Fence or unfence a server (read-only)", Support: provider.Supported, BaseRisk: "high", Idempotent: true, PlanExact: true,
 			Description: "ALTER SYSTEM SET default_transaction_read_only and reload, optionally ending other client sessions so no write transaction stays open. Verified with a write probe on a new session; the verification reports the server's final WAL position (wal_lsn).",
 			Rollback:    "postgres.set_read_only with the opposite value",
+			Undo:        []provider.Undo{{Operation: "postgres.set_read_only", Params: map[string]any{"read_only": "$param:read_only"}, Values: map[string]map[string]any{"read_only": {"true": false, "false": true}}}},
 			Params: []provider.ParamSpec{{Name: "read_only", Type: "bool", Required: true},
 				{Name: "terminate_sessions", Type: "bool", Default: true, Description: "end other client sessions when fencing"}},
 			Limitations: []string{"needs a superuser (ALTER SYSTEM)", "a session can still SET default_transaction_read_only = off itself; end sessions to close that window"}},

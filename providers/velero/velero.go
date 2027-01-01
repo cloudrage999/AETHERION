@@ -57,9 +57,11 @@ func (p *Provider) Describe() provider.Capabilities {
 		Operations: []provider.OperationSpec{
 			{Name: "velero.create_backup", Title: "Back up namespaces", Support: provider.Supported, BaseRisk: "low", Idempotent: true, PlanExact: true,
 				Description: "Creates a Velero Backup and verifies that Velero completes it without errors.", Rollback: "velero.delete_backup",
+				Undo:   provider.UndoBy("velero.delete_backup", "name"),
 				Params: append([]provider.ParamSpec{name}, scope...)},
 			{Name: "velero.create_schedule", Title: "Schedule backups", Support: provider.Supported, BaseRisk: "low", Idempotent: true, PlanExact: true,
 				Description: "Creates a Velero Schedule (cron) and verifies Velero enabled it.", Rollback: "velero.delete_schedule",
+				Undo:   provider.UndoBy("velero.delete_schedule", "name"),
 				Params: append([]provider.ParamSpec{name, {Name: "cron", Type: "string", Required: true, Description: "Cron expression or @daily, @every 6h"}}, scope...)},
 			{Name: "velero.delete_schedule", Title: "Delete schedule", Support: provider.Supported, BaseRisk: "medium", Destructive: true, Idempotent: true, PlanExact: true,
 				Description: "Deletes a Schedule; existing backups stay.", Rollback: "velero.create_schedule with the recorded spec", Params: []provider.ParamSpec{name}},

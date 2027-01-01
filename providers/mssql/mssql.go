@@ -79,9 +79,11 @@ func (p *Provider) Describe() provider.Capabilities {
 		SecretHint: "The login's password, stored as a secret reference.",
 		Operations: []provider.OperationSpec{
 			{Name: "mssql.create_database", Title: "Create database", Support: provider.Supported, BaseRisk: "low", Idempotent: true, PlanExact: true,
-				Description: "CREATE DATABASE with a recovery model.", Rollback: "mssql.drop_database while it is still empty", Params: []provider.ParamSpec{db, rm}},
+				Description: "CREATE DATABASE with a recovery model.", Rollback: "mssql.drop_database while it is still empty",
+				Undo: provider.UndoBy("mssql.drop_database", "database"), Params: []provider.ParamSpec{db, rm}},
 			{Name: "mssql.set_recovery_model", Title: "Set recovery model", Support: provider.Supported, BaseRisk: "medium", Idempotent: true, PlanExact: true,
 				Description: "ALTER DATABASE ... SET RECOVERY. Leaving FULL breaks the log backup chain; the plan says so.", Rollback: "set the previous model recorded in the plan, then take a full backup",
+				Undo:   provider.UndoBy("mssql.set_recovery_model", "database", "recovery_model=$fact:previous_recovery_model"),
 				Params: []provider.ParamSpec{db, rm}},
 			{Name: "mssql.drop_database", Title: "Drop database", Support: provider.Supported, BaseRisk: "high", Destructive: true, Idempotent: true, PlanExact: true,
 				Description: "DROP DATABASE; refused while it holds user tables or has sessions unless force is set (force disconnects sessions with SINGLE_USER WITH ROLLBACK IMMEDIATE).",

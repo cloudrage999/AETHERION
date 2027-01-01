@@ -101,6 +101,7 @@ func (p *Provider) Describe() provider.Capabilities {
 			{Name: "rabbitmq.declare_queue", Title: "Declare queue", Support: provider.Supported, BaseRisk: "low", Idempotent: true, PlanExact: true,
 				Description: "Declares a durable classic or quorum queue, optionally with a length limit and dead-letter exchange.",
 				Rollback:    "rabbitmq.delete_queue while it is empty",
+				Undo:        provider.UndoBy("rabbitmq.delete_queue", "vhost=$?param:vhost", "queue"),
 				Params: append(q, provider.ParamSpec{Name: "type", Type: "string", Default: "quorum", Enum: []string{"classic", "quorum"}},
 					provider.ParamSpec{Name: "max_length", Type: "int", Description: "x-max-length"},
 					provider.ParamSpec{Name: "dead_letter_exchange", Type: "string"}),

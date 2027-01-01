@@ -34,6 +34,7 @@ func vectorOps() []provider.OperationSpec {
 		{Name: "postgres.create_vector_collection", Title: "Create vector collection", Support: provider.SupportedWithLimits, BaseRisk: "low", Idempotent: true, PlanExact: true,
 			Description: "Enables the pgvector extension if needed and creates a collection table (id, content, metadata jsonb, embedding vector(n)) with an HNSW or IVFFlat index for the metric.",
 			Rollback:    "postgres.drop_vector_collection",
+			Undo:        provider.UndoBy("postgres.drop_vector_collection", "database", "schema", "name"),
 			Params: []provider.ParamSpec{dbp, sp, np, {Name: "dimensions", Type: "int", Required: true, Description: "Embedding size, 1-2000 (the indexable limit)"},
 				{Name: "metric", Type: "string", Default: "cosine", Enum: []string{"cosine", "l2", "inner_product"}},
 				{Name: "index", Type: "string", Default: "hnsw", Enum: []string{"hnsw", "ivfflat", "none"}},

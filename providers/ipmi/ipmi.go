@@ -170,6 +170,7 @@ func (p *Provider) Describe() provider.Capabilities {
 			{Name: "ipmi.set_boot_device", Title: "Set boot device", Support: provider.Supported, BaseRisk: "medium", Idempotent: true, PlanExact: true,
 				Description: "Sets the boot flags (device, next boot only or persistent, legacy or EFI) and reads the device selector back.",
 				Rollback:    "set the previous device recorded in the plan",
+				Undo:        provider.UndoBy("ipmi.set_boot_device", "device=$fact:previous_device", "persistent=$fact:previous_persistent", "efi=$?param:efi"),
 				Params: []provider.ParamSpec{{Name: "device", Type: "string", Required: true, Enum: deviceNames()},
 					{Name: "persistent", Type: "bool", Default: false}, {Name: "efi", Type: "bool", Default: false}}},
 		},

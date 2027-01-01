@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { dateTime, humanize, timeAgo } from "@/lib/format";
+import { UndoChange } from "../components/UndoChange";
 import { useOrg } from "@/lib/org";
 import type { Change, ChangeStatus } from "@/lib/types";
 import { ImpactView } from "@/components/ImpactView";
@@ -82,6 +83,7 @@ export default function ChangeDetail() {
               <span>on {c.connection_name}</span>
               <Badge tone={c.environment === "production" ? "danger" : "neutral"}>{c.environment}</Badge>
               <RiskBadge level={c.risk_level} />
+              {c.undoes && <Link className="text-aether-300 hover:underline" to={`${base}/changes/${c.undoes}`}>undoes another change</Link>}
               <span>by {c.requester_email} · {timeAgo(c.created_at)}</span>
             </div>
           </div>
@@ -89,6 +91,7 @@ export default function ChangeDetail() {
             {c.environment_id && <Link to={`${base}/environments/${c.environment_id}`}><Button size="sm" icon={<Container className="size-3.5" />}>{c.origin === "environment_teardown" ? "Environment teardown" : "Environment"}</Button></Link>}
             {c.run_id && <Link to={`${base}/workflows/${c.run_id}`}><Button size="sm" icon={<WorkflowIcon className="size-3.5" />}>Workflow</Button></Link>}
             {c.evidence_id && <Link to={`${base}/evidence/${c.evidence_id}`}><Button size="sm" icon={<FileCheck2 className="size-3.5" />}>Evidence</Button></Link>}
+            {terminal.includes(c.status) && !["not_started", "not_executed"].includes(c.execution) && can("change:create") && <UndoChange change={c} slug={slug} base={base} />}
             {canCancel && <Button size="sm" variant="danger" icon={<Ban className="size-3.5" />} loading={act.isPending && act.variables === "cancel"} onClick={() => act.mutate("cancel")} title={c.status === "executing" ? "If a worker already runs the step it cannot be stopped; the change will end as partially applied" : undefined}>{c.status === "executing" ? "Request cancel" : "Cancel"}</Button>}
           </div>
         </div>
