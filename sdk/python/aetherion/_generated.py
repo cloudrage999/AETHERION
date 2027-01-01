@@ -3364,6 +3364,10 @@ class _Operations:
         """Start verified teardown in reverse dependency order (POST /orgs/{org}/environments/{id}/teardown)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/environments/{_q(id, safe='')}/teardown", query, body)
 
+    def test_connection(self, org, query=None, body=None):
+        """Let a worker reach a system and sign in, without saving or reading anything (POST /orgs/{org}/connections/test)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/connections/test", query, body)
+
     def test_l_d_a_p(self, org, query=None, body=None):
         """Look a login up with the service account and show its groups and mapped role (no password) (POST /orgs/{org}/ldap/test)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/ldap/test", query, body)

@@ -5,6 +5,7 @@ package providers
 import (
 	"context"
 	"fmt"
+	"slices"
 	"sort"
 	"sync"
 
@@ -210,7 +211,7 @@ func (r *Registry) Describe(name string) (provider.Capabilities, bool) {
 	if !ok {
 		return provider.Capabilities{}, false
 	}
-	return p.Describe(), true
+	return complete(p.Describe()), true
 }
 
 // All returns every capability declaration sorted by name.
@@ -219,8 +220,26 @@ func (r *Registry) All() []provider.Capabilities {
 	defer r.mu.RUnlock()
 	out := make([]provider.Capabilities, 0, len(r.m))
 	for _, p := range r.m {
-		out = append(out, p.Describe())
+		out = append(out, complete(p.Describe()))
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
 	return out
+}
+
+// complete turns the lists a provider left out into empty ones, so that clients never meet null
+// where the API promises a list.
+func complete(c provider.Capabilities) provider.Capabilities {
+	c.TestedVersions, c.Limitations, c.CatalogIDs = list(c.TestedVersions), list(c.Limitations), list(c.CatalogIDs)
+	c.Config, c.Operations = list(c.Config), list(slices.Clone(c.Operations))
+	for i := range c.Operations {
+		c.Operations[i].Params = list(c.Operations[i].Params)
+	}
+	return c
+}
+
+func list[T any](v []T) []T {
+	if v == nil {
+		return []T{}
+	}
+	return v
 }

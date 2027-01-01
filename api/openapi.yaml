@@ -464,6 +464,30 @@ paths:
                 discover_every_minutes: { type: integer, minimum: 0, maximum: 43200 }
       responses:
         "200": { description: OK }
+  /orgs/{org}/connections/test:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    post:
+      operationId: testConnection
+      tags: [connections]
+      summary: Let a worker reach a system and sign in, without saving or reading anything
+      description: "For a connection that is not saved yet, or for an edit of one that is. The run ends as succeeded, or as failed with the reason."
+      x-permission: connection:write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                connection_id: { type: string, description: "A saved connection. What the other fields leave out comes from it." }
+                provider: { type: string, description: Required without connection_id }
+                config: { type: object, additionalProperties: true }
+                secret_ref: { type: string }
+                site: { type: string, description: Edge site whose agents make the test }
+      responses:
+        "202": { description: Accepted, content: { application/json: { schema: { type: object, properties: { run_id: { type: string } } } } } }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
   /orgs/{org}/connections/{id}/discover:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     post:

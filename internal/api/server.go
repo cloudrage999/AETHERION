@@ -281,6 +281,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST "+o+"/kms/rotate", s.authn(s.rotateKMS))
 	mux.HandleFunc("GET "+o+"/connections", s.authn(s.listConnections))
 	mux.HandleFunc("POST "+o+"/connections", s.authn(s.createConnection))
+	mux.HandleFunc("POST "+o+"/connections/test", s.authn(s.testConnection))
 	mux.HandleFunc("GET "+o+"/connections/{id}", s.authn(s.getConnection))
 	mux.HandleFunc("GET "+o+"/certificates", s.authn(s.listCertificates))
 	mux.HandleFunc("POST "+o+"/connections/{id}/discover", s.authn(s.discover))

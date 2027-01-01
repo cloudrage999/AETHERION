@@ -4252,6 +4252,11 @@ export class AetherionClient {
     return this.request("POST", `/orgs/${enc(org)}/environments/${enc(id)}/teardown`, query, body);
   }
 
+  /** Let a worker reach a system and sign in, without saving or reading anything (POST /orgs/{org}/connections/test) */
+  testConnection(org: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/connections/test`, query, body);
+  }
+
   /** Look a login up with the service account and show its groups and mapped role (no password) (POST /orgs/{org}/ldap/test) */
   testLDAP(org: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/ldap/test`, query, body);

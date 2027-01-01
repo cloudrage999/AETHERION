@@ -15,6 +15,7 @@ import (
 // Job kinds and pools.
 const (
 	KindDiscovery      = "discovery.run"
+	KindConnectionTest = "connection.test"
 	KindChangePlan     = "change.plan"
 	KindChangeApply    = "change.apply"
 	KindChangeVerify   = "change.verify"

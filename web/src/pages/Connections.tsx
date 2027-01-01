@@ -8,6 +8,7 @@ import { dateTime, timeAgo } from "@/lib/format";
 import { useOrg } from "@/lib/org";
 import type { Connection, Page, Provider } from "@/lib/types";
 import { ConnectionEdit } from "@/components/ConnectionEdit";
+import { ConnectionTest, useStoredSecret } from "@/components/ConnectionTest";
 import { Modal } from "@/components/Modal";
 import { cleanParams, ParamForm } from "@/components/ParamForm";
 import { Badge, Button, Card, cx, Empty, ErrorBox, Mono, PageHeader, SimulatedBadge, Spinner, StatusBadge } from "@/components/ui";
@@ -108,15 +109,15 @@ function ConnectionWizard({ onClose }: { onClose: () => void }) {
   const [discoverNow, setDiscoverNow] = useState(true);
   const [tier, setTier] = useState<"unspecified" | "production" | "non_production">("unspecified");
 
+  const store = useStoredSecret(slug);
+  const settings = async () => ({
+    provider: prov!.name, config: cleanParams(prov!.config, config),
+    secret_ref: secretMode === "ref" ? secretRef.trim() : secretMode === "store" ? await store(name || prov!.name, secretValue) : "",
+  });
   const create = useMutation({
     mutationFn: async () => {
-      let ref = secretMode === "ref" ? secretRef.trim() : "";
-      if (secretMode === "store") {
-        const r = await api.post<{ ref: string }>(`/orgs/${slug}/secrets`, { name: `${(name || prov!.name).toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${Date.now().toString(36)}`, value: secretValue });
-        ref = r.ref;
-      }
       return api.post<{ connection: Connection; discovery_run_id?: string }>(`/orgs/${slug}/connections`, {
-        name, provider: prov!.name, config: cleanParams(prov!.config, config), secret_ref: ref, management_mode: "observed", tier, discover: discoverNow,
+        ...(await settings()), name, management_mode: "observed", tier, discover: discoverNow,
       });
     },
     onSuccess: (r) => {
@@ -203,6 +204,7 @@ function ConnectionWizard({ onClose }: { onClose: () => void }) {
           {secretMode === "store" && <label className="block"><span className="label">Secret value</span><input className="input font-mono" type="password" value={secretValue} onChange={(e) => setSecretValue(e.target.value)} placeholder="password or token" autoComplete="new-password" /></label>}
           {secretMode === "ref" && <label className="block"><span className="label">Reference</span><input className="input font-mono" value={secretRef} onChange={(e) => setSecretRef(e.target.value)} placeholder="local:name · env:AETHER_SECRET_NAME · vault:path" /></label>}
           <label className="flex items-center gap-2 text-[13px] text-ink-200"><input type="checkbox" className="size-4 accent-aether-400" checked={discoverNow} onChange={(e) => setDiscoverNow(e.target.checked)} /> Run discovery immediately</label>
+          <ConnectionTest slug={slug} input={settings} disabled={(secretMode === "store" && !secretValue) || (secretMode === "ref" && !secretRef)} />
           {create.error && <ErrorBox error={create.error} />}
         </div>
       )}

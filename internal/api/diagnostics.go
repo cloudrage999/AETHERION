@@ -88,7 +88,7 @@ func (s *Server) diagnostics(w http.ResponseWriter, r *http.Request) {
 		}
 		for name, sql := range map[string]string{
 			"jobs_by_status":    `SELECT kind, status, count(*) AS n FROM jobs GROUP BY 1,2 ORDER BY 1,2`,
-			"dead_letters":      `SELECT kind, error_class, COALESCE(error_code,'') AS code, count(*) AS n FROM jobs WHERE status='failed' AND replayed_at IS NULL GROUP BY 1,2,3`,
+			"dead_letters":      `SELECT kind, error_class, COALESCE(error_code,'') AS code, count(*) AS n FROM jobs WHERE status='failed' AND replayed_at IS NULL AND kind<>'connection.test' GROUP BY 1,2,3`,
 			"workers_seen":      `SELECT lease_owner AS worker, max(lease_expires_at) AS last_lease, count(*) AS jobs FROM jobs WHERE lease_owner IS NOT NULL AND created_at > now() - interval '24 hours' GROUP BY 1`,
 			"connections":       `SELECT name, provider, status, management_mode, last_discovery_at, left(COALESCE(last_error,''),300) AS last_error FROM connections ORDER BY name`,
 			"outbox":            `SELECT count(*) FILTER (WHERE delivered_at IS NULL) AS pending, max(attempts) AS max_attempts, min(occurred_at) FILTER (WHERE delivered_at IS NULL) AS oldest_pending FROM outbox`,

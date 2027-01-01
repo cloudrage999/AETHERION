@@ -5882,6 +5882,13 @@ func (c *Client) TeardownEnvironment(ctx context.Context, org string, id string,
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/environments/"+url.PathEscape(id)+"/teardown", query, body)
 }
 
+// TestConnection: Let a worker reach a system and sign in, without saving or reading anything
+//
+// POST /orgs/{org}/connections/test
+func (c *Client) TestConnection(ctx context.Context, org string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/connections/test", query, body)
+}
+
 // TestLDAP: Look a login up with the service account and show its groups and mapped role (no password)
 //
 // POST /orgs/{org}/ldap/test
