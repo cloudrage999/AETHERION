@@ -1968,6 +1968,10 @@ class _Operations:
         """Datasets the caller may see (restricted ones only for their owner and admins) (GET /orgs/{org}/datasets)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/datasets", query, None)
 
+    def list_dead_events(self, org, query=None):
+        """Events a consumer never managed to process after every retry, with the last error (GET /orgs/{org}/dead-events)"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/dead-events", query, None)
+
     def list_dead_letters(self, org, query=None):
         """Jobs that exhausted their attempts or failed permanently, with replay status (GET /orgs/{org}/dead-letters)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/dead-letters", query, None)
@@ -2899,6 +2903,10 @@ class _Operations:
     def retire_resource(self, org, id, query=None, body=None):
         """Retire a resource (no open allocations allowed); the record is kept (POST /orgs/{org}/resources/{id}/retire)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/resources/{_q(id, safe='')}/retire", query, body)
+
+    def retry_dead_events(self, org, query=None, body=None):
+        """Offer one dead event (id) or all of them to the consumers that failed; audited (POST /orgs/{org}/dead-events/retry)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/dead-events/retry", query, body)
 
     def revoke_a_i_agent(self, org, id, query=None, body=None):
         """Revoke an agent: account disabled, tokens revoked, pending calls rejected (POST /orgs/{org}/ai/agents/{id}/revoke)"""

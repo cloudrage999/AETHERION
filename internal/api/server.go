@@ -307,6 +307,8 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET "+o+"/workflows/{id}", s.authn(s.getRun))
 	mux.HandleFunc("GET "+o+"/dead-letters", s.authn(s.listDeadLetters))
 	mux.HandleFunc("POST "+o+"/dead-letters/{id}/replay", s.authn(s.replayDeadLetter))
+	mux.HandleFunc("GET "+o+"/dead-events", s.authn(s.listDeadEvents))
+	mux.HandleFunc("POST "+o+"/dead-events/retry", s.authn(s.retryDeadEvents))
 	mux.HandleFunc("GET "+o+"/change-ledger", s.authn(s.changeLedger))
 	mux.HandleFunc("GET "+o+"/change-ledger/verify", s.authn(s.verifyChangeLedger))
 	mux.HandleFunc("GET "+o+"/audit", s.authn(s.listAudit))

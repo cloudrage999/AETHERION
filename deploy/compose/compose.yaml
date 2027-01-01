@@ -43,6 +43,7 @@ services:
   worker:
     build: { context: ../.., target: aeth-worker }
     image: aetherion/aeth-worker:dev
+    stop_grace_period: 30s   # a running change may finish (the worker drains for 20 s)
     depends_on: [aetherd]
     environment:
       AETHER_CONTROL_PLANE_URL: http://aetherd:8080
