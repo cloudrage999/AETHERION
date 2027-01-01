@@ -1,0 +1,55 @@
+# A resilient installation on one host, for test/ha/run.py: three control-plane replicas behind a
+# load balancer, three workers, the platform's PostgreSQL, and a second PostgreSQL as the system
+# that changes are applied to. Containers on one machine share its kernel, clock and disk, so this
+# only approximates separate machines.
+x-aetherd: &aetherd
+  image: aetherion/aetherd:dev
+  depends_on:
+    postgres: { condition: service_healthy }
+  environment:
+    AETHER_DATABASE_URL: postgres://aether:${HA_PASSWORD}@postgres:5432/aetherion?sslmode=disable
+    AETHER_MASTER_KEY: ${HA_MASTER_KEY}
+    AETHER_WORKER_TOKEN: ${HA_WORKER_TOKEN}
+    AETHER_BOOTSTRAP_ADMIN_EMAIL: admin@aetherion.local
+    AETHER_BOOTSTRAP_ADMIN_PASSWORD: ${HA_PASSWORD}
+    AETHER_BOOTSTRAP_ORG: acme
+    AETHER_RATE_LIMIT_PER_MIN: "100000"
+    AETHER_LOG_FORMAT: json
+  volumes: ["blobs:/var/lib/aetherion/blobs"]
+  # The restart policy is the test's job: it decides when a crashed replica comes back.
+  restart: "no"
+  mem_limit: 768m
+x-worker: &worker
+  image: aetherion/aeth-worker:dev
+  environment: &worker-env
+    AETHER_CONTROL_PLANE_URL: http://lb:8080
+    AETHER_WORKER_TOKEN: ${HA_WORKER_TOKEN}
+    AETHER_WORKER_CONCURRENCY: "4"
+    AETHER_LOG_FORMAT: json
+  restart: "no"
+  stop_grace_period: 30s
+  mem_limit: 768m
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment: { POSTGRES_USER: aether, POSTGRES_PASSWORD: "${HA_PASSWORD}", POSTGRES_DB: aetherion }
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    healthcheck: { test: ["CMD", "pg_isready", "-U", "aether", "-d", "aetherion"], interval: 2s, timeout: 3s, retries: 30 }
+  target:
+    image: postgres:17-alpine
+    command: ["postgres", "-c", "log_statement=ddl"]
+    environment: { POSTGRES_PASSWORD: "${HA_PASSWORD}" }
+    healthcheck: { test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres"], interval: 2s, timeout: 3s, retries: 30 }
+  lb:
+    image: haproxy:3.2-alpine
+    volumes: ["./haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro"]
+    ports: ["127.0.0.1:${HA_PORT:-18090}:8080"]
+  aetherd-a: { <<: *aetherd }
+  aetherd-b: { <<: *aetherd }
+  aetherd-c: { <<: *aetherd }
+  worker-a: { <<: *worker, environment: { <<: *worker-env, AETHER_WORKER_ID: worker-a } }
+  worker-b: { <<: *worker, environment: { <<: *worker-env, AETHER_WORKER_ID: worker-b } }
+  worker-c: { <<: *worker, environment: { <<: *worker-env, AETHER_WORKER_ID: worker-c } }
+
+volumes: { pgdata: {}, blobs: {} }
