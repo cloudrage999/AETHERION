@@ -6,10 +6,11 @@ import { timeAgo } from "@/lib/format";
 import { useOrg } from "@/lib/org";
 import { Badge, Card, Empty, ErrorBox, Mono, PageHeader, Spinner, Stat, Tabs } from "@/components/ui";
 
-type Assessment = { status: string; current?: number; utilization_pct?: number; p95_utilization_pct?: number; threshold_at?: string; threshold_earliest?: string; threshold_latest?: string; growth_per_day?: number; model?: string; backtest_mape?: number; samples: number; limitations: string[] };
+type Track = { scored: number; mape?: number; inside_range_pct?: number; last_predicted?: number; last_actual?: number; last_at: string; last_made_at: string };
+type Assessment = { track_record?: Track; status: string; current?: number; utilization_pct?: number; p95_utilization_pct?: number; threshold_at?: string; threshold_earliest?: string; threshold_latest?: string; growth_per_day?: number; model?: string; backtest_mape?: number; samples: number; limitations: string[] };
 type Item = { id: string; name: string; series: string; unit: string; limit: number; threshold_pct: number; assessment?: Assessment };
 type Rightsize = { item_id: string; name: string; limit: number; p95_utilization_pct: number; suggested_limit: number; estimated_monthly_saving?: number; reason: string; confidence: string };
-type CostFc = { currency: string; model?: string; backtest_mape?: number; history_days: number; months: { month: string; expected: number; low: number; high: number }[]; limitations: string[] };
+type CostFc = { track_record?: Track; currency: string; model?: string; backtest_mape?: number; history_days: number; months: { month: string; expected: number; low: number; high: number }[]; limitations: string[] };
 type Calib = { model_version: string; kind: string; evaluated: number; pending: number; range_coverage_pct?: number; mape?: number; verdict: string };
 type Series = { id: string; name: string; unit: string; samples: number; last_value?: number; last_at?: string; query?: string };
 
@@ -17,6 +18,17 @@ type Tab = "capacity" | "rightsizing" | "cost" | "series" | "calibration";
 const statusTone = (s: string) => (s === "exhausted" || s === "critical" ? "danger" : s === "warning" ? "warning" : s === "ok" ? "success" : "neutral") as "danger" | "warning" | "success" | "neutral";
 const day = (s?: string) => (s ? new Date(s).toLocaleDateString() : "—");
 const n = (v?: number, d = 1) => (v === undefined || v === null ? "—" : v.toFixed(d));
+
+// Past shows how earlier forecasts of the same thing turned out.
+function Past({ track }: { track?: Track }) {
+  if (!track) return <span className="text-ink-500">none checked yet</span>;
+  return (
+    <span title={`Newest: ${n(track.last_predicted, 2)} predicted for ${day(track.last_at)} on ${day(track.last_made_at)}; ${n(track.last_actual, 2)} measured`}>
+      {track.mape !== undefined ? `off by ${n(track.mape)}% on average` : "error not computable (measured 0)"}
+      <span className="block text-ink-500">{track.scored} checked, {n(track.inside_range_pct, 0)}% inside the range</span>
+    </span>
+  );
+}
 
 export default function ForecastsPage() {
   const { slug, base } = useOrg();
@@ -43,7 +55,7 @@ export default function ForecastsPage() {
       {tab === "capacity" && (
         <Card title="Capacity" subtitle="When each resource crosses its threshold: earliest, expected and latest date from the 90% range." bodyClass="p-0">
           {cap.isPending ? <Spinner /> : cap.error ? <ErrorBox error={cap.error} /> : items.length === 0 ? <Empty title="Nothing tracked yet">Track a resource with <Mono>aeth capacity add NAME SERIES_ID LIMIT</Mono>.</Empty> : (
-            <table className="table-base"><thead><tr><th>Item</th><th>Status</th><th>Used</th><th>Threshold reached</th><th>Growth / day</th><th>Model</th></tr></thead>
+            <table className="table-base"><thead><tr><th>Item</th><th>Status</th><th>Used</th><th>Threshold reached</th><th>Growth / day</th><th>Model</th><th>Past forecasts</th></tr></thead>
               <tbody>{items.map((i) => {
                 const a = i.assessment;
                 return (
@@ -54,6 +66,7 @@ export default function ForecastsPage() {
                     <td className="text-[12px]">{a?.threshold_at ? <><span className="text-ink-100">{day(a.threshold_at)}</span><div className="text-ink-500">{day(a.threshold_earliest)} to {day(a.threshold_latest)}</div></> : "not on current trend"}</td>
                     <td className="tabular-nums text-[12px]">{n(a?.growth_per_day, 2)} {i.unit}</td>
                     <td className="text-[12px]">{a?.model ?? "—"}{a?.backtest_mape !== undefined && <div className="text-ink-500">holdout error {n(a.backtest_mape)}%</div>}</td>
+                    <td className="text-[12px]"><Past track={a?.track_record} /></td>
                   </tr>
                 );
               })}</tbody></table>
@@ -74,10 +87,11 @@ export default function ForecastsPage() {
       {tab === "cost" && (
         <Card title="Cost forecast" subtitle="Monthly totals predicted from daily actual costs of the last 120 days." bodyClass="p-0">
           {cost.isPending ? <Spinner /> : cost.error ? <ErrorBox error={cost.error} /> : cost.data.items.length === 0 ? <Empty title="No cost history">Import actual costs on the Costs page first.</Empty> : (
-            <table className="table-base"><thead><tr><th>Currency</th><th>Month</th><th>Low</th><th>Expected</th><th>High</th><th>Model</th></tr></thead>
+            <table className="table-base"><thead><tr><th>Currency</th><th>Month</th><th>Low</th><th>Expected</th><th>High</th><th>Model</th><th>Past forecasts (daily cost)</th></tr></thead>
               <tbody>{cost.data.items.flatMap((c) => c.months.map((m) => (
                 <tr key={c.currency + m.month}><td>{c.currency}</td><td>{m.month}</td><td className="tabular-nums">{n(m.low, 2)}</td><td className="tabular-nums text-ink-100">{n(m.expected, 2)}</td><td className="tabular-nums">{n(m.high, 2)}</td>
-                  <td className="text-[12px]">{c.model}{c.backtest_mape !== undefined && <span className="text-ink-500"> · holdout error {n(c.backtest_mape)}%</span>}</td></tr>
+                  <td className="text-[12px]">{c.model}{c.backtest_mape !== undefined && <span className="text-ink-500"> · holdout error {n(c.backtest_mape)}%</span>}</td>
+                  <td className="text-[12px]"><Past track={c.track_record} /></td></tr>
               )))}</tbody></table>
           )}
         </Card>

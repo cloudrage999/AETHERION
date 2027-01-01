@@ -2,6 +2,7 @@ package oracle
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"math"
 	"strings"
@@ -45,7 +46,45 @@ type Assessment struct {
 	ModelVersion   string     `json:"model_version,omitempty"`
 	BacktestMAPE   *float64   `json:"backtest_mape,omitempty"`
 	Samples        int        `json:"samples"`
-	Limitations    []string   `json:"limitations"`
+	// TrackRecord is how earlier forecasts of this series turned out; absent until one is scored.
+	TrackRecord *TrackRecord `json:"track_record,omitempty"`
+	Limitations []string     `json:"limitations"`
+}
+
+// TrackRecord compares past forecasts of one subject with what was then measured.
+type TrackRecord struct {
+	Scored     int       `json:"scored"`
+	MAPE       *float64  `json:"mape,omitempty"`             // average error of the expected value
+	InsidePct  *float64  `json:"inside_range_pct,omitempty"` // share of measured values inside the 90% range
+	Last       *float64  `json:"last_predicted,omitempty"`   // the newest scored forecast
+	LastActual *float64  `json:"last_actual,omitempty"`      // and what was measured
+	LastAt     time.Time `json:"last_at"`                    // when it was for
+	LastMadeAt time.Time `json:"last_made_at"`               // and when it was made
+}
+
+// trackRecord reads the last 90 days of scored forecasts of a subject; nil when there are none.
+func trackRecord(ctx context.Context, tx pgx.Tx, subject string, now time.Time) (*TrackRecord, error) {
+	t := &TrackRecord{}
+	var mape, inside *float64
+	since := now.AddDate(0, 0, -90)
+	if err := tx.QueryRow(ctx, `SELECT count(*), avg(abs_pct_error) FILTER (WHERE actual <> 0), avg(CASE WHEN inside THEN 100.0 ELSE 0 END)::float8
+		FROM or_forecasts WHERE subject=$1 AND actual IS NOT NULL AND target_at >= $2`, subject, since).Scan(&t.Scored, &mape, &inside); err != nil {
+		return nil, err
+	}
+	if t.Scored == 0 {
+		return nil, nil
+	}
+	if mape != nil {
+		t.MAPE = ptr(*mape)
+	}
+	t.InsidePct = ptr(*inside)
+	var p, a float64
+	if err := tx.QueryRow(ctx, `SELECT predicted, actual, target_at, made_at FROM or_forecasts WHERE subject=$1 AND actual IS NOT NULL AND target_at >= $2 ORDER BY target_at DESC, id DESC LIMIT 1`,
+		subject, since).Scan(&p, &a, &t.LastAt, &t.LastMadeAt); err != nil {
+		return nil, err
+	}
+	t.Last, t.LastActual = ptr(p), ptr(a)
+	return t, nil
 }
 
 // CapacityInput creates an item.
@@ -115,6 +154,10 @@ func (s *Service) GetCapacity(ctx context.Context, tx pgx.Tx, tenantID, cellID, 
 
 // CapacityItems lists items with assessments.
 func (s *Service) CapacityItems(ctx context.Context, tx pgx.Tx, tenantID, cellID string) ([]CapacityItem, error) {
+	return s.capacityItems(ctx, tx, tenantID, cellID, false)
+}
+
+func (s *Service) capacityItems(ctx context.Context, tx pgx.Tx, tenantID, cellID string, record bool) ([]CapacityItem, error) {
 	rows, err := tx.Query(ctx, `SELECT `+capCols+` ORDER BY c.name`)
 	if err != nil {
 		return nil, err
@@ -130,7 +173,7 @@ func (s *Service) CapacityItems(ctx context.Context, tx pgx.Tx, tenantID, cellID
 	}
 	rows.Close()
 	for i := range out {
-		a, err := s.assess(ctx, tx, tenantID, cellID, &out[i], false)
+		a, err := s.assess(ctx, tx, tenantID, cellID, &out[i], record)
 		if err != nil {
 			return nil, err
 		}
@@ -154,6 +197,9 @@ func (s *Service) assess(ctx context.Context, tx pgx.Tx, tenantID, cellID string
 		return nil, err
 	}
 	a := &Assessment{Samples: len(pts), Limitations: []string{"forecasts extrapolate the last 30 days; planned launches, migrations or seasonality are not known to the model"}}
+	if a.TrackRecord, err = trackRecord(ctx, tx, "series:"+c.SeriesID, now); err != nil {
+		return nil, err
+	}
 	if len(pts) == 0 {
 		a.Status = "insufficient_data"
 		a.Limitations = append(a.Limitations, "no samples in the last 30 days")
@@ -273,6 +319,7 @@ type CostForecast struct {
 	GrowthPerDay *float64        `json:"growth_per_day,omitempty"`
 	Months       []MonthForecast `json:"months"`
 	Days         int             `json:"history_days"`
+	TrackRecord  *TrackRecord    `json:"track_record,omitempty"`
 	Limitations  []string        `json:"limitations"`
 }
 
@@ -315,6 +362,9 @@ func (s *Service) ForecastCost(ctx context.Context, tx pgx.Tx, tenantID, cellID,
 		pts := byCur[cur]
 		cf := CostForecast{Currency: cur, Days: len(pts), Months: []MonthForecast{},
 			Limitations: []string{"based on daily actuals of the last 120 days; price changes, commitments and new workloads are not known", "monthly or invoice-level imports are not used"}}
+		if cf.TrackRecord, err = trackRecord(ctx, tx, "cost:"+cur+":"+projectID, now); err != nil {
+			return nil, err
+		}
 		f, err := Best(pts)
 		if err != nil {
 			cf.Limitations = append(cf.Limitations, err.Error())
@@ -545,6 +595,45 @@ func (s *Service) CalibrationReport(ctx context.Context, tx pgx.Tx) ([]Calibrati
 	return out, err
 }
 
+// Record makes today's forecasts for every organization, so there is something to score later
+// even when nobody opens the forecasts page. recordForecast keeps one a day per subject.
+func (s *Service) Record(ctx context.Context) error {
+	type org struct{ id, cell string }
+	var orgs []org
+	if err := s.DB.System(ctx, func(tx pgx.Tx) error {
+		rows, err := tx.Query(ctx, `SELECT id::text, cell_id FROM organizations o WHERE EXISTS (SELECT 1 FROM cap_items c WHERE c.tenant_id=o.id)
+			OR EXISTS (SELECT 1 FROM cost_records r WHERE r.tenant_id=o.id AND r.kind='actual' AND r.period_start >= $1)`, s.now().AddDate(0, 0, -120))
+		if err != nil {
+			return err
+		}
+		orgs, err = pgx.CollectRows(rows, func(r pgx.CollectableRow) (org, error) {
+			var o org
+			return o, r.Scan(&o.id, &o.cell)
+		})
+		return err
+	}); err != nil {
+		return err
+	}
+	var errs []error
+	for _, o := range orgs {
+		if err := s.DB.InTenant(ctx, o.id, func(tx pgx.Tx) error {
+			// Another control-plane replica may be doing the same.
+			var mine bool
+			if err := tx.QueryRow(ctx, `SELECT pg_try_advisory_xact_lock(hashtextextended('oracle-record:'||$1, 0))`, o.id).Scan(&mine); err != nil || !mine {
+				return err
+			}
+			if _, err := s.capacityItems(ctx, tx, o.id, o.cell, true); err != nil {
+				return err
+			}
+			_, err := s.ForecastCost(ctx, tx, o.id, o.cell, "", 1)
+			return err
+		}); err != nil {
+			errs = append(errs, fmt.Errorf("organization %s: %w", o.id, err))
+		}
+	}
+	return errors.Join(errs...)
+}
+
 // Tick evaluates due forecasts for every organization.
 func (s *Service) Tick(ctx context.Context) (int, error) {
 	var tenants []string
@@ -559,20 +648,26 @@ func (s *Service) Tick(ctx context.Context) (int, error) {
 		return 0, err
 	}
 	total := 0
+	var errs []error
 	for _, t := range tenants {
-		_ = s.DB.InTenant(ctx, t, func(tx pgx.Tx) error {
-			n, err := s.Evaluate(ctx, tx)
-			total += n
+		n := 0
+		if err := s.DB.InTenant(ctx, t, func(tx pgx.Tx) (err error) {
+			n, err = s.Evaluate(ctx, tx)
 			return err
-		})
+		}); err != nil { // one organization's failure does not stop the others
+			errs = append(errs, fmt.Errorf("organization %s: %w", t, err))
+			continue
+		}
+		total += n
 	}
-	return total, nil
+	return total, errors.Join(errs...)
 }
 
 // RunScheduler runs Tick every interval until ctx ends.
 func (s *Service) RunScheduler(ctx context.Context, interval time.Duration) {
 	t := time.NewTicker(interval)
 	defer t.Stop()
+	var recorded time.Time
 	for {
 		select {
 		case <-ctx.Done():
@@ -580,6 +675,12 @@ func (s *Service) RunScheduler(ctx context.Context, interval time.Duration) {
 		case <-t.C:
 			if _, err := s.Tick(ctx); err != nil && s.Log != nil {
 				s.Log.Warn("oracle tick failed", "err", err)
+			}
+			if time.Since(recorded) >= time.Hour {
+				recorded = time.Now()
+				if err := s.Record(ctx); err != nil && s.Log != nil {
+					s.Log.Warn("recording forecasts failed", "err", err)
+				}
 			}
 		}
 	}
