@@ -38,7 +38,7 @@ func (p *Provider) DataSchema(ctx context.Context, c provider.Connection, req pr
 		return nil, classify("version", err)
 	}
 	rows, err := tx.Query(ctx, `SELECT c.oid, n.nspname, c.relname, c.relkind::text, greatest(c.reltuples, 0)::bigint,
-			CASE WHEN c.relkind IN ('r','m','p') THEN pg_total_relation_size(c.oid) ELSE 0 END, coalesce(obj_description(c.oid, 'pg_class'), '')
+			CASE WHEN c.relkind IN ('r','m','p') THEN coalesce(pg_total_relation_size(c.oid), 0) ELSE 0 END, coalesce(obj_description(c.oid, 'pg_class'), '')
 		FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
 		WHERE c.relkind IN ('r','v','m','f','p') AND NOT c.relispartition
 			AND n.nspname NOT IN ('pg_catalog','information_schema') AND n.nspname NOT LIKE 'pg_toast%' AND n.nspname NOT LIKE 'pg_temp%'
@@ -337,7 +337,7 @@ func (p *Provider) DataHealth(ctx context.Context, c provider.Connection, databa
 		}
 		rows.Close()
 	}
-	rows, err = conn.Query(ctx, `SELECT datname, pg_database_size(oid) FROM pg_database WHERE datallowconn AND has_database_privilege(datname, 'CONNECT') ORDER BY 2 DESC LIMIT 50`)
+	rows, err = conn.Query(ctx, `SELECT datname, coalesce(pg_database_size(oid), 0) FROM pg_database WHERE datallowconn AND has_database_privilege(datname, 'CONNECT') ORDER BY 2 DESC LIMIT 50`)
 	if err == nil {
 		for rows.Next() {
 			var d provider.DBSize

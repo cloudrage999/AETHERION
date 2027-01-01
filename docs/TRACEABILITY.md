@@ -51,7 +51,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-TEN-009` | SAML federation | 🟡 prototype |  | `internal/api/saml_e2e_test.go#TestSAMLSSO` |
 | `CAP-TEN-010` | LDAP integration | 🟡 prototype |  | `internal/api/ldap_e2e_test.go#TestLDAPLogin`<br/>`internal/federation/ldap.go` |
 | `CAP-TEN-011` | SCIM provisioning and deprovisioning | 🟡 prototype |  | `internal/federation/scim.go`<br/>`internal/api/federation.go`<br/>`internal/api/federation_e2e_test.go#TestIdentityFederation` |
-| `CAP-TEN-012` | Session revocation and forced logout | 🟡 prototype |  | `internal/api/identity_e2e_test.go#TestIdentityAdmin`<br/>`internal/identity/accounts.go` |
+| `CAP-TEN-012` | Session revocation and forced logout | 🟡 prototype |  | `internal/api/identity_e2e_test.go#TestIdentityAdmin`<br/>`internal/identity/accounts.go`<br/>`internal/api/accounts_integrity_e2e_test.go#TestSignInDelayAndPasswordChange` |
 | `CAP-TEN-013` | PostgreSQL row-level security by tenant | 🟡 prototype |  | `internal/api/e2e_test.go#TestTenantIsolation` |
 | `CAP-TEN-014` | Tenant-scoped data access layer | 🟡 prototype |  | `internal/api/e2e_test.go#TestTenantIsolation` |
 | `CAP-TEN-015` | Tenant isolation across events, cache, object storage and workers | 🟡 prototype |  | `internal/api/identity_e2e_test.go#TestAdminTenantIsolation`<br/>`internal/api/e2e_test.go#TestTenantIsolation` |
@@ -70,8 +70,8 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-SEC-011` | Configurable audit and evidence retention | 🟡 prototype |  | `internal/compliance/compliance.go`<br/>`internal/audit/audit.go`<br/>`internal/api/compliance_e2e_test.go#TestCompliance` |
 | `CAP-SEC-012` | Access reviews | 🟡 prototype |  | `internal/api/identity_e2e_test.go#TestIdentityAdmin`<br/>`internal/access/access.go` |
 | `CAP-SEC-013` | Secrets broker with secret references (no plaintext storage) | 🟡 prototype |  | `internal/api/e2e_test.go#TestVerticalSlice` |
-| `CAP-SEC-014` | OpenBao integration | 🟡 prototype |  | `internal/secrets/openbao.go`<br/>`internal/secrets/secrets.go`<br/>`internal/secrets/openbao_test.go#TestOpenBaoKV2` |
-| `CAP-SEC-015` | External secret managers via plugins | 🟡 prototype |  | `internal/secrets/secrets.go`<br/>`pkg/plugin/spec.go`<br/>`examples/plugins/secretsdir/main.go`<br/>`internal/api/plugin_e2e_test.go`<br/>`docs/guides/plugins.md` |
+| `CAP-SEC-014` | OpenBao integration | 🟡 prototype |  | `internal/secrets/openbao.go`<br/>`internal/secrets/secrets.go`<br/>`internal/secrets/openbao_test.go#TestOpenBaoKV2`<br/>`internal/api/accounts_integrity_e2e_test.go#TestSharedSecretsNeedAGrant` |
+| `CAP-SEC-015` | External secret managers via plugins | 🟡 prototype |  | `internal/secrets/secrets.go`<br/>`pkg/plugin/spec.go`<br/>`examples/plugins/secretsdir/main.go`<br/>`internal/api/plugin_e2e_test.go`<br/>`docs/guides/plugins.md`<br/>`internal/api/accounts_integrity_e2e_test.go#TestSharedSecretsNeedAGrant` |
 | `CAP-SEC-016` | Customer-managed keys (BYOK) | 🟡 prototype |  | `internal/api/kms_e2e_test.go#TestCustomerManagedKeys`<br/>`internal/secrets/byok.go` |
 | `CAP-SEC-017` | Encryption in transit and at rest | 🟡 prototype |  | `cmd/aetherd/tls_test.go#TestServesTLS`<br/>`internal/api/workload_e2e_test.go#TestWorkerIdentity`<br/>`internal/api/kms_e2e_test.go#TestCustomerManagedKeys`<br/>`internal/api/backups_e2e_test.go#TestDatabaseBackups` |
 | `CAP-SEC-018` | Network segmentation and egress controls for execution | 🟡 prototype |  | `internal/api/egress_e2e_test.go#TestWorkerEgress`<br/>`pkg/provider/netguard/netguard_test.go#TestDialEnforcement`<br/>`deploy/helm/chart_test.go#TestChartRenders` |
@@ -300,7 +300,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-ENV-009` | Configuration mode: Hybrid (managed, observed, external, imported, customer-managed) | 🟡 prototype |  | `internal/api/hybridenv_e2e_test.go#TestCustomAndHybridEnvironments` |
 | `CAP-ENV-010` | Environment types: development, test/QA, staging, production, DR, preview, agent sandbox, performance | 🟡 prototype |  | `internal/api/environments_e2e_test.go#TestBlueprintEnvironmentLifecycle` |
 | `CAP-ENV-011` | Environments: desired state, owner, quota/budget, isolation, network policy, identity, TTL | 🟡 prototype |  | `internal/api/envguard_e2e_test.go#TestEnvironmentGuardrails`<br/>`internal/api/quota_e2e_test.go`<br/>`docs/guides/environment-guardrails.md` |
-| `CAP-ENV-012` | TTL reconciler and verified teardown for ephemeral environments | 🟡 prototype |  | `internal/api/environments_e2e_test.go#TestBlueprintEnvironmentLifecycle`<br/>`internal/authz/authz_test.go#TestEnvironmentOwnedTeardownRule` |
+| `CAP-ENV-012` | TTL reconciler and verified teardown for ephemeral environments | 🟡 prototype |  | `internal/api/environments_e2e_test.go#TestBlueprintEnvironmentLifecycle`<br/>`internal/authz/authz_test.go#TestEnvironmentOwnedTeardownRule`<br/>`internal/api/accounts_integrity_e2e_test.go#TestTeardownRemovesFailedResources` |
 | `CAP-ENV-013` | Data masking for lower environments (no production secrets/data by default) | 🟡 prototype |  | `pkg/masking/masking_test.go#TestBuildDenyByDefault`<br/>`internal/api/masking_e2e_test.go#TestMaskedSandbox`<br/>`internal/api/promotion_e2e_test.go#TestEnvironmentPromotionIsolationOrphans` |
 | `CAP-ENV-014` | Promotion rules between environments | 🟡 prototype |  | `internal/api/promotion_e2e_test.go#TestEnvironmentPromotionIsolationOrphans` |
 | `CAP-ENV-015` | Orphan detection | 🟡 prototype |  | `internal/api/promotion_e2e_test.go#TestEnvironmentPromotionIsolationOrphans` |
@@ -524,7 +524,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-EXT-016` | Revocation propagation | 🟡 prototype |  | `internal/extensions/registry.go`<br/>`internal/api/extensions_e2e_test.go#TestExtensions` |
 | `CAP-EXT-017` | Evidence-based extension trust scoring | 🟡 prototype |  | `internal/extensions/lifecycle.go`<br/>`internal/api/extensions_e2e_test.go#TestExtensions` |
 | `CAP-ADM-001` | Organization settings | 🟡 prototype |  | `internal/api/identity_e2e_test.go#TestIdentityAdmin`<br/>`internal/tenancy/admin.go` |
-| `CAP-ADM-002` | User and role administration | 🟡 prototype |  | `internal/api/identity_e2e_test.go#TestIdentityAdmin`<br/>`internal/api/cli_e2e_test.go#TestCLI` |
+| `CAP-ADM-002` | User and role administration | 🟡 prototype |  | `internal/api/identity_e2e_test.go#TestIdentityAdmin`<br/>`internal/api/cli_e2e_test.go#TestCLI`<br/>`internal/api/accounts_integrity_e2e_test.go#TestOnlyOwnersChangeOwners` |
 | `CAP-ADM-003` | Connection and provider administration | 🟡 prototype |  | `internal/api/identity_e2e_test.go#TestIdentityAdmin`<br/>`internal/discovery/admin.go` |
 | `CAP-ADM-004` | Platform diagnostics bundle | 🟡 prototype |  | `internal/api/diagnostics.go`<br/>`internal/api/kernel_e2e_test.go#TestDiagnosticsBundle` |
 | `CAP-ADM-005` | License and subscription management (non-billing) | 🟡 prototype |  | `pkg/license/license_test.go#TestSignVerifyEvaluate`<br/>`internal/api/license_e2e_test.go#TestLicense`<br/>`docs/guides/subscription.md` |

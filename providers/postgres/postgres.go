@@ -274,7 +274,7 @@ func (p *Provider) Discover(ctx context.Context, c provider.Connection) (*provid
 		enc   string
 	}
 	var dbs []dbinfo
-	rows, err = conn.Query(ctx, `SELECT d.datname, pg_database_size(d.oid), pg_get_userbyid(d.datdba), pg_encoding_to_char(d.encoding)
+	rows, err = conn.Query(ctx, `SELECT d.datname, coalesce(pg_database_size(d.oid), 0), pg_get_userbyid(d.datdba), pg_encoding_to_char(d.encoding)
 		FROM pg_database d WHERE NOT d.datistemplate AND d.datallowconn AND has_database_privilege(d.oid, 'CONNECT') ORDER BY d.datname`)
 	if err != nil {
 		return nil, classify("list databases", err)
@@ -290,14 +290,16 @@ func (p *Provider) Discover(ctx context.Context, c provider.Connection) (*provid
 	rows.Close()
 
 	inspected, skipped := []string{}, []string{}
-	for i, d := range dbs {
+	others := 0
+	for _, d := range dbs {
 		dref := sref + "/db/" + d.name
 		obs.Entities = append(obs.Entities, provider.EntityObservation{Type: "postgres.database", Name: d.name, ProviderRef: dref,
 			Attrs: map[string]any{"owner": d.owner, "encoding": d.enc}, ObservedState: map[string]any{"size_bytes": d.size}})
 		obs.Relationships = append(obs.Relationships,
 			provider.RelationshipObservation{SrcRef: sref, DstRef: dref, Type: "contains", Method: provider.MethodObservedConfig, Confidence: 1},
 			provider.RelationshipObservation{SrcRef: dref, DstRef: sref + "/role/" + d.owner, Type: "owned_by", Method: provider.MethodObservedConfig, Confidence: 1})
-		if (!pc.all && d.name != pc.database) || i >= p.MaxDatabases {
+		// The configured database is always inspected, however many others the server has.
+		if d.name != pc.database && (!pc.all || others >= p.MaxDatabases-1) {
 			skipped = append(skipped, d.name)
 			continue
 		}
@@ -305,6 +307,7 @@ func (p *Provider) Discover(ctx context.Context, c provider.Connection) (*provid
 		if d.name == pc.database {
 			dconn = conn
 		} else {
+			others++
 			dconn, _, err = p.connect(ctx, c, d.name)
 			if err != nil {
 				obs.Warnings = append(obs.Warnings, fmt.Sprintf("database %s not inspected: %v", d.name, err))
@@ -345,7 +348,7 @@ func discoverDatabase(ctx context.Context, conn *pgx.Conn, dref, sref string, ob
 	}
 	rows.Close()
 
-	rows, err = conn.Query(ctx, `SELECT n.nspname, c.relname, c.relkind::text, c.reltuples::bigint, pg_total_relation_size(c.oid),
+	rows, err = conn.Query(ctx, `SELECT n.nspname, c.relname, c.relkind::text, c.reltuples::bigint, coalesce(pg_total_relation_size(c.oid), 0),
 		(SELECT count(*) FROM pg_index i WHERE i.indrelid=c.oid), c.relrowsecurity, coalesce(obj_description(c.oid, 'pg_class'), '')
 		FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
 		WHERE c.relkind IN ('r','p','v','m') AND `+sysFilter+` ORDER BY 1,2`)

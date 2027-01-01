@@ -242,6 +242,12 @@ func Bootstrap(ctx context.Context, s *api.Server) error {
 		if err != nil {
 			return fmt.Errorf("bootstrap org: %w", err)
 		}
+		// The organization made at bootstrap belongs to whoever runs the installation.
+		for _, p := range secrets.SharedPatterns {
+			if err := secrets.AddGrant(ctx, tx, org.ID, p, "organization of the installation's operator", "system:bootstrap"); err != nil {
+				return err
+			}
+		}
 		if _, err := audit.Append(ctx, tx, org.ID, org.CellID, audit.Entry{Actor: "system", ActorKind: "system", Action: "platform.bootstrap",
 			Target: "org:" + org.ID, Outcome: "success", Payload: map[string]any{"admin": u.Email}}); err != nil {
 			return err

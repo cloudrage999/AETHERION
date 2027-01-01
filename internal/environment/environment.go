@@ -480,7 +480,7 @@ func (s *Service) Teardown(ctx context.Context, tx pgx.Tx, tenantID, cellID, id,
 	case StatusReady, StatusFailed:
 	case StatusTeardownFailed:
 		// Retry: failed teardowns become eligible again; resources stay applied until verified gone.
-		if _, err := tx.Exec(ctx, `UPDATE environment_resources SET status='applied', teardown_change_id=NULL, updated_at=now()
+		if _, err := tx.Exec(ctx, `UPDATE environment_resources SET status=CASE WHEN `+changeSucceeded+` THEN 'applied' ELSE 'failed' END, teardown_change_id=NULL, updated_at=now()
 			WHERE environment_id=$1 AND status='teardown_failed' AND removed_at IS NULL`, id); err != nil {
 			return nil, err
 		}
@@ -650,12 +650,25 @@ func (s *Service) onChangeTerminal(ctx context.Context, tx pgx.Tx, tenantID, cel
 	return s.advance(ctx, tx, tenantID, cellID, envID)
 }
 
+// Conditions on environment_resources rows about the change that applied them.
+const (
+	changeSucceeded  = `EXISTS (SELECT 1 FROM change_requests c WHERE c.id=change_id AND c.status='succeeded')`
+	changeMayHaveRun = `EXISTS (SELECT 1 FROM change_requests c WHERE c.id=change_id AND c.execution NOT IN ('not_started','not_executed'))`
+)
+
 type resState struct {
 	retire                               bool
+	mayExist                             bool // the apply step ran, or may have, although the change did not succeed
 	id, status, connID, operation, title string
 	params, tdParams                     map[string]any
 	deps                                 []string
 	tdOp                                 *string
+}
+
+// toRemove reports whether teardown still has something to take away: an applied resource, or a
+// failed one whose apply step may have left something behind.
+func (r *resState) toRemove() bool {
+	return r.status == ResApplied || (r.status == ResFailed && r.mayExist)
 }
 
 // advance is the environment state machine. Callers hold the environment row lock.
@@ -666,14 +679,15 @@ func (s *Service) advance(ctx context.Context, tx pgx.Tx, tenantID, cellID, envI
 		Scan(&status, &name, &typ, &createdBy, &project); err != nil {
 		return err
 	}
-	rows, err := tx.Query(ctx, `SELECT resource_id,status,connection_id,operation,title,params,teardown_params,depends_on,teardown_operation,retire
+	rows, err := tx.Query(ctx, `SELECT resource_id,status,connection_id,operation,title,params,teardown_params,depends_on,teardown_operation,retire,
+		`+changeMayHaveRun+`
 		FROM environment_resources WHERE environment_id=$1 AND removed_at IS NULL ORDER BY position`, envID)
 	if err != nil {
 		return err
 	}
 	res, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (resState, error) {
 		var x resState
-		err := r.Scan(&x.id, &x.status, &x.connID, &x.operation, &x.title, &x.params, &x.tdParams, &x.deps, &x.tdOp, &x.retire)
+		err := r.Scan(&x.id, &x.status, &x.connID, &x.operation, &x.title, &x.params, &x.tdParams, &x.deps, &x.tdOp, &x.retire, &x.mayExist)
 		return x, err
 	})
 	if err != nil {
@@ -771,8 +785,9 @@ func (s *Service) advance(ctx context.Context, tx pgx.Tx, tenantID, cellID, envI
 				dependents[d] = append(dependents[d], r.id)
 			}
 		}
-		gone := func(st string) bool {
-			return st == ResTornDown || st == ResSkipped || st == ResPending || st == ResFailed || st == ResRetained
+		gone := func(r *resState) bool {
+			st := r.status
+			return st == ResTornDown || st == ResSkipped || st == ResPending || st == ResRetained || (st == ResFailed && !r.mayExist)
 		}
 		blockedByFailure := false
 		inFlight := false
@@ -787,12 +802,12 @@ func (s *Service) advance(ctx context.Context, tx pgx.Tx, tenantID, cellID, envI
 				progress = false
 				for i := len(res) - 1; i >= 0; i-- {
 					r := &res[i]
-					if r.status != ResApplied {
+					if !r.toRemove() {
 						continue
 					}
 					ok := true
 					for _, dep := range dependents[r.id] {
-						ok = ok && gone(byID[dep].status)
+						ok = ok && gone(byID[dep])
 					}
 					if !ok {
 						continue
@@ -825,7 +840,7 @@ func (s *Service) advance(ctx context.Context, tx pgx.Tx, tenantID, cellID, envI
 		}
 		final := StatusTornDown
 		for _, r := range res {
-			if r.status == ResTeardownFailed || r.status == ResApplied {
+			if r.status == ResTeardownFailed || r.toRemove() {
 				final = StatusTeardownFailed
 			}
 		}

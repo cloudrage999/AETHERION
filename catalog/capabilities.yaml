@@ -507,6 +507,7 @@ domains:
         evidence:
           - "internal/api/identity_e2e_test.go#TestIdentityAdmin"
           - "internal/identity/accounts.go"
+          - "internal/api/accounts_integrity_e2e_test.go#TestSignInDelayAndPasswordChange"
         notes: "Users list and revoke their sessions or sign out all others; admins force sign-out of a member; offboarding revokes sessions; revocation is audited and effective on the next request."
       - id: CAP-TEN-013
         title: "PostgreSQL row-level security by tenant"
@@ -723,6 +724,7 @@ domains:
           - "internal/secrets/openbao.go"
           - "internal/secrets/secrets.go"
           - "internal/secrets/openbao_test.go#TestOpenBaoKV2"
+          - "internal/api/accounts_integrity_e2e_test.go#TestSharedSecretsNeedAGrant"
         notes: "vault: references resolve from OpenBao KV v2 anywhere a secret reference is accepted (connections, gateways, targets). Token auth only; AppRole and dynamic secrets are not implemented."
       - id: CAP-SEC-015
         title: "External secret managers via plugins"
@@ -737,6 +739,7 @@ domains:
           - "examples/plugins/secretsdir/main.go"
           - "internal/api/plugin_e2e_test.go"
           - "docs/guides/plugins.md"
+          - "internal/api/accounts_integrity_e2e_test.go#TestSharedSecretsNeedAGrant"
         notes: "plugin:<name>:<path> secret references resolve through operator-installed secret-store plugins (aetherion.plugin.v1.SecretStore). Tested live: a PostgreSQL connection whose password is served by the example secretsdir plugin discovers a real server; path traversal refused. OpenBao/Vault remains built in."
       - id: CAP-SEC-016
         title: "Customer-managed keys (BYOK)"
@@ -3475,6 +3478,7 @@ domains:
         evidence:
           - "internal/api/environments_e2e_test.go#TestBlueprintEnvironmentLifecycle"
           - "internal/authz/authz_test.go#TestEnvironmentOwnedTeardownRule"
+          - "internal/api/accounts_integrity_e2e_test.go#TestTeardownRemovesFailedResources"
         notes: "Reconciler in aetherd (SKIP LOCKED, safe on every replica) tears down expired environments in reverse dependency order; every removal is an independently verified change; policy R016 auto-approves only owned, dependency-free, non-production teardown. Resources without teardown are reported as retained."
       - id: CAP-ENV-013
         title: "Data masking for lower environments (no production secrets/data by default)"
@@ -6090,6 +6094,7 @@ domains:
         evidence:
           - "internal/api/identity_e2e_test.go#TestIdentityAdmin"
           - "internal/api/cli_e2e_test.go#TestCLI"
+          - "internal/api/accounts_integrity_e2e_test.go#TestOnlyOwnersChangeOwners"
         notes: "Role changes and removal with last-owner protection and owner-only owner changes; removal revokes the member's tokens; console, CLI and API."
       - id: CAP-ADM-003
         title: "Connection and provider administration"

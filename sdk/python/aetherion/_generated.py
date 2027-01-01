@@ -84,6 +84,10 @@ class _Operations:
         """Add schedule override (POST /orgs/{org}/oncall/schedules/{id}/overrides)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/oncall/schedules/{_q(id, safe='')}/overrides", query, body)
 
+    def add_secret_grant(self, query=None, body=None):
+        """Allow an organization one env:, vault: or plugin: reference, or a prefix ending in * (platform administrators) (POST /platform/secret-grants)"""
+        return self.request("POST", f"/platform/secret-grants", query, body)
+
     def add_test_report(self, org, id, query=None, body=None):
         """Upload a JUnit XML test report (POST /orgs/{org}/pipeline-runs/{id}/test-reports)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/pipeline-runs/{_q(id, safe='')}/test-reports", query, body)
@@ -279,6 +283,10 @@ class _Operations:
     def change_ledger(self, org, query=None):
         """Engineering change ledger; every status transition, hash-chained per organisation (GET /orgs/{org}/change-ledger)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/change-ledger", query, None)
+
+    def change_password(self, query=None, body=None):
+        """Change your own password and end your other sessions (interactive sessions only) (POST /auth/password)"""
+        return self.request("POST", f"/auth/password", query, body)
 
     def check_a_i_endpoint(self, org, id, query=None):
         """Probe an endpoint (POST /orgs/{org}/ai/endpoints/{id}/check)"""
@@ -2324,6 +2332,10 @@ class _Operations:
         """List SCIM provisioning tokens and the SCIM base URL (GET /orgs/{org}/scim-tokens)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/scim-tokens", query, None)
 
+    def list_secret_grants(self, query=None):
+        """Which organizations may use installation-wide secret references (platform administrators) (GET /platform/secret-grants)"""
+        return self.request("GET", f"/platform/secret-grants", query, None)
+
     def list_secret_migrations(self, org, query=None):
         """Secret migrations by re-issuance (GET /orgs/{org}/secret-migrations)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/secret-migrations", query, None)
@@ -2839,6 +2851,10 @@ class _Operations:
     def remove_rel_grant(self, org, id, query=None):
         """Revoke a relationship grant (DELETE /orgs/{org}/relationship-grants/{id})"""
         return self.request("DELETE", f"/orgs/{_q(org, safe='')}/relationship-grants/{_q(id, safe='')}", query, None)
+
+    def remove_secret_grant(self, id, query=None):
+        """Withdraw a grant; the next use of a matching reference fails (platform administrators) (DELETE /platform/secret-grants/{id})"""
+        return self.request("DELETE", f"/platform/secret-grants/{_q(id, safe='')}", query, None)
 
     def replay_dead_letter(self, org, id, query=None, body=None):
         """Re-drive a dead letter once, in a new run, for replayable (idempotent) kinds only; audited (POST /orgs/{org}/dead-letters/{id}/replay)"""

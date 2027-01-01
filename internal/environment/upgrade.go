@@ -395,9 +395,9 @@ func (s *Service) upgrade(ctx context.Context, tx pgx.Tx, tenantID, cellID, user
 			}
 			c := cur[st.Resource]
 			q := `UPDATE environment_resources SET retire=true, depends_on=$3, updated_at=now(),
-				status=CASE WHEN status='teardown_failed' THEN 'applied' ELSE status END,
+				status=CASE WHEN status<>'teardown_failed' THEN status WHEN ` + changeSucceeded + ` THEN 'applied' ELSE 'failed' END,
 				teardown_change_id=CASE WHEN status='teardown_failed' THEN NULL ELSE teardown_change_id END,
-				removed_at=CASE WHEN status NOT IN ('applied','teardown_failed') THEN now() END
+				removed_at=CASE WHEN status IN ('applied','teardown_failed') OR (status='failed' AND ` + changeMayHaveRun + `) THEN NULL ELSE now() END
 				WHERE environment_id=$1 AND resource_id=$2`
 			if st.Action == ActAdopt {
 				q = `UPDATE environment_resources SET retire=true, depends_on=$3, status='superseded', removed_at=now(), updated_at=now()
@@ -502,14 +502,18 @@ func (s *Service) advanceUpgrade(ctx context.Context, tx pgx.Tx, tenantID, cellI
 	}
 	gone := func(id string) bool {
 		x, ok := byID[id]
-		return !ok || x.status == ResTornDown || x.status == ResRetained || x.status == ResSuperseded
+		if !ok || x.status == ResTornDown || x.status == ResRetained || x.status == ResSuperseded {
+			return true
+		}
+		// Never applied, so there is nothing to remove.
+		return x.retire && (x.status == ResPending || x.status == ResSkipped || (x.status == ResFailed && !x.mayExist))
 	}
 	if !blocked {
 		for progress := true; progress; {
 			progress = false
 			for i := len(res) - 1; i >= 0; i-- {
 				r := &res[i]
-				if !r.retire || r.status != ResApplied {
+				if !r.retire || !r.toRemove() {
 					continue
 				}
 				ok := true

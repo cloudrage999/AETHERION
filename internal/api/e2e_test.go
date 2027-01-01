@@ -163,7 +163,7 @@ func targetDSN() (host, user, pass, dbname string) {
 		}
 		return d
 	}
-	return g("AETHER_TEST_TARGET_HOST", "localhost"), g("AETHER_TEST_TARGET_USER", "postgres"), g("AETHER_TEST_TARGET_PASSWORD", "postgres"), "aether_e2e_target"
+	return g("AETHER_TEST_TARGET_HOST", "localhost"), g("AETHER_TEST_TARGET_USER", "postgres"), g("AETHER_TEST_TARGET_PASSWORD", "postgres"), g("AETHER_TEST_TARGET_DB", "aether_e2e_target")
 }
 
 // prepareTarget creates a small target database with tables, a foreign key and a view.

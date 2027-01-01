@@ -28,7 +28,7 @@ func TestOpenBaoKV2(t *testing.T) {
 		}
 	}))
 	defer srv.Close()
-	s := &Service{Vault: &OpenBao{Addr: srv.URL, Token: "s.test-token"}}
+	s := &Service{SharedAllowed: func(context.Context, string, string) error { return nil }, Vault: &OpenBao{Addr: srv.URL, Token: "s.test-token"}}
 	ctx := context.Background()
 	if v, err := s.Resolve(ctx, "t", "vault:secret/shop/db#password"); err != nil || v != "pa55" {
 		t.Fatalf("read: %q %v", v, err)
@@ -52,7 +52,7 @@ func TestOpenBaoKV2(t *testing.T) {
 	if _, err := s.Resolve(ctx, "t", "vault:secret/shop/db#password"); err == nil || !strings.Contains(err.Error(), "permission denied") {
 		t.Fatalf("bad token: %v", err)
 	}
-	if _, err := (&Service{}).Resolve(ctx, "t", "vault:secret/shop/db#password"); err == nil || !strings.Contains(err.Error(), "AETHER_OPENBAO_ADDR") {
+	if _, err := (&Service{SharedAllowed: allowAll}).Resolve(ctx, "t", "vault:secret/shop/db#password"); err == nil || !strings.Contains(err.Error(), "AETHER_OPENBAO_ADDR") {
 		t.Fatalf("unconfigured: %v", err)
 	}
 }
