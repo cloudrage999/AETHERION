@@ -2,13 +2,15 @@
 // (backups, DR drills, compliance scans, housekeeping), for the resilient multi-node profile
 // (CAP-DPL-003). Leadership is a PostgreSQL session advisory lock held on a dedicated
 // connection: if the leader's process or connection dies, PostgreSQL releases the lock and
-// another replica takes over at its next attempt. Work that is already safe on every replica
+// another replica takes over at its next attempt. A process that hangs keeps its connection, so the
+// session also ends when the leader has not spoken on it for a few intervals. Work that is already safe on every replica
 // (rows claimed with FOR UPDATE SKIP LOCKED) does not need it.
 package leader
 
 import (
 	"context"
 	"log/slog"
+	"strconv"
 	"sync/atomic"
 	"time"
 
@@ -56,8 +58,7 @@ func (e *Elector) term(ctx context.Context, iv time.Duration, log *slog.Logger, 
 	if err != nil {
 		return
 	}
-	var got bool
-	if err := conn.QueryRow(ctx, `SELECT pg_try_advisory_lock($1)`, e.Key).Scan(&got); err != nil || !got {
+	if !take(ctx, conn, e.Key, iv, log) {
 		conn.Release()
 		return
 	}
@@ -87,9 +88,26 @@ func (e *Elector) term(ctx context.Context, iv time.Duration, log *slog.Logger, 
 	e.leading.Store(false)
 	// Unlock on a healthy connection; a broken one is discarded and PostgreSQL drops the lock.
 	uctx, ucancel := context.WithTimeout(context.Background(), 5*time.Second)
-	if _, err := conn.Exec(uctx, `SELECT pg_advisory_unlock($1)`, e.Key); err != nil {
+	if _, err := conn.Exec(uctx, `SELECT pg_advisory_unlock($1), set_config('idle_session_timeout','0',false)`, e.Key); err != nil {
 		conn.Conn().Close(uctx) //nolint:errcheck
 	}
 	ucancel()
 	conn.Release()
+}
+
+// silence is how many intervals a leader may say nothing before PostgreSQL ends its session.
+const silence = 4
+
+// take tries to win the lock on conn. The leader speaks on this connection once per interval, so
+// PostgreSQL may end the session, and with it the lock, when the leader falls silent: its process
+// hangs or its machine is suspended, while the connection itself stays up.
+func take(ctx context.Context, conn *pgxpool.Conn, key int64, iv time.Duration, log *slog.Logger) bool {
+	var got bool
+	if err := conn.QueryRow(ctx, `SELECT pg_try_advisory_lock($1)`, key).Scan(&got); err != nil || !got {
+		return false
+	}
+	if _, err := conn.Exec(ctx, `SELECT set_config('idle_session_timeout',$1,false)`, strconv.FormatInt((silence*iv).Milliseconds(), 10)); err != nil {
+		log.Warn("the database server does not end silent sessions; a hanging leader keeps its role until it is stopped", "err", err)
+	}
+	return true
 }

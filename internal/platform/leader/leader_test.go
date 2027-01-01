@@ -2,6 +2,7 @@ package leader
 
 import (
 	"context"
+	"log/slog"
 	"os"
 	"sync"
 	"sync/atomic"
@@ -97,5 +98,49 @@ func TestFailover(t *testing.T) {
 	}
 	if got := waitOne(); got != 1-first {
 		t.Fatalf("leader %d, want %d", got, 1-first)
+	}
+}
+
+// TestSilentLeaderLosesItsRole: a leader whose process hangs keeps its connection open, and the
+// operating system still answers for it. Another replica takes over all the same.
+func TestSilentLeaderLosesItsRole(t *testing.T) {
+	url := os.Getenv("AETHER_TEST_DATABASE_URL")
+	if url == "" {
+		t.Skip("AETHER_TEST_DATABASE_URL not set")
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	pool, err := pgxpool.New(ctx, url)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer pool.Close()
+	var wg sync.WaitGroup
+	defer func() { cancel(); wg.Wait() }()
+	key, iv := Key+200000+time.Now().UnixNano()%100000, 200*time.Millisecond
+	hung, err := pool.Acquire(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer hung.Release()
+	if !take(ctx, hung, key, iv, slog.Default()) {
+		t.Fatal("the lock is free, but was not won")
+	}
+	// From here on the first leader says nothing.
+	el := &Elector{Pool: pool, Key: key, Interval: iv}
+	wg.Add(1)
+	go func() { defer wg.Done(); el.Run(ctx, func(c context.Context) { <-c.Done() }) }()
+	time.Sleep(iv)
+	if el.Leading() {
+		t.Fatal("two leaders")
+	}
+	for end := time.Now().Add(10 * time.Second); !el.Leading(); time.Sleep(20 * time.Millisecond) {
+		if time.Now().After(end) {
+			t.Fatal("the silent leader kept its role")
+		}
+	}
+	// A leader that works speaks in time and stays.
+	time.Sleep(2 * silence * iv)
+	if !el.Leading() {
+		t.Fatal("a working leader lost its role")
 	}
 }
