@@ -1,5 +1,5 @@
 import {
-  BellRing, Activity, ArrowRightLeft, Scale, Siren, BookOpenCheck, Boxes, ChevronDown, Container, DatabaseBackup, LifeBuoy, PackageSearch, Rocket, ScanSearch, TerminalSquare, LineChart, Lightbulb, BookMarked, Code2, FileCheck2, GitPullRequestArrow, LayoutDashboard, LogOut,
+  BellRing, Activity, Bot, FolderSync, Gavel, KanbanSquare, Laptop, PhoneCall, ShieldAlert, ArrowRightLeft, Scale, Siren, BookOpenCheck, Boxes, ChevronDown, Container, DatabaseBackup, LifeBuoy, PackageSearch, Rocket, ScanSearch, TerminalSquare, LineChart, Lightbulb, BookMarked, Code2, FileCheck2, GitPullRequestArrow, LayoutDashboard, LogOut,
   Building2, Network, Package, Plug, Puzzle, ScrollText, Search, Server, Settings, ShieldCheck, Wallet, Workflow,
 } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -22,6 +22,7 @@ const nav = [
     { to: "", label: "Command Center", icon: LayoutDashboard, end: true , perm: "org:read" },
     { to: "attention", label: "Needs attention", icon: BellRing, badge: "approvals" as const , perm: "org:read" },
     { to: "changes", label: "Changes", icon: GitPullRequestArrow , perm: "change:read" },
+    { to: "work", label: "Work", icon: KanbanSquare, perm: "work:read" },
     { to: "startup", label: "Startup workspace", icon: Lightbulb , perm: "project:read" },
     { to: "environments", label: "Environments", icon: Container , perm: "environment:read" },
     { to: "delivery", label: "Delivery", icon: Rocket , perm: "delivery:read" },
@@ -30,6 +31,8 @@ const nav = [
     { to: "forecasts", label: "Forecasts", icon: LineChart , perm: "ops:read" },
     { to: "memory", label: "Engineering memory", icon: BookMarked , perm: "memory:read" },
     { to: "developer", label: "Developer portal", icon: Code2 , perm: "devportal:read" },
+    { to: "workspaces", label: "Workspaces", icon: Laptop, perm: "devportal:read" },
+    { to: "ai", label: "AI gateway", icon: Bot, perm: "ai:read" },
     { to: "workflows", label: "Workflows", icon: Workflow , perm: "workflow:read" },
   ] },
   { section: "Build", items: [
@@ -39,8 +42,11 @@ const nav = [
     { to: "costs", label: "Costs & Budgets", icon: Wallet , perm: "cost:read" },
     { to: "backups", label: "Backups & Recovery", icon: DatabaseBackup , perm: "backup:read" },
     { to: "disaster-recovery", label: "Disaster Recovery", icon: LifeBuoy , perm: "backup:read" },
+    { to: "failover", label: "Failover", icon: ShieldAlert, perm: "backup:read" },
     { to: "migrations", label: "Data Migrations", icon: ArrowRightLeft , perm: "migration:read" },
+    { to: "transfers", label: "Transfers", icon: FolderSync, perm: "transfer:read" },
     { to: "incidents", label: "Incidents & Reliability", icon: Siren , perm: "ops:read" },
+    { to: "on-call", label: "On-call & Runbooks", icon: PhoneCall, perm: "ops:read" },
     { to: "compliance", label: "Compliance", icon: Scale , perm: "compliance:read" },
     { to: "supply-chain", label: "Supply Chain", icon: PackageSearch , perm: "supplychain:read" },
   ] },
@@ -49,6 +55,7 @@ const nav = [
     { to: "inventory", label: "Inventory", icon: Boxes , perm: "inventory:read" },
     { to: "connections", label: "Connections", icon: Plug , perm: "connection:read" },
     { to: "governance", label: "Governance", icon: ShieldCheck , perm: "inventory:read" },
+    { to: "policies", label: "Change policies", icon: Gavel, perm: "policy:simulate" },
   ] },
   { section: "Trust", items: [
     { to: "evidence", label: "Evidence", icon: FileCheck2 , perm: "evidence:read" },

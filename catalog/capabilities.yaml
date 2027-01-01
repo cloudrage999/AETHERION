@@ -603,6 +603,7 @@ domains:
           - "internal/policy/policy_test.go#TestCompileRefuses"
           - "internal/policy/policy.go"
           - "internal/change/change.go"
+          - "web/e2e/modules.spec.ts"
         notes: "Organization change policies in Rego on embedded OPA v1 (package aetherion.change; deny, require_approval, info), layered on the built-in rules and only able to tighten them. Restricted built-ins (no network, clock or randomness), 500 ms deadline, mandatory test cases run before every save, audit mode, versioning and audited changes with SHA-256; failures hold the change for admin approval. Change policy only: other domains (data access, delivery) still use their native rules."
       - id: CAP-SEC-004
         title: "Policy simulation and decision explanation"
@@ -3557,7 +3558,8 @@ domains:
           - "internal/api/workspace_e2e_test.go#TestWorkspaces"
           - "providers/docker/workspace_test.go#TestLiveWorkspaces"
           - "providers/docker/workspace_test.go#TestLiveCodeServer"
-        notes: "OpenVSCode Server and code-server workspaces on a Docker host connection (both live-tested), with owner-only token access through a forwarder. API only; Docker hosts only."
+          - "web/e2e/modules.spec.ts"
+        notes: "OpenVSCode Server and code-server workspaces on a Docker host connection (both live-tested), with owner-only token access through a forwarder. Docker hosts only."
       - id: CAP-DEV-003
         title: "Dev Containers support"
         mode: connected
@@ -4258,6 +4260,7 @@ domains:
           - "internal/ops/oncall.go"
           - "internal/ops/ops_test.go"
           - "internal/api/ops_e2e_test.go#TestOperationsIncidents"
+          - "web/e2e/modules.spec.ts"
         notes: "Native rotations with overrides and escalation policies that page (in-product notifications) until acknowledged; no external pager integration yet."
       - id: CAP-OBS-009
         title: "Deployment-to-incident (change) correlation"
@@ -4302,6 +4305,7 @@ domains:
         evidence:
           - "internal/ops/runbooks.go"
           - "internal/api/ops_e2e_test.go#TestOperationsIncidents"
+          - "web/e2e/modules.spec.ts"
         notes: "Content-versioned runbooks, auto-started by rules, step completion (skips need a reason) recorded on the incident timeline."
       - id: CAP-OBS-013
         title: "Evidence-based root-cause investigation with uncertainty"
@@ -5029,6 +5033,7 @@ domains:
           - "internal/api/transfer_e2e_test.go#TestLiveTransfers"
           - "internal/worker/transfer.go"
           - "internal/transfer/transfer.go"
+          - "web/e2e/modules.spec.ts"
         notes: "Transfers run in the worker between two file-store connections with brokered per-job credentials; bytes never pass through the control plane or a browser. Tested SFTP -> S3 -> WebDAV -> SMB -> SFTP against real servers."
       - id: CAP-TRF-002
         title: "Transfer resume, retry, checksum and progress"
@@ -5254,6 +5259,7 @@ domains:
           - "internal/api/failover_e2e_test.go"
           - "providers/postgres/replication_test.go"
           - "docs/guides/failover.md"
+          - "web/e2e/modules.spec.ts"
         notes: "Failover/failback plans: provider steps run as change requests (policy, approval, independent verification) with $step.fact parameters and manual confirmation steps. PostgreSQL fence (read-only + session termination) and promote (refuses unless the standby replayed the fenced primary's final LSN). Tested live on a PostgreSQL 17 streaming pair: failover and failback with RPO 0. PostgreSQL only; re-seeding is manual."
       - id: CAP-BDR-015
         title: "Recovery runbooks and evidence"
@@ -5446,6 +5452,7 @@ domains:
         airgap: full
         evidence:
           - "internal/api/pm_e2e_test.go#TestProjectManagement"
+          - "web/e2e/modules.spec.ts"
         notes: "Work items (epic, story, task, bug, issue, change) with keys, milestones with progress and risk, sprints with start/close and carry-over, estimates and velocity."
       - id: CAP-PMC-002
         title: "Boards, roadmaps and Gantt"
@@ -5592,6 +5599,7 @@ domains:
         airgap: full
         evidence:
           - "internal/api/aihosted_e2e_test.go#TestHostedModelEndpoint"
+          - "web/e2e/modules.spec.ts"
         notes: "Discovered model servers are published as AI gateway endpoints (dedicated_gpu with GPU model and count, restricted ceiling) and then use the gateway's routing, health checks, budgets and tracing. Endpoint creation is tested on k3s; no inference against a hosted model has run."
       - id: CAP-AIC-005
         title: "LLM gateway (routing, fallback, quotas, cost, rate limits, redaction, residency, health, tracing)"
@@ -5794,6 +5802,7 @@ domains:
           - "internal/ai/agents.go"
           - "internal/ai/gateway.go"
           - "internal/api/ai_e2e_test.go#TestAIGateway"
+          - "web/e2e/modules.spec.ts"
         notes: "Per-agent revocation (account disabled, tokens revoked, pending calls rejected atomically) and an organization kill switch that halts agent model and tool calls without affecting people."
       - id: CAP-AIF-007
         title: "Agent tool registry (MCP, OpenAPI, SDK, CLI, events, webhooks)"

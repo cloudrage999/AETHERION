@@ -122,7 +122,7 @@
   "level": "simulated"
  },
  "CAP-AIF-006": {
-  "level": "simulated"
+  "level": "platform"
  },
  "CAP-AIF-007": {
   "level": "simulated"
@@ -2144,7 +2144,7 @@
   "level": "simulated"
  },
  "CAP-OBS-008": {
-  "level": "simulated"
+  "level": "platform"
  },
  "CAP-OBS-009": {
   "level": "simulated"
@@ -2156,7 +2156,7 @@
   "level": "simulated"
  },
  "CAP-OBS-012": {
-  "level": "simulated"
+  "level": "platform"
  },
  "CAP-OBS-013": {
   "level": "simulated"
@@ -2168,7 +2168,7 @@
   "level": "simulated"
  },
  "CAP-PMC-001": {
-  "level": "simulated"
+  "level": "platform"
  },
  "CAP-PMC-002": {
   "level": "simulated"
@@ -2565,7 +2565,7 @@
   "level": "unit"
  },
  "CAP-SEC-003": {
-  "level": "simulated"
+  "level": "platform"
  },
  "CAP-SEC-004": {
   "level": "real",

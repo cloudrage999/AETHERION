@@ -54,6 +54,12 @@ built-in engine's verdict.
   version that contributed (`rego:<name>@v<version>`), and the decision's engine is
   `builtin+rego`.
 
+## Console
+
+**Change policies** lists the policies with their effect (enforced, only recorded, off), edits
+the Rego and its tests, runs the tests without saving, and saves with a reason. The server
+refuses to save a policy whose tests fail, whichever way it is sent.
+
 ## API
 
 | | |

@@ -3,6 +3,9 @@
 Capabilities: CAP-BDR-014 (failover and failback workflows) and CAP-NEX-030 (failover rehearsal
 and RTO/RPO validation).
 
+The **Failover** page writes plans, starts a rehearsal or a real failover after you type the
+plan's name, takes the confirmation of manual steps and shows the measured times.
+
 A **failover plan** lists ordered steps for two directions, `failover` and `failback`, with a
 recovery time target (`rto_target_s`) and an optional recovery point target (`rpo_target_bytes`).
 
