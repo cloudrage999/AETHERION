@@ -12,10 +12,13 @@ import (
 	"fmt"
 	"regexp"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/nats-io/nats.go"
 	"github.com/nats-io/nats.go/jetstream"
+	"github.com/twmb/franz-go/pkg/kadm"
+	"github.com/twmb/franz-go/pkg/kerr"
 	"github.com/twmb/franz-go/pkg/kgo"
 
 	"github.com/aetherion/aetherion/internal/events"
@@ -29,9 +32,18 @@ type Kafka struct {
 	topic string
 	pub   *kgo.Client
 	brk   []string
+
+	mu     sync.Mutex
+	from   int64               // consume records produced at or after this time (Unix ms)
+	recent map[string]struct{} // event ids delivered lately, to drop replays after a resume
+	order  []string
 }
 
-// NewKafka connects a producer. The topic must exist (or the cluster must auto-create it).
+// skew is how far before the receiver's start it reads, for producers whose clocks run a
+// little behind this node's. Replays that this causes are dropped by event id.
+const skew = 5 * time.Second
+
+// NewKafka connects a producer and makes sure the topic exists.
 func NewKafka(brokers []string, topic string) (*Kafka, error) {
 	if len(brokers) == 0 || !nameRe.MatchString(topic) {
 		return nil, errors.New("kafka bus needs brokers and a topic name")
@@ -41,7 +53,47 @@ func NewKafka(brokers []string, topic string) (*Kafka, error) {
 	if err != nil {
 		return nil, err
 	}
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	if err := ensureTopic(ctx, cl, topic); err != nil {
+		cl.Close()
+		return nil, err
+	}
 	return &Kafka{topic: topic, pub: cl, brk: brokers}, nil
+}
+
+// ensureTopic creates the topic if it is missing (broker defaults for partitions and
+// replication) and waits until every partition has a leader. Receivers then start on a topic
+// that exists: a receiver that had to discover a topic created by the first publish could
+// resolve its start offset after that record and miss it (seen in CI on a fresh broker).
+// Where the cluster refuses topic creation, the topic must already exist.
+func ensureTopic(ctx context.Context, cl *kgo.Client, topic string) error {
+	adm := kadm.NewClient(cl)
+	_, cerr := adm.CreateTopic(ctx, -1, -1, nil, topic)
+	for {
+		md, err := adm.Metadata(ctx, topic)
+		if err == nil {
+			if t, ok := md.Topics[topic]; ok && t.Err == nil && len(t.Partitions) > 0 {
+				ready := true
+				for _, p := range t.Partitions {
+					if p.Err != nil || p.Leader < 0 {
+						ready = false
+					}
+				}
+				if ready {
+					return nil
+				}
+			}
+		}
+		select {
+		case <-ctx.Done():
+			if cerr != nil && !errors.Is(cerr, kerr.TopicAlreadyExists) {
+				return fmt.Errorf("kafka topic %s: %w", topic, cerr)
+			}
+			return fmt.Errorf("kafka topic %s has no leader yet: %w", topic, ctx.Err())
+		case <-time.After(200 * time.Millisecond):
+		}
+	}
 }
 
 // Name identifies the bus.
@@ -55,9 +107,20 @@ func (k *Kafka) Publish(ctx context.Context, e events.Event) error {
 	return k.pub.ProduceSync(ctx, r).FirstErr()
 }
 
-// Run consumes the topic from its end, without a group, until ctx ends.
+// Run consumes the topic without a group until ctx ends. It reads from records produced at
+// or after the first Run started (less a clock-skew margin), not from the end of the topic:
+// starting "at the end" lost events published while the receiver was still discovering a new
+// topic, and events published during a reconnect. After an error, the next Run resumes from
+// the last record it delivered; replayed records are dropped by event id.
 func (k *Kafka) Run(ctx context.Context, fn func(events.Event)) error {
-	cl, err := kgo.NewClient(kgo.SeedBrokers(k.brk...), kgo.ConsumeTopics(k.topic), kgo.ConsumeResetOffset(kgo.NewOffset().AtEnd()))
+	k.mu.Lock()
+	if k.from == 0 {
+		k.from = time.Now().Add(-skew).UnixMilli()
+	}
+	from := k.from
+	k.mu.Unlock()
+	cl, err := kgo.NewClient(kgo.SeedBrokers(k.brk...), kgo.ConsumeTopics(k.topic),
+		kgo.ConsumeResetOffset(kgo.NewOffset().AfterMilli(from)), kgo.MetadataMinAge(time.Second), kgo.MetadataMaxAge(30*time.Second))
 	if err != nil {
 		return err
 	}
@@ -72,11 +135,34 @@ func (k *Kafka) Run(ctx context.Context, fn func(events.Event)) error {
 		}
 		fs.EachRecord(func(r *kgo.Record) {
 			var e events.Event
-			if json.Unmarshal(r.Value, &e) == nil && e.ID != "" {
-				fn(e)
+			if json.Unmarshal(r.Value, &e) != nil || e.ID == "" || !k.first(e.ID, r.Timestamp) {
+				return
 			}
+			fn(e)
 		})
 	}
+}
+
+// first records a delivered event and reports whether it was new.
+func (k *Kafka) first(id string, ts time.Time) bool {
+	k.mu.Lock()
+	defer k.mu.Unlock()
+	if _, dup := k.recent[id]; dup {
+		return false
+	}
+	if k.recent == nil {
+		k.recent = map[string]struct{}{}
+	}
+	k.recent[id] = struct{}{}
+	k.order = append(k.order, id)
+	if len(k.order) > 4096 {
+		delete(k.recent, k.order[0])
+		k.order = k.order[1:]
+	}
+	if ms := ts.Add(-skew).UnixMilli(); ms > k.from {
+		k.from = ms // a later Run resumes here
+	}
+	return true
 }
 
 // Close releases the producer.

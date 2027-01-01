@@ -91,7 +91,7 @@ func TestKafkaBus(t *testing.T) {
 	if brokers == "" {
 		t.Skip("AETHER_TEST_KAFKA not set (scripts/test-targets.sh data)")
 	}
-	topic := "aetherion-events-test-" + ids.New()[:8]
+	topic := "aetherion-events-test-" + uniq()
 	twoNodes(t, func() events.Bus {
 		k, err := bus.NewKafka(strings.Split(brokers, ","), topic)
 		if err != nil {
@@ -125,7 +125,7 @@ func TestNATSBus(t *testing.T) {
 	if url == "" {
 		t.Skip("AETHER_TEST_NATS not set (scripts/test-targets.sh data)")
 	}
-	prefix := "aetest" + ids.New()[:8]
+	prefix := "aetest" + uniq()
 	stream := "AETEST_" + strings.ToUpper(prefix)
 	twoNodes(t, func() events.Bus {
 		n, err := bus.NewNATS(context.Background(), url, stream, prefix)
@@ -148,3 +148,60 @@ func TestNATSBus(t *testing.T) {
 		t.Fatalf("stream state: %v %+v", err, info)
 	}
 }
+
+// TestKafkaNoGaps: the receiver must not miss events published while it is still discovering
+// a brand-new topic, or while it is reconnecting. Starting at the end of the topic lost both
+// (seen in CI as "node B did not receive the event through the bus").
+func TestKafkaNoGaps(t *testing.T) {
+	brokers := os.Getenv("AETHER_TEST_KAFKA")
+	if brokers == "" {
+		t.Skip("AETHER_TEST_KAFKA not set (scripts/test-targets.sh data)")
+	}
+	k, err := bus.NewKafka(strings.Split(brokers, ","), "aetherion-events-gap-"+uniq())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer k.Close()
+	got := make(chan string, 16)
+	run := func() (stop func()) {
+		ctx, cancel := context.WithCancel(context.Background())
+		done := make(chan struct{})
+		go func() { defer close(done); k.Run(ctx, func(e events.Event) { got <- e.ID }) }()
+		return func() { cancel(); <-done }
+	}
+	pub := func(id string) {
+		if err := k.Publish(context.Background(), events.Event{ID: id, TenantID: "t1", Type: "x.y"}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	want := func(ids ...string) {
+		for _, id := range ids {
+			select {
+			case g := <-got:
+				if g != id {
+					t.Fatalf("got %s, want %s", g, id)
+				}
+			case <-time.After(20 * time.Second):
+				t.Fatalf("%s was not received", id)
+			}
+		}
+	}
+	stop := run()
+	pub("e1") // no wait: the topic does not exist yet when the receiver starts
+	want("e1")
+	stop()
+	pub("e2") // published while no receiver runs, as during a reconnect
+	stop = run()
+	defer func() { stop() }()
+	pub("e3")
+	want("e2", "e3")
+	select {
+	case g := <-got:
+		t.Fatalf("replayed after resume: %s", g)
+	case <-time.After(2 * time.Second):
+	}
+}
+
+// uniq names a fresh topic. ids.New() is time-ordered, so its first characters repeat within
+// a minute and repeated runs (-count) would share a topic; its last 12 are random.
+func uniq() string { id := ids.New(); return id[len(id)-12:] }
