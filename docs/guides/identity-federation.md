@@ -29,7 +29,12 @@ curl -X PUT .../api/v1/orgs/acme/sso -d '{
   "jit": true }'
 ```
 
-People choose **Single sign-on** on the sign-in page and enter the organization's slug.
+In the console, all of this is under **Settings**, **Single sign-on**: OpenID Connect, SAML, the
+company directory and provisioning tokens. Administrators see it; only an owner changes the
+providers. A client secret typed there is stored encrypted and never shown again.
+
+People choose **Single sign-on** on the sign-in page, enter the organization's slug and pick how they
+sign in: OpenID Connect, SAML or the company directory. A way that is not set up is explained there.
 
 ### How a sign-in works
 
@@ -140,7 +145,8 @@ curl -X POST $AETH_URL/api/v1/auth/ldap/acme/login -d '{"username": "alice", "pa
 - **Accounts:** users are created just in time unless `jit` is false.
 - **Abuse:** five failed attempts for one login within 15 minutes lock that login for the rest
   of the window (per control-plane node). Every success and refusal is audited without passwords.
-- `POST /orgs/{org}/ldap/test {"login": "alice"}` shows the entry, its groups and the mapped role
+- The console's **Check a person** does the same as
+  `POST /orgs/{org}/ldap/test {"login": "alice"}` shows the entry, its groups and the mapped role
   without a password.
 
 Tested against OpenLDAP slapd (`internal/api/ldap_e2e_test.go#TestLDAPLogin`). Users who never
@@ -170,6 +176,9 @@ resolves groups and roles exactly as sign-in does, and compares them with curren
 | `no_email` | The entry has no email attribute |
 | `not_in_directory` | A member the directory does not list, kept |
 | `removed` | Such a member removed because `remove_unmatched` was set (never an owner or the caller) |
+
+In the console, **Bring in everyone** shows this plan first. The directory is
+read again when you apply, and the result shows what was changed.
 
 Applying writes one audit entry per change and a summary (`identity.directory_migrated`). Run it
 again at any time; it only changes what differs. Limits: LDAP directories only (OIDC and SAML

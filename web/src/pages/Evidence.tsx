@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, Download, FileCheck2, ShieldCheck, ShieldQuestion, ShieldX } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
-import { download, api } from "@/lib/api";
+import { download, api, saveFile } from "@/lib/api";
 import { bytes, dateTime, timeAgo } from "@/lib/format";
 import { verifyBundleText, type ItemCheck } from "@/lib/integrity";
 import { useOrg } from "@/lib/org";
@@ -68,11 +68,7 @@ function EvidenceView({ id }: { id: string }) {
   };
   const save = async () => {
     const blob = await download(`/orgs/${slug}/evidence/${id}/download`);
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = `evidence-${id}.json`;
-    a.click();
-    URL.revokeObjectURL(a.href);
+    saveFile(blob, `evidence-${id}.json`);
   };
 
   if (q.isPending) return <Spinner />;

@@ -1,15 +1,18 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { ChevronDown, ChevronRight, ScrollText, ShieldCheck, ShieldX } from "lucide-react";
+import { ChevronDown, ChevronRight, Download, ScrollText, ShieldCheck, ShieldX } from "lucide-react";
 import { Fragment, useState } from "react";
+import { useSearchParams } from "react-router";
 import { api, qs } from "@/lib/api";
 import { dateTime } from "@/lib/format";
 import { useOrg } from "@/lib/org";
 import type { AuditRecord, AuditVerify, Page } from "@/lib/types";
+import { AuditExport } from "@/components/AuditExport";
 import { Badge, Button, Card, Empty, ErrorBox, Hash, JsonView, Mono, PageHeader, Spinner, StatusBadge } from "@/components/ui";
 
 export default function Audit() {
   const { slug } = useOrg();
   const [action, setAction] = useState("");
+  const [sp, setSp] = useSearchParams();
   const [open, setOpen] = useState<number | null>(null);
   const verify = useQuery({ queryKey: [slug, "audit", "verify"], queryFn: () => api.get<AuditVerify>(`/orgs/${slug}/audit/verify`), enabled: false });
   const list = useInfiniteQuery({
@@ -26,8 +29,9 @@ export default function Audit() {
         icon={<ScrollText className="size-5" />}
         title="Audit Log"
         subtitle="Append-only and hash-chained per organization. Every entry commits to the previous one, so tampering is detectable."
-        actions={<Button variant="primary" icon={<ShieldCheck className="size-4" />} loading={verify.isFetching} onClick={() => verify.refetch()}>Verify chain</Button>}
+        actions={<div className="flex gap-2"><Button icon={<Download className="size-4" />} onClick={() => setSp({ export: "1" }, { replace: true })}>Export</Button><Button variant="primary" icon={<ShieldCheck className="size-4" />} loading={verify.isFetching} onClick={() => verify.refetch()}>Verify chain</Button></div>}
       />
+      {sp.get("export") && <AuditExport newest={rows[0]?.seq} onClose={() => setSp({}, { replace: true })} />}
       {verify.data && (
         <div className={`panel flex flex-wrap items-center gap-4 p-4 ${verify.data.valid ? "border-emerald-400/25" : "border-rose-400/30"}`}>
           {verify.data.valid ? <ShieldCheck className="size-6 text-emerald-300" /> : <ShieldX className="size-6 text-rose-300" />}

@@ -32,6 +32,10 @@ GET /orgs/{org}/lineage/datasets?q=customers
 `direction` is `upstream`, `downstream` or `both`. `depth` is 1 to 10 (default 3). Answers are
 capped at 2,000 edges and say when they were truncated.
 
+The console page **Lineage** shows the same: find a dataset, see what it is made from and what
+depends on it, step by step, with the jobs, their last result, columns and encryption on the way.
+Its second tab follows a commit or an artifact to the releases and deployments it ended up in.
+
 ## Tested
 
 `internal/api/lineage_e2e_test.go` runs a real PostgreSQL migration assessment with TLS on the
