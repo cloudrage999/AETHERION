@@ -85,7 +85,9 @@ func TestFinOps(t *testing.T) {
 	e.do("POST", o+"/costs/import", tok, map[string]any{"source": "plan", "kind": "estimate", "currency": "EUR",
 		"records": []any{rec("k1", 999, map[string]any{"project": "payments"})}}, 201)
 	// CSV with an extra column kept as a label.
-	csv := "key,period_start,period_end,amount,project,region\nc1," + day(1) + "," + day(0) + ",50,payments,eu-west\nc2,not-a-date," + day(0) + ",1,,\n"
+	// One full day by timestamps: date-only bounds would be zero-length on the 1st and 2nd,
+	// when day() pins every date to the 1st (that failed CI on 1 January).
+	csv := "key,period_start,period_end,amount,project,region\nc1," + day(1) + "T00:00:00Z," + day(1) + "T23:59:59Z,50,payments,eu-west\nc2,not-a-date," + day(1) + ",1,,\n"
 	req, _ := http.NewRequest("POST", e.ts.URL+o+"/costs/import?source=billing-csv&kind=actual&currency=EUR&granularity=day", bytes.NewBufferString(csv))
 	req.Header.Set("Authorization", "Bearer "+tok)
 	req.Header.Set("Content-Type", "text/csv")
