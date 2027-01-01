@@ -13,8 +13,10 @@ and is the only worker allowed to touch the systems there (CAP-KRN-003). Nothing
   applies to jobs queued from then on).
 - Every job for a pinned connection carries the site. Only an edge agent of the **same
   organization and site** can claim it. Central workers never claim site jobs, so the
-  connection's credential is only ever handed to that site's agents. A job whose two
-  connections (for example, a transfer) are pinned to different sites is refused.
+  connection's credential is only ever handed to that site's agents. A job whose
+  connections (for example, a transfer's two ends, a correlation's log source or a build's host)
+  are pinned to different sites is refused, and a connection that moved to a site after its job
+  was queued does not give its credential to a central worker.
 - Edge agents never claim central work or another organization's work.
 - Deployment verification probes can run from a site too: `"site": "plant-7"` on
   `POST /orgs/{org}/deployments/{id}/verifications` checks a release from inside that network.

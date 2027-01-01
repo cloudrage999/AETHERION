@@ -867,6 +867,16 @@ func (s *Service) onVerified(ctx context.Context, tx pgx.Tx, job *workflow.Job, 
 	if execution == "unknown" {
 		switch {
 		case vr.Outcome == provider.Verified:
+			proven, err := s.stateProves(ctx, tx, in)
+			if err != nil {
+				return err
+			}
+			if !proven {
+				// A restarted service looks like one that was never restarted.
+				to, vr.Outcome = StatusInconclusive, provider.Inconclusive
+				note = "the apply step never reported back. The target looks right, but this operation leaves nothing behind that shows whether it ran, or how often; check the target before you repeat it"
+				break
+			}
 			note += "; the apply step never reported back, and the verifier found the change in place"
 		case vr.Outcome == provider.VerifyFailed && !in.Recheck:
 			// The step may have been slow rather than lost: look once more before concluding.
@@ -890,6 +900,20 @@ func (s *Service) onVerified(ctx context.Context, tx pgx.Tx, job *workflow.Job, 
 		return err
 	}
 	return s.finish(ctx, tx, job, in.ChangeID, to, &vr)
+}
+
+// stateProves reports whether finding the target in the planned state shows that the operation ran.
+// It does when the operation describes a state, or removes something. It does not for an action
+// such as a restart, a build or a command.
+func (s *Service) stateProves(ctx context.Context, tx pgx.Tx, in jobs.ChangeInput) (bool, error) {
+	caps, _ := s.Registry.Describe(in.Connection.Provider)
+	if op, ok := caps.Operation(in.Request.Operation); ok && op.Idempotent {
+		return true, nil
+	}
+	var removes bool
+	err := tx.QueryRow(ctx, `SELECT coalesce((SELECT bool_and(pc->>'action'='delete') FROM jsonb_array_elements(CASE WHEN jsonb_typeof(plan->'changes')='array' THEN plan->'changes' ELSE '[]'::jsonb END) pc), false)
+		FROM change_requests WHERE id=$1`, in.ChangeID).Scan(&removes)
+	return removes, err
 }
 
 // compare records what the plan and intelligence predicted against what happened (CAP-NEX-013).

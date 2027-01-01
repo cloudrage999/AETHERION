@@ -257,6 +257,9 @@ func (p *Provider) Verify(ctx context.Context, cn provider.Connection, r provide
 		detail = "snapshot provisioning " + st.snapState
 	}
 	out := provider.Verified
+	if !ok && (slices.Contains([]string{"starting", "stopping", "deallocating"}, st.power) || slices.Contains([]string{"Creating", "Updating"}, st.snapState)) {
+		return nil, provider.Settling(detail)
+	}
 	if !ok {
 		out = provider.VerifyFailed
 	}

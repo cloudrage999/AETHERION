@@ -252,7 +252,7 @@ func (s *Server) mySessions(w http.ResponseWriter, r *http.Request) {
 		httpx.Fail(w, r, httpx.Errorf(403, "forbidden", "sessions are managed from an interactive session"))
 		return
 	}
-	ss, err := s.Identity.Sessions(r.Context(), p.UserID, p.SessionID)
+	ss, err := s.Identity.Sessions(r.Context(), p.UserID, p.SessionID, p.SSOTenantID)
 	if err != nil {
 		httpx.Fail(w, r, mapErr(err))
 		return
@@ -270,7 +270,7 @@ func (s *Server) revokeMySession(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	if _, err := s.Identity.RevokeSessions(r.Context(), p.UserID, id, "", p.Actor(), "revoked by user"); err != nil {
+	if _, err := s.Identity.RevokeOwn(r.Context(), p, id, "revoked by user"); err != nil {
 		httpx.Fail(w, r, mapErr(err))
 		return
 	}
@@ -283,7 +283,7 @@ func (s *Server) revokeOtherSessions(w http.ResponseWriter, r *http.Request) {
 		httpx.Fail(w, r, httpx.Errorf(403, "forbidden", "sessions are managed from an interactive session"))
 		return
 	}
-	n, err := s.Identity.RevokeSessions(r.Context(), p.UserID, "", p.SessionID, p.Actor(), "signed out other sessions")
+	n, err := s.Identity.RevokeOwn(r.Context(), p, "", "signed out other sessions")
 	if err != nil {
 		httpx.Fail(w, r, mapErr(err))
 		return

@@ -392,6 +392,9 @@ func (s *Service) RequestTreeCutover(ctx context.Context, tx pgx.Tx, tenantID, c
 	return s.GetTree(ctx, tx, id)
 }
 
+// TreeCheckMaxAge is how old the verification may be when a cutover is approved.
+const TreeCheckMaxAge = time.Hour
+
 // DecideTreeCutover approves or rejects; the requester cannot decide.
 func (s *Service) DecideTreeCutover(ctx context.Context, tx pgx.Tx, tenantID, cellID, actor, id string, approve bool, note string) (*TreeMigration, error) {
 	m, err := s.lockTree(ctx, tx, id)
@@ -409,6 +412,13 @@ func (s *Service) DecideTreeCutover(ctx context.Context, tx pgx.Tx, tenantID, ce
 			return nil, err
 		}
 		return s.GetTree(ctx, tx, id)
+	}
+	var checked struct {
+		At time.Time `json:"at"`
+	}
+	_ = json.Unmarshal(m.Verification, &checked)
+	if time.Since(checked.At) > TreeCheckMaxAge {
+		return nil, conflict("the last verification is older than %s and says nothing about what was written since; reject this request, sync and verify again", TreeCheckMaxAge)
 	}
 	files, err := s.TreeFiles(ctx, tx, id, "", "", TreeMaxFiles)
 	if err != nil {

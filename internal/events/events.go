@@ -137,7 +137,7 @@ func (d *Dispatcher) Run(ctx context.Context, interval time.Duration) {
 			if err != nil && ctx.Err() == nil {
 				d.Log.Warn("outbox delivery failed", "err", err)
 			}
-			if n < 100 {
+			if n < 100 || err != nil { // a failing batch waits for the next tick
 				break
 			}
 		}
@@ -283,10 +283,10 @@ func RetryDead(ctx context.Context, tx pgx.Tx, tenantID, id string) (int64, erro
 	return tag.RowsAffected(), err
 }
 
-// Retention is how long delivered events, consumer receipts, ended sessions and finished discovery runs are kept.
+// Retention is how long delivered events, consumer receipts, ended sessions, finished discovery runs and finished jobs outside a run are kept.
 const Retention = 30 * 24 * time.Hour
 
-// Prune deletes delivered events, consumer receipts, ended sessions and discovery runs older than keep. Undelivered and dead
+// Prune deletes delivered events, consumer receipts, ended sessions, discovery runs and jobs outside a run older than keep. Undelivered and dead
 // events are kept, and so are the receipts that stop their consumers running twice.
 func (d *Dispatcher) Prune(ctx context.Context, keep time.Duration) (int64, error) {
 	var n int64
@@ -297,6 +297,9 @@ func (d *Dispatcher) Prune(ctx context.Context, keep time.Duration) (int64, erro
 			`DELETE FROM inbox i WHERE i.processed_at < now() - $1::interval AND NOT EXISTS (SELECT 1 FROM outbox o WHERE o.id=i.message_id)`,
 			// Discovery runs on a schedule; what it learned is in the inventory and its history.
 			`DELETE FROM workflow_runs WHERE kind='discovery' AND status<>'running' AND finished_at < now() - $1::interval`,
+			// Jobs outside a workflow run: what they did is in the records they wrote. Failed ones stay
+			// until somebody deals with them.
+			`DELETE FROM jobs WHERE id IN (SELECT id FROM jobs WHERE run_id IS NULL AND status IN ('succeeded','cancelled') AND finished_at < now() - $1::interval LIMIT 20000)`,
 			`DELETE FROM sessions WHERE LEAST(expires_at, COALESCE(revoked_at, expires_at)) < now() - $1::interval`,
 		} {
 			tag, err := tx.Exec(ctx, q, fmt.Sprintf("%d seconds", int64(keep.Seconds())))

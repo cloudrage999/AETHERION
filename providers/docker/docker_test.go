@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"strings"
 	"testing"
 	"time"
 
@@ -75,7 +76,7 @@ func TestLiveDocker(t *testing.T) {
 	providertest.Cycle(t, p, conn, "docker.remove_container", map[string]any{"container": name, "force": true}, provider.Verified)
 	// Containers AETHERION did not create are never removed.
 	for _, e := range obs.Entities {
-		if e.Type == "docker.container" && e.Attrs["managed"] == false {
+		if e.Type == "docker.container" && e.Attrs["managed"] == false && !strings.HasPrefix(e.Name, "aeth-chaos-") { // those come and go with another test
 			providertest.Refused(t, p, conn, "docker.remove_container", map[string]any{"container": e.Name, "force": true})
 			break
 		}

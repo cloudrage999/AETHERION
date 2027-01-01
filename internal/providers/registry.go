@@ -83,9 +83,12 @@ type Registry struct {
 	m  map[string]provider.Provider
 }
 
+// Empty returns a registry without providers.
+func Empty() *Registry { return &Registry{m: map[string]provider.Provider{}} }
+
 // Default returns a registry with the first-party providers.
 func Default() *Registry {
-	r := &Registry{m: map[string]provider.Provider{}}
+	r := Empty()
 	r.Register(ansible.New())
 	r.Register(powerdns.New())
 	r.Register(dnsxfr.New())

@@ -13,6 +13,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"syscall"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -47,20 +48,49 @@ func (f FSStore) Put(_ context.Context, tenantID string, data []byte) (string, s
 	if err != nil {
 		return "", "", err
 	}
-	if _, err := os.Stat(p); err == nil {
+	if have, err := os.ReadFile(p); err == nil && bytes.Equal(have, data) {
 		return sha, "file://" + p, nil
-	}
+	} // absent, or damaged: a crash can leave a file that is empty or cut off
 	if err := os.MkdirAll(filepath.Dir(p), 0o750); err != nil {
 		return "", "", err
 	}
 	tmp := p + ".tmp-" + ids.New()
-	if err := os.WriteFile(tmp, data, 0o440); err != nil {
+	if err := writeSynced(tmp, data, 0o440); err != nil {
+		_ = os.Remove(tmp)
 		return "", "", err
 	}
 	if err := os.Rename(tmp, p); err != nil {
+		_ = os.Remove(tmp)
+		return "", "", err
+	}
+	// The record of this blob is about to be committed, so the blob must survive a power loss too.
+	if err := syncDir(filepath.Dir(p)); err != nil {
 		return "", "", err
 	}
 	return sha, "file://" + p, nil
+}
+
+func writeSynced(path string, data []byte, mode os.FileMode) error {
+	f, err := os.OpenFile(path, os.O_CREATE|os.O_WRONLY|os.O_EXCL, mode)
+	if err != nil {
+		return err
+	}
+	if _, err = f.Write(data); err == nil {
+		err = f.Sync()
+	}
+	return errors.Join(err, f.Close())
+}
+
+func syncDir(dir string) error {
+	d, err := os.Open(dir)
+	if err != nil {
+		return err
+	}
+	err = d.Sync()
+	if errors.Is(err, errors.ErrUnsupported) || errors.Is(err, syscall.EINVAL) {
+		err = nil // some network file systems cannot; the file itself is on disk
+	}
+	return errors.Join(err, d.Close())
 }
 
 // Get reads a blob and re-verifies its hash.

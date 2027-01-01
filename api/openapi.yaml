@@ -8748,6 +8748,15 @@ paths:
       x-permission: platform admin
       responses:
         "200": { description: OK }
+  /platform/directory/cells/{id}/token:
+    parameters: [{ $ref: "#/components/parameters/id" }]
+    post:
+      operationId: rotateDirectoryToken
+      tags: [platform]
+      summary: "Replace a cell's report token; the old one stops working at once (platform administrators)"
+      x-permission: platform admin
+      responses:
+        "200": { description: The new report token, shown once }
   /platform/directory/cells/{id}/retire:
     parameters: [{ $ref: "#/components/parameters/id" }]
     post:

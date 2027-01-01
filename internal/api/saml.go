@@ -30,6 +30,9 @@ func (s *Server) putSAML(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.opsTx(w, r, authz.OrgAdmin, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
+		if err := ownerSetsIdentity(t); err != nil {
+			return nil, err
+		}
 		c, err := s.Federation.PutSAMLConfig(r.Context(), tx, t.Org.ID, t.Org.CellID, t.actor(), in)
 		return map[string]any{"saml": c, "service_provider": federation.SAMLEndpointsFor(s.publicBase(r), t.Org.Slug)}, err
 	})
@@ -52,7 +55,7 @@ func (s *Server) samlMetadata(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) samlStart(w http.ResponseWriter, r *http.Request) {
-	u, err := s.Federation.SAMLStart(r.Context(), r.PathValue("org"), s.publicBase(r), r.URL.Query().Get("redirect"))
+	u, err := s.Federation.SAMLStart(r.Context(), r.PathValue("org"), s.publicBase(r), r.URL.Query().Get("redirect"), s.ssoBrowser(w, r))
 	if err != nil {
 		httpx.Fail(w, r, mapErr(err))
 		return

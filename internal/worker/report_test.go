@@ -28,6 +28,10 @@ type slowProvider struct {
 func (p *slowProvider) Describe() provider.Capabilities {
 	return provider.Capabilities{Name: "slow", ContractVersion: provider.ContractVersion}
 }
+func (p *slowProvider) Plan(ctx context.Context, c provider.Connection, r provider.ChangeRequest) (*provider.Plan, error) {
+	_, err := p.Apply(ctx, c, r)
+	return nil, err
+}
 func (p *slowProvider) Apply(ctx context.Context, _ provider.Connection, _ provider.ChangeRequest) (*provider.ApplyResult, error) {
 	close(p.started)
 	select {
@@ -131,5 +135,41 @@ func TestShutdownDrainsRunningStep(t *testing.T) {
 				t.Fatalf("calls = %v, want %s", calls, tc.want)
 			}
 		})
+	}
+}
+
+// The control plane cannot be reached for as long as the lease lasts, so another worker may get
+// the job: the step stops. An apply step gets the drain time on top, because nobody repeats it.
+func TestStepStopsWhenLeaseCannotBeRenewed(t *testing.T) {
+	for _, tc := range []struct {
+		kind     string
+		min, max time.Duration
+	}{{jobs.KindChangePlan, 250 * time.Millisecond, 500 * time.Millisecond}, {jobs.KindChangeApply, 550 * time.Millisecond, 1200 * time.Millisecond}} {
+		var fail atomic.Value
+		var attempt atomic.Value
+		w, p := testWorker(t, func(rw http.ResponseWriter, r *http.Request) {
+			attempt.Store(r.Header.Get(jobs.AttemptHeader) + "/" + r.Header.Get(jobs.ProtocolHeader))
+			if strings.HasSuffix(r.URL.Path, "/heartbeat") {
+				http.Error(rw, "down", 503)
+				return
+			}
+			fail.Store(r.URL.Path)
+			rw.WriteHeader(204)
+		})
+		j := applyJob()
+		j.Kind, j.Attempt = tc.kind, 3
+		start := time.Now()
+		w.process(context.Background(), j, 300*time.Millisecond)
+		if d := time.Since(start); d < tc.min || d > tc.max {
+			t.Fatalf("%s stopped after %v, want between %v and %v", tc.kind, d, tc.min, tc.max)
+		}
+		select {
+		case <-p.started:
+		default:
+			t.Fatal("the step never started")
+		}
+		if fail.Load() != "/worker/v1/jobs/j1/fail" || attempt.Load() != "3/2" {
+			t.Fatalf("outcome %v, attempt/protocol %v", fail.Load(), attempt.Load())
+		}
 	}
 }

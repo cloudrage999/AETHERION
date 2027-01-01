@@ -53,6 +53,13 @@ database and blobs, and compares the schema version. Start the rest with the sam
 `master_key`. The smoke test restores the latest scheduled backup into a scratch PostgreSQL
 and checks the data is there.
 
+A backup is a moment in the past, so after a restore:
+
+- everybody signs in again;
+- a step that must not run twice, and was waiting or running at the time of the backup, is not run
+  again. A change in that state shows its outcome as unknown, and the verifier looks at the target;
+- API tokens, members and secrets are as they were. Revoke again what was revoked since.
+
 ## Upgrade
 
 Take a backup (`docker compose restart backup` runs one immediately), pull or load the new
@@ -62,7 +69,11 @@ again. Migrations run when `aetherd` starts; state is kept across restarts.
 Upgrade `aetherd` before the workers. An older `aetherd` and older workers keep working next to
 the new one while it is rolled out. `scripts/upgrade-test.sh` checks this from one version to the
 next with real binaries: data, sessions, secrets, a change that was waiting for approval, and the
-audit chain.
+audit chain. A control plane serves workers of its own protocol version and older ones, and turns
+newer ones away (`worker_too_new`) before they take a job.
+
+Some versions end all sessions when they change how sign-in works, and everybody signs in once more.
+The version that ties single sign-on to its organization does.
 
 There are no down migrations. To go back, restore the backup from before the upgrade. An older
 `aetherd` refuses to start on a database that a newer one has migrated;

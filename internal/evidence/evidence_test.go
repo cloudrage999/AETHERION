@@ -2,6 +2,7 @@ package evidence
 
 import (
 	"context"
+	"os"
 	"testing"
 )
 
@@ -22,6 +23,23 @@ func TestFSStoreContentAddressingAndIntegrity(t *testing.T) {
 	}
 	if _, _, err := s.Put(context.Background(), "../escape", []byte("x")); err == nil {
 		t.Fatal("path traversal tenant must be rejected")
+	}
+	// A crash left the file empty. Saving the same content again repairs it.
+	p, _ := s.path(tenant, sha)
+	if err := os.Remove(p); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(p, nil, 0o440); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Get(context.Background(), tenant, sha); err == nil {
+		t.Fatal("a damaged blob must not be served")
+	}
+	if _, _, err := s.Put(context.Background(), tenant, []byte("hello")); err != nil {
+		t.Fatal(err)
+	}
+	if b, err := s.Get(context.Background(), tenant, sha); err != nil || string(b) != "hello" {
+		t.Fatalf("after repair: %v %q", err, b)
 	}
 }
 

@@ -3056,6 +3056,10 @@ class _Operations:
         """Restore the recorded references (POST /orgs/{org}/provider-replacements/{id}/rollback)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/provider-replacements/{_q(id, safe='')}/rollback", query, None)
 
+    def rotate_directory_token(self, id, query=None):
+        """Replace a cell's report token; the old one stops working at once (platform administrators) (POST /platform/directory/cells/{id}/token)"""
+        return self.request("POST", f"/platform/directory/cells/{_q(id, safe='')}/token", query, None)
+
     def rotate_k_m_s(self, org, query=None):
         """Rewrap the org's data key under the newest version of the customer key (POST /orgs/{org}/kms/rotate)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/kms/rotate", query, None)

@@ -37,7 +37,7 @@ func (w *Worker) runTraining(ctx context.Context, job *jobs.Job) (any, error) {
 	if !ok {
 		return nil, provider.WithCode(provider.Permanent("provider "+in.Builder.Provider+" cannot run sandboxed builds", nil), provider.CodeInvalid)
 	}
-	tp, tc, err := w.connectionAs(ctx, job, in.Tracker, "")
+	tp, tc, err := w.connectionAs(ctx, job, in.Tracker, "tracker")
 	if err != nil {
 		return nil, err
 	}

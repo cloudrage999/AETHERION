@@ -166,7 +166,15 @@ func TestKafkaNoGaps(t *testing.T) {
 	run := func() (stop func()) {
 		ctx, cancel := context.WithCancel(context.Background())
 		done := make(chan struct{})
-		go func() { defer close(done); k.Run(ctx, func(e events.Event) { got <- e.ID }) }()
+		go func() {
+			defer close(done)
+			for ctx.Err() == nil { // as the dispatcher does
+				if err := k.Run(ctx, func(e events.Event) { got <- e.ID }); err != nil && ctx.Err() == nil {
+					t.Log("receiver restarts:", err)
+					time.Sleep(200 * time.Millisecond)
+				}
+			}
+		}()
 		return func() { cancel(); <-done }
 	}
 	pub := func(id string) {

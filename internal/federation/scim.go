@@ -353,7 +353,13 @@ func (s *Service) syncRole(ctx context.Context, tx pgx.Tx, tenantID, cellID, sci
 		if _, err := tx.Exec(ctx, `DELETE FROM project_members WHERE tenant_id=$1 AND user_id=$2`, tenantID, userID); err != nil {
 			return "", err
 		}
-		if _, err := tx.Exec(ctx, `UPDATE sessions SET revoked_at=now(), revoked_by='scim', revoke_reason='deprovisioned' WHERE user_id=$1 AND revoked_at IS NULL`, userID); err != nil {
+		// The membership is gone, so no session reaches this organization any more. Sessions that
+		// may serve another organization are ended only when this one manages the account alone.
+		own, err := s.Identity.ManagedBy(ctx, tx, userID, tenantID)
+		if err != nil {
+			return "", err
+		}
+		if _, err := tx.Exec(ctx, `UPDATE sessions SET revoked_at=now(), revoked_by='scim', revoke_reason='deprovisioned' WHERE user_id=$1 AND revoked_at IS NULL AND ($2 OR sso_tenant_id=$3)`, userID, own, tenantID); err != nil {
 			return "", err
 		}
 		if _, err := tx.Exec(ctx, `UPDATE api_tokens SET revoked_at=now() WHERE tenant_id=$1 AND user_id=$2 AND revoked_at IS NULL`, tenantID, userID); err != nil {
@@ -394,7 +400,14 @@ func (s *Service) CreateScimUser(ctx context.Context, tx pgx.Tx, tenantID, cellI
 	}
 	active := in.Active == nil || *in.Active
 	if active && errors.Is(err, identity.ErrDisabled) {
-		if err := s.Identity.SetUserDisabled(ctx, tx, u.ID, false); err != nil {
+		own, err := s.Identity.ManagedBy(ctx, tx, u.ID, tenantID)
+		if err != nil {
+			return nil, err
+		}
+		if !own {
+			return nil, scimErr(409, "", "the account of %s is disabled and is not managed by this organization alone; a platform administrator has to enable it", in.UserName)
+		}
+		if err := s.Identity.EnableUser(ctx, tx, u.ID); err != nil {
 			return nil, err
 		}
 	}
@@ -440,6 +453,15 @@ func (s *Service) applyUser(ctx context.Context, tx pgx.Tx, tenantID, cellID, id
 	if _, err := tx.Exec(ctx, `UPDATE scim_users SET external_id=$2, user_name=$3, given_name=$4, family_name=$5, active=$6, version=version+1, updated_at=now() WHERE id=$1`,
 		id, ext, userName, given, family, active); err != nil {
 		return nil, err
+	}
+	if display != "" {
+		own, err := s.Identity.ManagedBy(ctx, tx, userID, tenantID)
+		if err != nil {
+			return nil, err
+		}
+		if !own {
+			display = "" // other organizations see this account too: its name is not ours to change
+		}
 	}
 	if display != "" {
 		if _, err := tx.Exec(ctx, `UPDATE users SET display_name=$2 WHERE id=$1`, userID, display); err != nil {

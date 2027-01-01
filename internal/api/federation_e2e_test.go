@@ -1,6 +1,7 @@
 package api_test
 
 import (
+	"bytes"
 	"crypto"
 	"crypto/rand"
 	"crypto/rsa"
@@ -9,6 +10,7 @@ import (
 	"encoding/json"
 	"math/big"
 	"net/http"
+	"net/http/cookiejar"
 	"net/http/httptest"
 	"net/url"
 	"strings"
@@ -78,7 +80,30 @@ func (k *fakeKeycloak) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-var noFollow = &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+// noFollow is one browser: it keeps cookies and shows every redirect.
+var noFollow = &http.Client{Jar: newJar(), CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+
+func newJar() http.CookieJar {
+	j, _ := cookiejar.New(nil)
+	return j
+}
+
+// exchange trades a one-time code for a session in a browser.
+func (e *env) exchange(c *http.Client, code string, want int) map[string]any {
+	e.t.Helper()
+	b, _ := json.Marshal(map[string]any{"code": code})
+	resp, err := c.Post(e.ts.URL+"/api/v1/auth/oidc/exchange", "application/json", bytes.NewReader(b))
+	if err != nil {
+		e.t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	out := map[string]any{}
+	_ = json.NewDecoder(resp.Body).Decode(&out)
+	if resp.StatusCode != want {
+		e.t.Fatalf("exchange: status %d, want %d: %v", resp.StatusCode, want, out)
+	}
+	return out
+}
 
 func location(t *testing.T, u string) string {
 	t.Helper()
@@ -100,13 +125,21 @@ func (e *env) sso(redirect string) string {
 	return location(e.t, cb)
 }
 
+// scimBase puts a path under acme unless it names an organization itself.
+func scimBase(path string) string {
+	if strings.HasPrefix(path, "/scim/") {
+		return path
+	}
+	return "/scim/v2/acme" + path
+}
+
 func scimReq(e *env, method, path, token string, body any, want int) map[string]any {
 	e.t.Helper()
 	var b []byte
 	if body != nil {
 		b, _ = json.Marshal(body)
 	}
-	out := e.raw(method, "/scim/v2/acme"+path, token, b, map[string]string{"Content-Type": "application/scim+json"}, want)
+	out := e.raw(method, scimBase(path), token, b, map[string]string{"Content-Type": "application/scim+json"}, want)
 	return out
 }
 
@@ -151,13 +184,13 @@ func TestIdentityFederation(t *testing.T) {
 		t.Fatalf("console redirect: %s", loc)
 	}
 	code := strings.TrimPrefix(loc, "/environments?sso_code=")
-	ex := e.do("POST", "/api/v1/auth/oidc/exchange", "", map[string]any{"code": code}, 200)
+	ex := e.exchange(noFollow, code, 200)
 	atok := ex["token"].(string)
 	if m(ex["user"])["email"] != "alice@example.test" || len(list(ex["orgs"])) != 1 || role("alice@example.test") != "developer" {
 		t.Fatalf("exchange: %v", ex)
 	}
 	e.do("GET", o+"/environments", atok, nil, 200)
-	e.do("POST", "/api/v1/auth/oidc/exchange", "", map[string]any{"code": code}, 401) // one-time
+	e.exchange(noFollow, code, 401) // one-time
 
 	// Alice moves to platform-admins: the next sign-in updates her role.
 	kc.user["groups"] = []string{"platform-admins"}
@@ -260,7 +293,7 @@ func TestIdentityFederation(t *testing.T) {
 	}
 	// Carol signs in with SSO, then Entra-style deactivation ("False" as a string) revokes it.
 	kc.user = map[string]any{"sub": "kc-carol", "email": "carol@example.test", "email_verified": true, "groups": []string{"devs"}}
-	ctok := e.do("POST", "/api/v1/auth/oidc/exchange", "", map[string]any{"code": strings.SplitN(e.sso("/"), "sso_code=", 2)[1]}, 200)["token"].(string)
+	ctok := e.exchange(noFollow, strings.SplitN(e.sso("/"), "sso_code=", 2)[1], 200)["token"].(string)
 	e.do("GET", o+"/environments", ctok, nil, 200)
 	u := scimReq(e, "PATCH", "/Users/"+cid, stok, map[string]any{"schemas": []string{"urn:ietf:params:scim:api:messages:2.0:PatchOp"},
 		"Operations": []map[string]any{{"op": "Replace", "path": "active", "value": "False"}}}, 200)

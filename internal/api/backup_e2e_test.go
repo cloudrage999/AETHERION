@@ -16,6 +16,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
@@ -41,6 +42,10 @@ func TestPlatformBackupRestore(t *testing.T) {
 		t.Fatalf("change: %v", c["status"])
 	}
 	ref := e.do("POST", o+"/secrets", tok, map[string]any{"name": "kept", "value": "restore-me"}, 201)["ref"].(string)
+
+	// A change whose apply step waits for a worker while the backup is taken.
+	waiting := scaleCheckout(e, tok, sim, "development", 6, nil)
+	e.drive(func() bool { return e.changeStatus(tok, "acme", waiting) == "executing" })
 
 	dir := t.TempDir()
 	run := func(want int, name string, args ...string) string {
@@ -106,7 +111,16 @@ func TestPlatformBackupRestore(t *testing.T) {
 	ts := httptest.NewServer(srv.Handler())
 	defer ts.Close()
 	r := &env{t: t, srv: srv, ts: ts, ctx: ctx}
+	// The step may have run between the backup and the disaster: nobody gets it again, and the
+	// verifier is asked what became of it. Sign-ins from before the backup are over.
+	r.do("GET", "/api/v1/me", tok, nil, 401)
+	if j, err := srv.Engine.Claim(ctx, []string{"changes"}, "w1", time.Minute); err != nil || (j != nil && j.Kind == "change.apply") {
+		t.Fatalf("the apply step must not run again: %v %v", j, err)
+	}
 	rt := r.login(adminEmail, adminPass)
+	if w := r.do("GET", o+"/changes/"+waiting, rt, nil, 200); w["status"] != "verifying" || w["execution"] != "unknown" {
+		t.Fatalf("change in flight at the backup: %v %v", w["status"], w["execution"])
+	}
 	got := r.do("GET", o+"/changes/"+cid, rt, nil, 200)
 	if got["status"] != "succeeded" || got["evidence_id"] != c["evidence_id"] {
 		t.Fatalf("restored change: %v", got["status"])

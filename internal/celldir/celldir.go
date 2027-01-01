@@ -73,6 +73,12 @@ type CellInput struct {
 
 func hash(tok string) string { s := sha256.Sum256([]byte(tok)); return hex.EncodeToString(s[:]) }
 
+func newToken() string {
+	b := make([]byte, 32)
+	rand.Read(b) //nolint:errcheck
+	return "aethcell_" + hex.EncodeToString(b)
+}
+
 // Register adds a cell and returns its report token, shown once.
 func Register(ctx context.Context, tx pgx.Tx, actor string, in CellInput) (*Cell, string, error) {
 	if !idRe.MatchString(in.ID) {
@@ -91,9 +97,7 @@ func Register(ctx context.Context, tx pgx.Tx, actor string, in CellInput) (*Cell
 	for i, r := range in.Residency {
 		in.Residency[i] = strings.ToLower(strings.TrimSpace(r))
 	}
-	b := make([]byte, 32)
-	rand.Read(b) //nolint:errcheck
-	tok := "aethcell_" + hex.EncodeToString(b)
+	tok := newToken()
 	if in.Residency == nil {
 		in.Residency = []string{}
 	}
@@ -203,7 +207,8 @@ func Accept(ctx context.Context, tx pgx.Tx, token string, r Report) (map[string]
 		return nil, bad("cell_id is required")
 	}
 	var th, status string
-	err := tx.QueryRow(ctx, `SELECT token_hash, status FROM directory_cells WHERE id=$1 FOR UPDATE`, r.CellID).Scan(&th, &status)
+	var last *time.Time
+	err := tx.QueryRow(ctx, `SELECT token_hash, status, nullif(last_report->>'generated_at','')::timestamptz FROM directory_cells WHERE id=$1 FOR UPDATE`, r.CellID).Scan(&th, &status, &last)
 	if errors.Is(err, pgx.ErrNoRows) || (err == nil && subtle.ConstantTimeCompare([]byte(th), []byte(hash(token))) != 1) {
 		return nil, &Error{401, "unknown cell or wrong token"}
 	}
@@ -212,6 +217,21 @@ func Accept(ctx context.Context, tx pgx.Tx, token string, r Report) (map[string]
 	}
 	if status == "retired" {
 		return nil, &Error{403, "cell is retired"}
+	}
+	// A cell whose clock ran ahead and was set right may go on reporting.
+	if last != nil && !last.After(time.Now()) && r.GeneratedAt.Before(*last) {
+		return nil, &Error{409, "a newer report of this cell was already accepted"}
+	}
+	if !r.Ready {
+		// The cell could not read its own database, so what it lists says nothing about what it
+		// serves. It keeps its organizations: letting go of a name would let another cell take it.
+		b, _ := json.Marshal(map[string]any{"version": r.Version, "ready": false, "workers_online": r.WorkersOnline, "generated_at": r.GeneratedAt})
+		var n int
+		if err := tx.QueryRow(ctx, `UPDATE directory_cells SET last_report=$2::jsonb || jsonb_build_object('orgs', (SELECT count(*) FROM directory_routes WHERE cell_id=$1)),
+			last_report_at=now(), report_count=report_count+1 WHERE id=$1 RETURNING (last_report->>'orgs')::int`, r.CellID, b).Scan(&n); err != nil {
+			return nil, err
+		}
+		return map[string]any{"accepted": true, "routes": n}, nil
 	}
 	if len(r.Orgs) > 10000 {
 		return nil, bad("too many organizations in one report")
@@ -265,6 +285,16 @@ func Accept(ctx context.Context, tx pgx.Tx, token string, r Report) (map[string]
 		out["conflicts"] = conflicts
 	}
 	return out, nil
+}
+
+// RotateToken replaces a cell's report token. The old one stops working at once.
+func RotateToken(ctx context.Context, tx pgx.Tx, id string) (string, error) {
+	tok := newToken()
+	tag, err := tx.Exec(ctx, `UPDATE directory_cells SET token_hash=$2 WHERE id=$1 AND status<>'retired'`, id, hash(tok))
+	if err == nil && tag.RowsAffected() == 0 {
+		err = &Error{404, "no such cell, or it is retired"}
+	}
+	return tok, err
 }
 
 // Route returns the cell that serves an organization.

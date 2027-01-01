@@ -46,6 +46,20 @@ func (s *Server) registerDirectoryCell(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+// rotateDirectoryToken replaces a cell's report token, for example after a copy of it got out.
+func (s *Server) rotateDirectoryToken(w http.ResponseWriter, r *http.Request) {
+	s.system(w, r, 200, func(tx pgx.Tx) (any, error) {
+		tok, err := celldir.RotateToken(r.Context(), tx, r.PathValue("id"))
+		if err != nil {
+			return nil, dirErr(err)
+		}
+		if err := celldir.Event(r.Context(), tx, r.PathValue("id"), "directory.token_rotated", principal(r).Actor(), nil); err != nil {
+			return nil, err
+		}
+		return map[string]any{"report_token": tok, "note": "The report token is shown once, and the old one no longer works. Give it to the cell as AETHER_DIRECTORY_TOKEN_FILE."}, nil
+	})
+}
+
 func (s *Server) retireDirectoryCell(w http.ResponseWriter, r *http.Request) {
 	s.system(w, r, 200, func(tx pgx.Tx) (any, error) {
 		c, err := celldir.Retire(r.Context(), tx, r.PathValue("id"))

@@ -138,15 +138,7 @@ func (s *Server) me(w http.ResponseWriter, r *http.Request) {
 		httpx.Fail(w, r, err)
 		return
 	}
-	if p.Kind == "api_token" {
-		filtered := []tenancy.Org{}
-		for _, o := range orgs {
-			if o.ID == p.TokenTenantID {
-				filtered = append(filtered, o)
-			}
-		}
-		orgs = filtered
-	}
+	orgs = reachable(p, orgs)
 	perms := map[string][]string{}
 	locked := []string{} // organizations that ask for a second factor this session does not have
 	for _, o := range orgs {
@@ -156,7 +148,18 @@ func (s *Server) me(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	httpx.JSON(w, 200, map[string]any{"user": map[string]any{"id": p.UserID, "email": p.Email, "display_name": p.DisplayName, "platform_admin": p.PlatformAdmin},
-		"auth_kind": p.Kind, "second_factor": p.SecondFactor, "second_factor_missing": locked, "scopes": p.Scopes, "orgs": orgs, "permissions": perms})
+		"auth_kind": p.Kind, "sso_session": p.SSOTenantID != "", "second_factor": p.SecondFactor, "second_factor_missing": locked, "scopes": p.Scopes, "orgs": orgs, "permissions": perms})
+}
+
+// reachable keeps the organizations a credential may act in.
+func reachable(p *identity.Principal, orgs []tenancy.Org) []tenancy.Org {
+	out := []tenancy.Org{}
+	for _, o := range orgs {
+		if p.InOrg(o.ID) {
+			out = append(out, o)
+		}
+	}
+	return out
 }
 
 func (s *Server) catalog(w http.ResponseWriter, r *http.Request) {
@@ -191,6 +194,10 @@ func (s *Server) createOrg(w http.ResponseWriter, r *http.Request) {
 	p := principal(r)
 	if p.Kind != "user" {
 		httpx.Fail(w, r, httpx.Errorf(403, "forbidden", "organizations can only be created from an interactive session"))
+		return
+	}
+	if p.SSOTenantID != "" {
+		httpx.Fail(w, r, httpx.Errorf(403, "forbidden", "you are signed in through one organization's identity provider, which is good for that organization only; sign in with a password to create another"))
 		return
 	}
 	var in struct {

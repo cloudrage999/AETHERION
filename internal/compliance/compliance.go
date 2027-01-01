@@ -183,7 +183,8 @@ type Anchor struct {
 
 func statementBytes(st map[string]any) []byte { b, _ := json.Marshal(st); return b }
 
-// CreateAnchor signs the current chain head after verifying the whole chain.
+// CreateAnchor signs the current chain head after verifying the whole chain, and keeps the signed
+// statement as evidence too.
 func (s *Service) CreateAnchor(ctx context.Context, tx pgx.Tx, tenantID, cellID, actor, publishedRef string) (*Anchor, error) {
 	if len(publishedRef) > 500 {
 		return nil, bad("published_ref is at most 500 characters")
@@ -209,7 +210,23 @@ func (s *Service) CreateAnchor(ctx context.Context, tx pgx.Tx, tenantID, cellID,
 	if err := record(ctx, tx, tenantID, cellID, actor, "audit.anchored", "audit_anchor:"+id, map[string]any{"seq": v.HeadSeq, "entry_hash": v.HeadHash, "key_id": keyID}); err != nil {
 		return nil, err
 	}
-	return s.getAnchor(ctx, tx, id)
+	a, err := s.getAnchor(ctx, tx, id)
+	if err != nil {
+		return nil, err
+	}
+	// Whoever can rewrite the log in this database can also remove the anchors in it. As evidence the
+	// anchor is copied to the organization's own vault, when it has one, where neither can happen.
+	var pk []byte
+	if err := tx.QueryRow(ctx, `SELECT public_key FROM signing_keys WHERE key_id=$1`, keyID).Scan(&pk); err != nil {
+		return nil, err
+	}
+	item, err := evidence.NewItem("audit_anchor", map[string]any{"anchor": a, "public_key": base64.StdEncoding.EncodeToString(pk)})
+	if err != nil {
+		return nil, err
+	}
+	_, err = s.Evidence.Save(ctx, tx, tenantID, cellID, &evidence.Bundle{Subject: "audit_anchor:" + id, Kind: "audit_anchor", CreatedAt: time.Now().UTC(),
+		Items: []evidence.BundleItem{item}, Summary: map[string]any{"seq": a.Seq, "entry_hash": a.EntryHash, "key_id": keyID}})
+	return a, err
 }
 
 func (s *Service) getAnchor(ctx context.Context, tx pgx.Tx, id string) (*Anchor, error) {
@@ -250,34 +267,54 @@ type AnchorCheck struct {
 	SignatureValid bool   `json:"signature_valid"`
 	KeyRevoked     bool   `json:"key_revoked"`
 	ChainMatches   *bool  `json:"chain_matches,omitempty"`
-	Status         string `json:"status"` // ok | mismatch | pruned | bad_signature
+	Status         string `json:"status"` // ok | mismatch | missing | pruned | bad_signature
 }
 
 // AnchorReport verifies the chain and that every anchor still matches it.
 type AnchorReport struct {
 	Valid   bool                `json:"valid"`
 	Chain   *audit.VerifyResult `json:"chain"`
+	Checked int                 `json:"checked"` // all anchors; the list has the newest and every one with a problem
 	Anchors []AnchorCheck       `json:"anchors"`
 }
 
+// anchorPage is how many anchors one page of Anchors has.
+const anchorPage = 200
+
 // VerifyAnchors checks signatures and that anchored hashes still appear in the chain. Anchors
-// before a retention checkpoint are reported as pruned; the checkpoint itself is checked.
+// before a retention checkpoint are reported as pruned; the checkpoint itself is checked. An entry
+// that was anchored and is gone without having been pruned is missing: somebody removed it.
 func (s *Service) VerifyAnchors(ctx context.Context, tx pgx.Tx, tenantID string) (*AnchorReport, error) {
 	v, err := audit.Verify(ctx, tx, tenantID)
 	if err != nil {
 		return nil, err
 	}
 	rep := &AnchorReport{Valid: v.Valid, Chain: v, Anchors: []AnchorCheck{}}
-	anchors, err := s.Anchors(ctx, tx, "")
-	if err != nil {
-		return nil, err
+	before := ""
+	for {
+		page, err := s.Anchors(ctx, tx, before)
+		if err != nil {
+			return nil, err
+		}
+		if err := s.checkAnchors(ctx, tx, tenantID, rep, page); err != nil {
+			return nil, err
+		}
+		if len(page) < anchorPage {
+			return rep, nil
+		}
+		before = page[len(page)-1].ID
 	}
+}
+
+func (s *Service) checkAnchors(ctx context.Context, tx pgx.Tx, tenantID string, rep *AnchorReport, anchors []Anchor) error {
+	var err error
 	for _, a := range anchors {
+		rep.Checked++
 		c := AnchorCheck{AnchorID: a.ID, Seq: a.Seq}
 		sig, _ := base64.StdEncoding.DecodeString(a.Signature)
 		c.SignatureValid, c.KeyRevoked, err = s.Blueprints.VerifyOrgSignature(ctx, tx, tenantID, a.KeyID, statementBytes(a.Statement), sig)
 		if err != nil {
-			return nil, err
+			return err
 		}
 		var hash string
 		err := tx.QueryRow(ctx, `SELECT entry_hash FROM audit_log WHERE tenant_id=$1 AND seq=$2`, tenantID, a.Seq).Scan(&hash)
@@ -285,10 +322,12 @@ func (s *Service) VerifyAnchors(ctx context.Context, tx pgx.Tx, tenantID string)
 			err = tx.QueryRow(ctx, `SELECT entry_hash FROM audit_checkpoints WHERE tenant_id=$1 AND up_to_seq=$2`, tenantID, a.Seq).Scan(&hash)
 		}
 		switch {
-		case err == pgx.ErrNoRows:
+		case err == pgx.ErrNoRows && a.Seq < rep.Chain.PrunedThroughSeq:
 			c.Status = "pruned"
+		case err == pgx.ErrNoRows:
+			c.Status = "missing"
 		case err != nil:
-			return nil, err
+			return err
 		default:
 			m := hash == a.EntryHash
 			c.ChainMatches = &m
@@ -297,12 +336,15 @@ func (s *Service) VerifyAnchors(ctx context.Context, tx pgx.Tx, tenantID string)
 		if !c.SignatureValid {
 			c.Status = "bad_signature"
 		}
-		if c.Status == "mismatch" || c.Status == "bad_signature" {
+		bad := c.Status != "ok" && c.Status != "pruned"
+		if bad {
 			rep.Valid = false
 		}
-		rep.Anchors = append(rep.Anchors, c)
+		if bad || rep.Checked <= anchorPage {
+			rep.Anchors = append(rep.Anchors, c)
+		}
 	}
-	return rep, nil
+	return nil
 }
 
 // ---- retention with checkpoints and legal hold (CAP-SEC-011) ----

@@ -283,7 +283,7 @@ func (s *Service) newRun(ctx context.Context, tx pgx.Tx, tenantID, cellID, actor
 
 // StartRun starts a dry run or a copy of a wave.
 func (s *Service) StartRun(ctx context.Context, tx pgx.Tx, tenantID, cellID, actor, migID, waveID string, in RunInput, now time.Time) (*Run, error) {
-	m, err := s.Get(ctx, tx, migID)
+	m, err := s.lock(ctx, tx, migID)
 	if err != nil {
 		return nil, err
 	}

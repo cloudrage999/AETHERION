@@ -53,6 +53,24 @@ const (
 	PoolExtension = "extensions"
 )
 
+// AttemptHeader names the attempt a worker speaks for when it calls the control plane about a job.
+const AttemptHeader = "X-Aether-Job-Attempt"
+
+// ProtocolHeader carries the version of the worker protocol a worker speaks. Workers from before
+// it exists do not send it and speak version 1.
+const ProtocolHeader = "X-Aether-Worker-Protocol"
+
+// WorkerProtocol is the version this build speaks, and MinWorkerProtocol the oldest it still
+// serves. Raise the first when jobs or calls change, and the second when an old worker would do
+// harm. A control plane serves workers as new as itself, so it is upgraded before its workers.
+//
+//	1  calls name the worker
+//	2  calls about a job also name the attempt (AttemptHeader)
+const (
+	WorkerProtocol    = 2
+	MinWorkerProtocol = 1
+)
+
 // ConnectionRef identifies a connection for the worker.
 type ConnectionRef struct {
 	ID        string         `json:"id"`

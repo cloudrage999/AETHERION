@@ -8,11 +8,14 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"path"
 	"path/filepath"
+	"syscall"
 	"time"
 )
 
@@ -213,13 +216,30 @@ func Apply(ctx context.Context, bundle string, o ApplyOptions) (*Applied, error)
 			out.Images = append(out.Images, im.Ref+"@"+im.Digest)
 		}
 	}
+	if err := os.WriteFile(filepath.Join(stage, "BUNDLE-MANIFEST.json"), mustJSON(v), 0o644); err != nil {
+		return nil, err
+	}
+	if err := syncTree(stage); err != nil { // the switch below must not reach the disk before the files
+		return nil, err
+	}
 	target := filepath.Join(rel, v.Manifest.Version)
 	if _, err := os.Stat(target); err == nil {
-		if err := os.RemoveAll(target); err != nil { // a reinstall (allowed only with allow_downgrade)
+		// A reinstall (allowed only with allow_downgrade), perhaps of the live release. It is moved
+		// aside and comes back if the new copy cannot take its place.
+		old, err := os.MkdirTemp(rel, ".replaced-")
+		if err != nil {
 			return nil, err
 		}
-	}
-	if err := os.Rename(stage, target); err != nil {
+		kept := filepath.Join(old, v.Manifest.Version)
+		if err := os.Rename(target, kept); err != nil {
+			_ = os.Remove(old)
+			return nil, err
+		}
+		if err := os.Rename(stage, target); err != nil {
+			return nil, errors.Join(err, os.Rename(kept, target), os.Remove(old))
+		}
+		defer os.RemoveAll(old)
+	} else if err := os.Rename(stage, target); err != nil {
 		return nil, err
 	}
 	cur := filepath.Join(o.Dir, "current")
@@ -234,11 +254,33 @@ func Apply(ctx context.Context, bundle string, o ApplyOptions) (*Applied, error)
 	if err := os.Rename(tmp, cur); err != nil {
 		return nil, err
 	}
-	if err := os.WriteFile(filepath.Join(target, "BUNDLE-MANIFEST.json"), mustJSON(v), 0o644); err != nil {
+	if err := errors.Join(syncPath(rel), syncPath(o.Dir)); err != nil {
 		return nil, err
 	}
 	out.Release = target
 	return out, nil
+}
+
+// syncTree flushes every file and directory under dir to disk.
+func syncTree(dir string) error {
+	return filepath.WalkDir(dir, func(p string, d fs.DirEntry, err error) error {
+		if err != nil || (!d.IsDir() && !d.Type().IsRegular()) {
+			return err
+		}
+		return syncPath(p)
+	})
+}
+
+func syncPath(p string) error {
+	f, err := os.Open(p)
+	if err != nil {
+		return err
+	}
+	err = f.Sync()
+	if errors.Is(err, errors.ErrUnsupported) || errors.Is(err, syscall.EINVAL) {
+		err = nil // some file systems cannot flush a directory
+	}
+	return errors.Join(err, f.Close())
 }
 
 // Rollback points current back at an installed release.

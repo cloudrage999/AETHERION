@@ -103,8 +103,10 @@ func TestSecondFactor(t *testing.T) {
 	}
 	// Only this organization's own identity provider vouches instead.
 	sysExec(`UPDATE sessions SET sso_tenant_id=gen_random_uuid() WHERE user_id=(SELECT id FROM users WHERE email='dev@example.test')`)
-	e.do("GET", acme+"/summary", dev, nil, 403)
-	sysExec(`UPDATE sessions SET sso_tenant_id=(SELECT id FROM organizations WHERE slug='acme') WHERE user_id=(SELECT id FROM users WHERE email='dev@example.test')`)
+	e.do("GET", acme+"/summary", dev, nil, 404) // and another one's sign-in does not reach it at all
+	sysExec(`UPDATE sessions SET directory=true, sso_tenant_id=(SELECT id FROM organizations WHERE slug='acme') WHERE user_id=(SELECT id FROM users WHERE email='dev@example.test')`)
+	e.do("GET", acme+"/summary", dev, nil, 403) // a directory checks a password only
+	sysExec(`UPDATE sessions SET directory=false, sso_tenant_id=(SELECT id FROM organizations WHERE slug='acme') WHERE user_id=(SELECT id FROM users WHERE email='dev@example.test')`)
 	e.do("GET", acme+"/summary", dev, nil, 200)
 	sysExec(`UPDATE sessions SET sso_tenant_id=NULL`)
 	_, devCodes := enrol(dev, "long-password-1")

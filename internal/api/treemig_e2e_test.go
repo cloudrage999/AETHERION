@@ -166,6 +166,9 @@ func TestTreeMigration(t *testing.T) {
 	e.do("POST", o+"/members", tok, map[string]any{"email": "tara@example.test", "display_name": "Tara", "role": "approver", "password": "tara-long-password"}, 201)
 	tara := e.login("tara@example.test", "tara-long-password")
 	e.do("POST", path+"/sync", tok, nil, 409)
+	execSQL(e, `UPDATE tree_migrations SET verification=verification||jsonb_build_object('at', now()-interval '2 hours')`)
+	e.do("POST", path+"/cutover/decision", tara, map[string]any{"approve": true}, 409) // verified too long ago
+	execSQL(e, `UPDATE tree_migrations SET verification=verification||jsonb_build_object('at', now())`)
 	done := e.do("POST", path+"/cutover/decision", tara, map[string]any{"approve": true, "note": "checked the report"}, 200)
 	if done["status"] != "cut_over" || done["evidence_id"] == nil {
 		t.Fatalf("cutover: %v", done)

@@ -32,6 +32,8 @@ type Fit struct {
 	xMean    float64
 	sxx      float64
 	interval float64 // median sample spacing in days
+	widen    float64 // how much wider than the model's own range the backtest says it must be
+	tested   float64 // longest horizon of the backtest, in days
 }
 
 // ErrInsufficient means there is not enough history for an honest forecast.
@@ -84,7 +86,7 @@ func Linear(pts []Point) (*Fit, error) {
 		r := p.V - (icpt + slope*days(o, p.T))
 		sse += r * r
 	}
-	f := &Fit{Model: "linear", Version: "ols-1", Slope: slope, Level: icpt, N: len(pts), origin: o, last: pts[len(pts)-1].T, xMean: mx, sxx: sxx, interval: spacing(pts)}
+	f := &Fit{Model: "linear", Version: "ols-2", Slope: slope, Level: icpt, N: len(pts), origin: o, last: pts[len(pts)-1].T, xMean: mx, sxx: sxx, interval: spacing(pts)}
 	if len(pts) > 2 {
 		f.SD = math.Sqrt(sse / (n - 2))
 	}
@@ -125,7 +127,7 @@ func Holt(pts []Point) (*Fit, error) {
 		}
 	}
 	_ = best
-	f := &Fit{Model: "holt", Version: "holt-1", Slope: bestB / step, Level: bestL, N: len(pts), origin: pts[len(pts)-1].T, last: pts[len(pts)-1].T, interval: step}
+	f := &Fit{Model: "holt", Version: "holt-2", Slope: bestB / step, Level: bestL, N: len(pts), origin: pts[len(pts)-1].T, last: pts[len(pts)-1].T, interval: step}
 	var ss float64
 	for _, r := range bestRes {
 		ss += r * r
@@ -169,17 +171,66 @@ func (f *Fit) Predict(t time.Time) (float64, float64, float64) {
 		h := math.Max(days(f.last, t)/math.Max(f.interval, 1e-9), 1)
 		w = tCrit(f.N-2) * f.SD * math.Sqrt(1+0.25*h)
 	}
+	w *= math.Max(f.widen, 1)
+	if h := days(f.last, t); f.tested > 0 && h > f.tested {
+		w *= math.Sqrt(h / f.tested) // further out than the history can show
+	}
 	return v, v - w, v + w
+}
+
+// maxPoints bounds the work of fitting; more points than this add no trend information.
+const maxPoints = 500
+
+// thin keeps every k-th point, and always the last one.
+func thin(pts []Point) []Point {
+	k := (len(pts) + maxPoints - 1) / maxPoints
+	if k <= 1 {
+		return pts
+	}
+	out := make([]Point, 0, maxPoints)
+	for i := (len(pts) - 1) % k; i < len(pts); i += k {
+		out = append(out, pts[i])
+	}
+	return out
+}
+
+// calibrate sets how much the range must be widened. The formulas in Predict assume that errors
+// are independent, and most usage series are not like that: a value that is high now stays high for a
+// while, so a model misses by more the further it looks. The model is refitted on growing parts of
+// the history and its ranges are compared with what came next.
+func (f *Fit) calibrate(pts []Point, fit func([]Point) (*Fit, error)) {
+	const origins = 12
+	var ratios []float64
+	n := len(pts)
+	for i := range origins {
+		cut := n/3 + i*(n-n/3)/origins
+		g, err := fit(pts[:cut])
+		if err != nil {
+			continue
+		}
+		f.tested = math.Max(f.tested, days(g.last, pts[n-1].T))
+		for _, p := range pts[cut:] {
+			if v, _, hi := g.Predict(p.T); hi > v {
+				ratios = append(ratios, math.Abs(p.V-v)/(hi-v))
+			}
+		}
+	}
+	if len(ratios) == 0 {
+		return
+	}
+	sort.Float64s(ratios)
+	f.widen = math.Max(1, ratios[min(len(ratios)-1, int(float64(len(ratios))*0.95))])
 }
 
 func sq(x float64) float64 { return x * x }
 
 // Best fits both models, backtests each on the last 20% of the history (refit on the first
-// 80%), and returns the one with the lower error refitted on all points.
+// 80%), and returns the one with the lower error refitted on all points, with its range calibrated.
 func Best(pts []Point) (*Fit, error) {
 	if err := enough(pts); err != nil {
 		return nil, err
 	}
+	pts = thin(pts)
 	cut := len(pts) * 4 / 5
 	train, test := pts[:cut], pts[cut:]
 	type cand struct {
@@ -207,6 +258,7 @@ func Best(pts []Point) (*Fit, error) {
 	if math.IsInf(f.MAPE, 0) {
 		f.MAPE = 0
 	}
+	f.calibrate(pts, pick.fit)
 	return f, nil
 }
 

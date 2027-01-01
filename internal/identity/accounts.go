@@ -105,11 +105,11 @@ type Session struct {
 }
 
 // Sessions lists a user's sessions of the last 30 days, newest first.
-func (s *Service) Sessions(ctx context.Context, userID, currentID string) ([]Session, error) {
+func (s *Service) Sessions(ctx context.Context, userID, currentID, ssoTenantID string) ([]Session, error) {
 	var out []Session
 	err := s.DB.System(ctx, func(tx pgx.Tx) error {
 		rows, err := tx.Query(ctx, `SELECT id,created_at,expires_at,last_seen_at,revoked_at,revoked_by,revoke_reason,user_agent,ip
-			FROM sessions WHERE user_id=$1 AND created_at > now() - interval '30 days' ORDER BY created_at DESC LIMIT 100`, userID)
+			FROM sessions WHERE user_id=$1 AND ($2='' OR sso_tenant_id::text=$2) AND created_at > now() - interval '30 days' ORDER BY created_at DESC LIMIT 100`, userID, ssoTenantID)
 		if err != nil {
 			return err
 		}
@@ -127,10 +127,25 @@ func (s *Service) Sessions(ctx context.Context, userID, currentID string) ([]Ses
 // RevokeSessions revokes a user's sessions (one when sessionID is set, else all but keepID).
 // It returns how many were revoked (CAP-TEN-012).
 func (s *Service) RevokeSessions(ctx context.Context, userID, sessionID, keepID, by, reason string) (int, error) {
+	return s.revokeSessions(ctx, userID, sessionID, keepID, "", by, reason)
+}
+
+// RevokeOwn ends one of the caller's own sessions, or all but the current one. A session from an
+// organization's identity provider reaches only the sessions that provider signed in.
+func (s *Service) RevokeOwn(ctx context.Context, p *Principal, sessionID, reason string) (int, error) {
+	keep := p.SessionID
+	if sessionID != "" {
+		keep = ""
+	}
+	return s.revokeSessions(ctx, p.UserID, sessionID, keep, p.SSOTenantID, p.Actor(), reason)
+}
+
+func (s *Service) revokeSessions(ctx context.Context, userID, sessionID, keepID, ssoTenantID, by, reason string) (int, error) {
 	var n int
 	err := s.DB.System(ctx, func(tx pgx.Tx) error {
 		tag, err := tx.Exec(ctx, `UPDATE sessions SET revoked_at=now(), revoked_by=$4, revoke_reason=$5
-			WHERE user_id=$1 AND revoked_at IS NULL AND ($2 = '' OR id::text = $2) AND ($3 = '' OR id::text <> $3)`, userID, sessionID, keepID, by, reason)
+			WHERE user_id=$1 AND revoked_at IS NULL AND ($2 = '' OR id::text = $2) AND ($3 = '' OR id::text <> $3) AND ($6 = '' OR sso_tenant_id::text = $6)`,
+			userID, sessionID, keepID, by, reason, ssoTenantID)
 		n = int(tag.RowsAffected())
 		return err
 	})

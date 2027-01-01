@@ -199,6 +199,16 @@ func TestSimulatedGCP(t *testing.T) {
 		t.Fatalf("plan %+v", pl)
 	}
 	providertest.Cycle(t, p, cn, "gcp.set_instance_state", map[string]any{"zone": "europe-west1-b", "instance": "web-1", "state": "running"}, provider.Verified)
+	// An instance that is still stopping is not a failed change: the check comes back later.
+	stop := provider.ChangeRequest{Operation: "gcp.set_instance_state", Params: map[string]any{"zone": "europe-west1-b", "instance": "web-1", "state": "terminated"}}
+	f.status["web-1"] = "STOPPING"
+	if _, err := p.Verify(t.Context(), cn, stop); provider.Normalize(err).Class != provider.ClassTransient {
+		t.Fatalf("verify while stopping: %v", err)
+	}
+	f.status["web-1"] = "RUNNING"
+	if vr, err := p.Verify(t.Context(), cn, stop); err != nil || vr.Outcome != provider.VerifyFailed {
+		t.Fatalf("verify of a settled instance in the wrong state: %v %v", vr, err)
+	}
 	providertest.Refused(t, p, cn, "gcp.create_snapshot", map[string]any{"zone": "europe-west1-b", "disk": "missing", "name": "s1"})
 	providertest.Cycle(t, p, cn, "gcp.create_snapshot", map[string]any{"zone": "europe-west1-b", "disk": "web-1", "name": "web-1-before-patch"}, provider.Verified)
 	if pl := providertest.Plan(t, p, cn, "gcp.create_snapshot", map[string]any{"zone": "europe-west1-b", "disk": "web-1", "name": "web-1-before-patch"}); !pl.Noop {

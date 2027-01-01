@@ -264,6 +264,9 @@ func (p *Provider) Verify(ctx context.Context, cn provider.Connection, r provide
 		detail = "snapshot " + st.snapStatus
 	}
 	out := provider.Verified
+	if !ok && slices.Contains([]string{"PROVISIONING", "STAGING", "STOPPING", "CREATING", "UPLOADING"}, strings.TrimPrefix(strings.TrimPrefix(detail, "status "), "snapshot ")) {
+		return nil, provider.Settling(detail)
+	}
 	if !ok {
 		out = provider.VerifyFailed
 	}

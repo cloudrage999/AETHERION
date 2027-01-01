@@ -167,6 +167,16 @@ func (s *Service) StartSecondFactor(ctx context.Context, tx pgx.Tx, p *Principal
 		}
 	} else if !fresh {
 		return "", "", &ErrInvalid{"sign in again first, then set up the second factor within 15 minutes"}
+	} else if p.SSOTenantID != "" {
+		// Without a password only the organization's provider vouches for the person, and the
+		// second factor is asked for everywhere.
+		own, err := s.ManagedBy(ctx, tx, p.UserID, p.SSOTenantID)
+		if err != nil {
+			return "", "", err
+		}
+		if !own {
+			return "", "", &ErrInvalid{"this account belongs to more than one organization; a sign-in through one of them cannot change it"}
+		}
 	}
 	raw := make([]byte, 20)
 	if _, err := rand.Read(raw); err != nil {

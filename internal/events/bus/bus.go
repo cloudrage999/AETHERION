@@ -119,16 +119,30 @@ func (k *Kafka) Run(ctx context.Context, fn func(events.Event)) error {
 	}
 	from := k.from
 	k.mu.Unlock()
-	cl, err := kgo.NewClient(kgo.SeedBrokers(k.brk...), kgo.ConsumeTopics(k.topic),
+	start, err := k.startOffsets(ctx, from)
+	if err != nil {
+		return err
+	}
+	cl, err := kgo.NewClient(kgo.SeedBrokers(k.brk...), kgo.ConsumePartitions(map[string]map[int32]kgo.Offset{k.topic: start}),
 		kgo.ConsumeResetOffset(kgo.NewOffset().AfterMilli(from)), kgo.MetadataMinAge(time.Second), kgo.MetadataMaxAge(30*time.Second))
 	if err != nil {
 		return err
 	}
 	defer cl.Close()
+	look := time.Now()
 	for {
-		fs := cl.PollFetches(ctx)
+		if time.Since(look) > partitionsEvery {
+			look = time.Now()
+			k.addPartitions(ctx, cl, start)
+		}
+		poll, stop := context.WithTimeout(ctx, partitionsEvery)
+		fs := cl.PollFetches(poll)
+		stop()
 		if ctx.Err() != nil {
 			return nil
+		}
+		if poll.Err() != nil && fs.NumRecords() == 0 {
+			continue // nothing was published meanwhile
 		}
 		if errs := fs.Errors(); len(errs) > 0 {
 			return errs[0].Err
@@ -140,6 +154,58 @@ func (k *Kafka) Run(ctx context.Context, fn func(events.Event)) error {
 			}
 			fn(e)
 		})
+	}
+}
+
+// startOffsets finds where reading starts in each partition: at the first record from that time on,
+// or at the end. "The end" has to be known before the search by time. The other way round (which is
+// what a client does by itself when a search by time finds nothing) a record that is published
+// between the two is skipped.
+func (k *Kafka) startOffsets(ctx context.Context, fromMilli int64) (map[int32]kgo.Offset, error) {
+	adm := kadm.NewClient(k.pub)
+	end, err := adm.ListEndOffsets(ctx, k.topic)
+	if err == nil {
+		err = end.Error()
+	}
+	if err != nil {
+		return nil, fmt.Errorf("kafka topic %s: %w", k.topic, err)
+	}
+	since, err := adm.ListOffsetsAfterMilli(ctx, fromMilli, k.topic)
+	if err == nil {
+		err = since.Error()
+	}
+	if err != nil {
+		return nil, fmt.Errorf("kafka topic %s: %w", k.topic, err)
+	}
+	out := map[int32]kgo.Offset{}
+	end.Each(func(o kadm.ListedOffset) {
+		at := o.Offset
+		if s, ok := since.Lookup(k.topic, o.Partition); ok && s.Offset >= 0 {
+			at = min(at, s.Offset)
+		}
+		out[o.Partition] = kgo.NewOffset().At(at)
+	})
+	return out, nil
+}
+
+// partitionsEvery is how often Run looks for partitions that were added to the topic.
+const partitionsEvery = 30 * time.Second
+
+// addPartitions starts reading partitions that were added since, from their first record.
+func (k *Kafka) addPartitions(ctx context.Context, cl *kgo.Client, known map[int32]kgo.Offset) {
+	md, err := kadm.NewClient(k.pub).Metadata(ctx, k.topic)
+	if err != nil {
+		return // the next look tries again
+	}
+	add := map[int32]kgo.Offset{}
+	for p := range md.Topics[k.topic].Partitions {
+		if _, ok := known[p]; !ok {
+			add[p] = kgo.NewOffset().AtStart()
+			known[p] = add[p]
+		}
+	}
+	if len(add) > 0 {
+		cl.AddConsumePartitions(map[string]map[int32]kgo.Offset{k.topic: add})
 	}
 }
 

@@ -154,11 +154,12 @@ jobs:
           scripts/test-targets.sh chart-images | sed "s/^export //" | tr ' ' '\n' | grep = >> "$GITHUB_ENV"
       - name: Start MinIO, Forgejo and LocalStack
         # Each target on its own: one that cannot start is reported and its live test skips,
-        # instead of stopping every other provider test.
+        # instead of stopping every other provider test. The last step then fails the job, so a
+        # green run means that every live test ran.
         run: |
           for t in minio forgejo localstack; do
-            if ! scripts/test-targets.sh "$t" > "/tmp/target-$t.sh"; then echo "::warning::$t did not start; its live test will be skipped"; continue; fi
-            if ! grep -q = "/tmp/target-$t.sh"; then echo "::warning::$t is not available; its live test will be skipped"; continue; fi
+            if ! scripts/test-targets.sh "$t" > "/tmp/target-$t.sh"; then echo "::warning::$t did not start; its live test will be skipped"; echo "$t" >> /tmp/missing-targets; continue; fi
+            if ! grep -q = "/tmp/target-$t.sh"; then echo "::warning::$t is not available; its live test will be skipped"; echo "$t" >> /tmp/missing-targets; continue; fi
             sed "s/^export //" "/tmp/target-$t.sh" | tr ' ' '\n' | grep = >> "$GITHUB_ENV"
           done
       - name: Provider tests (live)
@@ -167,6 +168,9 @@ jobs:
         run: go test -count=1 -v -timeout 20m ./deploy/helm/
       - name: End-to-end through the change engine (live)
         run: go test -count=1 -v -run 'TestLiveInfrastructure|TestLiveObservability|TestLiveJaegerExport|TestLiveTransfers|TestKafkaBus|TestKafkaNoGaps|TestNATSBus|TestLoadTests|TestHostedModelEndpoint' ./internal/api ./pkg/tracing ./internal/events/bus
+      - name: Every live target ran
+        run: |
+          if [ -s /tmp/missing-targets ]; then echo "::error::live tests skipped because these targets did not start: $(tr '\n' ' ' < /tmp/missing-targets)"; exit 1; fi
       - name: Stop targets
         if: always()
         run: scripts/test-targets.sh down

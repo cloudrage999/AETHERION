@@ -389,9 +389,10 @@ func (s *Service) LDAPLogin(ctx context.Context, orgSlug, login, password, code,
 				return err
 			}
 		}
-		if token, err = s.Identity.IssueSession(ctx, tx, identity.SessionInput{UserID: u.ID, SecondFactor: second, UserAgent: userAgent, IP: ip, TTL: s.SessionTTL}); err != nil {
+		if token, err = s.Identity.IssueSession(ctx, tx, identity.SessionInput{UserID: u.ID, SecondFactor: second, SSOTenantID: o.id, Directory: true, UserAgent: userAgent, IP: ip, TTL: s.SessionTTL}); err != nil {
 			return err
 		}
+		u.PlatformAdmin = false // as this session sees it
 		user = u
 		_, err = audit.Append(ctx, tx, o.id, o.cell, audit.Entry{Actor: "user:" + du.Email, ActorKind: "user", Action: "auth.ldap_login", Target: "user:" + u.ID, Outcome: "success",
 			Payload: map[string]any{"dn": du.DN, "role": role, "previous_role": cur, "user_created": created, "groups": len(du.Groups), "ip": ip}})

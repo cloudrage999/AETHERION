@@ -5343,6 +5343,13 @@ func (c *Client) RollbackReplacement(ctx context.Context, org string, id string,
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/provider-replacements/"+url.PathEscape(id)+"/rollback", query, nil)
 }
 
+// RotateDirectoryToken: Replace a cell's report token; the old one stops working at once (platform administrators)
+//
+// POST /platform/directory/cells/{id}/token
+func (c *Client) RotateDirectoryToken(ctx context.Context, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "POST", "/platform/directory/cells/"+url.PathEscape(id)+"/token", query, nil)
+}
+
 // RotateKMS: Rewrap the org's data key under the newest version of the customer key
 //
 // POST /orgs/{org}/kms/rotate
