@@ -214,14 +214,19 @@ type reasonBody struct {
 }
 
 func (s *Server) requestCutover(w http.ResponseWriter, r *http.Request) {
-	var in reasonBody
-	if err := httpx.Decode(r, &in); err != nil {
-		httpx.Fail(w, r, err)
+	in, ok := decodeInto[migration.CutoverInput](w, r)
+	if !ok {
 		return
 	}
 	s.migTx(w, r, authz.MigrationWrite, 202, func(t *tenantCtx, tx pgx.Tx) (any, error) {
-		a, err := s.Migrations.RequestCutover(r.Context(), tx, t.Org.ID, t.Org.CellID, t.actor(), r.PathValue("id"), in.Reason)
+		a, err := s.Migrations.RequestCutover(r.Context(), tx, t.Org.ID, t.Org.CellID, t.actor(), r.PathValue("id"), in)
 		return map[string]any{"approval": a}, err
+	})
+}
+
+func (s *Server) migrationReadiness(w http.ResponseWriter, r *http.Request) {
+	s.migTx(w, r, authz.MigrationRead, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
+		return s.Migrations.Readiness(r.Context(), tx, t.Org.ID, r.PathValue("id"), r.URL.Query().Get("environment"))
 	})
 }
 
@@ -250,8 +255,22 @@ func (s *Server) decideMigrationApproval(w http.ResponseWriter, r *http.Request)
 		httpx.Fail(w, r, httpx.Errorf(400, "invalid", "decision must be approve or reject"))
 		return
 	}
-	s.migTx(w, r, authz.MigrationApprove, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
-		a, err := s.Migrations.Decide(r.Context(), tx, t.Org.ID, t.Org.CellID, t.actor(), r.PathValue("id"), r.PathValue("aid"), in.Decision == "approve", in.Note)
+	s.migTx(w, withStandIns(r), authz.MigrationApprove, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
+		as, err := s.Migrations.Approvals(r.Context(), tx, r.PathValue("id"))
+		if err != nil {
+			return nil, err
+		}
+		asked := ""
+		for _, a := range as {
+			if a.ID == r.PathValue("aid") {
+				asked = a.RequestedBy
+			}
+		}
+		roles, err := s.decides(r, tx, t, authz.MigrationApprove, asked, "migration:"+r.PathValue("id"))
+		if err != nil {
+			return nil, err
+		}
+		a, err := s.Migrations.Decide(r.Context(), tx, t.Org.ID, t.Org.CellID, t.actor(), roles, r.PathValue("id"), r.PathValue("aid"), in.Decision == "approve", in.Note)
 		return map[string]any{"approval": a}, err
 	})
 }

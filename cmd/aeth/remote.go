@@ -17,7 +17,7 @@ import (
 func usageRemote() {
 	fmt.Fprintln(os.Stderr, `usage:
   aeth remote targets [--protocol ssh|rdp|vnc] [--tier T] [SEARCH]
-  aeth remote request TARGET_NAME --reason TEXT [--minutes N]
+  aeth remote request TARGET_NAME --reason TEXT [--minutes N] [--change CHANGE_ID]
   aeth remote requests [--pending] [--mine]
   aeth remote approve|deny REQUEST_ID [NOTE]
   aeth remote revoke-access REQUEST_ID REASON
@@ -177,7 +177,7 @@ func cmdRemote(args []string) {
 		if len(pos) != 1 || f["reason"] == "" {
 			usageRemote()
 		}
-		body := map[string]any{"target_id": remoteTarget(pos[0])["id"], "reason": f["reason"]}
+		body := map[string]any{"target_id": remoteTarget(pos[0])["id"], "reason": f["reason"], "change_id": f["change"]}
 		if n, err := strconv.Atoi(f["minutes"]); err == nil {
 			body["minutes"] = n
 		}

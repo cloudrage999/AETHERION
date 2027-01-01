@@ -406,7 +406,7 @@ domains:
         airgap: full
         evidence:
           - "internal/api/e2e_test.go#TestVerticalSlice"
-        notes: "Bootstrap administrator from configuration on an empty database. Break-glass recovery not yet implemented."
+        notes: "Bootstrap administrator from configuration on an empty database. Break-glass recovery of a locked-out installation not yet implemented; emergency access for members of an organization is part of CAP-ROC-003."
       - id: CAP-TEN-004
         title: "Local accounts with Argon2id password hashing"
         mode: native
@@ -616,7 +616,9 @@ domains:
         airgap: full
         evidence:
           - "internal/api/e2e_test.go#TestVerticalSlice"
-        notes: "POST /policy/simulate returns decision with per-rule reasons."
+          - "internal/policy/replay.go"
+          - "internal/api/authority_e2e_test.go#TestPolicyReplay"
+        notes: "POST /policy/simulate returns decision with per-rule reasons. POST /change-policies/replay evaluates a draft on the recorded facts of up to 2000 past changes and lists those it would have treated more strictly."
       - id: CAP-SEC-005
         title: "Relationship-based authorization (OpenFGA or equivalent) when justified"
         mode: connected
@@ -684,7 +686,9 @@ domains:
           - "pkg/auditexport/auditexport.go"
           - "pkg/auditexport/auditexport_test.go"
           - "internal/api/compliance_e2e_test.go#TestCompliance"
-        notes: "Signed JSON-lines export verifiable offline (aeth audit verify-export); ed25519-signed anchors of the verified chain head for publication outside AETHERION; anchor re-verification. Automatic publication to an external log is not built in."
+          - "internal/compliance/stream.go"
+          - "internal/api/authority_e2e_test.go#TestAuditStream"
+        notes: "Signed JSON-lines export verifiable offline (aeth audit verify-export); ed25519-signed anchors of the verified chain head for publication outside AETHERION; anchor re-verification. Audit streams post every entry, signed, to an HTTPS address in order and at least once; publication of anchors to a public log is not built in."
       - id: CAP-SEC-011
         title: "Configurable audit and evidence retention"
         mode: native
@@ -900,8 +904,11 @@ domains:
         evidence:
           - "internal/api/e2e_test.go#TestVerticalSlice"
           - "internal/change/freeze.go"
+          - "internal/change/windows.go"
           - "internal/api/operate_e2e_test.go#TestChangeFreezeHoldsForSeniorApproval"
-        notes: "Destructive and production changes require plan, blast radius and approval; unknown destructive targets are denied."
+          - "internal/api/authority_e2e_test.go#TestMaintenanceWindow"
+          - "internal/api/authority_e2e_test.go#TestStandInDecidesInPlaceOfAnApprover"
+        notes: "Destructive and production changes require plan, blast radius and approval; unknown destructive targets are denied. Change freezes; weekly and one-off maintenance windows, after which policy and plan are checked again; time-limited approval stand-ins that cannot decide their own or the absent person's requests."
       - id: CAP-SEC-029
         title: "Data classification and retention policies"
         mode: native
@@ -4381,7 +4388,10 @@ domains:
         evidence:
           - "internal/remote/access.go"
           - "internal/api/remote_e2e_test.go#TestRemoteOps"
-        notes: "Access requests with reason and minutes; auto-approved only where the target allows it and never for production; approval by someone other than the requester; grants expire, pending requests expire after 24h; revoking a grant ends its sessions."
+          - "internal/api/authority_e2e_test.go#TestAccessEndsWithItsChange"
+          - "internal/authority/emergency.go"
+          - "internal/api/authority_e2e_test.go#TestEmergencyAccess"
+        notes: "Access requests can name a change and end with it. Emergency access gives a member a higher role for at most 8 hours, at once for listed members with a review by someone else, otherwise after a second person agrees. Access requests with reason and minutes; auto-approved only where the target allows it and never for production; approval by someone other than the requester; grants expire, pending requests expire after 24h; revoking a grant ends its sessions."
       - id: CAP-ROC-004
         title: "Credential brokering (never exposed to browser or agent)"
         mode: native
@@ -4779,8 +4789,9 @@ domains:
         airgap: full
         evidence:
           - "internal/migration/cutover.go"
+          - "internal/migration/readiness.go"
           - "internal/api/migration_e2e_test.go"
-        notes: "Cutover requires every mapped table in an accepted wave, runs a final validation of all tables and opens an approval the requester cannot decide; approval is refused while the final check fails."
+        notes: "A readiness report (backup of the last 24 h or a reason, graph impact on source and target, freezes and maintenance windows) is checked at the request and the decision and kept as evidence. Cutover requires every mapped table in an accepted wave, runs a final validation of all tables and opens an approval the requester cannot decide; approval is refused while the final check fails."
       - id: CAP-MIG-015
         title: "Rollback and compensation planning with honest feasibility"
         mode: native

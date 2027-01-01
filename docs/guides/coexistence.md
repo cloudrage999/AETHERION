@@ -63,6 +63,9 @@ sides. `in_sync` means every table is ready, row counts match and the slot repor
 
 ## Cutover and rollback
 
+A change freeze of production, or the time outside its maintenance windows, holds the cutover for an
+admin or owner.
+
 The cutover is decided by someone with `migration:approve` other than the requester, with a
 note, and only from an in-sync status. The worker then reads the source's current position,
 waits up to 60 seconds for the target to confirm it, compares row counts again (refusing if

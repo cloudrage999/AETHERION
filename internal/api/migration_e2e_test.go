@@ -274,7 +274,12 @@ func TestPostgresMigration(t *testing.T) {
 	if _, err := src.Exec(ctx, `INSERT INTO app.orders VALUES (301, 1, 9.99)`); err != nil {
 		t.Fatal(err)
 	}
-	ap := e.do("POST", mp+"/cutover", tok, map[string]any{"reason": "go live"}, 202)["approval"].(map[string]any)
+	// A cutover without a recent backup of the source needs a reason.
+	if r := e.do("POST", mp+"/cutover", tok, map[string]any{"reason": "go live"}, 409); !strings.Contains(fmt.Sprint(r), "no good backup") {
+		t.Fatalf("no backup: %v", r)
+	}
+	e.do("POST", mp+"/cutover", tok, map[string]any{"reason": "go live", "environment": "mars", "no_backup_reason": "x"}, 400)
+	ap := e.do("POST", mp+"/cutover", tok, map[string]any{"reason": "go live", "no_backup_reason": "a fresh copy, the source stays"}, 202)["approval"].(map[string]any)
 	fc := waitRun(e, tok, mp, ap["run_id"].(string))
 	if fc["accepted"] != false {
 		t.Fatalf("final check must catch the new source row: %v", fc)
@@ -284,7 +289,7 @@ func TestPostgresMigration(t *testing.T) {
 	if _, err := src.Exec(ctx, `DELETE FROM app.orders WHERE id=301`); err != nil {
 		t.Fatal(err)
 	}
-	ap = e.do("POST", mp+"/cutover", tok, map[string]any{"reason": "go live, take two"}, 202)["approval"].(map[string]any)
+	ap = e.do("POST", mp+"/cutover", tok, map[string]any{"reason": "go live, take two", "no_backup_reason": "a fresh copy, the source stays"}, 202)["approval"].(map[string]any)
 	if fc = waitRun(e, tok, mp, ap["run_id"].(string)); fc["accepted"] != true {
 		t.Fatalf("final check: %v", fc)
 	}
@@ -292,7 +297,23 @@ func TestPostgresMigration(t *testing.T) {
 	execSQL(e, `UPDATE migration_runs SET finished_at=finished_at-interval '61 minutes' WHERE id=$1`, ap["run_id"])
 	e.do("POST", mp+"/approvals/"+ap["id"].(string)+"/decide", rtok, map[string]any{"decision": "approve"}, 409) // a check from an hour ago
 	execSQL(e, `UPDATE migration_runs SET finished_at=finished_at+interval '61 minutes' WHERE id=$1`, ap["run_id"])
-	e.do("POST", mp+"/approvals/"+ap["id"].(string)+"/decide", rtok, map[string]any{"decision": "approve"}, 200)
+	// A freeze of production holds the cutover like it holds a change, and the report says so.
+	fz := e.do("POST", o+"/change-freezes", tok, map[string]any{"name": "Year end", "reason": "books", "environments": []string{"production"}, "ends_at": now.Add(time.Hour)}, 201)
+	if r := e.do("POST", mp+"/approvals/"+ap["id"].(string)+"/decide", rtok, map[string]any{"decision": "approve", "note": "go"}, 403); !strings.Contains(fmt.Sprint(r), "Year end") {
+		t.Fatalf("freeze: %v", r)
+	}
+	rd1 := e.do("GET", mp+"/readiness", rtok, nil, 200)
+	states := map[string]any{}
+	for _, c := range rd1["checks"].([]any) {
+		states[c.(map[string]any)["id"].(string)] = c.(map[string]any)["state"]
+	}
+	if rd1["ready"] != true || states["final_check"] != "ok" || states["backup"] != "warning" || states["holds"] != "warning" || states["target_backup"] != "warning" || states["source_impact"] == nil {
+		t.Fatalf("readiness: %v", rd1)
+	}
+	e.do("POST", o+"/change-freezes/"+fz["id"].(string)+"/end", tok, map[string]any{"reason": "books closed"}, 200)
+	if d := e.do("POST", mp+"/approvals/"+ap["id"].(string)+"/decide", rtok, map[string]any{"decision": "approve"}, 200)["approval"].(map[string]any); d["readiness"] == nil {
+		t.Fatalf("the report belongs to the approval: %v", d)
+	}
 	m = e.do("GET", mp, tok, nil, 200)["migration"].(map[string]any)
 	if m["status"] != "cut_over" || m["evidence_id"] == nil {
 		t.Fatalf("cutover: %v", m)

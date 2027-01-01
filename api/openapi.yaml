@@ -2198,6 +2198,17 @@ paths:
         - { $ref: "#/components/parameters/before" }
       responses:
         "200": { description: OK }
+  /orgs/{org}/migrations/{id}/readiness:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      operationId: migrationReadiness
+      tags: [migrations]
+      summary: "What to know before a cutover: final check, backup, freezes and windows, and what depends on source and target"
+      x-permission: migration:read
+      parameters:
+        - { name: environment, in: query, schema: { type: string }, description: "Default: that of the open cutover request, or production" }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/MigrationReadiness" } } } }
   /orgs/{org}/migrations/{id}/cutover:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     post:
@@ -2205,7 +2216,7 @@ paths:
       tags: [migrations]
       summary: "Request cutover: runs a final validation and opens a two-person approval"
       x-permission: migration:write
-      requestBody: { content: { application/json: { schema: { type: object } } } }
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [reason], properties: { reason: { type: string }, environment: { type: string, description: "Whose change freezes and maintenance windows apply; default production" }, no_backup_reason: { type: string, description: "Needed when the source has no good backup of the last 24 hours" } } } } } }
       responses:
         "202": { description: The approval }
   /orgs/{org}/migrations/{id}/decommission:
@@ -2755,6 +2766,62 @@ paths:
       x-permission: audit:read
       responses:
         "200": { description: OK }
+  /orgs/{org}/audit/streams:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      operationId: listAuditStreams
+      tags: [compliance]
+      summary: "Systems outside that receive every audit entry"
+      x-permission: audit:read
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: object, properties: { items: { type: array, items: { $ref: "#/components/schemas/AuditStream" } } } } } } }
+    post:
+      operationId: createAuditStream
+      tags: [compliance]
+      summary: "Send every audit entry to an HTTPS address, in order and at least once, as the lines of an audit export"
+      x-permission: org:admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, url]
+              properties:
+                name: { type: string, maxLength: 120 }
+                url: { type: string }
+                signing_secret_ref: { type: string, description: "Secret that signs each request (X-Aetherion-Signature)" }
+                authorization_ref: { type: string, description: "Secret sent as the Authorization header" }
+                from_start: { type: boolean, description: "Also send what the log already holds" }
+      responses:
+        "201": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/AuditStream" } } } }
+        "400": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /orgs/{org}/audit/streams/{id}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    patch:
+      operationId: setAuditStream
+      tags: [compliance]
+      summary: "Pause a stream, or go on where it stopped"
+      x-permission: org:admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [enabled]
+              properties:
+                enabled: { type: boolean }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/AuditStream" } } } }
+    delete:
+      operationId: deleteAuditStream
+      tags: [compliance]
+      summary: "Stop sending to a destination"
+      x-permission: org:admin
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: object, properties: { removed: { type: string } } } } } }
   /orgs/{org}/audit/anchors:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
@@ -3582,7 +3649,7 @@ paths:
       tags: [remote]
       summary: "Request time-boxed access to a target with a reason"
       x-permission: remote:request
-      requestBody: { content: { application/json: { schema: { type: object } } } }
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [target_id, reason], properties: { target_id: { type: string }, reason: { type: string }, minutes: { type: integer }, change_id: { type: string, description: "The change the access is for; the access ends with it" } } } } } }
       responses:
         "201": { description: OK }
   /orgs/{org}/remote/access-requests/{id}/approve:
@@ -5628,6 +5695,252 @@ paths:
       responses:
         "200": { description: Ended, content: { application/json: { schema: { $ref: "#/components/schemas/ChangeFreeze" } } } }
         "409": { $ref: "#/components/responses/Error" }
+  /orgs/{org}/maintenance-windows:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      operationId: listMaintenanceWindows
+      tags: [policies]
+      summary: "Maintenance windows with their next opening, in force first"
+      x-permission: change:read
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: object, properties: { items: { type: array, items: { $ref: "#/components/schemas/MaintenanceWindow" } } } } } } }
+    post:
+      operationId: createMaintenanceWindow
+      tags: [policies]
+      summary: "Declare a maintenance window; approved changes to an environment with a weekly window start only inside one"
+      x-permission: policy:manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, environments, kind, minutes]
+              properties:
+                name: { type: string, maxLength: 120 }
+                environments: { type: array, items: { type: string } }
+                kind: { type: string, enum: [weekly, once], description: "once adds an occasion to the weekly windows" }
+                days: { type: array, items: { type: integer, minimum: 0, maximum: 6 }, description: "weekly: 0 is Sunday" }
+                start_time: { type: string, description: "weekly: HH:MM in the time zone" }
+                timezone: { type: string, description: "IANA name, default UTC" }
+                starts_at: { type: string, format: date-time, description: "once" }
+                minutes: { type: integer, minimum: 15, maximum: 1440 }
+      responses:
+        "201": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/MaintenanceWindow" } } } }
+        "400": { $ref: "#/components/responses/Error" }
+  /orgs/{org}/maintenance-windows/{id}/end:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      operationId: endMaintenanceWindow
+      tags: [policies]
+      summary: "End a maintenance window, with a reason"
+      x-permission: policy:manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/MaintenanceWindow" } } } }
+        "409": { $ref: "#/components/responses/Error" }
+  /orgs/{org}/changes/{id}/start-now:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      operationId: startChangeNow
+      tags: [changes]
+      summary: "Start an approved change outside its maintenance window; needs an admin or owner other than the requester, and a reason"
+      x-permission: change:approve
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Change" } } } }
+        "403": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /orgs/{org}/stand-ins:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      operationId: listStandIns
+      tags: [policies]
+      summary: "Who decides in whose place, and until when"
+      x-permission: change:read
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: object, properties: { items: { type: array, items: { $ref: "#/components/schemas/StandIn" } } } } } } }
+    post:
+      operationId: createStandIn
+      tags: [policies]
+      summary: "Name somebody who approves in your place for at most 30 days, except what you asked for yourself"
+      x-permission: change:read
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [to_user, reason, ends_at]
+              properties:
+                to_user: { type: string }
+                permissions: { type: array, items: { type: string, enum: ["change:approve", "migration:approve", "remote:approve"] }, description: "Every one your role grants, if left out" }
+                reason: { type: string }
+                starts_at: { type: string, format: date-time, description: "Now if left out" }
+                ends_at: { type: string, format: date-time }
+      responses:
+        "201": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/StandIn" } } } }
+        "400": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /orgs/{org}/stand-ins/{id}/end:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      operationId: endStandIn
+      tags: [policies]
+      summary: "End a stand-in early"
+      x-permission: change:read
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/StandIn" } } } }
+        "403": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /orgs/{org}/emergency-members:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      operationId: listEmergencyMembers
+      tags: [members]
+      summary: "Who may take emergency access without asking first"
+      x-permission: org:read
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: object, properties: { items: { type: array, items: { $ref: "#/components/schemas/EmergencyMember" } } } } } } }
+  /orgs/{org}/emergency-members/{id}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    put:
+      operationId: putEmergencyMember
+      tags: [members]
+      summary: "Let a member (user id) take emergency access at once, up to a role and a time"
+      x-permission: members:manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [role, max_minutes]
+              properties:
+                role: { type: string, enum: [operator, approver, admin] }
+                max_minutes: { type: integer, minimum: 15, maximum: 480 }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/EmergencyMember" } } } }
+        "400": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+    delete:
+      operationId: removeEmergencyMember
+      tags: [members]
+      summary: "Take a member off the list, which also ends the access they are using"
+      x-permission: members:manage
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: object, properties: { removed: { type: string } } } } } }
+  /orgs/{org}/emergency-access:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      operationId: listEmergencyAccess
+      tags: [members]
+      summary: "Uses of emergency access and requests for it; what waits for somebody comes first"
+      x-permission: org:read
+      parameters:
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 200 } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: object, properties: { items: { type: array, items: { $ref: "#/components/schemas/EmergencyAccess" } } } } } } }
+    post:
+      operationId: takeEmergencyAccess
+      tags: [members]
+      summary: "Act with a higher role for at most 8 hours: at once for members on the list, otherwise a request a second person decides. Needs a signed-in person"
+      x-permission: org:read
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string, minLength: 10, maxLength: 1000 }
+                role: { type: string, enum: [operator, approver, admin], description: "Default: the role of your entry on the list" }
+                minutes: { type: integer, minimum: 15, maximum: 480, description: "Default 60" }
+      responses:
+        "201": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/EmergencyAccess" } } } }
+        "400": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /orgs/{org}/emergency-access/{id}:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      operationId: getEmergencyAccess
+      tags: [members]
+      summary: "One use of emergency access with everything the person did in that time"
+      x-permission: audit:read
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { allOf: [{ $ref: "#/components/schemas/EmergencyAccess" }, { type: object, properties: { actions: { type: array, items: { type: object, additionalProperties: true } }, actions_truncated: { type: boolean } } }] } } } }
+  /orgs/{org}/emergency-access/{id}/decide:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      operationId: decideEmergencyAccess
+      tags: [members]
+      summary: "Grant or deny a request of somebody else"
+      x-permission: members:manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [approve]
+              properties:
+                approve: { type: boolean }
+                note: { type: string }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/EmergencyAccess" } } } }
+        "403": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /orgs/{org}/emergency-access/{id}/end:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      operationId: endEmergencyAccess
+      tags: [members]
+      summary: "End emergency access before its time"
+      x-permission: org:read
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/EmergencyAccess" } } } }
+        "403": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /orgs/{org}/emergency-access/{id}/review:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      operationId: reviewEmergencyAccess
+      tags: [members]
+      summary: "Record whether a use that is over was justified (not your own); keeps what was done as evidence"
+      x-permission: members:manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [justified, note]
+              properties:
+                justified: { type: boolean }
+                note: { type: string }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/EmergencyAccess" } } } }
+        "403": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
   /orgs/{org}/change-policies:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
@@ -5655,6 +5968,26 @@ paths:
       requestBody: { content: { application/json: { schema: { type: object } } } }
       responses:
         "200": { description: OK }
+  /orgs/{org}/change-policies/replay:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    post:
+      operationId: replayChangePolicy
+      tags: [policies]
+      summary: "Evaluate a draft policy on the facts of past changes and list those it would have treated more strictly; saves nothing"
+      x-permission: change:read
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [module]
+              properties:
+                module: { type: string }
+                days: { type: integer, minimum: 1, maximum: 365, description: "Default 90" }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/PolicyReplay" } } } }
+        "400": { $ref: "#/components/responses/Error" }
   /orgs/{org}/change-policies/{id}:
     parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
     get:
@@ -6228,7 +6561,7 @@ paths:
       tags: [transfers]
       summary: "Request cutover once the last verification matched every file; needs a reason"
       x-permission: transfer:write
-      requestBody: { content: { application/json: { schema: { type: object } } } }
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [reason], properties: { reason: { type: string }, environment: { type: string, description: "Whose change freezes and maintenance windows apply; default production" } } } } } }
       responses:
         "200": { description: OK }
   /orgs/{org}/tree-migrations/{id}/cutover/decision:
@@ -6390,7 +6723,7 @@ paths:
       tags: [transfers]
       summary: "Request cutover after a clean verification"
       x-permission: transfer:write
-      requestBody: { content: { application/json: { schema: { type: object } } } }
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [reason], properties: { reason: { type: string }, environment: { type: string, description: "Whose change freezes and maintenance windows apply; default production" } } } } } }
       responses:
         "200": { description: OK }
   /orgs/{org}/registry-migrations/{id}/cutover/decision:
@@ -6456,7 +6789,7 @@ paths:
       tags: [transfers]
       summary: "Request cutover after a clean verification"
       x-permission: transfer:write
-      requestBody: { content: { application/json: { schema: { type: object } } } }
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [reason], properties: { reason: { type: string }, environment: { type: string, description: "Whose change freezes and maintenance windows apply; default production" } } } } } }
       responses:
         "200": { description: OK }
   /orgs/{org}/git-migrations/{id}/cutover/decision:
@@ -6522,7 +6855,7 @@ paths:
       tags: [transfers]
       summary: "Request cutover after a clean verification"
       x-permission: transfer:write
-      requestBody: { content: { application/json: { schema: { type: object } } } }
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [reason], properties: { reason: { type: string }, environment: { type: string, description: "Whose change freezes and maintenance windows apply; default production" } } } } } }
       responses:
         "200": { description: OK }
   /orgs/{org}/monitoring-migrations/{id}/cutover/decision:
@@ -6588,7 +6921,7 @@ paths:
       tags: [transfers]
       summary: "Request cutover after a clean verification"
       x-permission: transfer:write
-      requestBody: { content: { application/json: { schema: { type: object } } } }
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [reason], properties: { reason: { type: string }, environment: { type: string, description: "Whose change freezes and maintenance windows apply; default production" } } } } } }
       responses:
         "200": { description: OK }
   /orgs/{org}/backup-migrations/{id}/cutover/decision:
@@ -8510,7 +8843,7 @@ paths:
       tags: [transfers]
       summary: "Request cutover after a clean verification"
       x-permission: transfer:write
-      requestBody: { content: { application/json: { schema: { type: object } } } }
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [reason], properties: { reason: { type: string }, environment: { type: string, description: "Whose change freezes and maintenance windows apply; default production" } } } } } }
       responses:
         "200": { description: OK }
   /orgs/{org}/vm-migrations/{id}/cutover/decision:
@@ -8681,7 +9014,7 @@ paths:
       tags: [transfers]
       summary: "Request cutover after a clean verification"
       x-permission: transfer:write
-      requestBody: { content: { application/json: { schema: { type: object } } } }
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [reason], properties: { reason: { type: string }, environment: { type: string, description: "Whose change freezes and maintenance windows apply; default production" } } } } } }
       responses:
         "200": { description: OK }
   /orgs/{org}/k8s-migrations/{id}/cutover/decision:
@@ -8901,6 +9234,7 @@ components:
         user: { $ref: "#/components/schemas/User" }
         orgs: { type: array, items: { $ref: "#/components/schemas/Org" } }
         permissions: { type: object, additionalProperties: { type: array, items: { type: string } }, description: Permissions keyed by org ID }
+        extra: { type: object, additionalProperties: { type: array, items: { $ref: "#/components/schemas/ExtraAuthority" } }, description: "What goes beyond the role for a while, keyed by org ID" }
         scopes: { type: [array, "null"], items: { type: string } }
     Summary:
       type: object
@@ -9064,6 +9398,7 @@ components:
         title: { type: string }
         operation: { type: string }
         params: { type: object, additionalProperties: true }
+        scheduled_for: { type: string, format: date-time, description: Approved and waiting for a maintenance window that opens then }
         environment: { type: string }
         target_entity_id: { type: string }
         status: { $ref: "#/components/schemas/ChangeStatus" }
@@ -9131,6 +9466,124 @@ components:
         ended_by: { type: string }
         end_reason: { type: string }
         state: { type: string, enum: [scheduled, active, over, ended] }
+    MaintenanceWindow:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        environments: { type: array, items: { type: string } }
+        kind: { type: string, enum: [weekly, once] }
+        days: { type: array, items: { type: integer } }
+        start_time: { type: string }
+        timezone: { type: string }
+        starts_at: { type: string, format: date-time }
+        minutes: { type: integer }
+        created_by: { type: string }
+        created_at: { type: string, format: date-time }
+        ended_at: { type: string, format: date-time }
+        ended_by: { type: string }
+        end_reason: { type: string }
+        state: { type: string, enum: [open, waiting, over, ended] }
+        opens_at: { type: string, format: date-time }
+        closes_at: { type: string, format: date-time }
+    StandIn:
+      type: object
+      properties:
+        id: { type: string }
+        from_user: { type: string }
+        from_email: { type: string }
+        to_user: { type: string }
+        to_email: { type: string }
+        permissions: { type: array, items: { type: string } }
+        reason: { type: string }
+        starts_at: { type: string, format: date-time }
+        ends_at: { type: string, format: date-time }
+        ended_at: { type: string, format: date-time }
+        ended_by: { type: string }
+        state: { type: string, enum: [scheduled, active, over, ended] }
+    EmergencyMember:
+      type: object
+      properties:
+        user_id: { type: string }
+        email: { type: string }
+        role: { type: string }
+        max_minutes: { type: integer }
+        added_by: { type: string }
+        added_at: { type: string, format: date-time }
+    EmergencyAccess:
+      type: object
+      properties:
+        id: { type: string }
+        user_id: { type: string }
+        email: { type: string }
+        role: { type: string }
+        reason: { type: string }
+        minutes: { type: integer }
+        state: { type: string, enum: [pending, active, over, denied, lapsed] }
+        requested_at: { type: string, format: date-time }
+        decided_by: { type: string }
+        decision_note: { type: string }
+        starts_at: { type: string, format: date-time }
+        expires_at: { type: string, format: date-time }
+        ended_at: { type: string, format: date-time }
+        ended_by: { type: string }
+        needs_review: { type: boolean }
+        reviewed_by: { type: string }
+        reviewed_at: { type: string, format: date-time }
+        justified: { type: boolean }
+        review_note: { type: string }
+        evidence_id: { type: string }
+    ExtraAuthority:
+      type: object
+      properties:
+        id: { type: string }
+        kind: { type: string, enum: [stand_in, emergency] }
+        role: { type: string }
+        why: { type: string }
+        until: { type: string, format: date-time }
+    AuditStream:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        url: { type: string }
+        signed: { type: boolean }
+        authorized: { type: boolean }
+        enabled: { type: boolean }
+        last_seq: { type: integer }
+        behind: { type: integer }
+        last_sent_at: { type: string, format: date-time }
+        last_error: { type: string }
+        failures: { type: integer }
+        created_by: { type: string }
+        created_at: { type: string, format: date-time }
+    PolicyReplay:
+      type: object
+      properties:
+        days: { type: integer }
+        evaluated: { type: integer }
+        without_record: { type: integer }
+        denied: { type: integer }
+        need_approval: { type: integer }
+        unaffected: { type: integer }
+        denied_good: { type: integer }
+        denied_bad: { type: integer }
+        failed: { type: integer }
+        first_error: { type: string }
+        truncated: { type: boolean }
+        changes: { type: array, items: { type: object, properties: { id: { type: string }, title: { type: string }, operation: { type: string }, environment: { type: string }, status: { type: string }, created_at: { type: string, format: date-time }, was: { type: string }, would: { type: string }, messages: { type: array, items: { type: string } } } } }
+        changes_omitted: { type: integer }
+    MigrationReadiness:
+      type: object
+      properties:
+        environment: { type: string }
+        checked_at: { type: string, format: date-time }
+        ready: { type: boolean }
+        checks: { type: array, items: { type: object, properties: { id: { type: string }, state: { type: string, enum: [ok, warning, blocked, unknown] }, detail: { type: string } } } }
+        holds: { type: array, items: { type: object, properties: { rule: { type: string }, message: { type: string } } } }
+        source: { type: object, additionalProperties: true }
+        target: { type: object, additionalProperties: true }
+        references: { type: array, items: { type: object, additionalProperties: true } }
     SecretGrant:
       type: object
       properties:

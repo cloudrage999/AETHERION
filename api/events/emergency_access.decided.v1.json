@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "emergency_id",
+    "user_id",
+    "approved",
+    "by"
+  ],
+  "properties": {
+    "emergency_id": {
+      "type": "string"
+    },
+    "user_id": {
+      "type": "string"
+    },
+    "approved": {
+      "type": "boolean"
+    },
+    "by": {
+      "type": "string"
+    }
+  },
+  "title": "emergency_access.decided",
+  "description": "Payload of the emergency_access.decided event (schema version 1)."
+}

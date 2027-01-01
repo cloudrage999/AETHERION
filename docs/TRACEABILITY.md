@@ -60,13 +60,13 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-SEC-001` | Deny-by-default role-based access control | 🟡 prototype |  | `internal/authz/authz_test.go#TestDenyByDefault`<br/>`internal/api/e2e_test.go#TestVerticalSlice` |
 | `CAP-SEC-002` | Attribute-based policy evaluation (environment, risk, data class, time) | 🟡 prototype |  | `internal/authz/authz_test.go#TestPolicyMatrix` |
 | `CAP-SEC-003` | Policy-as-code with embedded OPA/Rego engine | 🟡 prototype |  | `internal/api/policy_e2e_test.go#TestRegoChangePolicies`<br/>`internal/policy/policy_test.go#TestCompileRefuses`<br/>`internal/policy/policy.go`<br/>`internal/change/change.go`<br/>`web/e2e/modules.spec.ts` |
-| `CAP-SEC-004` | Policy simulation and decision explanation | 🟡 prototype |  | `internal/api/e2e_test.go#TestVerticalSlice` |
+| `CAP-SEC-004` | Policy simulation and decision explanation | 🟡 prototype |  | `internal/api/e2e_test.go#TestVerticalSlice`<br/>`internal/policy/replay.go`<br/>`internal/api/authority_e2e_test.go#TestPolicyReplay` |
 | `CAP-SEC-005` | Relationship-based authorization (OpenFGA or equivalent) when justified | 🟡 prototype |  | `internal/api/relauthz_e2e_test.go#TestRelationshipAuthz` |
 | `CAP-SEC-006` | Separation of duties (requester cannot approve) | 🟡 prototype |  | `internal/authz/authz_test.go#TestSeparationOfDuties`<br/>`internal/api/e2e_test.go#TestVerticalSlice`<br/>`internal/api/change_integrity_e2e_test.go#TestOnlyPeopleApprove` |
 | `CAP-SEC-007` | Approval workflows with role requirements by risk | 🟡 prototype |  | `internal/api/e2e_test.go#TestVerticalSlice`<br/>`internal/api/change_integrity_e2e_test.go#TestApprovalHoldsOnlyForItsPlan`<br/>`docs/guides/change-approvals.md` |
 | `CAP-SEC-008` | Tamper-evident hash-chained audit log | 🟡 prototype |  | `internal/api/e2e_test.go#TestVerticalSlice` |
 | `CAP-SEC-009` | Audit chain verification tool | 🟡 prototype |  | `internal/api/e2e_test.go#TestVerticalSlice` |
-| `CAP-SEC-010` | Audit export and external anchoring | 🟡 prototype |  | `internal/compliance/compliance.go`<br/>`pkg/auditexport/auditexport.go`<br/>`pkg/auditexport/auditexport_test.go`<br/>`internal/api/compliance_e2e_test.go#TestCompliance` |
+| `CAP-SEC-010` | Audit export and external anchoring | 🟡 prototype |  | `internal/compliance/compliance.go`<br/>`pkg/auditexport/auditexport.go`<br/>`pkg/auditexport/auditexport_test.go`<br/>`internal/api/compliance_e2e_test.go#TestCompliance`<br/>`internal/compliance/stream.go`<br/>`internal/api/authority_e2e_test.go#TestAuditStream` |
 | `CAP-SEC-011` | Configurable audit and evidence retention | 🟡 prototype |  | `internal/compliance/compliance.go`<br/>`internal/audit/audit.go`<br/>`internal/api/compliance_e2e_test.go#TestCompliance` |
 | `CAP-SEC-012` | Access reviews | 🟡 prototype |  | `internal/api/identity_e2e_test.go#TestIdentityAdmin`<br/>`internal/access/access.go` |
 | `CAP-SEC-013` | Secrets broker with secret references (no plaintext storage) | 🟡 prototype |  | `internal/api/e2e_test.go#TestVerticalSlice` |
@@ -84,7 +84,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-SEC-025` | License policy enforcement | 🟡 prototype |  | `internal/supplychain/license.go`<br/>`internal/supplychain/trust.go`<br/>`internal/api/supplychain_e2e_test.go#TestSupplyChain` |
 | `CAP-SEC-026` | Compliance evidence collection | 🟡 prototype |  | `internal/compliance/controls.go`<br/>`internal/api/compliance_e2e_test.go#TestCompliance` |
 | `CAP-SEC-027` | Framework mappings: ISO 27001, SOC 2, NIST CSF, NIST 800-53, CIS, SLSA, OWASP SAMM | 🟡 prototype |  | `internal/compliance/controls.go`<br/>`internal/api/compliance_e2e_test.go#TestCompliance` |
-| `CAP-SEC-028` | High-risk action classification with mandatory plan, blast radius and approval | 🟡 prototype |  | `internal/api/e2e_test.go#TestVerticalSlice`<br/>`internal/change/freeze.go`<br/>`internal/api/operate_e2e_test.go#TestChangeFreezeHoldsForSeniorApproval` |
+| `CAP-SEC-028` | High-risk action classification with mandatory plan, blast radius and approval | 🟡 prototype |  | `internal/api/e2e_test.go#TestVerticalSlice`<br/>`internal/change/freeze.go`<br/>`internal/change/windows.go`<br/>`internal/api/operate_e2e_test.go#TestChangeFreezeHoldsForSeniorApproval`<br/>`internal/api/authority_e2e_test.go#TestMaintenanceWindow`<br/>`internal/api/authority_e2e_test.go#TestStandInDecidesInPlaceOfAnApprover` |
 | `CAP-SEC-029` | Data classification and retention policies | 🟡 prototype |  | `internal/inventory/governance.go`<br/>`internal/api/governance_e2e_test.go#TestInventoryGovernance` |
 | `CAP-SEC-030` | Deprovisioning workflows | 🟡 prototype |  | `internal/api/identity_e2e_test.go#TestIdentityAdmin`<br/>`internal/access/access.go` |
 | `CAP-SEC-031` | Post-quantum cryptography (hybrid ML-KEM TLS, ML-DSA signatures) | 🟡 prototype |  | `pkg/pqc/pqc_test.go#TestHybridTLS`<br/>`pkg/pqc/pqc_test.go#TestMLDSA`<br/>`pkg/attest/attest_test.go#TestSignAllPostQuantum`<br/>`internal/api/pqc_e2e_test.go#TestPostQuantumTLS`<br/>`internal/api/supplychain_e2e_test.go#TestSupplyChain`<br/>`docs/guides/post-quantum.md` |
@@ -375,7 +375,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-OBS-015` | Provider failure isolation (observability outage does not affect control plane) | 🟡 prototype |  | `pkg/tracing/tracing_test.go#TestCollectorOutageDoesNotBlock`<br/>`internal/worker/breaker_test.go#TestBreaker`<br/>`pkg/tracing/tracing.go` |
 | `CAP-ROC-001` | Remote target inventory | 🟡 prototype |  | `internal/remote/remote.go`<br/>`internal/api/remote_e2e_test.go#TestRemoteOps` |
 | `CAP-ROC-002` | Session launch (SSH, RDP, VNC, terminal gateways) | 🟡 prototype |  | `internal/remote/access.go`<br/>`internal/remote/guacamole.go`<br/>`cmd/aeth/remote.go`<br/>`internal/api/remote_e2e_test.go#TestRemoteOps` |
-| `CAP-ROC-003` | Just-in-time access with approval and expiry | 🟡 prototype |  | `internal/remote/access.go`<br/>`internal/api/remote_e2e_test.go#TestRemoteOps` |
+| `CAP-ROC-003` | Just-in-time access with approval and expiry | 🟡 prototype |  | `internal/remote/access.go`<br/>`internal/api/remote_e2e_test.go#TestRemoteOps`<br/>`internal/api/authority_e2e_test.go#TestAccessEndsWithItsChange`<br/>`internal/authority/emergency.go`<br/>`internal/api/authority_e2e_test.go#TestEmergencyAccess` |
 | `CAP-ROC-004` | Credential brokering (never exposed to browser or agent) | 🟡 prototype |  | `internal/remote/sshca.go`<br/>`internal/remote/guacamole.go`<br/>`internal/remote/access.go`<br/>`internal/api/remote_e2e_test.go#TestRemoteOps`<br/>`internal/remote/remote_test.go#TestGuacPayloadRoundTrip` |
 | `CAP-ROC-005` | Session revocation | 🟡 prototype |  | `internal/remote/access.go`<br/>`internal/api/remote_e2e_test.go#TestRemoteOps` |
 | `CAP-ROC-006` | Session audit and recording where provider and policy allow | 🟡 prototype |  | `internal/remote/access.go`<br/>`internal/api/remote_e2e_test.go#TestRemoteOps` |
@@ -409,7 +409,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-MIG-011` | Data lineage and encryption in transit | 🟡 prototype |  | `internal/api/lineage_e2e_test.go#TestLineage` |
 | `CAP-MIG-012` | Validation (row counts, aggregates, sampled deep comparison) | 🟡 prototype |  | `providers/postgres/migrate.go`<br/>`internal/migration/runs.go`<br/>`internal/api/migration_e2e_test.go` |
 | `CAP-MIG-013` | Explicit consistency modes (offline, snapshot, full-load + CDC, replication, app-supported dual read/write) | 🟡 prototype |  | `pkg/provider/migrate.go`<br/>`internal/migration/migration.go`<br/>`internal/api/migration_e2e_test.go` |
-| `CAP-MIG-014` | Cutover management | 🟡 prototype |  | `internal/migration/cutover.go`<br/>`internal/api/migration_e2e_test.go` |
+| `CAP-MIG-014` | Cutover management | 🟡 prototype |  | `internal/migration/cutover.go`<br/>`internal/migration/readiness.go`<br/>`internal/api/migration_e2e_test.go` |
 | `CAP-MIG-015` | Rollback and compensation planning with honest feasibility | 🟡 prototype |  | `internal/migration/cutover.go`<br/>`internal/api/migration_e2e_test.go` |
 | `CAP-MIG-016` | Approved decommissioning as a separate approval | 🟡 prototype |  | `internal/migration/cutover.go`<br/>`internal/api/migration_e2e_test.go` |
 | `CAP-MIG-017` | Migration evidence bundle and reporting | 🟡 prototype |  | `internal/migration/runs.go`<br/>`internal/migration/cutover.go`<br/>`internal/api/migration_e2e_test.go` |

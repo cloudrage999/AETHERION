@@ -452,6 +452,10 @@ class _Operations:
         """Run and evidence a compliance assessment (POST /orgs/{org}/compliance/assessments)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/compliance/assessments", query, None)
 
+    def create_audit_stream(self, org, query=None, body=None):
+        """Send every audit entry to an HTTPS address, in order and at least once, as the lines of an audit export (POST /orgs/{org}/audit/streams)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/audit/streams", query, body)
+
     def create_backup(self, org, query=None, body=None):
         """Start a manual backup of a policy or of connection schemas (POST /orgs/{org}/backups)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/backups", query, body)
@@ -616,6 +620,10 @@ class _Operations:
         """Record a lesson (POST /orgs/{org}/lessons)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/lessons", query, body)
 
+    def create_maintenance_window(self, org, query=None, body=None):
+        """Declare a maintenance window; approved changes to an environment with a weekly window start only inside one (POST /orgs/{org}/maintenance-windows)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/maintenance-windows", query, body)
+
     def create_memory_link(self, org, query=None, body=None):
         """Link two recorded things with a typed relation (POST /orgs/{org}/memory/links)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/memory/links", query, body)
@@ -727,6 +735,10 @@ class _Operations:
     def create_sprint(self, org, query=None, body=None):
         """Create a sprint (POST /orgs/{org}/work/sprints)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/work/sprints", query, body)
+
+    def create_stand_in(self, org, query=None, body=None):
+        """Name somebody who approves in your place for at most 30 days, except what you asked for yourself (POST /orgs/{org}/stand-ins)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/stand-ins", query, body)
 
     def create_token(self, org, query=None, body=None):
         """Create a scoped API token. The secret is returned once. (POST /orgs/{org}/tokens)"""
@@ -840,6 +852,10 @@ class _Operations:
         """Decide decommissioning: retire the old state or keep both (an approver other than the owner) (POST /orgs/{org}/evolution/paths/{id}/decision)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/evolution/paths/{_q(id, safe='')}/decision", query, body)
 
+    def decide_emergency_access(self, org, id, query=None, body=None):
+        """Grant or deny a request of somebody else (POST /orgs/{org}/emergency-access/{id}/decide)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/emergency-access/{_q(id, safe='')}/decide", query, body)
+
     def decide_fault_experiment(self, org, id, query=None, body=None):
         """Approve and start an experiment (an approver, admin or owner other than the requester) (POST /orgs/{org}/fault-experiments/{id}/approve)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/fault-experiments/{_q(id, safe='')}/approve", query, body)
@@ -899,6 +915,10 @@ class _Operations:
     def delegate_token(self, org, query=None, body=None):
         """Token exchange: mint a short-lived token no broader than the caller (POST /orgs/{org}/tokens/delegate)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/tokens/delegate", query, body)
+
+    def delete_audit_stream(self, org, id, query=None):
+        """Stop sending to a destination (DELETE /orgs/{org}/audit/streams/{id})"""
+        return self.request("DELETE", f"/orgs/{_q(org, safe='')}/audit/streams/{_q(id, safe='')}", query, None)
 
     def delete_benchmark(self, org, id, query=None):
         """Delete a benchmark and its runs (DELETE /orgs/{org}/benchmarks/{id})"""
@@ -1043,6 +1063,18 @@ class _Operations:
     def end_change_freeze(self, org, id, query=None, body=None):
         """End a freeze before its time, with a reason (POST /orgs/{org}/change-freezes/{id}/end)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/change-freezes/{_q(id, safe='')}/end", query, body)
+
+    def end_emergency_access(self, org, id, query=None):
+        """End emergency access before its time (POST /orgs/{org}/emergency-access/{id}/end)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/emergency-access/{_q(id, safe='')}/end", query, None)
+
+    def end_maintenance_window(self, org, id, query=None, body=None):
+        """End a maintenance window, with a reason (POST /orgs/{org}/maintenance-windows/{id}/end)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/maintenance-windows/{_q(id, safe='')}/end", query, body)
+
+    def end_stand_in(self, org, id, query=None):
+        """End a stand-in early (POST /orgs/{org}/stand-ins/{id}/end)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/stand-ins/{_q(id, safe='')}/end", query, None)
 
     def entity_history(self, org, id, query=None):
         """Bitemporal version history of an entity (GET /orgs/{org}/entities/{id}/history)"""
@@ -1319,6 +1351,10 @@ class _Operations:
     def get_doc_build(self, org, id, query=None):
         """Get a documentation build with its commit, log, sandbox settings and site checksum (GET /orgs/{org}/doc-builds/{id})"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/doc-builds/{_q(id, safe='')}", query, None)
+
+    def get_emergency_access(self, org, id, query=None):
+        """One use of emergency access with everything the person did in that time (GET /orgs/{org}/emergency-access/{id})"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/emergency-access/{_q(id, safe='')}", query, None)
 
     def get_entity(self, org, id, query=None):
         """Entity with its live relationships (GET /orgs/{org}/entities/{id})"""
@@ -1868,6 +1904,10 @@ class _Operations:
         """Audit entries, newest first (GET /orgs/{org}/audit)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/audit", query, None)
 
+    def list_audit_streams(self, org, query=None):
+        """Systems outside that receive every audit entry (GET /orgs/{org}/audit/streams)"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/audit/streams", query, None)
+
     def list_backup_migrations(self, org, query=None):
         """List backup repository migrations (restic to restic) (GET /orgs/{org}/backup-migrations)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/backup-migrations", query, None)
@@ -2048,6 +2088,14 @@ class _Operations:
         """List the organization's edge agents (outbound-only workers enrolled for one site) with their certificate state (GET /orgs/{org}/edge-agents)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/edge-agents", query, None)
 
+    def list_emergency_access(self, org, query=None):
+        """Uses of emergency access and requests for it; what waits for somebody comes first (GET /orgs/{org}/emergency-access)"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/emergency-access", query, None)
+
+    def list_emergency_members(self, org, query=None):
+        """Who may take emergency access without asking first (GET /orgs/{org}/emergency-members)"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/emergency-members", query, None)
+
     def list_entities(self, org, query=None):
         """Search entities (GET /orgs/{org}/entities)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/entities", query, None)
@@ -2167,6 +2215,10 @@ class _Operations:
     def list_load_tests(self, org, query=None):
         """Load test history for a repository with p95 change against the baseline (GET /orgs/{org}/quality/load-tests)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/quality/load-tests", query, None)
+
+    def list_maintenance_windows(self, org, query=None):
+        """Maintenance windows with their next opening, in force first (GET /orgs/{org}/maintenance-windows)"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/maintenance-windows", query, None)
 
     def list_mappings(self, org, id, query=None):
         """Every mapping version, newest first (GET /orgs/{org}/migrations/{id}/mappings)"""
@@ -2400,6 +2452,10 @@ class _Operations:
         """Promotion stages bound to the environments that run them (GET /orgs/{org}/ops/services/{id}/stage-targets)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/ops/services/{_q(id, safe='')}/stage-targets", query, None)
 
+    def list_stand_ins(self, org, query=None):
+        """Who decides in whose place, and until when (GET /orgs/{org}/stand-ins)"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/stand-ins", query, None)
+
     def list_tokens(self, org, query=None):
         """List API tokens (metadata only) (GET /orgs/{org}/tokens)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/tokens", query, None)
@@ -2479,6 +2535,10 @@ class _Operations:
     def migration_modes(self, org, query=None):
         """Consistency modes with their support status and guarantees (GET /orgs/{org}/migration-modes)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/migration-modes", query, None)
+
+    def migration_readiness(self, org, id, query=None):
+        """What to know before a cutover: final check, backup, freezes and windows, and what depends on source and target (GET /orgs/{org}/migrations/{id}/readiness)"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/migrations/{_q(id, safe='')}/readiness", query, None)
 
     def migration_report(self, org, id, query=None):
         """Migration report with waves, runs, totals, approvals and evidence (GET /orgs/{org}/migrations/{id}/report)"""
@@ -2688,6 +2748,10 @@ class _Operations:
         """Register or update a cell: region, residency tags, capacity, status (active, draining, closed) and database (PUT /platform/cells/{id})"""
         return self.request("PUT", f"/platform/cells/{_q(id, safe='')}", query, body)
 
+    def put_emergency_member(self, org, id, query=None, body=None):
+        """Let a member (user id) take emergency access at once, up to a role and a time (PUT /orgs/{org}/emergency-members/{id})"""
+        return self.request("PUT", f"/orgs/{_q(org, safe='')}/emergency-members/{_q(id, safe='')}", query, body)
+
     def put_evidence_vault(self, org, query=None, body=None):
         """Configure an object-locked S3 bucket that receives an immutable copy of every evidence bundle; a lock mode (compliance or governance) is mandatory (PUT /orgs/{org}/evidence-vault)"""
         return self.request("PUT", f"/orgs/{_q(org, safe='')}/evidence-vault", query, body)
@@ -2860,6 +2924,10 @@ class _Operations:
         """Open a change request that brings a drifted entity back to its desired state (idempotent per observation) (POST /orgs/{org}/entities/{id}/remediate)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/entities/{_q(id, safe='')}/remediate", query, body)
 
+    def remove_emergency_member(self, org, id, query=None):
+        """Take a member off the list, which also ends the access they are using (DELETE /orgs/{org}/emergency-members/{id})"""
+        return self.request("DELETE", f"/orgs/{_q(org, safe='')}/emergency-members/{_q(id, safe='')}", query, None)
+
     def remove_environment_member(self, org, id, mid, query=None):
         """Detach a hybrid member (DELETE /orgs/{org}/environments/{id}/members/{mid})"""
         return self.request("DELETE", f"/orgs/{_q(org, safe='')}/environments/{_q(id, safe='')}/members/{_q(mid, safe='')}", query, None)
@@ -2891,6 +2959,10 @@ class _Operations:
     def renew_recovery_codes(self, query=None, body=None):
         """Replace the recovery codes (needs a code from the app) (POST /auth/second-factor/recovery-codes)"""
         return self.request("POST", f"/auth/second-factor/recovery-codes", query, body)
+
+    def replay_change_policy(self, org, query=None, body=None):
+        """Evaluate a draft policy on the facts of past changes and list those it would have treated more strictly; saves nothing (POST /orgs/{org}/change-policies/replay)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/change-policies/replay", query, body)
 
     def replay_dead_letter(self, org, id, query=None, body=None):
         """Re-drive a dead letter once, in a new run, for replayable (idempotent) kinds only; audited (POST /orgs/{org}/dead-letters/{id}/replay)"""
@@ -2963,6 +3035,10 @@ class _Operations:
     def retry_dead_events(self, org, query=None, body=None):
         """Offer one dead event (id) or all of them to the consumers that failed; audited (POST /orgs/{org}/dead-events/retry)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/dead-events/retry", query, body)
+
+    def review_emergency_access(self, org, id, query=None, body=None):
+        """Record whether a use that is over was justified (not your own); keeps what was done as evidence (POST /orgs/{org}/emergency-access/{id}/review)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/emergency-access/{_q(id, safe='')}/review", query, body)
 
     def revoke_a_i_agent(self, org, id, query=None, body=None):
         """Revoke an agent: account disabled, tokens revoked, pending calls rejected (POST /orgs/{org}/ai/agents/{id}/revoke)"""
@@ -3136,6 +3212,10 @@ class _Operations:
         """Disable an endpoint (POST /orgs/{org}/ai/endpoints/{id}/disable)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/ai/endpoints/{_q(id, safe='')}/disable", query, None)
 
+    def set_audit_stream(self, org, id, query=None, body=None):
+        """Pause a stream, or go on where it stopped (PATCH /orgs/{org}/audit/streams/{id})"""
+        return self.request("PATCH", f"/orgs/{_q(org, safe='')}/audit/streams/{_q(id, safe='')}", query, body)
+
     def set_data_classification(self, org, id, query=None, body=None):
         """Set a manual column classification (class none clears) (PUT /orgs/{org}/data/profiles/{id}/classifications)"""
         return self.request("PUT", f"/orgs/{_q(org, safe='')}/data/profiles/{_q(id, safe='')}/classifications", query, body)
@@ -3231,6 +3311,10 @@ class _Operations:
     def start_c_i_migration(self, org, query=None, body=None):
         """Start a Jenkins to Woodpecker pipeline migration (or a dry run) (POST /orgs/{org}/ci-migrations)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/ci-migrations", query, body)
+
+    def start_change_now(self, org, id, query=None, body=None):
+        """Start an approved change outside its maintenance window; needs an admin or owner other than the requester, and a reason (POST /orgs/{org}/changes/{id}/start-now)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/changes/{_q(id, safe='')}/start-now", query, body)
 
     def start_coexistence(self, org, id, query=None, body=None):
         """Start replication after a safe assessment (POST /orgs/{org}/coexistence/{id}/start)"""
@@ -3363,6 +3447,10 @@ class _Operations:
     def sync_tree_migration(self, org, id, query=None):
         """Start a pass: list both trees, then copy new, resized, failed and mismatched files in worker batches (POST /orgs/{org}/tree-migrations/{id}/sync)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/tree-migrations/{_q(id, safe='')}/sync", query, None)
+
+    def take_emergency_access(self, org, query=None, body=None):
+        """Act with a higher role for at most 8 hours: at once for members on the list, otherwise a request a second person decides. Needs a signed-in person (POST /orgs/{org}/emergency-access)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/emergency-access", query, body)
 
     def teardown_environment(self, org, id, query=None, body=None):
         """Start verified teardown in reverse dependency order (POST /orgs/{org}/environments/{id}/teardown)"""

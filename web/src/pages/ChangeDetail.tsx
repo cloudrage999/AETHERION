@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Ban, Check, Container, CheckCircle2, Circle, FileCheck2, Gavel, Loader2, ShieldAlert, ShieldCheck, Terminal, Workflow as WorkflowIcon, X, XCircle } from "lucide-react";
+import { CalendarClock, ArrowLeft, Ban, Check, Container, CheckCircle2, Circle, FileCheck2, Gavel, Loader2, ShieldAlert, ShieldCheck, Terminal, Workflow as WorkflowIcon, X, XCircle } from "lucide-react";
 import { useState } from "react";
 import { Link, useParams } from "react-router";
 import { toast } from "sonner";
@@ -11,6 +11,7 @@ import { useOrg } from "@/lib/org";
 import type { Change, ChangeStatus } from "@/lib/types";
 import { ImpactView } from "@/components/ImpactView";
 import { IntelligenceView } from "@/components/IntelligenceView";
+import { FormModal } from "@/components/kit";
 import { Badge, Button, Card, cx, ErrorBox, JsonView, KV, Mono, RiskBadge, SimulatedBadge, Spinner, StatusBadge, Tabs } from "@/components/ui";
 
 const steps = [
@@ -46,6 +47,7 @@ export default function ChangeDetail() {
     refetchInterval: (query) => (query.state.data && terminal.includes(query.state.data.status) ? false : 2000),
   });
   const [tab, setTab] = useState<"overview" | "plan" | "impact" | "intel" | "timeline" | "raw">("overview");
+  const [early, setEarly] = useState(false);
   const [comment, setComment] = useState("");
 
   const act = useMutation({
@@ -106,6 +108,16 @@ export default function ChangeDetail() {
             : "Nothing was executed: the change ended before the target was touched."}
         </p>
       )}
+
+      {c.status === "approved" && c.scheduled_for && (
+        <div className="panel flex flex-wrap items-center gap-4 p-4 text-[13px] text-ink-200">
+          <CalendarClock className="size-5 text-aether-300" />
+          <span className="flex-1">Approved. It waits for the next maintenance window of {c.environment}, which opens {dateTime(c.scheduled_for)}. Policy and plan are checked again then.</span>
+          {can("change:approve") && !isRequester && <Button size="sm" onClick={() => setEarly(true)}>Start now</Button>}
+        </div>
+      )}
+      {early && <FormModal title="Start outside the window" subtitle="Only an admin or owner can. The reason is kept with the change." submit="Start now" done="Started" onClose={() => setEarly(false)}
+        fields={[{ name: "reason", label: "Why can it not wait?", required: true }]} onSubmit={async (v) => { await api.post(`/orgs/${slug}/changes/${id}/start-now`, v); void q.refetch(); }} />}
 
       {canDecide && (
         <div className="panel border-amber-400/25 bg-amber-400/[0.04] p-4">
@@ -197,7 +209,7 @@ export default function ChangeDetail() {
                   {c.approvals.map((a, i) => (
                     <li key={i} className="flex items-center gap-3 text-[13px]">
                       <StatusBadge status={a.invalidated_at ? "superseded" : a.decision} />
-                      <span className="text-ink-100">{a.email}</span>
+                      <span className="text-ink-100">{a.email}{a.on_behalf_of && ` for ${a.on_behalf_of}`}</span>
                       {a.comment && <span className="text-ink-400">“{a.comment}”</span>}
                       {a.invalidated_at && <span className="text-xs text-ink-500">given for an earlier plan, no longer counts</span>}
                       <span className="ms-auto text-xs text-ink-500">{dateTime(a.decided_at)}</span>

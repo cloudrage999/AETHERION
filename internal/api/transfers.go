@@ -118,13 +118,14 @@ func (s *Server) verifyTreeMigration(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) cutoverTreeMigration(w http.ResponseWriter, r *http.Request) {
 	in, ok := decodeInto[struct {
-		Reason string `json:"reason"`
+		Reason      string `json:"reason"`
+		Environment string `json:"environment"`
 	}](w, r)
 	if !ok {
 		return
 	}
 	s.opsTx(w, r, authz.TransferWrite, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
-		return s.Transfers.RequestTreeCutover(r.Context(), tx, t.Org.ID, t.Org.CellID, t.actor(), r.PathValue("id"), in.Reason)
+		return s.Transfers.RequestTreeCutover(r.Context(), tx, t.Org.ID, t.Org.CellID, t.actor(), r.PathValue("id"), in.Reason, in.Environment)
 	})
 }
 
@@ -136,8 +137,16 @@ func (s *Server) decideTreeCutover(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	s.opsTx(w, r, authz.MigrationApprove, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
-		return s.Transfers.DecideTreeCutover(r.Context(), tx, t.Org.ID, t.Org.CellID, t.actor(), r.PathValue("id"), in.Approve, in.Note)
+	s.opsTx(w, withStandIns(r), authz.MigrationApprove, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
+		m, err := s.Transfers.GetTree(r.Context(), tx, r.PathValue("id"))
+		if err != nil {
+			return nil, err
+		}
+		roles, err := s.decides(r, tx, t, authz.MigrationApprove, deref(m.CutoverRequestedBy), "tree_migration:"+m.ID)
+		if err != nil {
+			return nil, err
+		}
+		return s.Transfers.DecideTreeCutover(r.Context(), tx, t.Org.ID, t.Org.CellID, t.actor(), roles, r.PathValue("id"), in.Approve, in.Note)
 	})
 }
 
@@ -209,7 +218,8 @@ func (s *Server) passRepoMigration(kind string, verify bool) http.HandlerFunc {
 func (s *Server) cutoverRepoMigration(kind string) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		in, ok := decodeInto[struct {
-			Reason string `json:"reason"`
+			Reason      string `json:"reason"`
+			Environment string `json:"environment"`
 		}](w, r)
 		if !ok {
 			return
@@ -218,7 +228,7 @@ func (s *Server) cutoverRepoMigration(kind string) http.HandlerFunc {
 			if err := s.repoMigration(r, tx, kind); err != nil {
 				return nil, err
 			}
-			return s.Transfers.RequestRegistryCutover(r.Context(), tx, t.Org.ID, t.Org.CellID, t.actor(), r.PathValue("id"), in.Reason)
+			return s.Transfers.RequestRegistryCutover(r.Context(), tx, t.Org.ID, t.Org.CellID, t.actor(), r.PathValue("id"), in.Reason, in.Environment)
 		})
 	}
 }
@@ -232,11 +242,19 @@ func (s *Server) decideRepoMigration(kind string) http.HandlerFunc {
 		if !ok {
 			return
 		}
-		s.opsTx(w, r, authz.MigrationApprove, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
+		s.opsTx(w, withStandIns(r), authz.MigrationApprove, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
 			if err := s.repoMigration(r, tx, kind); err != nil {
 				return nil, err
 			}
-			return s.Transfers.DecideRegistryCutover(r.Context(), tx, t.Org.ID, t.Org.CellID, t.actor(), r.PathValue("id"), in.Approve, in.Note)
+			m, err := s.Transfers.GetRegistry(r.Context(), tx, r.PathValue("id"))
+			if err != nil {
+				return nil, err
+			}
+			roles, err := s.decides(r, tx, t, authz.MigrationApprove, deref(m.CutoverRequestedBy), "registry_migration:"+m.ID)
+			if err != nil {
+				return nil, err
+			}
+			return s.Transfers.DecideRegistryCutover(r.Context(), tx, t.Org.ID, t.Org.CellID, t.actor(), roles, r.PathValue("id"), in.Approve, in.Note)
 		})
 	}
 }

@@ -25,6 +25,7 @@ import (
 	"github.com/aetherion/aetherion/internal/analysis"
 	"github.com/aetherion/aetherion/internal/artifactrepo"
 	"github.com/aetherion/aetherion/internal/audit"
+	"github.com/aetherion/aetherion/internal/authority"
 	"github.com/aetherion/aetherion/internal/authz"
 	"github.com/aetherion/aetherion/internal/backup"
 	"github.com/aetherion/aetherion/internal/benchmark"
@@ -147,6 +148,7 @@ type Server struct {
 	Delivery         *delivery.Service
 	Quality          *quality.Service
 	Remote           *remote.Service
+	Authority        *authority.Service
 	Federation       *federation.Service
 	Oracle           *oracle.Service
 	Memory           *memory.Service
@@ -224,6 +226,26 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("PATCH "+o, s.authn(s.updateOrg))
 	mux.HandleFunc("GET "+o+"/summary", s.authn(s.summary))
 	mux.HandleFunc("GET "+o+"/attention", s.authn(s.listAttention))
+	mux.HandleFunc("GET "+o+"/maintenance-windows", s.authn(s.listWindows))
+	mux.HandleFunc("POST "+o+"/maintenance-windows", s.authn(s.createWindow))
+	mux.HandleFunc("POST "+o+"/maintenance-windows/{id}/end", s.authn(s.endWindow))
+	mux.HandleFunc("POST "+o+"/changes/{id}/start-now", s.authn(s.startChangeNow))
+	mux.HandleFunc("GET "+o+"/stand-ins", s.authn(s.listStandIns))
+	mux.HandleFunc("POST "+o+"/stand-ins", s.authn(s.createStandIn))
+	mux.HandleFunc("POST "+o+"/stand-ins/{id}/end", s.authn(s.endStandIn))
+	mux.HandleFunc("GET "+o+"/emergency-members", s.authn(s.listEmergencyMembers))
+	mux.HandleFunc("PUT "+o+"/emergency-members/{id}", s.authn(s.putEmergencyMember))
+	mux.HandleFunc("DELETE "+o+"/emergency-members/{id}", s.authn(s.removeEmergencyMember))
+	mux.HandleFunc("GET "+o+"/emergency-access", s.authn(s.listEmergencies))
+	mux.HandleFunc("POST "+o+"/emergency-access", s.authn(s.takeEmergency))
+	mux.HandleFunc("GET "+o+"/emergency-access/{id}", s.authn(s.getEmergency))
+	mux.HandleFunc("POST "+o+"/emergency-access/{id}/decide", s.authn(s.decideEmergency))
+	mux.HandleFunc("POST "+o+"/emergency-access/{id}/end", s.authn(s.endEmergency))
+	mux.HandleFunc("POST "+o+"/emergency-access/{id}/review", s.authn(s.reviewEmergency))
+	mux.HandleFunc("GET "+o+"/audit/streams", s.authn(s.listAuditStreams))
+	mux.HandleFunc("POST "+o+"/audit/streams", s.authn(s.createAuditStream))
+	mux.HandleFunc("PATCH "+o+"/audit/streams/{id}", s.authn(s.setAuditStream))
+	mux.HandleFunc("DELETE "+o+"/audit/streams/{id}", s.authn(s.deleteAuditStream))
 	mux.HandleFunc("GET "+o+"/change-freezes", s.authn(s.listFreezes))
 	mux.HandleFunc("POST "+o+"/change-freezes", s.authn(s.createFreeze))
 	mux.HandleFunc("POST "+o+"/change-freezes/{id}/end", s.authn(s.endFreeze))
@@ -334,6 +356,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET "+o+"/change-policies", s.authn(s.listChangePolicies))
 	mux.HandleFunc("POST "+o+"/change-policies", s.authn(s.createChangePolicy))
 	mux.HandleFunc("POST "+o+"/change-policies/check", s.authn(s.checkChangePolicy))
+	mux.HandleFunc("POST "+o+"/change-policies/replay", s.authn(s.replayChangePolicy))
 	mux.HandleFunc("GET "+o+"/change-policies/{id}", s.authn(s.getChangePolicy))
 	mux.HandleFunc("PUT "+o+"/change-policies/{id}", s.authn(s.updateChangePolicy))
 	mux.HandleFunc("DELETE "+o+"/change-policies/{id}", s.authn(s.deleteChangePolicy))
@@ -1079,6 +1102,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST "+o+"/migrations/{id}/runs/{rid}/pause", s.authn(s.pauseMigrationRun))
 	mux.HandleFunc("POST "+o+"/migrations/{id}/runs/{rid}/resume", s.authn(s.resumeMigrationRun))
 	mux.HandleFunc("GET "+o+"/migrations/{id}/rejects", s.authn(s.listMigrationRejects))
+	mux.HandleFunc("GET "+o+"/migrations/{id}/readiness", s.authn(s.migrationReadiness))
 	mux.HandleFunc("POST "+o+"/migrations/{id}/cutover", s.authn(s.requestCutover))
 	mux.HandleFunc("POST "+o+"/migrations/{id}/decommission", s.authn(s.requestDecommission))
 	mux.HandleFunc("POST "+o+"/migrations/{id}/approvals/{aid}/decide", s.authn(s.decideMigrationApproval))
@@ -1154,7 +1178,11 @@ func (s *Server) authn(next http.HandlerFunc) http.HandlerFunc {
 type tenantCtx struct {
 	Org  *tenancy.Org
 	P    *identity.Principal
-	Role string
+	Role string // the membership's role; what goes beyond it for a while is in extra
+	// extra is authority in force now: emergency access, and the people the caller stands in for.
+	extra []authority.Extra
+	// standIns is set where a handler can tell whose request is decided; see tenantCtx.decides.
+	standIns bool
 }
 
 func (t *tenantCtx) actor() string { return t.P.Actor() }
@@ -1171,7 +1199,13 @@ func (t *tenantCtx) scopes() []string {
 
 // subject is the caller as the authorization rules see it.
 func (t *tenantCtx) subject() authz.Subject {
-	return authz.Subject{Role: t.Role, Scopes: t.scopes(), Service: t.P.Service}
+	var also []authz.Extra
+	for _, x := range t.extra {
+		if x.ForUser == "" || t.standIns {
+			also = append(also, x.Extra)
+		}
+	}
+	return authz.Subject{Role: t.Role, Scopes: t.scopes(), Service: t.P.Service, Also: also}
 }
 
 // org resolves the {org} path segment and checks perm. On denial it writes the response,
@@ -1195,9 +1229,13 @@ func (s *Server) org(w http.ResponseWriter, r *http.Request, perm string) *tenan
 func (s *Server) member(w http.ResponseWriter, r *http.Request) *tenantCtx {
 	p := principal(r)
 	var o *tenancy.Org
+	var extra []authority.Extra
 	err := s.DB.System(r.Context(), func(tx pgx.Tx) error {
 		var err error
-		o, err = tenancy.ResolveMembership(r.Context(), tx, r.PathValue("org"), p.UserID)
+		if o, err = tenancy.ResolveMembership(r.Context(), tx, r.PathValue("org"), p.UserID); err != nil {
+			return err
+		}
+		extra, err = extraOf(r.Context(), tx, p, o.ID)
 		return err
 	})
 	if err != nil {
@@ -1212,7 +1250,7 @@ func (s *Server) member(w http.ResponseWriter, r *http.Request) *tenantCtx {
 		httpx.Fail(w, r, httpx.Errorf(403, "second_factor_required", "this organization asks for a second factor; set one up under your account"))
 		return nil
 	}
-	return &tenantCtx{Org: o, P: p, Role: o.Role}
+	return &tenantCtx{Org: o, P: p, Role: o.Role, extra: extra, standIns: r.Context().Value(standInsKey{}) != nil}
 }
 
 // deny audits and writes an authorization refusal.
@@ -1255,6 +1293,7 @@ func mapErr(err error) error {
 	var nrep *workflow.ErrNotReplayable
 	var terr *tenancy.Error
 	var aerr *access.Error
+	var auerr *authority.Error
 	var iinv *identity.ErrInvalid
 	var dadm *discovery.AdminError
 	var ferr *finops.Error
@@ -1325,6 +1364,8 @@ func mapErr(err error) error {
 		return &httpx.Error{Status: 422, Code: "policy_tests_failed", Message: poltest.Error(), Details: map[string]any{"tests": poltest.Results}}
 	case errors.As(err, &polerr):
 		return httpx.Errorf(polerr.Code, errCode(polerr.Code), "%s", polerr.Msg)
+	case errors.As(err, &auerr):
+		return httpx.Errorf(auerr.Code, errCode(auerr.Code), "%s", auerr.Msg)
 	case errors.As(err, &wserr):
 		return httpx.Errorf(wserr.Code, errCode(wserr.Code), "%s", wserr.Msg)
 	case errors.As(err, &bmerr):

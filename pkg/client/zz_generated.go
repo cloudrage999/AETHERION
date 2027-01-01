@@ -786,6 +786,13 @@ func (c *Client) CreateAssessment(ctx context.Context, org string, query url.Val
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/compliance/assessments", query, nil)
 }
 
+// CreateAuditStream: Send every audit entry to an HTTPS address, in order and at least once, as the lines of an audit export
+//
+// POST /orgs/{org}/audit/streams
+func (c *Client) CreateAuditStream(ctx context.Context, org string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/audit/streams", query, body)
+}
+
 // CreateBackup: Start a manual backup of a policy or of connection schemas
 //
 // POST /orgs/{org}/backups
@@ -1073,6 +1080,13 @@ func (c *Client) CreateLesson(ctx context.Context, org string, query url.Values,
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/lessons", query, body)
 }
 
+// CreateMaintenanceWindow: Declare a maintenance window; approved changes to an environment with a weekly window start only inside one
+//
+// POST /orgs/{org}/maintenance-windows
+func (c *Client) CreateMaintenanceWindow(ctx context.Context, org string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/maintenance-windows", query, body)
+}
+
 // CreateMemoryLink: Link two recorded things with a typed relation
 //
 // POST /orgs/{org}/memory/links
@@ -1267,6 +1281,13 @@ func (c *Client) CreateServiceToken(ctx context.Context, org string, id string, 
 // POST /orgs/{org}/work/sprints
 func (c *Client) CreateSprint(ctx context.Context, org string, query url.Values, body any) (*Response, error) {
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/work/sprints", query, body)
+}
+
+// CreateStandIn: Name somebody who approves in your place for at most 30 days, except what you asked for yourself
+//
+// POST /orgs/{org}/stand-ins
+func (c *Client) CreateStandIn(ctx context.Context, org string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/stand-ins", query, body)
 }
 
 // CreateToken: Create a scoped API token. The secret is returned once.
@@ -1465,6 +1486,13 @@ func (c *Client) DecideDecommission(ctx context.Context, org string, id string, 
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/evolution/paths/"+url.PathEscape(id)+"/decision", query, body)
 }
 
+// DecideEmergencyAccess: Grant or deny a request of somebody else
+//
+// POST /orgs/{org}/emergency-access/{id}/decide
+func (c *Client) DecideEmergencyAccess(ctx context.Context, org string, id string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/emergency-access/"+url.PathEscape(id)+"/decide", query, body)
+}
+
 // DecideFaultExperiment: Approve and start an experiment (an approver, admin or owner other than the requester)
 //
 // POST /orgs/{org}/fault-experiments/{id}/approve
@@ -1568,6 +1596,13 @@ func (c *Client) DecideTreeCutover(ctx context.Context, org string, id string, q
 // POST /orgs/{org}/tokens/delegate
 func (c *Client) DelegateToken(ctx context.Context, org string, query url.Values, body any) (*Response, error) {
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/tokens/delegate", query, body)
+}
+
+// DeleteAuditStream: Stop sending to a destination
+//
+// DELETE /orgs/{org}/audit/streams/{id}
+func (c *Client) DeleteAuditStream(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "DELETE", "/orgs/"+url.PathEscape(org)+"/audit/streams/"+url.PathEscape(id)+"", query, nil)
 }
 
 // DeleteBenchmark: Delete a benchmark and its runs
@@ -1820,6 +1855,27 @@ func (c *Client) EditPostmortem(ctx context.Context, org string, id string, quer
 // POST /orgs/{org}/change-freezes/{id}/end
 func (c *Client) EndChangeFreeze(ctx context.Context, org string, id string, query url.Values, body any) (*Response, error) {
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/change-freezes/"+url.PathEscape(id)+"/end", query, body)
+}
+
+// EndEmergencyAccess: End emergency access before its time
+//
+// POST /orgs/{org}/emergency-access/{id}/end
+func (c *Client) EndEmergencyAccess(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/emergency-access/"+url.PathEscape(id)+"/end", query, nil)
+}
+
+// EndMaintenanceWindow: End a maintenance window, with a reason
+//
+// POST /orgs/{org}/maintenance-windows/{id}/end
+func (c *Client) EndMaintenanceWindow(ctx context.Context, org string, id string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/maintenance-windows/"+url.PathEscape(id)+"/end", query, body)
+}
+
+// EndStandIn: End a stand-in early
+//
+// POST /orgs/{org}/stand-ins/{id}/end
+func (c *Client) EndStandIn(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/stand-ins/"+url.PathEscape(id)+"/end", query, nil)
 }
 
 // EntityHistory: Bitemporal version history of an entity
@@ -2303,6 +2359,13 @@ func (c *Client) GetDoc(ctx context.Context, org string, slug string, query url.
 // GET /orgs/{org}/doc-builds/{id}
 func (c *Client) GetDocBuild(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/doc-builds/"+url.PathEscape(id)+"", query, nil)
+}
+
+// GetEmergencyAccess: One use of emergency access with everything the person did in that time
+//
+// GET /orgs/{org}/emergency-access/{id}
+func (c *Client) GetEmergencyAccess(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/emergency-access/"+url.PathEscape(id)+"", query, nil)
 }
 
 // GetEntity: Entity with its live relationships
@@ -3264,6 +3327,13 @@ func (c *Client) ListAudit(ctx context.Context, org string, query url.Values) (*
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/audit", query, nil)
 }
 
+// ListAuditStreams: Systems outside that receive every audit entry
+//
+// GET /orgs/{org}/audit/streams
+func (c *Client) ListAuditStreams(ctx context.Context, org string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/audit/streams", query, nil)
+}
+
 // ListBackupMigrations: List backup repository migrations (restic to restic)
 //
 // GET /orgs/{org}/backup-migrations
@@ -3579,6 +3649,20 @@ func (c *Client) ListEdgeAgents(ctx context.Context, org string, query url.Value
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/edge-agents", query, nil)
 }
 
+// ListEmergencyAccess: Uses of emergency access and requests for it; what waits for somebody comes first
+//
+// GET /orgs/{org}/emergency-access
+func (c *Client) ListEmergencyAccess(ctx context.Context, org string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/emergency-access", query, nil)
+}
+
+// ListEmergencyMembers: Who may take emergency access without asking first
+//
+// GET /orgs/{org}/emergency-members
+func (c *Client) ListEmergencyMembers(ctx context.Context, org string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/emergency-members", query, nil)
+}
+
 // ListEntities: Search entities
 //
 // GET /orgs/{org}/entities
@@ -3787,6 +3871,13 @@ func (c *Client) ListLessons(ctx context.Context, org string, query url.Values) 
 // GET /orgs/{org}/quality/load-tests
 func (c *Client) ListLoadTests(ctx context.Context, org string, query url.Values) (*Response, error) {
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/quality/load-tests", query, nil)
+}
+
+// ListMaintenanceWindows: Maintenance windows with their next opening, in force first
+//
+// GET /orgs/{org}/maintenance-windows
+func (c *Client) ListMaintenanceWindows(ctx context.Context, org string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/maintenance-windows", query, nil)
 }
 
 // ListMappings: Every mapping version, newest first
@@ -4195,6 +4286,13 @@ func (c *Client) ListStageTargets(ctx context.Context, org string, id string, qu
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/ops/services/"+url.PathEscape(id)+"/stage-targets", query, nil)
 }
 
+// ListStandIns: Who decides in whose place, and until when
+//
+// GET /orgs/{org}/stand-ins
+func (c *Client) ListStandIns(ctx context.Context, org string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/stand-ins", query, nil)
+}
+
 // ListTokens: List API tokens (metadata only)
 //
 // GET /orgs/{org}/tokens
@@ -4333,6 +4431,13 @@ func (c *Client) MigrateDirectory(ctx context.Context, org string, query url.Val
 // GET /orgs/{org}/migration-modes
 func (c *Client) MigrationModes(ctx context.Context, org string, query url.Values) (*Response, error) {
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/migration-modes", query, nil)
+}
+
+// MigrationReadiness: What to know before a cutover: final check, backup, freezes and windows, and what depends on source and target
+//
+// GET /orgs/{org}/migrations/{id}/readiness
+func (c *Client) MigrationReadiness(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/migrations/"+url.PathEscape(id)+"/readiness", query, nil)
 }
 
 // MigrationReport: Migration report with waves, runs, totals, approvals and evidence
@@ -4699,6 +4804,13 @@ func (c *Client) PutCell(ctx context.Context, id string, query url.Values, body 
 	return c.Do(ctx, "PUT", "/platform/cells/"+url.PathEscape(id)+"", query, body)
 }
 
+// PutEmergencyMember: Let a member (user id) take emergency access at once, up to a role and a time
+//
+// PUT /orgs/{org}/emergency-members/{id}
+func (c *Client) PutEmergencyMember(ctx context.Context, org string, id string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "PUT", "/orgs/"+url.PathEscape(org)+"/emergency-members/"+url.PathEscape(id)+"", query, body)
+}
+
 // PutEvidenceVault: Configure an object-locked S3 bucket that receives an immutable copy of every evidence bundle; a lock mode (compliance or governance) is mandatory
 //
 // PUT /orgs/{org}/evidence-vault
@@ -5000,6 +5112,13 @@ func (c *Client) RemediateEntity(ctx context.Context, org string, id string, que
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/entities/"+url.PathEscape(id)+"/remediate", query, body)
 }
 
+// RemoveEmergencyMember: Take a member off the list, which also ends the access they are using
+//
+// DELETE /orgs/{org}/emergency-members/{id}
+func (c *Client) RemoveEmergencyMember(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "DELETE", "/orgs/"+url.PathEscape(org)+"/emergency-members/"+url.PathEscape(id)+"", query, nil)
+}
+
 // RemoveEnvironmentMember: Detach a hybrid member
 //
 // DELETE /orgs/{org}/environments/{id}/members/{mid}
@@ -5054,6 +5173,13 @@ func (c *Client) RemoveSecretGrant(ctx context.Context, id string, query url.Val
 // POST /auth/second-factor/recovery-codes
 func (c *Client) RenewRecoveryCodes(ctx context.Context, query url.Values, body any) (*Response, error) {
 	return c.Do(ctx, "POST", "/auth/second-factor/recovery-codes", query, body)
+}
+
+// ReplayChangePolicy: Evaluate a draft policy on the facts of past changes and list those it would have treated more strictly; saves nothing
+//
+// POST /orgs/{org}/change-policies/replay
+func (c *Client) ReplayChangePolicy(ctx context.Context, org string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/change-policies/replay", query, body)
 }
 
 // ReplayDeadLetter: Re-drive a dead letter once, in a new run, for replayable (idempotent) kinds only; audited
@@ -5180,6 +5306,13 @@ func (c *Client) RetireResource(ctx context.Context, org string, id string, quer
 // POST /orgs/{org}/dead-events/retry
 func (c *Client) RetryDeadEvents(ctx context.Context, org string, query url.Values, body any) (*Response, error) {
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/dead-events/retry", query, body)
+}
+
+// ReviewEmergencyAccess: Record whether a use that is over was justified (not your own); keeps what was done as evidence
+//
+// POST /orgs/{org}/emergency-access/{id}/review
+func (c *Client) ReviewEmergencyAccess(ctx context.Context, org string, id string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/emergency-access/"+url.PathEscape(id)+"/review", query, body)
 }
 
 // RevokeAIAgent: Revoke an agent: account disabled, tokens revoked, pending calls rejected
@@ -5483,6 +5616,13 @@ func (c *Client) SetAIEndpointPost(ctx context.Context, org string, id string, q
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/ai/endpoints/"+url.PathEscape(id)+"/disable", query, nil)
 }
 
+// SetAuditStream: Pause a stream, or go on where it stopped
+//
+// PATCH /orgs/{org}/audit/streams/{id}
+func (c *Client) SetAuditStream(ctx context.Context, org string, id string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "PATCH", "/orgs/"+url.PathEscape(org)+"/audit/streams/"+url.PathEscape(id)+"", query, body)
+}
+
 // SetDataClassification: Set a manual column classification (class none clears)
 //
 // PUT /orgs/{org}/data/profiles/{id}/classifications
@@ -5649,6 +5789,13 @@ func (c *Client) StartBuild(ctx context.Context, org string, query url.Values, b
 // POST /orgs/{org}/ci-migrations
 func (c *Client) StartCIMigration(ctx context.Context, org string, query url.Values, body any) (*Response, error) {
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/ci-migrations", query, body)
+}
+
+// StartChangeNow: Start an approved change outside its maintenance window; needs an admin or owner other than the requester, and a reason
+//
+// POST /orgs/{org}/changes/{id}/start-now
+func (c *Client) StartChangeNow(ctx context.Context, org string, id string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/changes/"+url.PathEscape(id)+"/start-now", query, body)
 }
 
 // StartCoexistence: Start replication after a safe assessment
@@ -5880,6 +6027,13 @@ func (c *Client) SyncRegistryMigration(ctx context.Context, org string, id strin
 // POST /orgs/{org}/tree-migrations/{id}/sync
 func (c *Client) SyncTreeMigration(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/tree-migrations/"+url.PathEscape(id)+"/sync", query, nil)
+}
+
+// TakeEmergencyAccess: Act with a higher role for at most 8 hours: at once for members on the list, otherwise a request a second person decides. Needs a signed-in person
+//
+// POST /orgs/{org}/emergency-access
+func (c *Client) TakeEmergencyAccess(ctx context.Context, org string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/emergency-access", query, body)
 }
 
 // TeardownEnvironment: Start verified teardown in reverse dependency order

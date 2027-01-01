@@ -139,6 +139,37 @@ type Subject struct {
 	// Service marks a service account or an AI agent. Approvals are decisions by people: whoever
 	// can create a service account could otherwise approve their own requests through it.
 	Service bool
+	Also    []Extra
+}
+
+// Extra is authority a person has for a while on top of their role: they stand in for someone who is
+// away, or use emergency access. It is never stored in the membership and ends by itself.
+type Extra struct {
+	Role  string   // the role it comes from, as it is now
+	Only  []string // when set, nothing but these permissions
+	Never []string // not these, whatever the role grants
+	Why   string
+}
+
+// Grants reports whether the extra authority includes perm.
+func (x Extra) Grants(perm string) bool {
+	return slices.Contains(Roles[x.Role], perm) && (x.Only == nil || slices.Contains(x.Only, perm)) && !slices.Contains(x.Never, perm)
+}
+
+// Permissions lists what a role and extra authority grant together.
+func Permissions(role string, also []Extra) []string {
+	if len(also) == 0 {
+		return Roles[role]
+	}
+	out := slices.Clone(Roles[role])
+	for _, x := range also {
+		for _, p := range Roles[x.Role] {
+			if x.Grants(p) && !slices.Contains(out, p) {
+				out = append(out, p)
+			}
+		}
+	}
+	return out
 }
 
 // Decision is an authorization outcome with a reason.
@@ -154,8 +185,16 @@ func Check(s Subject, perm string) Decision {
 	if !ok {
 		return Decision{false, perm, "no membership in organization"}
 	}
+	why := "role " + s.Role + " grants " + perm
 	if !slices.Contains(perms, perm) {
-		return Decision{false, perm, "role " + s.Role + " lacks " + perm}
+		i := -1
+		if !s.Service {
+			i = slices.IndexFunc(s.Also, func(x Extra) bool { return x.Grants(perm) })
+		}
+		if i < 0 {
+			return Decision{false, perm, "role " + s.Role + " lacks " + perm}
+		}
+		why = s.Also[i].Why + " grants " + perm
 	}
 	if s.Service && strings.HasSuffix(perm, ":approve") {
 		return Decision{false, perm, "service accounts and agents cannot approve; an approval is a decision by a person"}
@@ -163,7 +202,7 @@ func Check(s Subject, perm string) Decision {
 	if s.Scopes != nil && !ScopeAllows(s.Scopes, perm) {
 		return Decision{false, perm, "token scopes do not include " + perm}
 	}
-	return Decision{true, perm, "role " + s.Role + " grants " + perm}
+	return Decision{true, perm, why}
 }
 
 // ScopeAllows reports whether token scopes include perm. "*" = all, "read" = all :read perms,

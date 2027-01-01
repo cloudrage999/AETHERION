@@ -26,6 +26,7 @@ import (
 	"github.com/aetherion/aetherion/internal/app"
 	"github.com/aetherion/aetherion/internal/brokerage"
 	"github.com/aetherion/aetherion/internal/celldir"
+	"github.com/aetherion/aetherion/internal/compliance"
 	"github.com/aetherion/aetherion/internal/events"
 	"github.com/aetherion/aetherion/internal/events/bus"
 	"github.com/aetherion/aetherion/internal/platform/config"
@@ -107,6 +108,7 @@ func main() {
 	go srv.Dispatcher.Run(ctx, 500*time.Millisecond)
 	pm.AllowPrivateURLs = os.Getenv("AETHER_PM_ALLOW_PRIVATE_URLS") == "true"
 	go srv.PM.RunDelivery(ctx, 10*time.Second)
+	compliance.AllowPrivateStreams = os.Getenv("AETHER_AUDIT_STREAM_ALLOW_PRIVATE") == "true"
 	ai.AllowPrivateURLs = os.Getenv("AETHER_AI_ALLOW_PRIVATE_URLS") == "true"
 	brokerage.AllowPrivateFeeds = os.Getenv("AETHER_BROKERAGE_ALLOW_PRIVATE_FEEDS") == "true"
 	// Replica-safe loops (rows claimed with FOR UPDATE SKIP LOCKED) run on every replica.
@@ -133,6 +135,8 @@ func main() {
 			go srv.Memory.RunScheduler(ctx, time.Hour)
 		}
 		go srv.Workspaces.RunSweeper(ctx, time.Minute)
+		go srv.Changes.RunWindows(ctx, 20*time.Second, log)
+		go srv.Compliance.RunStreams(ctx, 5*time.Second)
 		go srv.Dispatcher.RunPrune(ctx, time.Hour)
 		go srv.Discovery.RunScheduler(ctx, time.Minute, srv.Log)
 		if cfg.ComplianceTickSec > 0 {

@@ -113,7 +113,14 @@ func (s *Server) decideAccess(w http.ResponseWriter, r *http.Request, approve bo
 	if !ok {
 		return
 	}
-	s.opsTx(w, r, authz.RemoteApprove, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
+	s.opsTx(w, withStandIns(r), authz.RemoteApprove, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
+		asked, err := s.Remote.GetGrant(r.Context(), tx, r.PathValue("id"))
+		if err != nil {
+			return nil, err
+		}
+		if _, err := s.decides(r, tx, t, authz.RemoteApprove, asked.RequestedBy, "remote_grant:"+asked.ID); err != nil {
+			return nil, err
+		}
 		g, err := s.Remote.Decide(r.Context(), tx, t.Org.ID, t.Org.CellID, t.P.UserID, t.actor(), r.PathValue("id"), approve, in.Note)
 		return map[string]any{"request": g}, err
 	})

@@ -33,6 +33,9 @@ type Grant struct {
 	DecisionNote string     `json:"decision_note,omitempty"`
 	ExpiresAt    *time.Time `json:"expires_at,omitempty"`
 	CreatedAt    time.Time  `json:"created_at"`
+	// ChangeID is the change the access is for; the access ends with it.
+	ChangeID    *string `json:"change_id,omitempty"`
+	ChangeTitle *string `json:"change_title,omitempty"`
 }
 
 // PendingTTL is how long an undecided request waits before it expires.
@@ -43,6 +46,7 @@ type RequestInput struct {
 	TargetID string `json:"target_id"`
 	Reason   string `json:"reason"`
 	Minutes  int    `json:"minutes"`
+	ChangeID string `json:"change_id"` // optional: the change the access is for
 }
 
 // RequestAccess creates a grant: approved at once when the target does not need approval,
@@ -62,6 +66,21 @@ func (s *Service) RequestAccess(ctx context.Context, tx pgx.Tx, tenantID, cellID
 	if in.Minutes < 5 || in.Minutes > t.MaxMinutes {
 		return nil, bad("minutes must be 5 to %d for this target", t.MaxMinutes)
 	}
+	if in.ChangeID != "" {
+		if !ids.Valid(in.ChangeID) {
+			return nil, bad("change not found")
+		}
+		over, err := changeOver(ctx, tx, in.ChangeID)
+		if err == pgx.ErrNoRows {
+			return nil, bad("change not found")
+		}
+		if err != nil {
+			return nil, err
+		}
+		if over {
+			return nil, conflict("that change is already finished")
+		}
+	}
 	var open int
 	if err := tx.QueryRow(ctx, `SELECT count(*) FROM rm_grants WHERE target_id=$1 AND user_id=$2 AND (status='pending' OR (status='approved' AND expires_at > $3))`, t.ID, userID, s.now()).Scan(&open); err != nil {
 		return nil, err
@@ -77,22 +96,31 @@ func (s *Service) RequestAccess(ctx context.Context, tx pgx.Tx, tenantID, cellID
 		e := now.Add(time.Duration(in.Minutes) * time.Minute)
 		expires = &e
 	}
-	if _, err := tx.Exec(ctx, `INSERT INTO rm_grants (id, tenant_id, cell_id, target_id, user_id, requested_by, reason, minutes, status, expires_at, decided_by, decided_at, created_at)
-		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10, CASE WHEN $9='approved' THEN 'policy:no-approval-required' END, CASE WHEN $9='approved' THEN $11::timestamptz END, $11)`,
-		id, tenantID, cellID, t.ID, userID, actor, in.Reason, in.Minutes, status, expires, now); err != nil {
+	if _, err := tx.Exec(ctx, `INSERT INTO rm_grants (id, tenant_id, cell_id, target_id, user_id, requested_by, reason, minutes, status, expires_at, decided_by, decided_at, created_at, change_id)
+		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10, CASE WHEN $9='approved' THEN 'policy:no-approval-required' END, CASE WHEN $9='approved' THEN $11::timestamptz END, $11, nullif($12,'')::uuid)`,
+		id, tenantID, cellID, t.ID, userID, actor, in.Reason, in.Minutes, status, expires, now, in.ChangeID); err != nil {
 		return nil, err
 	}
-	if err := s.audit(ctx, tx, tenantID, cellID, actor, "remote.access_requested", "remote_target:"+t.ID, map[string]any{"grant_id": id, "minutes": in.Minutes, "reason": in.Reason, "status": status}); err != nil {
+	if err := s.audit(ctx, tx, tenantID, cellID, actor, "remote.access_requested", "remote_target:"+t.ID, map[string]any{"grant_id": id, "minutes": in.Minutes, "reason": in.Reason, "status": status, "change_id": in.ChangeID}); err != nil {
 		return nil, err
 	}
 	return s.GetGrant(ctx, tx, id)
 }
 
-const grantCols = `g.id, g.target_id, t.name, g.user_id, g.requested_by, g.reason, g.minutes, g.status, g.decided_by, g.decided_at, g.decision_note, g.expires_at, g.created_at`
+// changeOver reports whether a change has ended, however it ended.
+func changeOver(ctx context.Context, tx pgx.Tx, id string) (over bool, err error) {
+	err = tx.QueryRow(ctx, `SELECT status<>ALL($2) FROM change_requests WHERE id=$1`, id, openChange).Scan(&over)
+	return
+}
+
+// openChange are the states of a change that has not ended.
+var openChange = []string{"planning", "awaiting_approval", "approved", "executing", "executed", "verifying"}
+
+const grantCols = `g.id, g.target_id, t.name, g.user_id, g.requested_by, g.reason, g.minutes, g.status, g.decided_by, g.decided_at, g.decision_note, g.expires_at, g.created_at, g.change_id::text, (SELECT title FROM change_requests c WHERE c.id=g.change_id)`
 
 func scanGrant(r pgx.Row) (*Grant, error) {
 	g := &Grant{}
-	return g, r.Scan(&g.ID, &g.TargetID, &g.TargetName, &g.UserID, &g.RequestedBy, &g.Reason, &g.Minutes, &g.Status, &g.DecidedBy, &g.DecidedAt, &g.DecisionNote, &g.ExpiresAt, &g.CreatedAt)
+	return g, r.Scan(&g.ID, &g.TargetID, &g.TargetName, &g.UserID, &g.RequestedBy, &g.Reason, &g.Minutes, &g.Status, &g.DecidedBy, &g.DecidedAt, &g.DecisionNote, &g.ExpiresAt, &g.CreatedAt, &g.ChangeID, &g.ChangeTitle)
 }
 
 // GetGrant returns one grant.
@@ -142,6 +170,13 @@ func (s *Service) Decide(ctx context.Context, tx pgx.Tx, tenantID, cellID, decid
 		return nil, forbidden("you cannot decide your own access request")
 	}
 	now := s.now()
+	if approve && g.ChangeID != nil {
+		if over, err := changeOver(ctx, tx, *g.ChangeID); err != nil {
+			return nil, err
+		} else if over {
+			return nil, conflict("the change this access is for is already finished")
+		}
+	}
 	status := "denied"
 	var expires *time.Time
 	if approve {
@@ -240,6 +275,13 @@ func (s *Service) Start(ctx context.Context, tx pgx.Tx, tenantID, cellID, userID
 	now := s.now()
 	if g.Status != "approved" || g.ExpiresAt == nil || !g.ExpiresAt.After(now) {
 		return nil, conflict("access is %s; request access first", map[bool]string{true: "expired", false: g.Status}[g.Status == "approved"])
+	}
+	if g.ChangeID != nil {
+		if over, err := changeOver(ctx, tx, *g.ChangeID); err != nil {
+			return nil, err
+		} else if over {
+			return nil, conflict("the change this access was for is finished; request access again if you still need it")
+		}
 	}
 	t, err := s.GetTarget(ctx, tx, g.TargetID)
 	if err != nil {
@@ -488,7 +530,8 @@ func SSHDConfig(caPub string) string {
 
 // ---- expiry ----
 
-// Tick expires grants and sessions past their time and pending requests nobody decided.
+// Tick expires grants and sessions past their time and pending requests nobody decided, and ends the
+// access that was given for a change once that change is over.
 func (s *Service) Tick(ctx context.Context) (int, error) {
 	type row struct{ id, tenant, cell, kind string }
 	var due []row
@@ -496,7 +539,9 @@ func (s *Service) Tick(ctx context.Context) (int, error) {
 	if err := s.DB.System(ctx, func(tx pgx.Tx) error {
 		rows, err := tx.Query(ctx, `SELECT id::text, tenant_id::text, cell_id, 'session' FROM rm_sessions WHERE status='active' AND expires_at <= $1
 			UNION ALL SELECT id::text, tenant_id::text, cell_id, 'grant' FROM rm_grants WHERE (status='approved' AND expires_at <= $1) OR (status='pending' AND created_at <= $2)
-			LIMIT 500`, now, now.Add(-PendingTTL))
+			UNION ALL SELECT g.id::text, g.tenant_id::text, g.cell_id, 'change' FROM rm_grants g JOIN change_requests c ON c.id=g.change_id
+				WHERE g.status IN ('approved','pending') AND c.status<>ALL($3)
+			LIMIT 500`, now, now.Add(-PendingTTL), openChange)
 		if err != nil {
 			return err
 		}
@@ -511,6 +556,10 @@ func (s *Service) Tick(ctx context.Context) (int, error) {
 	n := 0
 	for _, d := range due {
 		err := s.DB.InTenant(ctx, d.tenant, func(tx pgx.Tx) error {
+			if d.kind == "change" {
+				_, err := s.RevokeGrant(ctx, tx, d.tenant, d.cell, "system:remote", d.id, "the change it was for is finished")
+				return err
+			}
 			if d.kind == "grant" {
 				_, err := tx.Exec(ctx, `UPDATE rm_grants SET status='expired' WHERE id=$1 AND status IN ('approved','pending')`, d.id)
 				return err

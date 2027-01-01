@@ -19,7 +19,7 @@ import (
 
 func (s *Server) listAttention(w http.ResponseWriter, r *http.Request) {
 	s.opsTx(w, r, authz.OrgRead, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
-		return attention.List(r.Context(), tx, attention.Viewer{UserID: t.P.UserID, Actor: t.actor(), Role: t.Role, Can: t.can})
+		return attention.List(r.Context(), tx, t.inboxViewer())
 	})
 }
 

@@ -52,6 +52,13 @@ range at a time. The source is only ever read.
    hour ago: it says nothing about rows written since. Reject the request then and ask again,
    which compares the tables again. Approving it saves a
    migration-report evidence bundle.
+   Before that, a **readiness report** says what to know: whether the source schema has a good backup
+   of the last 24 hours, whether a backup policy covers the target, which systems outside the schema depend on
+   the source and on the target according to the resource graph, what in AETHERION still points at the
+   source, and whether a change freeze or maintenance window holds the environment. Without a recent
+   backup, the request needs a reason. During a freeze or outside the windows, the decision needs an admin or owner
+   who says why it cannot wait. The report is read again at the decision and kept in the evidence bundle.
+   What the graph does not know is reported as unknown, not as unaffected.
 9. **Decommission** (CAP-MIG-016). Retiring the source is a separate approval after cutover.
    AETHERION never drops the source itself. Drop it through a change request, which goes
    through the change pipeline's own policy and approvals.
@@ -156,6 +163,7 @@ aeth migrations wave ID parents --tables customers,tags
 aeth migrations run ID WAVE --dry-run --sample 100
 aeth migrations run ID WAVE --confirm-quiesced
 aeth migrations status ID RUN && aeth migrations rejects ID && aeth migrations redrive ID WAVE
+aeth migrations readiness ID
 aeth migrations cutover ID go live && aeth migrations decide ID APPROVAL approve       # second person
 aeth migrations report ID
 ```
