@@ -299,6 +299,9 @@ func (s *Server) summary(w http.ResponseWriter, r *http.Request) {
 			methods = append(methods, map[string]any{"method": m, "count": n, "avg_confidence": c})
 		}
 		rows.Close()
+		if err := rows.Err(); err != nil {
+			return err
+		}
 		out["relationship_methods"] = methods
 		var oldest, newest *time.Time
 		_ = tx.QueryRow(r.Context(), `SELECT min(last_discovery_at), max(last_discovery_at) FROM connections`).Scan(&oldest, &newest)
@@ -1334,46 +1337,6 @@ func (s *Server) simulatePolicy(w http.ResponseWriter, r *http.Request) {
 	s.opsTx(w, r, authz.PolicySimulate, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
 		return map[string]any{"input": in, "decision": s.Changes.EvaluatePolicy(r.Context(), tx, t.Org.ID, in), "simulated": true}, nil
 	})
-}
-
-// eventStream streams live tenant events as Server-Sent Events.
-func (s *Server) eventStream(w http.ResponseWriter, r *http.Request) {
-	t := s.org(w, r, authz.OrgRead)
-	if t == nil {
-		return
-	}
-	fl, ok := w.(http.Flusher)
-	if !ok {
-		if u, ok2 := w.(interface{ Unwrap() http.ResponseWriter }); ok2 {
-			fl, ok = u.Unwrap().(http.Flusher)
-		}
-	}
-	if !ok {
-		httpx.Fail(w, r, httpx.Errorf(500, "streaming_unsupported", "streaming unsupported"))
-		return
-	}
-	w.Header().Set("Content-Type", "text/event-stream")
-	w.Header().Set("Cache-Control", "no-cache")
-	w.Header().Set("X-Accel-Buffering", "no")
-	ch, stop := s.Dispatcher.Listen(t.Org.ID)
-	defer stop()
-	fmt.Fprintf(w, ": connected\n\n")
-	fl.Flush()
-	ping := time.NewTicker(20 * time.Second)
-	defer ping.Stop()
-	for {
-		select {
-		case <-r.Context().Done():
-			return
-		case <-ping.C:
-			fmt.Fprintf(w, ": ping\n\n")
-			fl.Flush()
-		case e := <-ch:
-			b, _ := json.Marshal(e)
-			fmt.Fprintf(w, "event: %s\ndata: %s\n\n", e.Type, b)
-			fl.Flush()
-		}
-	}
 }
 
 // listCertificates reports discovered TLS certificates by expiry (CAP-INF-013).

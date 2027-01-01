@@ -598,6 +598,9 @@ func (s *Service) onInventory(ctx context.Context, tx pgx.Tx, job *workflow.Job,
 		}{sz, st}
 	}
 	rows.Close()
+	if err := rows.Err(); err != nil {
+		return err
+	}
 	source := map[string]bool{}
 	counts := map[string]int{}
 	var bytesToCopy int64

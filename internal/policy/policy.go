@@ -434,6 +434,9 @@ func (s *Service) Apply(ctx context.Context, tx pgx.Tx, tenantID string, in auth
 		ps = append(ps, *p)
 	}
 	rows.Close()
+	if err := rows.Err(); err != nil { // part of the policies would let through what the rest forbid
+		return Hold(d, "rego", "custom policies could not be loaded: "+err.Error())
+	}
 	if len(ps) == 0 {
 		return d
 	}
