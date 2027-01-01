@@ -51,7 +51,12 @@ func TestWorkspaces(t *testing.T) {
 	e.do("POST", o+"/workspaces", dev, map[string]any{"name": "big", "cpus": 4}, 403)
 	e.do("POST", o+"/workspaces", dev, map[string]any{"name": "open", "allow_egress": true}, 403)
 	e.do("POST", o+"/workspaces", dev, map[string]any{"name": "long", "ttl_hours": 100}, 403)
-	id := e.do("POST", o+"/workspaces", dev, map[string]any{"name": "box", "cpus": 1, "memory_mb": 1024}, 202)["workspace"].(map[string]any)["id"].(string)
+	// Created with exactly the body the console's Workspaces page sends (web/src/pages/Workspaces.tsx):
+	// its form starts from the organization's limits and default lifetime.
+	st := e.do("GET", o+"/workspaces/settings", dev, nil, 200)["settings"].(map[string]any)
+	page := map[string]any{"name": "box", "ide": "openvscode", "cpus": min(2, st["max_cpus"].(float64)), "memory_mb": min(4096, st["max_memory_mb"].(float64)),
+		"ttl_hours": st["default_ttl_hours"], "allow_egress": false}
+	id := e.do("POST", o+"/workspaces", dev, page, 202)["workspace"].(map[string]any)["id"].(string)
 	t.Cleanup(func() {
 		// Leave nothing on the Docker host, whatever state the test stopped in.
 		for _, w := range e.do("GET", o+"/workspaces?all=true", tok, nil, 200)["items"].([]any) {
