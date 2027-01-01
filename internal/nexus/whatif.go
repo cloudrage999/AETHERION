@@ -229,42 +229,40 @@ func traffic(ctx context.Context, tx pgx.Tx, req WhatIfRequest, res *WhatIfResul
 		return err
 	}
 	res.Level = LevelEstimate
-	rows, err := tx.Query(ctx, `
-		WITH RECURSIVE walk(id, depth, path, conf) AS (
-		  SELECT $1::uuid, 0, ARRAY[$1::uuid], 1.0::double precision
-		  UNION ALL
-		  SELECT r.dst_id, w.depth+1, w.path || r.dst_id, w.conf * r.confidence::double precision
-		    FROM walk w JOIN relationships r ON r.src_id=w.id AND r.type='depends_on' AND r.valid_to IS NULL
-		   WHERE w.depth < $2 AND NOT r.dst_id = ANY(w.path)
-		)
-		SELECT DISTINCT ON (w.id) w.id, e.name, e.type, e.simulated, w.depth, w.conf, coalesce(e.observed_state->>'replicas','')
-		  FROM walk w JOIN entities e ON e.id=w.id
-		 ORDER BY w.id, w.conf DESC`, root.ID, req.MaxDepth)
+	found, truncated, err := walk(ctx, tx, root.ID, req.MaxDepth, loadToDst, nil)
 	if err != nil {
 		return err
 	}
-	var ids []string
+	found = append(found, reached{id: root.ID, conf: 1})
+	ids := make([]string, len(found))
+	for i, f := range found {
+		ids[i] = f.id
+	}
+	infos, err := entityInfos(ctx, tx, ids)
+	if err != nil {
+		return err
+	}
+	if truncated {
+		res.Unknowns = append(res.Unknowns, Unknown{Question: fmt.Sprintf("Where else does the load go? The analysis stopped at %d entities.", maxReached), ResolvedBy: "use a lower depth"})
+	}
 	var noReplicas []string
 	var totalCost, deltaCost float64
 	currency := ""
-	for rows.Next() {
-		var a AffectedEntity
-		var reps string
-		if err := rows.Scan(&a.ID, &a.Name, &a.Type, &a.Simulated, &a.Depth, &a.Confidence, &reps); err != nil {
-			rows.Close()
-			return err
+	for _, f := range found {
+		e, ok := infos[f.id]
+		if !ok {
+			continue
 		}
-		if r, err := strconv.Atoi(reps); err == nil {
+		a := AffectedEntity{ID: f.id, Name: e.name, Type: e.typ, Simulated: e.simulated, Depth: f.depth, Confidence: f.conf}
+		if r, err := strconv.Atoi(e.replicas); err == nil {
 			need := int(math.Ceil(float64(r) * req.Factor))
 			a.Effect, a.Detail = "needs_capacity", fmt.Sprintf("replicas %d -> %d", r, need)
 		} else {
 			a.Effect, a.Detail = "at_risk", "no replica count: capacity headroom unknown"
 			noReplicas = append(noReplicas, a.Name)
 		}
-		ids = append(ids, a.ID)
 		res.Affected = append(res.Affected, a)
 	}
-	rows.Close()
 	sort.Slice(res.Affected, func(i, j int) bool {
 		if res.Affected[i].Depth != res.Affected[j].Depth {
 			return res.Affected[i].Depth < res.Affected[j].Depth

@@ -343,7 +343,7 @@ func (cl *client) discoverOCI(ctx context.Context, root string, o *provider.Obse
 			return err
 		}
 		if st != 200 {
-			o.Warnings = append(o.Warnings, "the registry does not list repositories; set repositories")
+			o.NotRead("the registry does not list repositories; set repositories", provider.Scope{Under: root + "/"})
 		}
 		var cat struct {
 			Repositories []string `json:"repositories"`
@@ -358,7 +358,7 @@ func (cl *client) discoverOCI(ctx context.Context, root string, o *provider.Obse
 		}
 		st, _, b, err := cl.get(ctx, "/v2/"+repo+"/tags/list?n=100", "", maxIndex)
 		if err != nil || st != 200 {
-			o.Warnings = append(o.Warnings, "tags of "+repo+" not readable")
+			o.NotRead("tags of "+repo+" not readable", provider.Scope{Under: root + "/" + repo})
 			continue
 		}
 		var tl struct {
@@ -370,12 +370,12 @@ func (cl *client) discoverOCI(ctx context.Context, root string, o *provider.Obse
 		charts := []map[string]any{}
 		for i, tag := range tl.Tags {
 			if i >= 100 {
-				o.Warnings = append(o.Warnings, repo+": first 100 tags only")
+				o.NotRead(repo+": first 100 tags only", provider.Scope{Under: root + "/" + repo})
 				break
 			}
 			st, hdr, mb, err := cl.get(ctx, "/v2/"+repo+"/manifests/"+url.PathEscape(tag), accept, 4<<20)
 			if err != nil || st != 200 {
-				o.Warnings = append(o.Warnings, repo+":"+tag+" manifest not readable")
+				o.NotRead(repo+":"+tag+" manifest not readable", provider.Scope{Under: root + "/" + repo})
 				continue
 			}
 			digest := hdr.Get("Docker-Content-Digest")
@@ -509,7 +509,7 @@ func (cl *client) discoverGitea(ctx context.Context, root string, o *provider.Ob
 			return err
 		}
 		if st != 200 {
-			o.Warnings = append(o.Warnings, fmt.Sprintf("releases of %s not readable (status %d)", repo, st))
+			o.NotRead(fmt.Sprintf("releases of %s not readable (status %d)", repo, st), provider.Scope{Under: root + "/" + repo})
 			continue
 		}
 		var rels []struct {
@@ -544,7 +544,7 @@ func (cl *client) discoverGitea(ctx context.Context, root string, o *provider.Ob
 				}
 				st, _, ab, err := cl.get(ctx, a.URL, "", MaxBundle)
 				if err != nil || st != 200 {
-					o.Warnings = append(o.Warnings, a.Name+": not downloadable")
+					o.NotRead(a.Name+": not downloadable", provider.Scope{Under: ref + "/" + a.Name})
 					continue
 				}
 				e, err := bundleEntity(ref+"/"+a.Name, a.URL, "gitea", ab)
@@ -599,16 +599,17 @@ func discoverDir(dir, root string, o *provider.Observation, add func(provider.En
 			continue
 		}
 		if n++; n > 500 {
-			o.Warnings = append(o.Warnings, "first 500 bundles only")
+			o.NotRead("first 500 bundles only", provider.Scope{Under: root + "/"})
 			break
 		}
 		info, err := de.Info()
 		if err != nil || info.Size() > MaxBundle {
-			o.Warnings = append(o.Warnings, de.Name()+": unreadable or larger than the discovery limit")
+			o.NotRead(de.Name()+": unreadable or larger than the discovery limit", provider.Scope{Under: root + "/" + de.Name()})
 			continue
 		}
 		raw, err := os.ReadFile(filepath.Join(real, de.Name()))
 		if err != nil {
+			o.NotRead(de.Name()+": not readable", provider.Scope{Under: root + "/" + de.Name()})
 			continue
 		}
 		e, err := bundleEntity(root+"/"+de.Name(), de.Name(), "directory", raw)

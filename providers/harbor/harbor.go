@@ -188,13 +188,16 @@ func (p *Provider) Discover(ctx context.Context, cn provider.Connection) (*provi
 				return nil, err
 			}
 			if pr == nil {
-				o.Warnings = append(o.Warnings, "project "+n+" not found or not visible")
+				o.NotRead("project "+n+" not found or not visible", provider.Scope{Under: root + "/repository/" + n + "/"}, provider.Scope{Type: "harbor.project", Under: root + "/project/" + n})
 				continue
 			}
 			projects = append(projects, *pr)
 		}
 	} else if _, err := c.Do(ctx, "GET", api+"/projects?page=1&page_size=100", nil, &projects); err != nil {
 		return nil, err
+	}
+	if len(projects) == 100 {
+		o.NotRead("projects discovered for the first 100 only", provider.Scope{Type: "harbor.project"}, provider.Scope{Type: "harbor.repository"})
 	}
 	for _, pr := range projects {
 		pref := root + "/project/" + pr.Name
@@ -213,8 +216,11 @@ func (p *Provider) Discover(ctx context.Context, cn provider.Connection) (*provi
 			Updated   time.Time `json:"update_time"`
 		}
 		if _, err := c.Do(ctx, "GET", api+"/projects/"+url.PathEscape(pr.Name)+"/repositories?page=1&page_size=100", nil, &repos); err != nil {
-			o.Warnings = append(o.Warnings, "repositories of "+pr.Name+" not readable")
+			o.NotRead("repositories of "+pr.Name+" not readable", provider.Scope{Under: root + "/repository/" + pr.Name + "/"})
 			continue
+		}
+		if len(repos) == 100 {
+			o.NotRead("repositories of "+pr.Name+" discovered for the first 100 only", provider.Scope{Under: root + "/repository/" + pr.Name + "/"})
 		}
 		for _, r := range repos {
 			short := strings.TrimPrefix(r.Name, pr.Name+"/")
@@ -278,7 +284,7 @@ func (p *Provider) Discover(ctx context.Context, cn provider.Connection) (*provi
 		} `json:"permissions"`
 	}
 	if code, err := c.Do(ctx, "GET", api+"/robots?page=1&page_size=100", nil, &robots); err != nil || code != 200 {
-		o.Warnings = append(o.Warnings, "robot accounts not readable with these credentials")
+		o.NotRead("robot accounts not readable with these credentials", provider.Scope{Type: "harbor.robot"})
 	}
 	for _, r := range robots {
 		var scopes []string

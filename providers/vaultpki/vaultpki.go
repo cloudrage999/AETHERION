@@ -248,7 +248,7 @@ func (p *Provider) Discover(ctx context.Context, cn provider.Connection) (*provi
 		return nil, err
 	}
 	if len(serials) > MaxCertificates {
-		o.Warnings = append(o.Warnings, fmt.Sprintf("%d certificates; only the first %d are listed", len(serials), MaxCertificates))
+		o.NotRead(fmt.Sprintf("%d certificates; only the first %d are listed", len(serials), MaxCertificates), provider.Scope{Type: "tls.certificate"})
 		serials = serials[:MaxCertificates]
 	}
 	for _, s := range serials {

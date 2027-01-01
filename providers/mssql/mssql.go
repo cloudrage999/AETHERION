@@ -194,15 +194,18 @@ func (p *Provider) Discover(ctx context.Context, conn provider.Connection) (*pro
 	tables := 0
 	for i, db := range dbs {
 		if i >= 50 {
-			o.Warnings = append(o.Warnings, "tables discovered for the first 50 databases only")
-			break
+			if i == 50 {
+				o.NotRead("tables discovered for the first 50 databases only")
+			}
+			o.NotRead("", provider.Scope{Under: srv + "/" + db + "/"})
+			continue
 		}
 		rows, err := d.QueryContext(ctx, fmt.Sprintf(`SELECT s.name, t.name, COALESCE(SUM(p.rows),0) FROM [%s].sys.tables t
 			JOIN [%s].sys.schemas s ON s.schema_id=t.schema_id
 			LEFT JOIN [%s].sys.partitions p ON p.object_id=t.object_id AND p.index_id IN (0,1)
 			WHERE t.is_ms_shipped=0 GROUP BY s.name, t.name`, db, db, db))
 		if err != nil {
-			o.Warnings = append(o.Warnings, "tables of "+db+" not readable")
+			o.NotRead("tables of "+db+" not readable", provider.Scope{Under: srv + "/" + db + "/"})
 			continue
 		}
 		for rows.Next() && tables < 5000 {
@@ -218,6 +221,9 @@ func (p *Provider) Discover(ctx context.Context, conn provider.Connection) (*pro
 		}
 		rows.Close()
 	}
+	if tables >= 5000 {
+		o.NotRead("tables discovered for the first 5000 only", provider.Scope{Type: "mssql.table"})
+	}
 	if rows, err := d.QueryContext(ctx, `SELECT name, type_desc, is_disabled FROM sys.server_principals WHERE type IN ('S','U','G') AND name NOT LIKE '##%'`); err == nil {
 		for rows.Next() {
 			var n, typ string
@@ -230,7 +236,7 @@ func (p *Provider) Discover(ctx context.Context, conn provider.Connection) (*pro
 		}
 		rows.Close()
 	} else {
-		o.Warnings = append(o.Warnings, "logins not readable with this login")
+		o.NotRead("logins not readable with this login", provider.Scope{Type: "mssql.login"})
 	}
 	if rows, err := d.QueryContext(ctx, `SELECT name FROM sys.availability_groups`); err == nil {
 		for rows.Next() {

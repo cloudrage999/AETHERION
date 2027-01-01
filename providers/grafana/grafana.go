@@ -105,7 +105,7 @@ func (p *Provider) Discover(ctx context.Context, cn provider.Connection) (*provi
 		IsDefault            bool `json:"isDefault"`
 	}
 	if _, err := c.Do(ctx, "GET", "/api/datasources", nil, &ds); err != nil {
-		o.Warnings = append(o.Warnings, "data sources not readable (needs datasources:read)")
+		o.NotRead("data sources not readable (needs datasources:read)", provider.Scope{Type: "grafana.datasource"})
 	}
 	for _, d := range ds {
 		ref := root + "/datasource/" + d.UID
@@ -121,6 +121,9 @@ func (p *Provider) Discover(ctx context.Context, cn provider.Connection) (*provi
 	}
 	if _, err := c.Do(ctx, "GET", "/api/search?limit=1000", nil, &hits); err != nil {
 		return nil, err
+	}
+	if len(hits) >= 1000 {
+		o.NotRead("dashboards discovered for the first 1000 only", provider.Scope{Type: "grafana.dashboard"}, provider.Scope{Type: "grafana.folder"})
 	}
 	for _, x := range hits {
 		typ := "grafana.dashboard"

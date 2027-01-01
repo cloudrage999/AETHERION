@@ -169,7 +169,7 @@ func (p *Provider) Discover(ctx context.Context, conn provider.Connection) (*pro
 	var files, bytes int64
 	for i, r := range ms.Responses {
 		if i >= 1000 {
-			o.Warnings = append(o.Warnings, "more than 1000 entries; discovery truncated")
+			o.NotRead("more than 1000 entries; discovery truncated", provider.Scope{Type: "file.directory"})
 			break
 		}
 		href, _ := url.PathUnescape(r.Href)

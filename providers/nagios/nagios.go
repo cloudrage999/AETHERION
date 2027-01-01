@@ -371,7 +371,7 @@ func (p *Provider) Discover(ctx context.Context, cn provider.Connection) (*provi
 			o.Entities = append(o.Entities, provider.EntityObservation{Type: "nagios.service", Name: host + "/" + desc, ProviderRef: ref,
 				Attrs:         map[string]any{"host": host, "description": desc, "output": s.Output},
 				ObservedState: map[string]any{"state": serviceStates[s.Status], "notifications_enabled": s.Notif, "in_downtime": s.Downtime > 0, "acknowledged": s.Acked}})
-			rel(r+"/host/"+url.PathEscape(host), ref, "runs")
+			rel(r+"/host/"+url.PathEscape(host), ref, "hosts")
 		}
 	}
 	for _, d := range dts {

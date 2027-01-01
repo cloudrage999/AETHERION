@@ -407,7 +407,7 @@ func (p *Provider) Discover(ctx context.Context, conn provider.Connection) (*pro
 		}
 		exps, err := s.exports()
 		if err != nil {
-			o.Warnings = append(o.Warnings, "export list not readable: "+err.Error())
+			o.NotRead("export list not readable: "+err.Error(), provider.Scope{Type: "nfs.export"})
 		}
 		found := false
 		for _, e := range exps {
@@ -454,7 +454,7 @@ func (p *Provider) Discover(ctx context.Context, conn provider.Connection) (*pro
 				continue
 			}
 			if dirs++; dirs > 1000 {
-				o.Warnings = append(o.Warnings, "directories discovered for the first 1000 only")
+				o.NotRead("directories discovered for the first 1000 only", provider.Scope{Type: "nfs.directory"})
 				break
 			}
 			a := e.Attr.Attr

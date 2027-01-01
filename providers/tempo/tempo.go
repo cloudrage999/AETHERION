@@ -120,7 +120,7 @@ func (p *Provider) Discover(ctx context.Context, cn provider.Connection) (*provi
 	o.Entities = append(o.Entities, provider.EntityObservation{Type: "tempo.instance", Name: u.Host, ProviderRef: root})
 	for i, s := range svcs {
 		if i >= 500 {
-			o.Warnings = append(o.Warnings, "more than 500 services; discovery truncated")
+			o.NotRead("more than 500 services; discovery truncated", provider.Scope{Type: "tempo.service"})
 			break
 		}
 		names, err := p.values(ctx, c, "name", `{resource.service.name="`+s+`"}`, look)

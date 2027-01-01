@@ -9,6 +9,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -64,6 +65,7 @@ type IngestStats struct {
 	EntitiesChanged       int      `json:"entities_changed"`
 	EntitiesUnchanged     int      `json:"entities_unchanged"`
 	EntitiesMissing       int      `json:"entities_missing"`
+	EntitiesNotRead       int      `json:"entities_not_read"` // not seen because that part could not be read; left as they were
 	RelationshipsCreated  int      `json:"relationships_created"`
 	RelationshipsRetained int      `json:"relationships_retained"`
 	RelationshipsClosed   int      `json:"relationships_closed"`
@@ -90,11 +92,12 @@ func snapshot(e provider.EntityObservation, lifecycle string) map[string]any {
 }
 
 type existing struct {
-	id, hash, lifecycle, conn string
-	version                   int
+	id, typ, hash, lifecycle, conn string
+	version                        int
 }
 
-// Ingest merges an observation into the graph inside tx.
+// Ingest merges an observation into the graph inside tx. Entities and relationships that were not
+// observed count as gone, except in the parts the observation says it could not read.
 func Ingest(ctx context.Context, tx pgx.Tx, o IngestOptions, obs *provider.Observation) (*IngestStats, error) {
 	st := &IngestStats{}
 	now := obs.ObservedAt
@@ -117,20 +120,21 @@ func Ingest(ctx context.Context, tx pgx.Tx, o IngestOptions, obs *provider.Obser
 		}
 	}
 	cur := map[string]existing{}
-	rows, err := tx.Query(ctx, `SELECT provider_ref,id,state_hash,lifecycle_state,version,COALESCE(connection_id::text,'') FROM entities WHERE tenant_id=$1 AND provider=$2`, o.TenantID, o.Provider)
+	rows, err := tx.Query(ctx, `SELECT provider_ref,type,id,state_hash,lifecycle_state,version,COALESCE(connection_id::text,'') FROM entities WHERE tenant_id=$1 AND provider=$2`, o.TenantID, o.Provider)
 	if err != nil {
 		return nil, err
 	}
 	for rows.Next() {
 		var ref string
 		var e existing
-		if err := rows.Scan(&ref, &e.id, &e.hash, &e.lifecycle, &e.version, &e.conn); err != nil {
+		if err := rows.Scan(&ref, &e.typ, &e.id, &e.hash, &e.lifecycle, &e.version, &e.conn); err != nil {
 			rows.Close()
 			return nil, err
 		}
 		cur[ref] = e
 	}
 	rows.Close()
+	kept := map[string]bool{} // ids of entities in parts of the target this run could not read
 
 	refToID := map[string]string{}
 	seen := map[string]bool{}
@@ -185,6 +189,11 @@ func Ingest(ctx context.Context, tx pgx.Tx, o IngestOptions, obs *provider.Obser
 			continue
 		}
 		if ex.conn != o.ConnectionID {
+			continue
+		}
+		if slices.ContainsFunc(obs.Unread, func(s provider.Scope) bool { return s.Covers(ex.typ, ref) }) {
+			st.EntitiesNotRead++
+			kept[ex.id] = true
 			continue
 		}
 		st.EntitiesMissing++
@@ -256,6 +265,9 @@ func Ingest(ctx context.Context, tx pgx.Tx, o IngestOptions, obs *provider.Obser
 	}
 	for k, id := range live {
 		if !observed[k] {
+			if kept[k.s] || kept[k.d] || slices.ContainsFunc(obs.Unread, func(s provider.Scope) bool { return s.Relationship != "" && s.Relationship == k.t }) {
+				continue
+			}
 			st.RelationshipsClosed++
 			batch.Queue(`UPDATE relationships SET valid_to=$2 WHERE id=$1`, id, now)
 		}

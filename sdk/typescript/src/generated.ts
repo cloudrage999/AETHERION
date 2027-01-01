@@ -4252,7 +4252,7 @@ export class AetherionClient {
     return this.request("PUT", `/orgs/${enc(org)}/change-policies/${enc(id)}`, query, body);
   }
 
-  /** Rename, re-tier, re-scope or change management mode (PATCH /orgs/{org}/connections/{id}) */
+  /** Rename, re-tier, re-scope, edit settings, schedule discovery or change management mode (PATCH /orgs/{org}/connections/{id}) */
   updateConnection(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("PATCH", `/orgs/${enc(org)}/connections/${enc(id)}`, query, body);
   }
@@ -4669,16 +4669,24 @@ export type ChangeStatus = "planning" | "policy_denied" | "awaiting_approval" | 
 
 export interface Connection {
   config?: Record<string, unknown>;
+  /** Read again this often after the first discovery; 0 is off. */
+  discover_every_minutes?: number;
   entity_count?: number;
   has_secret?: boolean;
   id?: string;
   last_discovery_at?: string;
+  /** Why the last discovery failed */
+  last_error?: string;
   management_mode?: string;
   name?: string;
+  next_discovery_at?: string;
   provider?: string;
   simulated?: boolean;
+  site?: string;
   status?: string;
   tier?: "unspecified" | "production" | "non_production";
+  /** What the last discovery could not read. Known entities in those parts are kept as they were. */
+  warnings?: Array<string>;
 }
 
 export interface ContractChange {

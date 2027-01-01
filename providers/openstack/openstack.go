@@ -323,7 +323,7 @@ func (p *Provider) Discover(ctx context.Context, cn provider.Connection) (*provi
 		}
 		cov["images"] = len(imgs)
 	} else {
-		o.Warnings = append(o.Warnings, "images: "+err.Error())
+		o.NotRead("images: "+err.Error(), provider.Scope{Type: "openstack.image"})
 	}
 	if nc, err := s.svc("network"); err == nil {
 		var nets []named
@@ -337,7 +337,7 @@ func (p *Provider) Discover(ctx context.Context, cn provider.Connection) (*provi
 		}
 		cov["networks"] = len(nets)
 	} else {
-		o.Warnings = append(o.Warnings, err.Error())
+		o.NotRead(err.Error(), provider.Scope{Type: "openstack.network"})
 	}
 	if vc, err := s.svc("volumev3"); err == nil {
 		var vols []struct {

@@ -64,8 +64,9 @@ type Impact struct {
 // LowConfidenceThreshold marks paths that should be displayed as uncertain.
 const LowConfidenceThreshold = 0.6
 
-// BlastRadius walks the live graph from target: entities that depend on it (reverse
-// depends_on edges) and entities it contains (contains edges), up to maxDepth hops.
+// BlastRadius walks the live graph from target to what a change of it can reach: what it contains,
+// hosts or manages, and what depends on, uses, calls or is routed through it, up to maxDepth hops
+// (impactToDst and impactToSrc).
 func BlastRadius(ctx context.Context, tx pgx.Tx, targetID string, maxDepth int) (*Impact, error) {
 	if maxDepth < 1 || maxDepth > 10 {
 		maxDepth = 6
@@ -77,53 +78,39 @@ func BlastRadius(ctx context.Context, tx pgx.Tx, targetID string, maxDepth int) 
 		return nil, err
 	}
 	res.Target.Confidence = 1
-	rows, err := tx.Query(ctx, `
-		WITH RECURSIVE walk(id, depth, path, conf, via, methods) AS (
-		  SELECT $1::uuid, 0, ARRAY[$1::uuid], 1.0::double precision, ''::text, ARRAY[]::text[]
-		  UNION ALL
-		  SELECT n.next, w.depth + 1, w.path || n.next, w.conf * n.confidence, n.type, w.methods || n.discovery_method
-		  FROM walk w
-		  JOIN LATERAL (
-		    SELECT CASE WHEN r.type='contains' THEN r.dst_id ELSE r.src_id END AS next, r.type, r.confidence::double precision AS confidence, r.discovery_method
-		    FROM relationships r
-		    WHERE r.valid_to IS NULL AND ((r.type='contains' AND r.src_id=w.id) OR (r.type='depends_on' AND r.dst_id=w.id))
-		  ) n ON true
-		  WHERE w.depth < $2 AND NOT n.next = ANY(w.path)
-		)
-		SELECT DISTINCT ON (w.id) w.id, e.name, e.type, e.simulated, e.last_seen, w.depth, w.conf, w.via, w.methods
-		FROM walk w JOIN entities e ON e.id=w.id
-		WHERE w.depth > 0
-		ORDER BY w.id, w.conf DESC, w.depth ASC
-		LIMIT 5000`, targetID, maxDepth)
+	found, truncated, err := walk(ctx, tx, targetID, maxDepth, impactToDst, impactToSrc)
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	ids := make([]string, len(found))
+	for i, f := range found {
+		ids[i] = f.id
+	}
+	infos, err := entityInfos(ctx, tx, ids)
+	if err != nil {
+		return nil, err
+	}
 	oldest, newest := lastSeen, lastSeen
 	methods := map[string]int{}
-	for rows.Next() {
-		var ie ImpactedEntity
-		var seen time.Time
-		if err := rows.Scan(&ie.ID, &ie.Name, &ie.Type, &ie.Simulated, &seen, &ie.Depth, &ie.Confidence, &ie.Via, &ie.Methods); err != nil {
-			return nil, err
+	for _, f := range found {
+		e, ok := infos[f.id]
+		if !ok {
+			continue
 		}
-		if seen.Before(oldest) {
-			oldest = seen
+		if e.lastSeen.Before(oldest) {
+			oldest = e.lastSeen
 		}
-		if seen.After(newest) {
-			newest = seen
+		if e.lastSeen.After(newest) {
+			newest = e.lastSeen
 		}
-		for _, m := range ie.Methods {
+		for _, m := range f.methods {
 			methods[m]++
 		}
-		if ie.Confidence < LowConfidenceThreshold {
+		if f.conf < LowConfidenceThreshold {
 			res.LowConfidence++
 		}
-		res.Summary[ie.Type]++
-		res.Impacted = append(res.Impacted, ie)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
+		res.Summary[e.typ]++
+		res.Impacted = append(res.Impacted, ImpactedEntity{ID: f.id, Name: e.name, Type: e.typ, Simulated: e.simulated, Depth: f.depth, Confidence: f.conf, Via: f.via, Methods: f.methods})
 	}
 	sort.Slice(res.Impacted, func(i, j int) bool {
 		if res.Impacted[i].Depth != res.Impacted[j].Depth {
@@ -132,18 +119,26 @@ func BlastRadius(ctx context.Context, tx pgx.Tx, targetID string, maxDepth int) 
 		return res.Impacted[i].Name < res.Impacted[j].Name
 	})
 	res.Freshness = Freshness{OldestObservation: &oldest, NewestObservation: &newest, MaxAgeSeconds: int64(time.Since(oldest).Seconds())}
-	res.Evidence = append(res.Evidence, fmt.Sprintf("resource graph traversal over %d live relationships paths (max depth %d)", len(res.Impacted), maxDepth))
+	res.Evidence = append(res.Evidence, fmt.Sprintf("resource graph traversal reached %d entities (max depth %d)", len(res.Impacted), maxDepth))
 	for m, n := range methods {
 		res.Evidence = append(res.Evidence, fmt.Sprintf("%d hops learned by %s", n, m))
 	}
 	sort.Strings(res.Evidence[1:])
 	res.Assumptions = []string{
-		"Impact follows reverse depends_on edges and contains edges; other relationship types are not treated as impact paths.",
+		"Impact reaches what the target contains, hosts or manages, and what depends on, uses, calls or is routed through it. Monitoring, alerting and provenance relationships do not carry impact.",
 		"Path confidence is the product of edge confidences; inferred edges lower confidence and are flagged.",
 		"The graph is only as complete as the connected systems and their last discovery.",
 	}
+	if truncated {
+		res.Unknowns = append(res.Unknowns, Unknown{
+			Question:   fmt.Sprintf("What else is affected? The analysis stopped at %d entities.", maxReached),
+			ResolvedBy: "Analyse a smaller target or a lower depth.",
+		})
+	}
 	var incoming int
-	_ = tx.QueryRow(ctx, `SELECT count(*) FROM relationships WHERE dst_id=$1 AND type='depends_on' AND valid_to IS NULL`, targetID).Scan(&incoming)
+	if err := tx.QueryRow(ctx, `SELECT count(*) FROM relationships WHERE dst_id=$1 AND type = ANY($2) AND valid_to IS NULL`, targetID, impactToSrc).Scan(&incoming); err != nil {
+		return nil, err
+	}
 	var runtime int
 	_ = tx.QueryRow(ctx, `SELECT count(*) FROM relationships WHERE discovery_method='observed_runtime' AND valid_to IS NULL`).Scan(&runtime)
 	if incoming == 0 {

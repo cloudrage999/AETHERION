@@ -202,7 +202,7 @@ func (p *Provider) Discover(ctx context.Context, cn provider.Connection) (*provi
 			}
 		}
 	} else {
-		o.Warnings = append(o.Warnings, "agents are listed only for admin tokens")
+		o.NotRead("agents are listed only for admin tokens", provider.Scope{Type: "woodpecker.agent"})
 	}
 	var repos []repo
 	if _, err := c.Do(ctx, "GET", "/api/user/repos", nil, &repos); err != nil {
@@ -210,7 +210,7 @@ func (p *Provider) Discover(ctx context.Context, cn provider.Connection) (*provi
 	}
 	for i, r := range repos {
 		if i >= 100 {
-			o.Warnings = append(o.Warnings, "pipelines discovered for the first 100 repositories only")
+			o.NotRead("pipelines discovered for the first 100 repositories only", provider.Scope{Type: "woodpecker.repo"}, provider.Scope{Type: "woodpecker.pipeline"})
 			break
 		}
 		if !r.Active {

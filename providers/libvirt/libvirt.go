@@ -268,11 +268,12 @@ func (p *Provider) Discover(ctx context.Context, conn provider.Connection) (*pro
 	volByPath := map[string]string{}
 	pools, _, err := l.ConnectListAllStoragePools(1, 0)
 	if err != nil {
-		o.Warnings = append(o.Warnings, "storage pools not readable: "+err.Error())
+		o.NotRead("storage pools not readable: "+err.Error(), provider.Scope{Type: "libvirt.storage_pool"}, provider.Scope{Type: "libvirt.volume"})
 	}
 	for _, pool := range pools {
 		st, capa, alloc, avail, err := l.StoragePoolGetInfo(pool)
 		if err != nil {
+			o.NotRead("storage pool "+pool.Name+" not readable: "+err.Error(), provider.Scope{Under: srv + "/pool/" + pool.Name})
 			continue
 		}
 		pref := srv + "/pool/" + pool.Name
@@ -280,10 +281,13 @@ func (p *Provider) Discover(ctx context.Context, conn provider.Connection) (*pro
 			ObservedState: map[string]any{"active": st == uint8(golibvirt.StoragePoolRunning), "capacity_bytes": capa, "allocation_bytes": alloc, "available_bytes": avail}})
 		rel(srv, pref, "contains")
 		if st != uint8(golibvirt.StoragePoolRunning) {
+			// An inactive pool lists no volumes; they are still on disk.
+			o.NotRead("", provider.Scope{Under: pref + "/volume/"})
 			continue
 		}
 		vols, _, err := l.StoragePoolListAllVolumes(pool, 1, 0)
 		if err != nil {
+			o.NotRead("volumes of "+pool.Name+" not readable: "+err.Error(), provider.Scope{Under: pref + "/volume/"})
 			continue
 		}
 		for _, v := range vols {
@@ -301,7 +305,7 @@ func (p *Provider) Discover(ctx context.Context, conn provider.Connection) (*pro
 	}
 	nets, _, err := l.ConnectListAllNetworks(1, 0)
 	if err != nil {
-		o.Warnings = append(o.Warnings, "networks not readable: "+err.Error())
+		o.NotRead("networks not readable: "+err.Error(), provider.Scope{Type: "libvirt.network"})
 	}
 	for _, n := range nets {
 		active, _ := l.NetworkIsActive(n)
@@ -322,7 +326,7 @@ func (p *Provider) Discover(ctx context.Context, conn provider.Connection) (*pro
 		}
 		d, err := readDomain(l, dom)
 		if err != nil {
-			o.Warnings = append(o.Warnings, "domain "+dom.Name+": "+err.Error())
+			o.NotRead("domain "+dom.Name+": "+err.Error(), provider.Scope{Type: "libvirt.domain", Under: srv + "/domain/" + dom.Name})
 			continue
 		}
 		auto, _ := l.DomainGetAutostart(dom)

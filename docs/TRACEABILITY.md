@@ -99,7 +99,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-RES-009` | Location, region and residency attributes | 🟡 prototype |  | `internal/inventory/governance.go`<br/>`internal/api/governance_e2e_test.go#TestInventoryGovernance` |
 | `CAP-RES-010` | Cost attribution fields on resources | 🟡 prototype |  | `internal/api/finops_e2e_test.go#TestFinOps`<br/>`internal/finops/finops.go` |
 | `CAP-RES-011` | Drift detection between desired and observed state | 🟡 prototype |  | `internal/inventory/governance.go`<br/>`internal/reconcile/reconcile.go`<br/>`internal/api/governance_e2e_test.go#TestInventoryGovernance` |
-| `CAP-RES-012` | Known-unknowns register for incomplete discovery | 🟡 prototype |  | `internal/api/memory_e2e_test.go#TestEngineeringMemory`<br/>`internal/memory/detect.go` |
+| `CAP-RES-012` | Known-unknowns register for incomplete discovery | 🟡 prototype |  | `internal/api/memory_e2e_test.go#TestEngineeringMemory`<br/>`internal/memory/detect.go`<br/>`docs/guides/inventory-freshness-and-impact.md`<br/>`internal/api/inventory_integrity_e2e_test.go#TestUnreadPartsAreNotMissing`<br/>`internal/api/inventory_integrity_e2e_test.go#TestScheduledDiscoveryAndConnectionEdit`<br/>`internal/api/inventory_integrity_e2e_test.go#TestPostgresDiscoveryNamesWhatItLeftOut` |
 | `CAP-RES-013` | Full canonical entity coverage (Organization..Evidence, AI Model, GPU Resource, Dataset, Contract Reference) | 🟡 prototype |  | `internal/api/canonical_e2e_test.go#TestCanonicalModel`<br/>`providers/kubernetes/gpu_test.go#TestGPUCount`<br/>`internal/canonical/canonical.go`<br/>`docs/guides/canonical-model.md` |
 | `CAP-PRV-001` | Provider contract (Describe, ValidateConfig, Health, Discover, Plan, Apply, Verify, Cancel) | 🟡 prototype |  | `internal/api/e2e_test.go#TestVerticalSlice` |
 | `CAP-PRV-002` | Capability declarations per operation with limitations and tested versions | 🟡 prototype |  | `internal/api/e2e_test.go#TestVerticalSlice` |
@@ -532,7 +532,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-NEX-001` | Living System Model: temporal resource graph with canonical IDs | 🟡 prototype |  | `internal/api/e2e_test.go#TestVerticalSlice` |
 | `CAP-NEX-002` | Living System Model: graph freshness and coverage indicators | 🟡 prototype |  | `internal/nexus/health.go`<br/>`internal/api/governance_e2e_test.go#TestInventoryGovernance` |
 | `CAP-NEX-003` | Change Intelligence: dependency and impact analysis | 🟡 prototype |  | `internal/api/e2e_test.go#TestVerticalSlice` |
-| `CAP-NEX-004` | Change Intelligence: blast-radius estimation with confidence weighting | 🟡 prototype |  | `internal/api/e2e_test.go#TestVerticalSlice` |
+| `CAP-NEX-004` | Change Intelligence: blast-radius estimation with confidence weighting | 🟡 prototype |  | `internal/api/e2e_test.go#TestVerticalSlice`<br/>`docs/guides/inventory-freshness-and-impact.md`<br/>`internal/api/inventory_integrity_e2e_test.go#TestBlastRadiusFollowsAllImpactAndStaysBounded` |
 | `CAP-NEX-005` | Change Intelligence: compatibility analysis | 🟡 prototype |  | `internal/nexus/intel_test.go#TestCompatibility`<br/>`internal/api/intelligence_e2e_test.go#TestChangeIntelligence` |
 | `CAP-NEX-006` | Change Intelligence: security impact | 🟡 prototype |  | `internal/nexus/intel_test.go#TestSecurityImpact`<br/>`internal/api/intelligence_e2e_test.go#TestChangeIntelligence` |
 | `CAP-NEX-007` | Change Intelligence: cost and capacity impact | 🟡 prototype |  | `internal/api/intelligence_e2e_test.go#TestChangeIntelligence` |

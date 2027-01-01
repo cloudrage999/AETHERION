@@ -179,6 +179,30 @@ type Observation struct {
 	Relationships []RelationshipObservation `json:"relationships"`
 	Coverage      map[string]any            `json:"coverage"` // what was and was not inspected
 	Warnings      []string                  `json:"warnings,omitempty"`
+	// Unread names parts of the target this run could not read or cut short. What is known about
+	// them stays as it was: not being able to look is no evidence that something is gone.
+	Unread []Scope `json:"unread,omitempty"`
+}
+
+// Scope selects entities by type, by the start of their provider reference, or both. With
+// Relationship set it selects relationships of that type instead.
+type Scope struct {
+	Type         string `json:"type,omitempty"`
+	Under        string `json:"under,omitempty"`
+	Relationship string `json:"relationship,omitempty"`
+}
+
+// Covers reports whether the scope includes an entity.
+func (s Scope) Covers(typ, ref string) bool {
+	return s.Relationship == "" && (s.Type != "" || s.Under != "") && (s.Type == "" || s.Type == typ) && strings.HasPrefix(ref, s.Under)
+}
+
+// NotRead records a warning together with what could not be read because of it.
+func (o *Observation) NotRead(warning string, scopes ...Scope) {
+	if warning != "" {
+		o.Warnings = append(o.Warnings, warning)
+	}
+	o.Unread = append(o.Unread, scopes...)
 }
 
 // ChangeRequest asks for a plan/apply/verify of one operation.
