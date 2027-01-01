@@ -330,11 +330,12 @@ func (s *Server) ldapLogin(w http.ResponseWriter, r *http.Request) {
 	in, ok := decodeInto[struct {
 		Username string `json:"username"`
 		Password string `json:"password"`
+		Code     string `json:"code"`
 	}](w, r)
 	if !ok {
 		return
 	}
-	tok, u, err := s.Federation.LDAPLogin(r.Context(), r.PathValue("org"), in.Username, in.Password, r.UserAgent(), httpx.ClientIP(r))
+	tok, u, err := s.Federation.LDAPLogin(r.Context(), r.PathValue("org"), in.Username, in.Password, in.Code, r.UserAgent(), httpx.ClientIP(r))
 	if err != nil {
 		httpx.Fail(w, r, mapErr(err))
 		return

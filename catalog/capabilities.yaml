@@ -414,6 +414,8 @@ domains:
         airgap: full
         evidence:
           - "internal/identity/password_test.go#TestPasswordHashRoundTrip"
+          - "internal/identity/secondfactor.go"
+          - "internal/api/secondfactor_e2e_test.go#TestSecondFactor"
         notes: "Argon2id with per-password salt; minimum length enforced."
       - id: CAP-TEN-005
         title: "Opaque revocable sessions"

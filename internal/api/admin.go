@@ -60,9 +60,24 @@ func (s *Server) putSettings(w http.ResponseWriter, r *http.Request) {
 	if t == nil {
 		return
 	}
+	// A client that does not know the second-factor setting must not turn it off by leaving it out.
 	var in tenancy.Settings
+	var wasRequired bool
+	if err := s.tx(r, t, func(tx pgx.Tx) error {
+		var err error
+		wasRequired, err = tenancy.SecondFactorRequired(r.Context(), tx, t.Org.ID)
+		return err
+	}); err != nil {
+		httpx.Fail(w, r, err)
+		return
+	}
+	in.RequireSecondFactor = wasRequired
 	if err := httpx.Decode(r, &in); err != nil {
 		httpx.Fail(w, r, err)
+		return
+	}
+	if in.RequireSecondFactor && !wasRequired && secondFactorMissing(t.P, t.Org.ID) {
+		httpx.Fail(w, r, httpx.Errorf(400, "second_factor_missing", "set up your own second factor first, so that this does not lock you out"))
 		return
 	}
 	known := []string{}

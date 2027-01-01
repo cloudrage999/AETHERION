@@ -7,7 +7,7 @@ interface AuthState {
   me: Me | undefined;
   loading: boolean;
   authenticated: boolean;
-  login: (email: string, password: string, remember: boolean) => Promise<LoginResponse>;
+  login: (email: string, password: string, remember: boolean, code?: string) => Promise<LoginResponse>;
   loginWithToken: (token: string, remember: boolean) => Promise<void>;
   logout: () => Promise<void>;
   can: (orgId: string | undefined, perm: string) => boolean;
@@ -40,8 +40,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       me: meQ.data,
       loading: hasToken && meQ.isPending,
       authenticated: hasToken && !!meQ.data,
-      async login(email, password, remember) {
-        const r = await api.post<LoginResponse>("/auth/login", { email, password });
+      async login(email, password, remember, code) {
+        const r = await api.post<LoginResponse>("/auth/login", { email, password, ...(code && { code }) });
         tokenStore.set(r.token, remember);
         setHasToken(true);
         await qc.invalidateQueries({ queryKey: ["me"] });

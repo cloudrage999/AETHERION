@@ -671,7 +671,16 @@ func cmdLogin(args []string) {
 	}
 	var r map[string]any
 	cfg.Token = ""
-	check(call("POST", "/api/v1/auth/login", map[string]any{"email": *email, "password": pw}, &r))
+	body := map[string]any{"email": *email, "password": pw, "code": os.Getenv("AETH_CODE")}
+	err := call("POST", "/api/v1/auth/login", body, &r)
+	var ae *apiErr
+	if errors.As(err, &ae) && ae.Code == "second_factor_needed" {
+		fmt.Print("Code from your authenticator app, or a recovery code: ")
+		line, _ := bufio.NewReader(os.Stdin).ReadString('\n')
+		body["code"] = strings.TrimSpace(line)
+		err = call("POST", "/api/v1/auth/login", body, &r)
+	}
+	check(err)
 	cfg.Token = r["token"].(string)
 	if orgs, ok := r["orgs"].([]any); ok && len(orgs) > 0 && cfg.Org == "" {
 		cfg.Org = orgs[0].(map[string]any)["slug"].(string)

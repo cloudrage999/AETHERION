@@ -53,6 +53,7 @@ export function OrgSettingsPanel() {
           <label className="block"><span className="label">Maximum token lifetime (days)</span><input className="input" type="number" min={1} max={365} disabled={!admin} value={f.max_token_ttl_days} onChange={(e) => setF({ ...f, max_token_ttl_days: Number(e.target.value) })} /></label>
           <label className="block"><span className="label">Default environment TTL (hours, 0 for none)</span><input className="input" type="number" min={0} max={8760} disabled={!admin} value={f.default_environment_ttl_hours} onChange={(e) => setF({ ...f, default_environment_ttl_hours: Number(e.target.value) })} /></label>
           <label className="flex items-center gap-2 text-[13px] text-ink-200"><input type="checkbox" disabled={!admin} checked={f.require_project_for_changes} onChange={(e) => setF({ ...f, require_project_for_changes: e.target.checked })} />Every change request must name a project</label>
+          <label className="flex items-center gap-2 text-[13px] text-ink-200"><input type="checkbox" disabled={!admin} checked={f.require_second_factor} onChange={(e) => setF({ ...f, require_second_factor: e.target.checked })} />Members need two-factor sign-in, or this organization’s single sign-on</label>
           {save.error && <ErrorBox error={save.error} />}
           {admin && <Button variant="primary" loading={save.isPending} onClick={() => save.mutate()}>Save guardrails</Button>}
         </div>
@@ -376,5 +377,22 @@ export function ProjectAdmin({ id, onClose }: { id: string | null; onClose: () =
         </div>
       )}
     </Modal>
+  );
+}
+
+/** Helps someone who lost their device and recovery codes (platform administrators). */
+export function SecondFactorReset() {
+  const [email, setEmail] = useState("");
+  const [reason, setReason] = useState("");
+  const m = useMutation({ mutationFn: () => api.post("/platform/second-factor/reset", { email, reason }), onSuccess: () => { toast.success("Second factor removed, sessions ended"); setEmail(""); setReason(""); } });
+  return (
+    <Card title="Lost second factor" subtitle="Removes someone's second factor and signs them out. Check first that it is really them who asks.">
+      <form className="flex flex-wrap items-end gap-3" onSubmit={(e) => { e.preventDefault(); m.mutate(); }}>
+        <label className="text-xs text-ink-300">Email<input className="input mt-1" type="email" value={email} onChange={(e) => setEmail(e.target.value)} /></label>
+        <label className="min-w-64 flex-1 text-xs text-ink-300">Why, and how you checked<input className="input mt-1" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={500} /></label>
+        <Button type="submit" variant="danger" loading={m.isPending} disabled={!email || !reason.trim()}>Remove second factor</Button>
+      </form>
+      {m.error && <div className="mt-3"><ErrorBox error={m.error} /></div>}
+    </Card>
   );
 }

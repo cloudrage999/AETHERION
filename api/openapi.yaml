@@ -100,6 +100,75 @@ paths:
         "400": { $ref: "#/components/responses/Error" }
         "403": { $ref: "#/components/responses/Error" }
         "429": { $ref: "#/components/responses/Error" }
+  /auth/second-factor:
+    get:
+      operationId: getSecondFactor
+      tags: [meta]
+      summary: "Whether your account has a second factor, and how many recovery codes are left"
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: object, properties: { enabled: { type: boolean }, since: { type: string, format: date-time }, recovery_codes_left: { type: integer }, needs_password: { type: boolean } } } } } }
+    post:
+      operationId: startSecondFactor
+      tags: [meta]
+      summary: "Get a secret for an authenticator app; it counts once confirmed. Asks for the password kept here, if any (interactive sessions only)"
+      requestBody: { content: { application/json: { schema: { type: object, properties: { current_password: { type: string, format: password } } } } } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: object, properties: { secret: { type: string }, uri: { type: string } } } } } }
+        "400": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
+  /auth/second-factor/confirm:
+    post:
+      operationId: confirmSecondFactor
+      tags: [meta]
+      summary: "Turn the second factor on with a first code; ends your other sessions and returns ten recovery codes once"
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [code], properties: { code: { type: string } } } } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: object, properties: { recovery_codes: { type: array, items: { type: string } } } } } } }
+        "400": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
+  /auth/second-factor/recovery-codes:
+    post:
+      operationId: renewRecoveryCodes
+      tags: [meta]
+      summary: "Replace the recovery codes (needs a code from the app)"
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [code], properties: { code: { type: string } } } } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: object, properties: { recovery_codes: { type: array, items: { type: string } } } } } } }
+        "400": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
+  /auth/second-factor/disable:
+    post:
+      operationId: disableSecondFactor
+      tags: [meta]
+      summary: "Turn the second factor off (needs a code from the app or a recovery code)"
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [code], properties: { code: { type: string } } } } }
+      responses:
+        "204": { description: "Off" }
+        "400": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
+  /platform/second-factor/reset:
+    post:
+      operationId: resetSecondFactor
+      tags: [platform]
+      summary: "Remove the second factor of someone who lost it and end their sessions (platform administrators)"
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [email, reason], properties: { email: { type: string, format: email }, reason: { type: string, maxLength: 500 } } } } }
+      responses:
+        "204": { description: Removed }
+        "400": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
   /auth/login:
     post:
       operationId: login
@@ -117,6 +186,7 @@ paths:
               properties:
                 email: { type: string, format: email }
                 password: { type: string, format: password }
+                code: { type: string, description: "Code from the authenticator app, or a recovery code. Without it an account with a second factor is answered 401 second_factor_needed" }
       responses:
         "200":
           description: Session created
@@ -5532,7 +5602,7 @@ paths:
       tags: [identity]
       summary: "Sign in with directory credentials; returns a session token"
       security: []
-      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [username, password], properties: { username: { type: string }, password: { type: string, format: password } } } } } }
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [username, password], properties: { username: { type: string }, password: { type: string, format: password }, code: { type: string } } } } } }
       responses:
         "200": { description: OK }
         "401": { description: Unknown login or wrong password (indistinguishable) }

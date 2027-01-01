@@ -201,6 +201,12 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/v1/auth/login", s.login)
 	mux.HandleFunc("POST /api/v1/auth/logout", s.authn(s.logout))
 	mux.HandleFunc("POST /api/v1/auth/password", s.authn(s.changePassword))
+	mux.HandleFunc("GET /api/v1/auth/second-factor", s.authn(s.getSecondFactor))
+	mux.HandleFunc("POST /api/v1/auth/second-factor", s.authn(s.startSecondFactor))
+	mux.HandleFunc("POST /api/v1/auth/second-factor/confirm", s.authn(s.confirmSecondFactor))
+	mux.HandleFunc("POST /api/v1/auth/second-factor/recovery-codes", s.authn(s.renewRecoveryCodes))
+	mux.HandleFunc("POST /api/v1/auth/second-factor/disable", s.authn(s.disableSecondFactor))
+	mux.HandleFunc("POST /api/v1/platform/second-factor/reset", s.authn(s.resetSecondFactor))
 	mux.HandleFunc("GET /api/v1/me", s.authn(s.me))
 	mux.HandleFunc("GET /api/v1/me/sessions", s.authn(s.mySessions))
 	mux.HandleFunc("DELETE /api/v1/me/sessions/{id}", s.authn(s.revokeMySession))
@@ -1198,6 +1204,10 @@ func (s *Server) member(w http.ResponseWriter, r *http.Request) *tenantCtx {
 		httpx.Fail(w, r, httpx.ErrNotFound)
 		return nil
 	}
+	if p.Kind == "user" && o.SecondFactorRequired && secondFactorMissing(p, o.ID) {
+		httpx.Fail(w, r, httpx.Errorf(403, "second_factor_required", "this organization asks for a second factor; set one up under your account"))
+		return nil
+	}
 	return &tenantCtx{Org: o, P: p, Role: o.Role}
 }
 
@@ -1299,6 +1309,10 @@ func mapErr(err error) error {
 		return httpx.Errorf(409, "quota_exceeded", "%s", quotaErr.Error())
 	}
 	switch {
+	case errors.Is(err, identity.ErrSecondFactorNeeded):
+		return httpx.Errorf(401, "second_factor_needed", "%s", err.Error())
+	case errors.Is(err, identity.ErrWrongCode):
+		return httpx.Errorf(401, "wrong_code", "%s", err.Error())
 	case errors.Is(err, nexus.ErrNotFound):
 		return httpx.ErrNotFound
 	case errors.Is(err, nexus.ErrScenario):

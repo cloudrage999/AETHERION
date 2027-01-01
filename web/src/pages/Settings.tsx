@@ -7,7 +7,8 @@ import { dateTime, timeAgo } from "@/lib/format";
 import { useAuth } from "@/lib/auth";
 import { useOrg } from "@/lib/org";
 import type { Member, Page, ProjectDetail, Token } from "@/lib/types";
-import { AccessReviewsPanel, MemberActions, OrgSettingsPanel, PasswordPanel, ProjectAdmin, SecretGrantsPanel, ServiceAccountsPanel, SessionsPanel } from "@/components/AdminPanels";
+import { AccessReviewsPanel, MemberActions, OrgSettingsPanel, PasswordPanel, SecondFactorReset, ProjectAdmin, SecretGrantsPanel, ServiceAccountsPanel, SessionsPanel } from "@/components/AdminPanels";
+import { SecondFactorPanel } from "@/components/SecondFactor";
 import { Modal } from "@/components/Modal";
 import { Badge, Button, Card, CopyButton, Empty, ErrorBox, Mono, PageHeader, Spinner, Tabs } from "@/components/ui";
 
@@ -28,18 +29,18 @@ export default function SettingsPage() {
         { id: "service", label: tabLabel(<Bot className="size-3.5" />, "Service accounts") },
         { id: "tokens", label: tabLabel(<KeyRound className="size-3.5" />, "API tokens") },
         { id: "projects", label: tabLabel(<FolderKanban className="size-3.5" />, "Projects") },
-        { id: "sessions", label: tabLabel(<Laptop className="size-3.5" />, "Password and sessions") },
+        { id: "sessions", label: tabLabel(<Laptop className="size-3.5" />, "Sign-in and sessions") },
         { id: "reviews", label: tabLabel(<ClipboardCheck className="size-3.5" />, "Access reviews") },
-        ...(platformAdmin ? [{ id: "secrets" as const, label: tabLabel(<Lock className="size-3.5" />, "Shared secrets") }] : []),
+        ...(platformAdmin ? [{ id: "secrets" as const, label: tabLabel(<Lock className="size-3.5" />, "Platform") }] : []),
       ]} />
       {tab === "org" && <OrgSettingsPanel />}
       {tab === "members" && <Members />}
       {tab === "service" && <ServiceAccountsPanel />}
       {tab === "tokens" && <Tokens />}
       {tab === "projects" && <Projects />}
-      {tab === "sessions" && <><PasswordPanel /><SessionsPanel /></>}
+      {tab === "sessions" && <><PasswordPanel /><SecondFactorPanel /><SessionsPanel /></>}
       {tab === "reviews" && <AccessReviewsPanel />}
-      {tab === "secrets" && platformAdmin && <SecretGrantsPanel />}
+      {tab === "secrets" && platformAdmin && <><SecretGrantsPanel /><SecondFactorReset /></>}
     </div>
   );
 }

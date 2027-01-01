@@ -421,14 +421,14 @@ func (s *Service) exchangeCode(ctx context.Context, endpoint, clientID, secret, 
 // Exchange turns a one-time code into a session token.
 func (s *Service) Exchange(ctx context.Context, code, userAgent, ip string) (string, *identity.User, error) {
 	var token string
-	var userID string
+	var userID, tenantID string
 	err := s.DB.System(ctx, func(tx pgx.Tx) error {
 		var expires time.Time
-		err := tx.QueryRow(ctx, `UPDATE idp_codes SET used_at=now() WHERE code_hash=$1 AND used_at IS NULL RETURNING user_id::text, expires_at`, hash(code)).Scan(&userID, &expires)
+		err := tx.QueryRow(ctx, `UPDATE idp_codes SET used_at=now() WHERE code_hash=$1 AND used_at IS NULL RETURNING user_id::text, tenant_id::text, expires_at`, hash(code)).Scan(&userID, &tenantID, &expires)
 		if err != nil || s.now().After(expires) {
 			return &Error{401, "sign-in code is invalid or expired"}
 		}
-		token, err = s.Identity.IssueSession(ctx, tx, userID, userAgent, ip, s.SessionTTL)
+		token, err = s.Identity.IssueSession(ctx, tx, identity.SessionInput{UserID: userID, SSOTenantID: tenantID, UserAgent: userAgent, IP: ip, TTL: s.SessionTTL})
 		return err
 	})
 	if err != nil {

@@ -28,6 +28,7 @@ const fa: Record<string, string> = {
   // login
   "Sign in": "ورود", "Sign in to AETHERION": "ورود به AETHERION", Email: "ایمیل", Password: "گذرواژه", Organization: "سازمان",
   Token: "توکن", "Graph-native platform control plane": "صفحهٔ کنترل پلتفرم مبتنی بر گراف", "Email & password": "ایمیل و گذرواژه",
+  "Code from your authenticator app, or a recovery code": "کد برنامهٔ احراز هویت یا یک کد بازیابی",
   "Single sign-on": "ورود یکپارچه", "API token": "توکن API", "Keep me signed in on this device": "در این دستگاه وارد بمانم",
   "Control plane unreachable": "صفحهٔ کنترل در دسترس نیست",
   // command center

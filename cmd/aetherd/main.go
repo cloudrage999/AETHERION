@@ -2,6 +2,8 @@
 //
 //	aetherd            run migrations, bootstrap and serve
 //	aetherd migrate    apply database migrations and exit
+//	aetherd reset-second-factor <email>
+//	                   remove a lost second factor and end that person's sessions
 //	aetherd version    print version
 package main
 
@@ -72,6 +74,12 @@ func main() {
 	}
 
 	srv, err := app.Build(cfg, d, log)
+	if err == nil && len(os.Args) == 3 && os.Args[1] == "reset-second-factor" {
+		if err = srv.ResetSecondFactorAsOperator(ctx, os.Args[2]); err == nil {
+			fmt.Println("second factor removed; the account can sign in with its password and should set up a new one")
+			return
+		}
+	}
 	if err != nil {
 		log.Error("startup failed", "err", err)
 		os.Exit(1)
