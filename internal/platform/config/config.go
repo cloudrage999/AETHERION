@@ -28,18 +28,19 @@ type Config struct {
 	BootstrapOrg   string
 	WorkerToken    string
 	// MetricsToken is the bearer token /metrics asks for; empty leaves it open.
-	MetricsToken      string
-	MasterKey         []byte
-	RateLimitPerMin   int
-	AllowedOrigins    []string
-	AIEnabled         bool
-	DemoSeed          bool
-	TTLReconcileSec   int
-	BackupTickSec     int
-	OpsTickSec        int
-	ComplianceTickSec int
-	MaxInFlight       int // load shedding bound on concurrent requests
-	OpenBaoAddr       string
+	MetricsToken       string
+	MasterKey          []byte
+	RateLimitPerMin    int
+	AllowedOrigins     []string
+	AIEnabled          bool
+	DemoSeed           bool
+	AllowNewerDatabase bool // start although a newer version migrated the database
+	TTLReconcileSec    int
+	BackupTickSec      int
+	OpsTickSec         int
+	ComplianceTickSec  int
+	MaxInFlight        int // load shedding bound on concurrent requests
+	OpenBaoAddr        string
 	// ProviderPlugins and SecretPlugins list operator-installed plugin executables as JSON
 	// (AETHER_PROVIDER_PLUGINS, AETHER_SECRET_PLUGINS), CAP-PRV-005 and CAP-SEC-015.
 	ProviderPlugins string
@@ -78,44 +79,45 @@ func Load() (*Config, error) {
 		sec[k] = v
 	}
 	c := &Config{
-		Listen:            env("AETHER_LISTEN", ":8080"),
-		DatabaseURL:       or(sec["AETHER_DATABASE_URL"], "postgres://postgres:postgres@localhost:5432/aetherion?sslmode=disable"),
-		DBMaxConns:        int32(envInt("AETHER_DB_MAX_CONNS", 20)),
-		CellID:            env("AETHER_CELL_ID", "cell-local-1"),
-		CellRegion:        env("AETHER_CELL_REGION", "local"),
-		BlobDir:           env("AETHER_BLOB_DIR", ".data/blobs"),
-		WebDir:            env("AETHER_WEB_DIR", "web/dist"),
-		LogLevel:          env("AETHER_LOG_LEVEL", "info"),
-		LogFormat:         env("AETHER_LOG_FORMAT", "json"),
-		SessionTTL:        envDuration("AETHER_SESSION_TTL", 12*time.Hour),
-		BootstrapEmail:    os.Getenv("AETHER_BOOTSTRAP_ADMIN_EMAIL"),
-		BootstrapPass:     sec["AETHER_BOOTSTRAP_ADMIN_PASSWORD"],
-		BootstrapOrg:      env("AETHER_BOOTSTRAP_ORG", "acme"),
-		WorkerToken:       sec["AETHER_WORKER_TOKEN"],
-		MetricsToken:      sec["AETHER_METRICS_TOKEN"],
-		RateLimitPerMin:   envInt("AETHER_RATE_LIMIT_PER_MIN", 600),
-		MaxInFlight:       envInt("AETHER_MAX_IN_FLIGHT", 512),
-		OpenBaoAddr:       os.Getenv("AETHER_OPENBAO_ADDR"),
-		ProviderPlugins:   os.Getenv("AETHER_PROVIDER_PLUGINS"),
-		SecretPlugins:     os.Getenv("AETHER_SECRET_PLUGINS"),
-		PublicURL:         os.Getenv("AETHER_PUBLIC_URL"),
-		DirectoryURL:      os.Getenv("AETHER_DIRECTORY_URL"),
-		DirectoryToken:    sec["AETHER_DIRECTORY_TOKEN"],
-		DirectoryEvery:    envDuration("AETHER_DIRECTORY_EVERY", time.Minute),
-		OpenBaoToken:      sec["AETHER_OPENBAO_TOKEN"],
-		OpenBaoNamespace:  os.Getenv("AETHER_OPENBAO_NAMESPACE"),
-		TLSCertFile:       os.Getenv("AETHER_TLS_CERT_FILE"),
-		TLSKeyFile:        os.Getenv("AETHER_TLS_KEY_FILE"),
-		WorkerAuth:        env("AETHER_WORKER_AUTH", "token"),
-		LicensePubKeys:    os.Getenv("AETHER_LICENSE_PUBKEYS"),
-		WorkerCertTTL:     envDuration("AETHER_WORKER_CERT_TTL", 24*time.Hour),
-		AIEnabled:         env("AETHER_AI_ENABLED", "false") == "true",
-		KMSAllowHTTP:      env("AETHER_KMS_ALLOW_HTTP", "false") == "true",
-		DemoSeed:          env("AETHER_DEMO_SEED", "false") == "true",
-		TTLReconcileSec:   envInt("AETHER_TTL_RECONCILE_SECONDS", 30),
-		BackupTickSec:     envInt("AETHER_BACKUP_TICK_SECONDS", 30),
-		OpsTickSec:        envInt("AETHER_OPS_TICK_SECONDS", 30),
-		ComplianceTickSec: envInt("AETHER_COMPLIANCE_TICK_SECONDS", 3600),
+		Listen:             env("AETHER_LISTEN", ":8080"),
+		DatabaseURL:        or(sec["AETHER_DATABASE_URL"], "postgres://postgres:postgres@localhost:5432/aetherion?sslmode=disable"),
+		DBMaxConns:         int32(envInt("AETHER_DB_MAX_CONNS", 20)),
+		CellID:             env("AETHER_CELL_ID", "cell-local-1"),
+		CellRegion:         env("AETHER_CELL_REGION", "local"),
+		BlobDir:            env("AETHER_BLOB_DIR", ".data/blobs"),
+		WebDir:             env("AETHER_WEB_DIR", "web/dist"),
+		LogLevel:           env("AETHER_LOG_LEVEL", "info"),
+		LogFormat:          env("AETHER_LOG_FORMAT", "json"),
+		SessionTTL:         envDuration("AETHER_SESSION_TTL", 12*time.Hour),
+		BootstrapEmail:     os.Getenv("AETHER_BOOTSTRAP_ADMIN_EMAIL"),
+		BootstrapPass:      sec["AETHER_BOOTSTRAP_ADMIN_PASSWORD"],
+		BootstrapOrg:       env("AETHER_BOOTSTRAP_ORG", "acme"),
+		WorkerToken:        sec["AETHER_WORKER_TOKEN"],
+		MetricsToken:       sec["AETHER_METRICS_TOKEN"],
+		RateLimitPerMin:    envInt("AETHER_RATE_LIMIT_PER_MIN", 600),
+		MaxInFlight:        envInt("AETHER_MAX_IN_FLIGHT", 512),
+		OpenBaoAddr:        os.Getenv("AETHER_OPENBAO_ADDR"),
+		ProviderPlugins:    os.Getenv("AETHER_PROVIDER_PLUGINS"),
+		SecretPlugins:      os.Getenv("AETHER_SECRET_PLUGINS"),
+		PublicURL:          os.Getenv("AETHER_PUBLIC_URL"),
+		DirectoryURL:       os.Getenv("AETHER_DIRECTORY_URL"),
+		DirectoryToken:     sec["AETHER_DIRECTORY_TOKEN"],
+		DirectoryEvery:     envDuration("AETHER_DIRECTORY_EVERY", time.Minute),
+		OpenBaoToken:       sec["AETHER_OPENBAO_TOKEN"],
+		OpenBaoNamespace:   os.Getenv("AETHER_OPENBAO_NAMESPACE"),
+		TLSCertFile:        os.Getenv("AETHER_TLS_CERT_FILE"),
+		TLSKeyFile:         os.Getenv("AETHER_TLS_KEY_FILE"),
+		WorkerAuth:         env("AETHER_WORKER_AUTH", "token"),
+		LicensePubKeys:     os.Getenv("AETHER_LICENSE_PUBKEYS"),
+		WorkerCertTTL:      envDuration("AETHER_WORKER_CERT_TTL", 24*time.Hour),
+		AIEnabled:          env("AETHER_AI_ENABLED", "false") == "true",
+		KMSAllowHTTP:       env("AETHER_KMS_ALLOW_HTTP", "false") == "true",
+		DemoSeed:           env("AETHER_DEMO_SEED", "false") == "true",
+		AllowNewerDatabase: env("AETHER_ALLOW_NEWER_DATABASE", "false") == "true",
+		TTLReconcileSec:    envInt("AETHER_TTL_RECONCILE_SECONDS", 30),
+		BackupTickSec:      envInt("AETHER_BACKUP_TICK_SECONDS", 30),
+		OpsTickSec:         envInt("AETHER_OPS_TICK_SECONDS", 30),
+		ComplianceTickSec:  envInt("AETHER_COMPLIANCE_TICK_SECONDS", 3600),
 	}
 	if o := os.Getenv("AETHER_ALLOWED_ORIGINS"); o != "" {
 		c.AllowedOrigins = strings.Split(o, ",")

@@ -59,6 +59,15 @@ Take a backup (`docker compose restart backup` runs one immediately), pull or lo
 images (offline bundles: [offline updates](offline-updates.md)), and run `up -d --wait`
 again. Migrations run when `aetherd` starts; state is kept across restarts.
 
+Upgrade `aetherd` before the workers. An older `aetherd` and older workers keep working next to
+the new one while it is rolled out. `scripts/upgrade-test.sh` checks this from one version to the
+next with real binaries: data, sessions, secrets, a change that was waiting for approval, and the
+audit chain.
+
+There are no down migrations. To go back, restore the backup from before the upgrade. An older
+`aetherd` refuses to start on a database that a newer one has migrated;
+`AETHER_ALLOW_NEWER_DATABASE=true` overrides that at your own risk.
+
 ## Failure modes
 
 - Host or disk lost: restore the latest backup elsewhere; work since that backup is lost.

@@ -25,6 +25,8 @@ type DB struct {
 	// dropRole is true when the login role bypasses RLS (superuser/BYPASSRLS); tenant
 	// transactions then SET LOCAL ROLE aether_app so policies apply.
 	dropRole bool
+	// AllowNewer lets Migrate go on with a database that a newer version has migrated.
+	AllowNewer bool
 }
 
 // Querier is satisfied by pgx.Tx and *pgxpool.Pool.
@@ -33,6 +35,9 @@ type Querier interface {
 	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
 	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
 }
+
+// ErrNewerDatabase is returned when the database was migrated by a newer version than this one.
+var ErrNewerDatabase = errors.New("the database belongs to a newer version of AETHERION; start that version, restore the backup from before the upgrade, or set AETHER_ALLOW_NEWER_DATABASE=true to go on at your own risk")
 
 // ErrNotFound is returned when a row does not exist (or is not visible to the tenant).
 var ErrNotFound = errors.New("not found")
@@ -91,6 +96,18 @@ func (d *DB) Migrate(ctx context.Context) ([]string, error) {
 		}
 	}
 	sort.Strings(names)
+	// An older version does not know what a newer schema means, so it must not write to it.
+	known := make([]string, len(names))
+	for i, n := range names {
+		known[i] = strings.TrimSuffix(n, ".sql")
+	}
+	var newer []string
+	if err := conn.QueryRow(ctx, `SELECT coalesce(array_agg(version ORDER BY version),'{}') FROM schema_migrations WHERE version <> ALL($1)`, known).Scan(&newer); err != nil {
+		return nil, err
+	}
+	if len(newer) > 0 && !d.AllowNewer {
+		return nil, fmt.Errorf("%w: it has %s", ErrNewerDatabase, strings.Join(newer, ", "))
+	}
 	var applied []string
 	for _, name := range names {
 		version := strings.TrimSuffix(name, ".sql")

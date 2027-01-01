@@ -61,6 +61,7 @@ func main() {
 		os.Exit(1)
 	}
 	defer d.Close()
+	d.AllowNewer = cfg.AllowNewerDatabase
 	applied, err := d.Migrate(ctx)
 	if err != nil {
 		log.Error("migration failed", "err", err)

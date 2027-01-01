@@ -39,6 +39,7 @@ list. The important ones:
 | `AETHER_WORKER_TOKEN` | ≥32 chars. Shared by aetherd and workers for the worker API. |
 | `AETHER_BOOTSTRAP_ADMIN_EMAIL` / `_PASSWORD` | First platform admin, created on an empty database. |
 | `AETHER_DEMO_SEED` | `true` seeds the simulated demo connection and a project. |
+| `AETHER_ALLOW_NEWER_DATABASE` | `true` starts although a newer version migrated the database. Meant for emergencies. |
 | `AETHER_WEB_DIR` | Directory of the built console (`web/dist`). |
 | `AETHER_BLOB_DIR` | Evidence blob store directory. |
 
