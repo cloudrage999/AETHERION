@@ -147,6 +147,8 @@ DATABASE = """SELECT json_build_object(
   'events not delivered', (SELECT count(*) FROM outbox WHERE delivered_at IS NULL AND occurred_at < now()-interval '2 minutes'))"""
 NEVER = ("forgotten transactions", "jobs nobody takes", "jobs with a dead worker", "changes that hang", "events not delivered")
 # How much more the last quarter may have than the second one: a share, and at least this much.
+# The memory of a control plane swings by 200 MB, because checking one password takes 64 MB and the
+# memory goes back to the system late. Its heap in use shows a leak much earlier.
 GROWTH = {"memory MB": (0.25, 40), "heap MB": (0.5, 30), "open files": (0.2, 15), "goroutines": (0.2, 40), "connections": (0.2, 10)}
 
 
@@ -162,7 +164,7 @@ def verdict(samples, began, ended):
             ha.problem(f"no measurements of {who} {what}")
             continue
         low = [statistics.mean(p[:max(1, len(p) // 4)]) for p in part]
-        share, least = GROWTH[what]
+        share, least = (0.5, 200) if what == "memory MB" and who in ha.REPLICAS else GROWTH[what]
         grew = low[1] - low[0]
         bad = grew > max(low[0] * share, least)
         rows.append((who, what, low[0], low[1], max(v for _, v in xs), bad))
@@ -231,7 +233,7 @@ def main():
         if left != "0":
             ha.problem(f"{left} changes did not end")
         done = ha.psql("SELECT string_agg(status||' '||n, ', ') FROM (SELECT status, count(*) n FROM change_requests GROUP BY 1 ORDER BY 2 DESC) x")
-        biggest = ha.psql("SELECT string_agg(relname||' '||mb||' MB', ', ') FROM (SELECT relname, pg_total_relation_size(relid)/1048576 mb FROM pg_stat_user_tables ORDER BY 2 DESC LIMIT 6) x")
+        biggest = ha.psql("SELECT string_agg(relname||' '||kb||' KB', ', ') FROM (SELECT relname, pg_total_relation_size(relid)/1024 kb FROM pg_stat_user_tables ORDER BY 2 DESC LIMIT 6) x")
         size = samples["database", "size MB"]
         lines += ["", f"- changes: {done}", f"- database: {size[0][1]:.0f} MB at the start, {size[-1][1]:.0f} MB at the end; largest tables: {biggest}"]
         ha.check_logs()
