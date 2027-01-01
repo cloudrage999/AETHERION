@@ -37,10 +37,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
       - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6.5.0
-        with: { go-version-file: go.mod }
+        with: { go-version-file: go.mod, cache: false }
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
-        with: { node-version: 22 }
+        with: { node-version: 22, package-manager-cache: false }
       - name: govulncheck (reachable Go vulnerabilities fail the release)
         run: go run golang.org/x/vuln/cmd/govulncheck@v1.1.4 ./...
       - name: npm audit of the console's runtime packages (high and critical fail the release)
@@ -57,10 +59,12 @@ jobs:
       attestations: write
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
       - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6.5.0
-        with: { go-version-file: go.mod }
+        with: { go-version-file: go.mod, cache: false }
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
-        with: { node-version: 22 }
+        with: { node-version: 22, package-manager-cache: false }
       - name: Build binaries
         run: |
           set -euo pipefail
@@ -119,6 +123,8 @@ jobs:
         image: [aetherd, aeth-worker, aeth]
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
       - uses: docker/setup-qemu-action@c7c53464625b32c7a7e944ae62b3e17d2b600130 # v3.7.0
       - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
       - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3.7.0
@@ -146,7 +152,10 @@ jobs:
         if: env.PUBLISH == 'true'
       - name: Sign the image by digest
         if: env.PUBLISH == 'true'
-        run: cosign sign --yes "${{ steps.name.outputs.ref }}@${{ steps.build.outputs.digest }}"
+        run: cosign sign --yes "${STEPS_NAME_OUTPUTS_REF}@${STEPS_BUILD_OUTPUTS_DIGEST}"
+        env:
+          STEPS_NAME_OUTPUTS_REF: ${{ steps.name.outputs.ref }}
+          STEPS_BUILD_OUTPUTS_DIGEST: ${{ steps.build.outputs.digest }}
       - name: Image provenance
         if: env.PUBLISH == 'true'
         uses: actions/attest-build-provenance@96278af6caaf10aea03fd8d33a09a777ca52d62f # v3.2.0

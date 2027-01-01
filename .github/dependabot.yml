@@ -3,6 +3,7 @@ updates:
   - package-ecosystem: gomod
     directory: /
     schedule: { interval: weekly }
+    cooldown: { default-days: 7 } # a hijacked release is usually found within days; security updates do not wait
     groups:
       # client-go, cli-runtime, api and apimachinery are released together and must move together.
       kubernetes: { patterns: ["k8s.io/*", "sigs.k8s.io/*"] }
@@ -10,11 +11,14 @@ updates:
   - package-ecosystem: npm
     directory: /web
     schedule: { interval: weekly }
+    cooldown: { default-days: 7 } # a hijacked release is usually found within days; security updates do not wait
     groups:
       web: { patterns: ["*"] }
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: weekly }
+    cooldown: { default-days: 7 } # a hijacked release is usually found within days; security updates do not wait
   - package-ecosystem: docker
     directory: /
     schedule: { interval: weekly }
+    cooldown: { default-days: 7 } # a hijacked release is usually found within days; security updates do not wait
