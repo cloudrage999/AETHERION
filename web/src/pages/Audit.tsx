@@ -39,7 +39,7 @@ export default function Audit() {
         </div>
       )}
       {verify.error && <ErrorBox error={verify.error} />}
-      <Card bodyClass="p-0" title="Entries" actions={<input className="input h-8 w-56 text-xs" value={action} onChange={(e) => setAction(e.target.value)} placeholder="Filter by action, e.g. change.approved" />}>
+      <Card bodyClass="p-0" title="Entries" actions={<input className="input h-8 w-56 text-xs" value={action} onChange={(e) => setAction(e.target.value)} placeholder="Filter by action, e.g. change.approve" />}>
         {list.isPending ? <Spinner /> : list.error ? <div className="p-4"><ErrorBox error={list.error} /></div> : rows.length === 0 ? <Empty title="No entries" /> : (
           <div className="overflow-x-auto" tabIndex={0} aria-label="Audit records">
             <table className="table-base">

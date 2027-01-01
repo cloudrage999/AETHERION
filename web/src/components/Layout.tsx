@@ -88,7 +88,6 @@ function Shell({ base }: { base: string }) {
   const { slug, org } = useOrg();
   const { me, logout, can } = useAuth();
   const { t, num } = useI18n();
-  const navigate = useNavigate();
   const [palette, setPalette] = useState(false);
   const meta = useQuery({ queryKey: ["meta"], queryFn: () => api.get<Meta>("/meta"), staleTime: 300_000 });
   const attention = useQuery({ queryKey: [slug, "attention"], queryFn: () => api.get<Attention>(`/orgs/${slug}/attention`), refetchInterval: 30_000 });
@@ -163,10 +162,7 @@ function Shell({ base }: { base: string }) {
               title={t("Sign out")}
               aria-label={t("Sign out")}
               className="rounded-md p-1.5 text-ink-400 hover:bg-white/10 hover:text-white"
-              onClick={async () => {
-                await logout();
-                navigate("/login");
-              }}
+              onClick={() => void logout()} // without a session the router shows the sign-in page
             >
               <LogOut className="size-4" />
             </button>
