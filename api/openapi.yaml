@@ -499,6 +499,10 @@ paths:
       operationId: decide
       tags: [changes]
       summary: Approve (separation of duties - the requester cannot approve)
+      description: >-
+        The approval is given for the plan on record (plan_digest). If that plan expired or the connection was edited
+        since, no approval is recorded: the change returns with status planning and must be reviewed again. Service
+        accounts cannot approve.
       x-permission: change:approve
       requestBody: { content: { application/json: { schema: { type: object, properties: { comment: { type: string } } } } } }
       responses:
@@ -8641,12 +8645,16 @@ components:
         requester_email: { type: string }
         run_id: { type: string }
         evidence_id: { type: string }
+        plan_digest: { type: string, description: "Identifies the plan. Approvals are given for it, and execution is held to it." }
+        plan_expires_at: { type: string, format: date-time, description: "Until when this plan can be approved. Approving later plans the change again." }
+        replans: { type: integer, description: "Times the plan went stale (target moved, connection edited, plan expired) and was made again." }
+        execution: { type: string, enum: [not_started, not_executed, running, reported, failed, unknown], description: "What is known about the apply step. not_executed: it ended before the target was touched. unknown: nobody reported back, so the status comes from verification." }
         origin: { type: string, enum: [user, environment_apply, environment_teardown] }
         environment_id: { type: string }
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }
         timeline: { type: array, items: { type: object, properties: { from: { type: string }, to: { type: string }, actor: { type: string }, note: { type: string }, at: { type: string, format: date-time } } } }
-        approvals: { type: array, items: { type: object, properties: { decided_by: { type: string }, email: { type: string }, decision: { type: string }, comment: { type: string }, decided_at: { type: string, format: date-time } } } }
+        approvals: { type: array, items: { type: object, properties: { decided_by: { type: string }, email: { type: string }, decision: { type: string }, comment: { type: string }, decided_at: { type: string, format: date-time }, plan_digest: { type: string }, invalidated_at: { type: string, format: date-time, description: "Set when the approved plan went stale; the decision no longer counts." } } } }
     BlueprintInput:
       type: object
       description: Provide either `spec` (JSON object) or `source` (YAML or JSON text).

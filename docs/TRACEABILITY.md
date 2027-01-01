@@ -62,8 +62,8 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-SEC-003` | Policy-as-code with embedded OPA/Rego engine | 🟡 prototype |  | `internal/api/policy_e2e_test.go#TestRegoChangePolicies`<br/>`internal/policy/policy_test.go#TestCompileRefuses`<br/>`internal/policy/policy.go`<br/>`internal/change/change.go` |
 | `CAP-SEC-004` | Policy simulation and decision explanation | 🟡 prototype |  | `internal/api/e2e_test.go#TestVerticalSlice` |
 | `CAP-SEC-005` | Relationship-based authorization (OpenFGA or equivalent) when justified | 🟡 prototype |  | `internal/api/relauthz_e2e_test.go#TestRelationshipAuthz` |
-| `CAP-SEC-006` | Separation of duties (requester cannot approve) | 🟡 prototype |  | `internal/authz/authz_test.go#TestSeparationOfDuties`<br/>`internal/api/e2e_test.go#TestVerticalSlice` |
-| `CAP-SEC-007` | Approval workflows with role requirements by risk | 🟡 prototype |  | `internal/api/e2e_test.go#TestVerticalSlice` |
+| `CAP-SEC-006` | Separation of duties (requester cannot approve) | 🟡 prototype |  | `internal/authz/authz_test.go#TestSeparationOfDuties`<br/>`internal/api/e2e_test.go#TestVerticalSlice`<br/>`internal/api/change_integrity_e2e_test.go#TestOnlyPeopleApprove` |
+| `CAP-SEC-007` | Approval workflows with role requirements by risk | 🟡 prototype |  | `internal/api/e2e_test.go#TestVerticalSlice`<br/>`internal/api/change_integrity_e2e_test.go#TestApprovalHoldsOnlyForItsPlan`<br/>`docs/guides/change-approvals.md` |
 | `CAP-SEC-008` | Tamper-evident hash-chained audit log | 🟡 prototype |  | `internal/api/e2e_test.go#TestVerticalSlice` |
 | `CAP-SEC-009` | Audit chain verification tool | 🟡 prototype |  | `internal/api/e2e_test.go#TestVerticalSlice` |
 | `CAP-SEC-010` | Audit export and external anchoring | 🟡 prototype |  | `internal/compliance/compliance.go`<br/>`pkg/auditexport/auditexport.go`<br/>`pkg/auditexport/auditexport_test.go`<br/>`internal/api/compliance_e2e_test.go#TestCompliance` |

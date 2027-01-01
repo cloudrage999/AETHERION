@@ -96,6 +96,14 @@ export default function ChangeDetail() {
 
       <Stepper idx={st.idx} failedAt={st.failedAt} live={!terminal.includes(c.status)} />
 
+      {terminal.includes(c.status) && (c.execution === "unknown" || (c.execution === "not_executed" && c.status === "failed")) && (
+        <p className="panel p-4 text-[13px] text-ink-200">
+          {c.execution === "unknown"
+            ? "The worker never reported back from the apply step. This result comes from checking the target afterwards."
+            : "Nothing was executed: the change ended before the target was touched."}
+        </p>
+      )}
+
       {canDecide && (
         <div className="panel border-amber-400/25 bg-amber-400/[0.04] p-4">
           <div className="flex flex-wrap items-start gap-4">
@@ -106,6 +114,8 @@ export default function ChangeDetail() {
                 Policy requires {c.policy?.min_approvals ?? 1} approval{(c.policy?.min_approvals ?? 1) > 1 ? "s" : ""}
                 {c.policy?.required_roles?.length ? ` from ${c.policy.required_roles.join(", ")}` : ""}. Review the plan, blast radius and risk below.
               </p>
+              {c.replans > 0 && <p className="mt-1 text-[12.5px] text-amber-200">The plan changed since this change was first planned ({c.replans}×). Earlier approvals do not count, so review the plan again.</p>}
+              {c.plan_expires_at && <p className="mt-1 text-[12.5px] text-ink-400">This plan can be approved until {dateTime(c.plan_expires_at)}.</p>}
               {isRequester && <p className="mt-1 text-[12.5px] text-amber-200">Separation of duties: you requested this change, so you cannot approve it.</p>}
               <input className="input mt-3" value={comment} onChange={(e) => setComment(e.target.value)} placeholder="Comment (recorded in audit and evidence)" />
             </div>
@@ -183,9 +193,10 @@ export default function ChangeDetail() {
                 <ul className="space-y-2">
                   {c.approvals.map((a, i) => (
                     <li key={i} className="flex items-center gap-3 text-[13px]">
-                      <StatusBadge status={a.decision === "approve" ? "approved" : "rejected"} />
+                      <StatusBadge status={a.invalidated_at ? "superseded" : a.decision} />
                       <span className="text-ink-100">{a.email}</span>
                       {a.comment && <span className="text-ink-400">“{a.comment}”</span>}
+                      {a.invalidated_at && <span className="text-xs text-ink-500">given for an earlier plan, no longer counts</span>}
                       <span className="ms-auto text-xs text-ink-500">{dateTime(a.decided_at)}</span>
                     </li>
                   ))}

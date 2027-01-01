@@ -191,7 +191,7 @@ var checks = []check{
 			}
 			bad, err := count(ctx, tx, `SELECT count(*) FROM change_requests c WHERE c.environment='production' AND c.created_at > now()-interval '90 days'
 				AND c.status IN ('executing','executed','verifying','succeeded','verification_failed','inconclusive','failed','partially_applied')
-				AND NOT EXISTS (SELECT 1 FROM approvals a WHERE a.change_id=c.id AND a.decision='approved' AND a.decided_by<>c.requested_by)`)
+				AND NOT EXISTS (SELECT 1 FROM approvals a WHERE a.change_id=c.id AND a.decision='approved' AND a.invalidated_at IS NULL AND a.decided_by<>c.requested_by)`)
 			return passIf(bad == 0), fmt.Sprintf("%d of %d production change(s) lack an independent approval", bad, total), map[string]any{"executed": total, "unapproved": bad}, err
 		}},
 	{id: "CHG-2", title: "Executed changes recorded verification evidence", category: "Change",

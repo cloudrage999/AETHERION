@@ -248,7 +248,7 @@ func (s *Server) createEnvironment(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	// Installing an environment creates changes on the caller's behalf.
-	if d := authz.Check(authz.Subject{Role: t.Role, Scopes: t.scopes()}, authz.ChangeCreate); !d.Allowed {
+	if d := authz.Check(t.subject(), authz.ChangeCreate); !d.Allowed {
 		httpx.Fail(w, r, httpx.Errorf(403, "forbidden", "%s", d.Reason))
 		return
 	}
@@ -363,7 +363,7 @@ func (s *Server) promoteEnvironment(w http.ResponseWriter, r *http.Request) {
 	if t == nil {
 		return
 	}
-	if d := authz.Check(authz.Subject{Role: t.Role, Scopes: t.scopes()}, authz.ChangeCreate); !d.Allowed {
+	if d := authz.Check(t.subject(), authz.ChangeCreate); !d.Allowed {
 		httpx.Fail(w, r, httpx.Errorf(403, "forbidden", "%s", d.Reason))
 		return
 	}
@@ -477,7 +477,7 @@ func (s *Server) changeEnvironmentRevision(w http.ResponseWriter, r *http.Reques
 	if t == nil {
 		return
 	}
-	if d := authz.Check(authz.Subject{Role: t.Role, Scopes: t.scopes()}, authz.ChangeCreate); !d.Allowed {
+	if d := authz.Check(t.subject(), authz.ChangeCreate); !d.Allowed {
 		httpx.Fail(w, r, httpx.Errorf(403, "forbidden", "%s", d.Reason))
 		return
 	}
@@ -601,7 +601,7 @@ func (s *Server) startBlueprintTest(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	for _, p := range []string{authz.EnvironmentWrite, authz.ChangeCreate} {
-		if d := authz.Check(authz.Subject{Role: t.Role, Scopes: t.scopes()}, p); !d.Allowed {
+		if d := authz.Check(t.subject(), p); !d.Allowed {
 			httpx.Fail(w, r, httpx.Errorf(403, "forbidden", "%s", d.Reason))
 			return
 		}

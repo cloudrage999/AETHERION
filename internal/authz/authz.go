@@ -136,6 +136,9 @@ func RoleNames() []string {
 type Subject struct {
 	Role   string
 	Scopes []string // nil for sessions; API tokens restrict permissions to their scopes
+	// Service marks a service account or an AI agent. Approvals are decisions by people: whoever
+	// can create a service account could otherwise approve their own requests through it.
+	Service bool
 }
 
 // Decision is an authorization outcome with a reason.
@@ -153,6 +156,9 @@ func Check(s Subject, perm string) Decision {
 	}
 	if !slices.Contains(perms, perm) {
 		return Decision{false, perm, "role " + s.Role + " lacks " + perm}
+	}
+	if s.Service && strings.HasSuffix(perm, ":approve") {
+		return Decision{false, perm, "service accounts and agents cannot approve; an approval is a decision by a person"}
 	}
 	if s.Scopes != nil && !ScopeAllows(s.Scopes, perm) {
 		return Decision{false, perm, "token scopes do not include " + perm}

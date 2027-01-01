@@ -677,7 +677,7 @@ func (s *Service) AuthorizeToolCall(ctx context.Context, tx pgx.Tx, tenantID, ce
 	if !slices.Contains(a.Tools, t.Name) {
 		deny = append(deny, "tool "+t.Name+" is not granted to this agent")
 	}
-	if t.Permission != "" && !authz.Check(authz.Subject{Role: a.Role, Scopes: a.Scopes}, t.Permission).Allowed {
+	if t.Permission != "" && !authz.Check(authz.Subject{Role: a.Role, Scopes: a.Scopes, Service: true}, t.Permission).Allowed {
 		deny = append(deny, "agent's role and scopes do not grant "+t.Permission)
 	}
 	if riskIx[t.Risk] > riskIx[a.MaxRisk] {

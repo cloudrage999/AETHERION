@@ -401,6 +401,7 @@ docs/           vision, ADRs, architecture, security, guides, generated catalog
 - [Server-to-server transfers](docs/guides/transfers.md)
 - [External event bus (Kafka, NATS)](docs/guides/event-bus.md)
 - [SDKs (Go, Python, TypeScript)](docs/guides/sdks.md)
+- [Change approvals and outcomes](docs/guides/change-approvals.md)
 - [Change policies in Rego (OPA)](docs/guides/change-policies.md)
 - [Load testing with k6 and CPU profiles from perf](docs/guides/load-testing.md)
 - [API contract testing](docs/guides/contract-testing.md)

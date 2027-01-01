@@ -72,7 +72,7 @@ func (s *Server) orgRel(w http.ResponseWriter, r *http.Request, perm, relation, 
 	if t == nil {
 		return nil
 	}
-	d := authz.Check(authz.Subject{Role: t.Role, Scopes: t.scopes()}, perm)
+	d := authz.Check(t.subject(), perm)
 	if s.RelAuthz == nil || (t.P.Kind == "api_token" && !authz.ScopeAllows(t.scopes(), perm)) {
 		if !d.Allowed {
 			s.deny(w, r, t, perm, d.Reason, 403)

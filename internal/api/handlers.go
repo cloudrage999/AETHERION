@@ -203,7 +203,7 @@ func (s *Server) summary(w http.ResponseWriter, r *http.Request) {
 		q(`SELECT count(*) FROM change_requests WHERE status='awaiting_approval'`, &pending)
 		q(`SELECT count(*) FROM change_requests WHERE status IN ('planning','approved','executing','executed','verifying')`, &running)
 		q(`SELECT count(*) FROM change_requests WHERE status='succeeded'`, &succeeded)
-		q(`SELECT count(*) FROM change_requests WHERE status IN ('failed','verification_failed','inconclusive','policy_denied')`, &failed)
+		q(`SELECT count(*) FROM change_requests WHERE status IN ('failed','verification_failed','inconclusive','policy_denied','partially_applied')`, &failed)
 		q(`SELECT count(*) FROM projects`, &projects)
 		if err != nil {
 			return err

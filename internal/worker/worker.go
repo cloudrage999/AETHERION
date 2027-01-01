@@ -248,9 +248,19 @@ func (w *Worker) process(parent context.Context, job *jobs.Job, lease time.Durat
 	if ok, wait := w.Breaker.Allow(key); !ok {
 		err = provider.RateLimited(fmt.Sprintf("circuit open for connection %s after repeated failures; retrying in %s", key, wait.Round(time.Second)), wait, nil)
 		err = provider.WithCode(err, provider.CodeUnavailable)
+		if job.Kind == jobs.KindChangeApply {
+			err = &notExecuted{err}
+		}
 	} else {
 		result, err = w.execute(ctx, job)
 		w.Breaker.Record(key, err)
+		if err != nil && ctx.Err() != nil {
+			// Stopped by the job timeout or by shutdown, whatever the provider made of it.
+			var ne *notExecuted
+			if !errors.As(err, &ne) {
+				err = provider.WithCode(provider.Transient("the step was stopped before it finished", err), provider.CodeTimeout)
+			}
+		}
 	}
 	cancel()
 	w.progress.Delete(job.ID)
@@ -270,6 +280,10 @@ func (w *Worker) process(parent context.Context, job *jobs.Job, lease time.Durat
 		err = provider.Transient("the step ran but its result was refused", rerr)
 	}
 	n := provider.Normalize(err)
+	var ne *notExecuted
+	if errors.As(err, &ne) {
+		n.Code = jobs.CodeNotExecuted
+	}
 	log.Warn("job failed", "class", n.Class, "code", n.Code, "err", err, "duration_ms", time.Since(start).Milliseconds())
 	body := map[string]any{"class": n.Class, "code": n.Code, "message": err.Error(), "retry_after_ms": n.RetryAfter.Milliseconds()}
 	if rerr := w.report(job.ID, "fail", body, lost); rerr != nil {
@@ -383,18 +397,17 @@ func (w *Worker) executeJob(ctx context.Context, job *jobs.Job) (any, error) {
 		if err := json.Unmarshal(job.Input, &in); err != nil {
 			return nil, provider.Permanent("bad input", err)
 		}
+		if job.Kind == jobs.KindChangeApply {
+			return w.applyChange(ctx, job, in)
+		}
 		p, conn, err := w.connection(ctx, job, in.Connection)
 		if err != nil {
 			return nil, err
 		}
-		switch job.Kind {
-		case jobs.KindChangePlan:
+		if job.Kind == jobs.KindChangePlan {
 			return p.Plan(ctx, conn, in.Request)
-		case jobs.KindChangeApply:
-			return p.Apply(ctx, conn, in.Request)
-		default:
-			return p.Verify(ctx, conn, in.Request)
 		}
+		return p.Verify(ctx, conn, in.Request)
 	case jobs.KindBackupRun:
 		return w.runBackup(ctx, job)
 	case jobs.KindRestoreRun:
@@ -455,6 +468,56 @@ func (w *Worker) executeJob(ctx context.Context, job *jobs.Job) (any, error) {
 		return w.runRepoInit(ctx, job)
 	}
 	return nil, provider.Permanent("unknown job kind "+job.Kind, nil)
+}
+
+// notExecuted marks a failure of change.apply that happened before the provider was asked to
+// change anything.
+type notExecuted struct{ err error }
+
+func (e *notExecuted) Error() string { return "nothing was executed: " + e.err.Error() }
+func (e *notExecuted) Unwrap() error { return e.err }
+
+// applyChange runs an approved change. Everything up to Apply (credentials, egress checks, the
+// fresh plan) only reads, so it is retried here; Apply itself is called once. The target is
+// planned again right before Apply: if the result is not the approved plan, nothing is run and the
+// new plan goes back to be decided on.
+func (w *Worker) applyChange(ctx context.Context, job *jobs.Job, in jobs.ChangeInput) (any, error) {
+	var p provider.Provider
+	var conn provider.Connection
+	var fresh *provider.Plan
+	prepare := func() error {
+		var err error
+		if p, conn, err = w.connection(ctx, job, in.Connection); err != nil || in.PlanDigest == "" {
+			return err
+		}
+		fresh, err = p.Plan(ctx, conn, in.Request)
+		return err
+	}
+	for try := 1; ; try++ {
+		err := prepare()
+		if err == nil {
+			break
+		}
+		if try == 3 || provider.Normalize(err).Class != provider.ClassTransient {
+			return nil, &notExecuted{err}
+		}
+		select {
+		case <-ctx.Done():
+			return nil, &notExecuted{err}
+		case <-time.After(w.Cfg.PollInterval * time.Duration(try)):
+		}
+	}
+	if fresh != nil && fresh.Digest() != in.PlanDigest {
+		if fresh.Noop {
+			return &jobs.ChangeApplyResult{ApplyResult: provider.ApplyResult{Output: []string{"the target reached the desired state by itself after approval; nothing was run"}}}, nil
+		}
+		return &jobs.ChangeApplyResult{StalePlan: fresh}, nil
+	}
+	ar, err := p.Apply(ctx, conn, in.Request)
+	if err != nil {
+		return nil, err
+	}
+	return &jobs.ChangeApplyResult{ApplyResult: *ar}, nil
 }
 
 // runWorkspace executes one developer-workspace action on its host.
