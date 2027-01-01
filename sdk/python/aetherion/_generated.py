@@ -176,6 +176,10 @@ class _Operations:
         """Approve a compatible replacement (someone other than the planner) (POST /orgs/{org}/provider-replacements/{id}/approve)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/provider-replacements/{_q(id, safe='')}/approve", query, None)
 
+    def approve_update(self, id, query=None):
+        """Approve an update that another platform administrator asked for; the requester may only when there is no other, and the record says so (POST /platform/updates/{id}/approve)"""
+        return self.request("POST", f"/platform/updates/{_q(id, safe='')}/approve", query, None)
+
     def architecture(self, org, query=None):
         """Layered architecture view of services, their dependencies, entities and APIs (GET /orgs/{org}/architecture)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/architecture", query, None)
@@ -259,6 +263,10 @@ class _Operations:
     def cancel_transfer(self, org, id, query=None):
         """Cancel a running transfer (POST /orgs/{org}/transfers/{id}/cancel)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/transfers/{_q(id, safe='')}/cancel", query, None)
+
+    def cancel_update(self, id, query=None, body=None):
+        """Close an update that is not made or was undone, with a reason (platform administrators) (POST /platform/updates/{id}/cancel)"""
+        return self.request("POST", f"/platform/updates/{_q(id, safe='')}/cancel", query, body)
 
     def canonical_entities(self, org, kind, query=None):
         """List the entities of one canonical kind with canonical ids and sources (GET /orgs/{org}/canonical/kinds/{kind})"""
@@ -1668,6 +1676,10 @@ class _Operations:
         """A tree migration with its last inventory, last verification and file counts (GET /orgs/{org}/tree-migrations/{id})"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/tree-migrations/{_q(id, safe='')}", query, None)
 
+    def get_update(self, id, query=None):
+        """One update with its checks or its result (platform administrators) (GET /platform/updates/{id})"""
+        return self.request("GET", f"/platform/updates/{_q(id, safe='')}", query, None)
+
     def get_verification(self, org, id, vid, query=None):
         """Read one external verification (GET /orgs/{org}/deployments/{id}/verifications/{vid})"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/deployments/{_q(id, safe='')}/verifications/{_q(vid, safe='')}", query, None)
@@ -2476,6 +2488,10 @@ class _Operations:
         """Known-unknowns register (GET /orgs/{org}/unknowns)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/unknowns", query, None)
 
+    def list_updates(self, query=None):
+        """Updates of this installation, newest first, with the version that runs and the checks of an open update (platform administrators) (GET /platform/updates)"""
+        return self.request("GET", f"/platform/updates", query, None)
+
     def list_verifications(self, org, id, query=None):
         """List a deployment's external verifications with their probe results (GET /orgs/{org}/deployments/{id}/verifications)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/deployments/{_q(id, safe='')}/verifications", query, None)
@@ -2996,6 +3012,10 @@ class _Operations:
         """Request approval from another member (POST /orgs/{org}/work/items/{key}/approvals)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/work/items/{_q(key, safe='')}/approvals", query, body)
 
+    def request_update(self, query=None, body=None):
+        """Ask for an update of this installation to an exact version; one can be open at a time. AETHERION installs nothing itself (platform administrators) (POST /platform/updates)"""
+        return self.request("POST", f"/platform/updates", query, body)
+
     def reset_second_factor(self, query=None, body=None):
         """Remove the second factor of someone who lost it and end their sessions (platform administrators) (POST /platform/second-factor/reset)"""
         return self.request("POST", f"/platform/second-factor/reset", query, body)
@@ -3256,6 +3276,10 @@ class _Operations:
         """Acknowledge, reopen or resolve an unknown (POST /orgs/{org}/unknowns/{id}/status)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/unknowns/{_q(id, safe='')}/status", query, body)
 
+    def set_update_backup(self, id, query=None, body=None):
+        """Name the backup to go back to, by the manifest.json that scripts/backup.sh writes (platform administrators) (PUT /platform/updates/{id}/backup)"""
+        return self.request("PUT", f"/platform/updates/{_q(id, safe='')}/backup", query, body)
+
     def setup_idea_data(self, org, id, query=None, body=None):
         """Declare a product's data model: render its tables and OpenAPI contract and (unless dry run) create the tables in PostgreSQL and verify them (POST /orgs/{org}/product-ideas/{id}/data-models)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/product-ideas/{_q(id, safe='')}/data-models", query, body)
@@ -3383,6 +3407,10 @@ class _Operations:
     def start_transfer(self, org, query=None, body=None):
         """Start a worker-side transfer between two file-store connections (SFTP, SMB, WebDAV, S3) (POST /orgs/{org}/transfers)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/transfers", query, body)
+
+    def start_update(self, id, query=None, body=None):
+        """Record that a person installs the update now. The checks run again; one that blocks needs a reason. New changes wait, for 30 minutes at most, until the new version has checked itself (platform administrators) (POST /platform/updates/{id}/start)"""
+        return self.request("POST", f"/platform/updates/{_q(id, safe='')}/start", query, body)
 
     def start_work_import(self, org, query=None, body=None):
         """Import (or dry-run) a Gitea/Forgejo repository's milestones, issues with comments and wiki pages into work items and knowledge-center documents; re-runnable without duplicates (POST /orgs/{org}/work/imports)"""

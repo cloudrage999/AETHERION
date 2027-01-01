@@ -21,6 +21,9 @@
    "OCI registry"
   ]
  },
+ "CAP-ADM-007": {
+  "level": "platform"
+ },
  "CAP-AIC-001": {
   "level": "real",
   "systems": [

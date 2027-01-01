@@ -6632,6 +6632,84 @@ paths:
       summary: "Remove the installed subscription; the installation returns to community use (platform administrators)"
       responses:
         "200": { description: OK }
+  /platform/updates:
+    get:
+      operationId: listUpdates
+      tags: [platform]
+      summary: "Updates of this installation, newest first, with the version that runs and the checks of an open update (platform administrators)"
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: object, properties: { version: { type: string }, items: { type: array, items: { $ref: "#/components/schemas/PlatformUpdate" } } } } } } }
+        "403": { $ref: "#/components/responses/Error" }
+    post:
+      operationId: requestUpdate
+      tags: [platform]
+      summary: "Ask for an update of this installation to an exact version; one can be open at a time. AETHERION installs nothing itself (platform administrators)"
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [to_version, note], properties: { to_version: { type: string }, package: { type: string, description: "What gets installed: an image digest, a signed bundle, a release" }, note: { type: string } } } } } }
+      responses:
+        "201": { description: Requested, content: { application/json: { schema: { $ref: "#/components/schemas/PlatformUpdate" } } } }
+        "400": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /platform/updates/{id}:
+    parameters: [{ $ref: "#/components/parameters/id" }]
+    get:
+      operationId: getUpdate
+      tags: [platform]
+      summary: "One update with its checks or its result (platform administrators)"
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/PlatformUpdate" } } } }
+        "404": { $ref: "#/components/responses/Error" }
+  /platform/updates/{id}/backup:
+    parameters: [{ $ref: "#/components/parameters/id" }]
+    put:
+      operationId: setUpdateBackup
+      tags: [platform]
+      summary: "Name the backup to go back to, by the manifest.json that scripts/backup.sh writes (platform administrators)"
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [format, created_at, migrations, files], properties: { format: { type: string }, created_at: { type: string, format: date-time }, migrations: { type: string }, files: { type: object, additionalProperties: { type: string } } } } } } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/PlatformUpdate" } } } }
+        "400": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /platform/updates/{id}/approve:
+    parameters: [{ $ref: "#/components/parameters/id" }]
+    post:
+      operationId: approveUpdate
+      tags: [platform]
+      summary: "Approve an update that another platform administrator asked for; the requester may only when there is no other, and the record says so"
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/PlatformUpdate" } } } }
+        "400": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /platform/updates/{id}/start:
+    parameters: [{ $ref: "#/components/parameters/id" }]
+    post:
+      operationId: startUpdate
+      tags: [platform]
+      summary: "Record that a person installs the update now. The checks run again; one that blocks needs a reason. New changes wait, for 30 minutes at most, until the new version has checked itself (platform administrators)"
+      requestBody: { required: true, content: { application/json: { schema: { type: object, properties: { reason: { type: string, maxLength: 1000 } } } } } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/PlatformUpdate" } } } }
+        "400": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /platform/updates/{id}/cancel:
+    parameters: [{ $ref: "#/components/parameters/id" }]
+    post:
+      operationId: cancelUpdate
+      tags: [platform]
+      summary: "Close an update that is not made or was undone, with a reason (platform administrators)"
+      requestBody: { required: true, content: { application/json: { schema: { type: object, properties: { reason: { type: string, maxLength: 1000 } } } } } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/PlatformUpdate" } } } }
+        "400": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
   /orgs/{org}/correlations:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
@@ -9149,6 +9227,32 @@ components:
                   details: {}
                   request_id: { type: string }
   schemas:
+    PlatformUpdate:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        from_version: { type: string }
+        to_version: { type: string }
+        package: { type: string }
+        note: { type: string }
+        status: { type: string, enum: [requested, approved, installing, verified, failed, cancelled] }
+        requested_by: { type: string }
+        requested_at: { type: string, format: date-time }
+        approved_by: { type: string }
+        approved_at: { type: string, format: date-time }
+        approved_alone: { type: boolean, description: "The requester approved it because there was no other platform administrator" }
+        backup: { type: object }
+        started_by: { type: string }
+        started_at: { type: string, format: date-time }
+        start_checks: { type: array, items: { type: object, properties: { id: { type: string }, title: { type: string }, state: { type: string, enum: [pass, warn, block] }, detail: { type: string } } } }
+        waived_reason: { type: string, description: "Why it started although a check blocked" }
+        before: { type: object }
+        seen_at: { type: string, format: date-time, description: "When the new version first ran" }
+        finished_at: { type: string, format: date-time }
+        result: { type: array, items: { type: object, properties: { id: { type: string }, title: { type: string }, state: { type: string, enum: [pass, warn, block] }, detail: { type: string } } } }
+        closed_by: { type: string }
+        close_reason: { type: string }
+        checks: { type: array, items: { type: object, properties: { id: { type: string }, title: { type: string }, state: { type: string, enum: [pass, warn, block] }, detail: { type: string } } } }
     QualityGate:
       type: object
       required: [block_severity, block_categories, block_secrets, max_new_findings, required_categories, require_load_test, require_compatible_contracts, configured]

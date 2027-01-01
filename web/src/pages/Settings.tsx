@@ -9,6 +9,7 @@ import { useAuth } from "@/lib/auth";
 import { useOrg } from "@/lib/org";
 import type { Member, Page, ProjectDetail, Token } from "@/lib/types";
 import { AccessReviewsPanel, MemberActions, OrgSettingsPanel, PasswordPanel, SecondFactorReset, ProjectAdmin, SecretGrantsPanel, ServiceAccountsPanel, SessionsPanel } from "@/components/AdminPanels";
+import { UpdatesPanel } from "@/components/UpdatesPanel";
 import { SignInSettings } from "@/components/SignInSettings";
 import { SecondFactorPanel } from "@/components/SecondFactor";
 import { Modal } from "@/components/Modal";
@@ -47,7 +48,7 @@ export default function SettingsPage() {
       {tab === "projects" && <Projects />}
       {tab === "sessions" && <><PasswordPanel /><SecondFactorPanel /><SessionsPanel /></>}
       {tab === "reviews" && <AccessReviewsPanel />}
-      {tab === "secrets" && platformAdmin && <><SecretGrantsPanel /><SecondFactorReset /></>}
+      {tab === "secrets" && platformAdmin && <><UpdatesPanel /><SecretGrantsPanel /><SecondFactorReset /></>}
     </div>
   );
 }

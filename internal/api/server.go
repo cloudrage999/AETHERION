@@ -92,6 +92,7 @@ import (
 	"github.com/aetherion/aetherion/internal/supplychain"
 	"github.com/aetherion/aetherion/internal/tenancy"
 	"github.com/aetherion/aetherion/internal/transfer"
+	"github.com/aetherion/aetherion/internal/updates"
 	"github.com/aetherion/aetherion/internal/workflow"
 	"github.com/aetherion/aetherion/internal/workimport"
 	"github.com/aetherion/aetherion/internal/workload"
@@ -162,6 +163,7 @@ type Server struct {
 	Brokerage        *brokerage.Service
 	Transfers        *transfer.Service
 	License          *license.Service
+	Updates          *updates.Service
 	Observe          *observe.Service
 	DocBuilds        *docbuild.Service
 	MLOps            *mlops.Service
@@ -1122,6 +1124,13 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("DELETE /api/v1/platform/secret-grants/{id}", s.authn(s.removeSecretGrant))
 	mux.HandleFunc("GET /api/v1/platform/license", s.authn(s.getLicense))
 	mux.HandleFunc("PUT /api/v1/platform/license", s.authn(s.putLicense))
+	mux.HandleFunc("GET /api/v1/platform/updates", s.authn(s.listUpdates))
+	mux.HandleFunc("POST /api/v1/platform/updates", s.authn(s.requestUpdate))
+	mux.HandleFunc("GET /api/v1/platform/updates/{id}", s.authn(s.getUpdate))
+	mux.HandleFunc("PUT /api/v1/platform/updates/{id}/backup", s.authn(s.setUpdateBackup))
+	mux.HandleFunc("POST /api/v1/platform/updates/{id}/approve", s.authn(s.approveUpdate))
+	mux.HandleFunc("POST /api/v1/platform/updates/{id}/start", s.authn(s.startUpdate))
+	mux.HandleFunc("POST /api/v1/platform/updates/{id}/cancel", s.authn(s.cancelUpdate))
 	mux.HandleFunc("DELETE /api/v1/platform/license", s.authn(s.deleteLicense))
 	mux.HandleFunc("GET /api/v1/platform/workers", s.authn(s.listWorkers))
 	mux.HandleFunc("POST /api/v1/platform/workers/enrollments", s.authn(s.createWorkerEnrollment))

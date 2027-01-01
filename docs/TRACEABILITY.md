@@ -529,6 +529,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-ADM-004` | Platform diagnostics bundle | 🟡 prototype |  | `internal/api/diagnostics.go`<br/>`internal/api/kernel_e2e_test.go#TestDiagnosticsBundle` |
 | `CAP-ADM-005` | License and subscription management (non-billing) | 🟡 prototype |  | `pkg/license/license_test.go#TestSignVerifyEvaluate`<br/>`internal/api/license_e2e_test.go#TestLicense`<br/>`docs/guides/subscription.md` |
 | `CAP-ADM-006` | Offline signed updates | 🟡 prototype |  | `pkg/offline/offline_test.go#TestVerifyRejects`<br/>`pkg/offline/offline_test.go#TestApplyAndRollback`<br/>`pkg/offline/offline_test.go#TestLiveImagePush` |
+| `CAP-ADM-007` | Controlled updates of the installation (checks, approval, record, self-check) | 🟡 prototype |  | `internal/api/updates_e2e_test.go#TestPlatformUpdate`<br/>`internal/api/updates_e2e_test.go#TestPlatformUpdateFails`<br/>`scripts/controlled-update-test.sh`<br/>`docs/guides/controlled-updates.md` |
 | `CAP-NEX-001` | Living System Model: temporal resource graph with canonical IDs | 🟡 prototype |  | `internal/api/e2e_test.go#TestVerticalSlice` |
 | `CAP-NEX-002` | Living System Model: graph freshness and coverage indicators | 🟡 prototype |  | `internal/nexus/health.go`<br/>`internal/api/governance_e2e_test.go#TestInventoryGovernance` |
 | `CAP-NEX-003` | Change Intelligence: dependency and impact analysis | 🟡 prototype |  | `internal/api/e2e_test.go#TestVerticalSlice` |

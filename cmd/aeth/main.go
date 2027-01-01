@@ -218,6 +218,7 @@ Usage:
   aeth changes create --connection ID --op OPERATION [--param k=v ...] [--env ENV] [--title T] [--wait]
   aeth changes show ID | approve ID [--comment C] | reject ID | cancel ID | wait ID | start-now ID --comment REASON
   aeth windows [list|weekly|once|end]            maintenance windows: when approved changes may start
+  aeth updates [list|show|request|backup|approve|start|cancel]  updates of this installation, checked and recorded
   aeth standin [list|add|end]                    who approves in your place while you are away
   aeth emergency [list|take|show|end|approve|deny|review|members|allow|disallow]   emergency access
   aeth policies replay FILE.rego [--days N]      what a draft policy would have done to past changes
@@ -610,6 +611,8 @@ func main() {
 		cmdRemote(rest)
 	case "ssh":
 		cmdSSH(rest)
+	case "updates":
+		cmdUpdates(rest)
 	case "standin", "stand-in":
 		cmdStandIn(rest)
 	case "emergency":

@@ -73,6 +73,15 @@ jobs:
         run: |
           PGPASSWORD=postgres psql -h localhost -U postgres -c "CREATE DATABASE aether_upgrade"
           UPGRADE_DATABASE_URL="postgres://postgres:postgres@localhost:5432/aether_upgrade?sslmode=disable" scripts/upgrade-test.sh
+      - name: Controlled update with real programs and a real backup
+        run: |
+          # The runner's pg_dump is older than the server and refuses it, so the server's image does it.
+          mkdir -p "$RUNNER_TEMP/pg17"
+          printf '#!/bin/sh\nexec docker run --rm --network host -u "$(id -u)" -v /tmp:/tmp postgres:17-alpine pg_dump "$@"\n' > "$RUNNER_TEMP/pg17/pg_dump"
+          chmod +x "$RUNNER_TEMP/pg17/pg_dump"
+          export PATH="$RUNNER_TEMP/pg17:$PATH"
+          PGPASSWORD=postgres psql -h localhost -U postgres -c "CREATE DATABASE aether_update"
+          UPGRADE_DATABASE_URL="postgres://postgres:postgres@localhost:5432/aether_update?sslmode=disable" scripts/controlled-update-test.sh
       - name: Test tools (OpenLDAP slapd for directory sign-in, Graphviz for graph export)
         run: |
           sudo systemctl disable --now apparmor 2>/dev/null || true

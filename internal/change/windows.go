@@ -274,6 +274,9 @@ func (s *Service) start(ctx context.Context, tx pgx.Tx, tenantID, cellID string,
 		return err
 	}
 	if !slices.Contains(unwindowed, origin) {
+		if held, err := s.holdForUpdate(ctx, tx, tenantID, cellID, in.ChangeID); held || err != nil {
+			return err
+		}
 		ws, err := inForce(ctx, tx, tenantID, env)
 		if err != nil {
 			return err
@@ -286,6 +289,24 @@ func (s *Service) start(ctx context.Context, tx pgx.Tx, tenantID, cellID string,
 		}
 	}
 	return s.dispatchApply(ctx, tx, tenantID, cellID, in, actor)
+}
+
+// updatePause is the longest that an update of the installation holds changes, in case nobody
+// finishes it.
+const updatePause = "30 minutes"
+
+// holdForUpdate lets a change wait while a person installs a new version of AETHERION, so that
+// nothing starts that the switch would cut off. It is looked at again every minute.
+func (s *Service) holdForUpdate(ctx context.Context, tx pgx.Tx, tenantID, cellID, changeID string) (bool, error) {
+	var held, told bool
+	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM platform_updates WHERE cell_id=$1 AND status='installing' AND started_at>now()-$2::interval),
+		(SELECT scheduled_for IS NOT NULL FROM change_requests WHERE id=$3)`, cellID, updatePause, changeID).Scan(&held, &told); err != nil || !held {
+		return false, err
+	}
+	if _, err := tx.Exec(ctx, `UPDATE change_requests SET scheduled_for=now()+interval '1 minute', updated_at=now() WHERE id=$1`, changeID); err != nil || told {
+		return true, err
+	}
+	return true, s.event(ctx, tx, tenantID, cellID, changeID, StatusApproved, StatusApproved, "system", "a new version of AETHERION is being installed; the change starts when that is over")
 }
 
 func waits(env, name string, at time.Time) string {
@@ -329,6 +350,9 @@ func (s *Service) release(ctx context.Context, tx pgx.Tx, tenantID, cellID, chan
 		return err
 	}
 	if !outside {
+		if held, err := s.holdForUpdate(ctx, tx, tenantID, cellID, changeID); held || err != nil {
+			return err
+		}
 		ws, err := inForce(ctx, tx, tenantID, c.Environment)
 		if err != nil {
 			return err
