@@ -104,7 +104,7 @@ elif STEP == "new":
         if c["status"] not in ("new", "discovering"):
             break
         time.sleep(0.3)
-    check(c["status"] == "active", "a secret stored before the upgrade still opens for a connection", c["status"])
+    check(c["status"] == "connected", "a secret stored before the upgrade still opens for a connection", c["status"])
     check(settle(org, token, scale(org, token, conn, 8))["status"] == "succeeded", "new version: a change succeeded")
     v = call("GET", f"{org}/audit/verify", token=token)
     check(v["valid"] is True, "the audit chain is intact across both versions", v)
