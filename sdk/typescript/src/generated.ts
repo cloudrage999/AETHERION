@@ -267,6 +267,11 @@ export class AetherionClient {
     return this.request("POST", `/orgs/${enc(org)}/provider-replacements/${enc(id)}/approve`, query, undefined);
   }
 
+  /** Approve an update that another platform administrator asked for; the requester may only when there is no other, and the record says so (POST /platform/updates/{id}/approve) */
+  approveUpdate(id: string, query?: Query): Promise<any> {
+    return this.request("POST", `/platform/updates/${enc(id)}/approve`, query, undefined);
+  }
+
   /** Layered architecture view of services, their dependencies, entities and APIs (GET /orgs/{org}/architecture) */
   architecture(org: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/architecture`, query, undefined);
@@ -370,6 +375,11 @@ export class AetherionClient {
   /** Cancel a running transfer (POST /orgs/{org}/transfers/{id}/cancel) */
   cancelTransfer(org: string, id: string, query?: Query): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/transfers/${enc(id)}/cancel`, query, undefined);
+  }
+
+  /** Close an update that is not made or was undone, with a reason (platform administrators) (POST /platform/updates/{id}/cancel) */
+  cancelUpdate(id: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/platform/updates/${enc(id)}/cancel`, query, body);
   }
 
   /** List the entities of one canonical kind with canonical ids and sources (GET /orgs/{org}/canonical/kinds/{kind}) */
@@ -2132,6 +2142,11 @@ export class AetherionClient {
     return this.request("GET", `/orgs/${enc(org)}/tree-migrations/${enc(id)}`, query, undefined);
   }
 
+  /** One update with its checks or its result (platform administrators) (GET /platform/updates/{id}) */
+  getUpdate(id: string, query?: Query): Promise<any> {
+    return this.request("GET", `/platform/updates/${enc(id)}`, query, undefined);
+  }
+
   /** Read one external verification (GET /orgs/{org}/deployments/{id}/verifications/{vid}) */
   getVerification(org: string, id: string, vid: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/deployments/${enc(id)}/verifications/${enc(vid)}`, query, undefined);
@@ -3142,6 +3157,11 @@ export class AetherionClient {
     return this.request("GET", `/orgs/${enc(org)}/unknowns`, query, undefined);
   }
 
+  /** Updates of this installation, newest first, with the version that runs and the checks of an open update (platform administrators) (GET /platform/updates) */
+  listUpdates(query?: Query): Promise<any> {
+    return this.request("GET", `/platform/updates`, query, undefined);
+  }
+
   /** List a deployment's external verifications with their probe results (GET /orgs/{org}/deployments/{id}/verifications) */
   listVerifications(org: string, id: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/deployments/${enc(id)}/verifications`, query, undefined);
@@ -3792,6 +3812,11 @@ export class AetherionClient {
     return this.request("POST", `/orgs/${enc(org)}/work/items/${enc(key)}/approvals`, query, body);
   }
 
+  /** Ask for an update of this installation to an exact version; one can be open at a time. AETHERION installs nothing itself (platform administrators) (POST /platform/updates) */
+  requestUpdate(query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/platform/updates`, query, body);
+  }
+
   /** Remove the second factor of someone who lost it and end their sessions (platform administrators) (POST /platform/second-factor/reset) */
   resetSecondFactor(query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/platform/second-factor/reset`, query, body);
@@ -4117,6 +4142,11 @@ export class AetherionClient {
     return this.request("POST", `/orgs/${enc(org)}/unknowns/${enc(id)}/status`, query, body);
   }
 
+  /** Name the backup to go back to, by the manifest.json that scripts/backup.sh writes (platform administrators) (PUT /platform/updates/{id}/backup) */
+  setUpdateBackup(id: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("PUT", `/platform/updates/${enc(id)}/backup`, query, body);
+  }
+
   /** Declare a product's data model: render its tables and OpenAPI contract and (unless dry run) create the tables in PostgreSQL and verify them (POST /orgs/{org}/product-ideas/{id}/data-models) */
   setupIdeaData(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/product-ideas/${enc(id)}/data-models`, query, body);
@@ -4275,6 +4305,11 @@ export class AetherionClient {
   /** Start a worker-side transfer between two file-store connections (SFTP, SMB, WebDAV, S3) (POST /orgs/{org}/transfers) */
   startTransfer(org: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/transfers`, query, body);
+  }
+
+  /** Record that a person installs the update now. The checks run again; one that blocks needs a reason. New changes wait, for 30 minutes at most, until the new version has checked itself (platform administrators) (POST /platform/updates/{id}/start) */
+  startUpdate(id: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/platform/updates/${enc(id)}/start`, query, body);
   }
 
   /** Import (or dry-run) a Gitea/Forgejo repository's milestones, issues with comments and wiki pages into work items and knowledge-center documents; re-runnable without duplicates (POST /orgs/{org}/work/imports) */
@@ -5316,6 +5351,50 @@ export interface Param {
   name?: string;
   required?: boolean;
   type?: "string" | "int" | "number" | "bool";
+}
+
+export interface PlatformUpdate {
+  /** The requester approved it because there was no other platform administrator */
+  approved_alone?: boolean;
+  approved_at?: string;
+  approved_by?: string;
+  backup?: Record<string, unknown>;
+  before?: Record<string, unknown>;
+  checks?: Array<{
+    detail?: string;
+    id?: string;
+    state?: "pass" | "warn" | "block";
+    title?: string;
+  }>;
+  close_reason?: string;
+  closed_by?: string;
+  finished_at?: string;
+  from_version?: string;
+  id?: string;
+  note?: string;
+  package?: string;
+  requested_at?: string;
+  requested_by?: string;
+  result?: Array<{
+    detail?: string;
+    id?: string;
+    state?: "pass" | "warn" | "block";
+    title?: string;
+  }>;
+  /** When the new version first ran */
+  seen_at?: string;
+  start_checks?: Array<{
+    detail?: string;
+    id?: string;
+    state?: "pass" | "warn" | "block";
+    title?: string;
+  }>;
+  started_at?: string;
+  started_by?: string;
+  status?: "requested" | "approved" | "installing" | "verified" | "failed" | "cancelled";
+  to_version?: string;
+  /** Why it started although a check blocked */
+  waived_reason?: string;
 }
 
 export interface Policy {

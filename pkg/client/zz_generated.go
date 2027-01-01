@@ -303,6 +303,13 @@ func (c *Client) ApproveReplacement(ctx context.Context, org string, id string, 
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/provider-replacements/"+url.PathEscape(id)+"/approve", query, nil)
 }
 
+// ApproveUpdate: Approve an update that another platform administrator asked for; the requester may only when there is no other, and the record says so
+//
+// POST /platform/updates/{id}/approve
+func (c *Client) ApproveUpdate(ctx context.Context, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "POST", "/platform/updates/"+url.PathEscape(id)+"/approve", query, nil)
+}
+
 // Architecture: Layered architecture view of services, their dependencies, entities and APIs
 //
 // GET /orgs/{org}/architecture
@@ -448,6 +455,13 @@ func (c *Client) CancelTrainingRun(ctx context.Context, org string, id string, q
 // POST /orgs/{org}/transfers/{id}/cancel
 func (c *Client) CancelTransfer(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/transfers/"+url.PathEscape(id)+"/cancel", query, nil)
+}
+
+// CancelUpdate: Close an update that is not made or was undone, with a reason (platform administrators)
+//
+// POST /platform/updates/{id}/cancel
+func (c *Client) CancelUpdate(ctx context.Context, id string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/platform/updates/"+url.PathEscape(id)+"/cancel", query, body)
 }
 
 // CanonicalEntities: List the entities of one canonical kind with canonical ids and sources
@@ -2914,6 +2928,13 @@ func (c *Client) GetTreeMigration(ctx context.Context, org string, id string, qu
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/tree-migrations/"+url.PathEscape(id)+"", query, nil)
 }
 
+// GetUpdate: One update with its checks or its result (platform administrators)
+//
+// GET /platform/updates/{id}
+func (c *Client) GetUpdate(ctx context.Context, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/platform/updates/"+url.PathEscape(id)+"", query, nil)
+}
+
 // GetVerification: Read one external verification
 //
 // GET /orgs/{org}/deployments/{id}/verifications/{vid}
@@ -4328,6 +4349,13 @@ func (c *Client) ListUnknowns(ctx context.Context, org string, query url.Values)
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/unknowns", query, nil)
 }
 
+// ListUpdates: Updates of this installation, newest first, with the version that runs and the checks of an open update (platform administrators)
+//
+// GET /platform/updates
+func (c *Client) ListUpdates(ctx context.Context, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/platform/updates", query, nil)
+}
+
 // ListVerifications: List a deployment's external verifications with their probe results
 //
 // GET /orgs/{org}/deployments/{id}/verifications
@@ -5238,6 +5266,13 @@ func (c *Client) RequestItemApproval(ctx context.Context, org string, key string
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/work/items/"+url.PathEscape(key)+"/approvals", query, body)
 }
 
+// RequestUpdate: Ask for an update of this installation to an exact version; one can be open at a time. AETHERION installs nothing itself (platform administrators)
+//
+// POST /platform/updates
+func (c *Client) RequestUpdate(ctx context.Context, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/platform/updates", query, body)
+}
+
 // ResetSecondFactor: Remove the second factor of someone who lost it and end their sessions (platform administrators)
 //
 // POST /platform/second-factor/reset
@@ -5693,6 +5728,13 @@ func (c *Client) SetUnknownStatus(ctx context.Context, org string, id string, qu
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/unknowns/"+url.PathEscape(id)+"/status", query, body)
 }
 
+// SetUpdateBackup: Name the backup to go back to, by the manifest.json that scripts/backup.sh writes (platform administrators)
+//
+// PUT /platform/updates/{id}/backup
+func (c *Client) SetUpdateBackup(ctx context.Context, id string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "PUT", "/platform/updates/"+url.PathEscape(id)+"/backup", query, body)
+}
+
 // SetupIdeaData: Declare a product's data model: render its tables and OpenAPI contract and (unless dry run) create the tables in PostgreSQL and verify them
 //
 // POST /orgs/{org}/product-ideas/{id}/data-models
@@ -5915,6 +5957,13 @@ func (c *Client) StartTrainingRun(ctx context.Context, org string, query url.Val
 // POST /orgs/{org}/transfers
 func (c *Client) StartTransfer(ctx context.Context, org string, query url.Values, body any) (*Response, error) {
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/transfers", query, body)
+}
+
+// StartUpdate: Record that a person installs the update now. The checks run again; one that blocks needs a reason. New changes wait, for 30 minutes at most, until the new version has checked itself (platform administrators)
+//
+// POST /platform/updates/{id}/start
+func (c *Client) StartUpdate(ctx context.Context, id string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/platform/updates/"+url.PathEscape(id)+"/start", query, body)
 }
 
 // StartWorkImport: Import (or dry-run) a Gitea/Forgejo repository's milestones, issues with comments and wiki pages into work items and knowledge-center documents; re-runnable without duplicates

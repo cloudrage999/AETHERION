@@ -67,6 +67,9 @@ aeth offline status --dir /opt/aetherion
 Rollback restores binaries and charts. It does not reverse database migrations; take a backup
 before an upgrade that carries migrations.
 
+To have the update approved, checked and recorded in AETHERION, see
+[controlled updates](controlled-updates.md).
+
 ## Air-gapped Kubernetes
 
 After `apply --registry`, point the chart at the local registry and pin images by the digests

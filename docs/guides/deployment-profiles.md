@@ -10,6 +10,8 @@ Profiles that are **not offered** yet: resilient multi-node (CAP-DPL-003), enter
 cloud (CAP-DPL-004), bare metal (CAP-DPL-005), managed cloud cells (CAP-DPL-007) and hybrid
 global management (CAP-DPL-008). No document here should be read as a claim for them.
 
+In every profile, an update can be checked, approved and recorded first: [controlled updates](controlled-updates.md).
+
 In every profile, `aetherd` is the control plane and never runs customer work; workers do.
 Back up the master key separately from database backups: backups hold secret ciphertexts
 only.

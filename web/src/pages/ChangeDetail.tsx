@@ -66,6 +66,7 @@ export default function ChangeDetail() {
   const c = q.data;
   const st = stepState(c);
   const isRequester = me?.user.id === c.requested_by;
+  const held = c.timeline?.at(-1)?.note.includes("new version of AETHERION") ?? false;
   const canDecide = c.status === "awaiting_approval" && can("change:approve");
   const canCancel = ["planning", "awaiting_approval", "approved", "executing"].includes(c.status) && can("change:cancel");
 
@@ -112,8 +113,8 @@ export default function ChangeDetail() {
       {c.status === "approved" && c.scheduled_for && (
         <div className="panel flex flex-wrap items-center gap-4 p-4 text-[13px] text-ink-200">
           <CalendarClock className="size-5 text-aether-300" />
-          <span className="flex-1">Approved. It waits for the next maintenance window of {c.environment}, which opens {dateTime(c.scheduled_for)}. Policy and plan are checked again then.</span>
-          {can("change:approve") && !isRequester && <Button size="sm" onClick={() => setEarly(true)}>Start now</Button>}
+          <span className="flex-1">{held ? <>Approved. A new version of AETHERION is being installed. The change starts by itself when that is over, and policy and plan are checked again then.</> : <>Approved. It waits for the next maintenance window of {c.environment}, which opens {dateTime(c.scheduled_for)}. Policy and plan are checked again then.</>}</span>
+          {can("change:approve") && !isRequester && !held && <Button size="sm" onClick={() => setEarly(true)}>Start now</Button>}
         </div>
       )}
       {early && <FormModal title="Start outside the window" subtitle="Only an admin or owner can. The reason is kept with the change." submit="Start now" done="Started" onClose={() => setEarly(false)}

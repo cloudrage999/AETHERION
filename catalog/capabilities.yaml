@@ -6183,6 +6183,19 @@ domains:
           - "pkg/offline/offline_test.go#TestApplyAndRollback"
           - "pkg/offline/offline_test.go#TestLiveImagePush"
         notes: "aeth offline: Ed25519-signed bundles verified before anything is written (signature, version policy with min_from, every payload entry and image blob by SHA-256); staged apply with atomic symlink switch and rollback. Rollback does not reverse database migrations. No hardware-key signing or delta bundles."
+      - id: CAP-ADM-007
+        title: "Controlled updates of the installation (checks, approval, record, self-check)"
+        mode: native
+        phase: 14
+        status: prototype
+        security: high
+        airgap: full
+        evidence:
+          - "internal/api/updates_e2e_test.go#TestPlatformUpdate"
+          - "internal/api/updates_e2e_test.go#TestPlatformUpdateFails"
+          - "scripts/controlled-update-test.sh"
+          - "docs/guides/controlled-updates.md"
+        notes: "A platform administrator asks for a version, another one approves it, and a person installs it. The start needs a backup manifest under 24 hours old with the same migrations, no running change and no freeze on production, or a recorded reason. New changes wait for at most 30 minutes. The new version confirms its version, database changes, record counts, audit chains and that workers finish jobs; one that never comes counts as failed after two hours. AETHERION does not install, does not open the backup file and does not roll back."
   - code: NEX
     name: "AETHERION NEXUS — Engineering Intelligence"
     source: "v6 §22; v7 §5"

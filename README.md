@@ -114,7 +114,7 @@ temporary environments really are temporary.
 | Audit logs you have to trust | A **SHA-256 hash chain** per organisation, append-only in the database, verifiable on demand. |
 | "AI-powered" everything | **AI is optional.** Every feature and the whole test suite run with AI disabled. |
 | Demo data dressed up as real | **Simulated providers are labelled** in the API, UI, audit and evidence. |
-| A feature list in the marketing site | An **honest capability catalog**: 595 capabilities, each with a status; moving past `planned` requires test evidence. |
+| A feature list in the marketing site | An **honest capability catalog**: 596 capabilities, each with a status; moving past `planned` requires test evidence. |
 
 ## A tour of the console
 
@@ -221,7 +221,7 @@ control plane. See the [SDK guide](docs/guides/sdks.md).
 
 AETHERION is **pre-alpha**. The [vision](docs/PRODUCT_VISION.md) is very large: it runs from idea to production
 and continuous evolution. This repository implements a deep, tested vertical slice of it, and tracks everything
-else in the [capability catalog](docs/CAPABILITY_CATALOG.md). **595 of 595** capabilities are at `prototype`, and
+else in the [capability catalog](docs/CAPABILITY_CATALOG.md). **596 of 596** capabilities are at `prototype`, and
 each one cites the tests that prove it. None are hidden, and each one's notes say what is simulated or not yet tested.
 
 ### Implemented and tested

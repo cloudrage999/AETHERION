@@ -4,18 +4,18 @@
 Every capability from the founding documents, with its delivery mode, phase and honest status.
 Deferring is not removing: nothing in this list may be deleted (CI enforces it).
 
-**595 capabilities** across **34 domains**.
+**596 capabilities** across **34 domains**.
 
 | Status | Count |
 |---|---|
-| 🟡 prototype | 595 |
+| 🟡 prototype | 596 |
 
 What the tests behind each started capability run against, read from the tests' source (`catalog/verification.json`). A test against a real system runs only where that system is present, so this says the test exists, not that every build ran it.
 
 | Tested against | Count |
 |---|---|
 | a real outside system | 304 |
-| the running platform | 74 |
+| the running platform | 75 |
 | a stand-in | 176 |
 | its logic alone | 35 |
 | no runnable test | 6 |
@@ -52,7 +52,7 @@ Modes: **native** (AETHERION builds it) · **managed** (AETHERION installs and o
 - [AIC — AI & Compute Factory](#aic-ai--compute-factory) (16, 16 started)
 - [AIF — AI Engineering Fabric & Autopilot](#aif-ai-engineering-fabric--autopilot) (13, 13 started)
 - [EXT — Extensions & Marketplace](#ext-extensions--marketplace) (17, 17 started)
-- [ADM — Administration](#adm-administration) (6, 6 started)
+- [ADM — Administration](#adm-administration) (7, 7 started)
 - [NEX — AETHERION NEXUS — Engineering Intelligence](#nex-aetherion-nexus--engineering-intelligence) (38, 38 started)
 - [CHG — Change Pipeline](#chg-change-pipeline) (9, 9 started)
 - [DPL — Deployment Profiles](#dpl-deployment-profiles) (10, 10 started)
@@ -782,6 +782,7 @@ _Source: v6 §4_
 | `CAP-ADM-004` | Platform diagnostics bundle<br/><sub>Org-admin support bundle (JSON): build, redacted config, migrations, database, pool, job/dead-letter/worker/outbox/connection/change summaries and recent failures. Refused if any configured secret appears in it; audited; aeth diagnostics downloads it.</sub> | native | 3 | 🟡 prototype | the running platform | medium |  |
 | `CAP-ADM-005` | License and subscription management (non-billing)<br/><sub>Ed25519-signed subscription documents (customer, edition, support level, dates, limits for organizations, users, connections and workers) issued offline with aeth license sign, installed by platform administrators against trusted keys, re-verified on every read, reported as community/valid/expiring/expired/not_yet_valid with usage and per-limit warnings and an install/remove history. Never enforced and no billing.</sub> | native | 14 | 🟡 prototype | the running platform | low |  |
 | `CAP-ADM-006` | Offline signed updates<br/><sub>aeth offline: Ed25519-signed bundles verified before anything is written (signature, version policy with min_from, every payload entry and image blob by SHA-256); staged apply with atomic symlink switch and rollback. Rollback does not reverse database migrations. No hardware-key signing or delta bundles.</sub> | native | 14 | 🟡 prototype | Docker, OCI registry | critical |  |
+| `CAP-ADM-007` | Controlled updates of the installation (checks, approval, record, self-check)<br/><sub>A platform administrator asks for a version, another one approves it, and a person installs it. The start needs a backup manifest under 24 hours old with the same migrations, no running change and no freeze on production, or a recorded reason. New changes wait for at most 30 minutes. The new version confirms its version, database changes, record counts, audit chains and that workers finish jobs; one that never comes counts as failed after two hours. AETHERION does not install, does not open the backup file and does not roll back.</sub> | native | 14 | 🟡 prototype | the running platform | high |  |
 
 ## NEX AETHERION NEXUS — Engineering Intelligence
 
