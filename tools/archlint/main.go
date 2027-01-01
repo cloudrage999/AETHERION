@@ -1,4 +1,5 @@
-// Command archlint enforces AETHERION's module boundaries (ADR-0002).
+// Command archlint enforces AETHERION's module boundaries (ADR-0002) and that every loop
+// over query rows checks for an error at its end (rows.go).
 //
 // It runs `go list -json ./...` and checks direct imports and, for the
 // execution-plane binary, transitive dependencies. It exits non-zero on any
@@ -93,7 +94,11 @@ func main() {
 		}
 		pkgs = append(pkgs, p)
 	}
-	var violations []string
+	violations, err := uncheckedRows("cmd", "internal", "pkg", "providers")
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "archlint: source check:", err)
+		os.Exit(2)
+	}
 	for _, p := range pkgs {
 		from := strings.TrimPrefix(p.ImportPath, mod)
 		for _, r := range rules {
@@ -124,7 +129,7 @@ func main() {
 	}
 	sort.Strings(violations)
 	if len(violations) > 0 {
-		fmt.Fprintf(os.Stderr, "archlint: %d boundary violation(s):\n", len(violations))
+		fmt.Fprintf(os.Stderr, "archlint: %d violation(s):\n", len(violations))
 		for _, v := range violations {
 			fmt.Fprintln(os.Stderr, "  -", v)
 		}

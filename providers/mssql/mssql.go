@@ -190,9 +190,15 @@ func (p *Provider) Discover(ctx context.Context, conn provider.Connection) (*pro
 		rel(srv, ref)
 		if st == "ONLINE" && identRe.MatchString(name) {
 			dbs = append(dbs, name)
+		} else {
+			// The database itself was seen, its tables were not.
+			o.NotRead(fmt.Sprintf("tables of %s not read: the database is %s or its name needs quoting AETHERION does not do", name, strings.ToLower(st)), provider.Scope{Under: ref + "/"})
 		}
 	}
 	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, classify(err)
+	}
 	tables := 0
 	for i, db := range dbs {
 		if i >= 50 {
@@ -222,6 +228,9 @@ func (p *Provider) Discover(ctx context.Context, conn provider.Connection) (*pro
 			}
 		}
 		rows.Close()
+		if err := rows.Err(); err != nil {
+			return nil, classify(err)
+		}
 	}
 	if tables >= 5000 {
 		o.NotRead("tables discovered for the first 5000 only", provider.Scope{Type: "mssql.table"})
@@ -237,6 +246,9 @@ func (p *Provider) Discover(ctx context.Context, conn provider.Connection) (*pro
 			}
 		}
 		rows.Close()
+		if err := rows.Err(); err != nil {
+			return nil, classify(err)
+		}
 	} else {
 		o.NotRead("logins not readable with this login", provider.Scope{Type: "mssql.login"})
 	}
@@ -250,6 +262,11 @@ func (p *Provider) Discover(ctx context.Context, conn provider.Connection) (*pro
 			}
 		}
 		rows.Close()
+		if err := rows.Err(); err != nil {
+			return nil, classify(err)
+		}
+	} else {
+		o.NotRead("availability groups not readable with this login", provider.Scope{Type: "mssql.availability_group"})
 	}
 	return o, nil
 }

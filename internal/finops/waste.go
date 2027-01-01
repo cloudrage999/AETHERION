@@ -203,6 +203,9 @@ func (s *Service) Refresh(ctx context.Context, tx pgx.Tx, tenantID, cellID strin
 		}
 	}
 	rows.Close()
+	if err := rows.Err(); err != nil {
+		return 0, 0, err
+	}
 	for _, id := range stale {
 		if _, err := tx.Exec(ctx, `UPDATE cost_recommendations SET status='resolved', updated_at=now(), decision_note=COALESCE(decision_note,'finding no longer present') WHERE id=$1`, id); err != nil {
 			return 0, 0, err

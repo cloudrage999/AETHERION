@@ -259,6 +259,9 @@ func Accept(ctx context.Context, tx pgx.Tx, token string, r Report) (map[string]
 		conflicts = append(conflicts, s+" (reported by "+c+")")
 	}
 	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
 	var mine []string
 	for _, s := range r.Orgs {
 		if !taken[s] {

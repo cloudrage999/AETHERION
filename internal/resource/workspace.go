@@ -256,6 +256,9 @@ func (s *Service) ProviderWorkspace(ctx context.Context, tx pgx.Tx, party string
 			pr.Cost30d[c] = math.Round(a*100) / 100
 		}
 		rows.Close()
+		if err := rows.Err(); err != nil {
+			return nil, err
+		}
 		if pr.Commitments, err = s.Commitments(ctx, tx, "c.resource_id=$1", r.ID); err != nil {
 			return nil, err
 		}
@@ -273,6 +276,9 @@ func (s *Service) ProviderWorkspace(ctx context.Context, tx pgx.Tx, party string
 			pr.Ownership = append(pr.Ownership, ev)
 		}
 		rows.Close()
+		if err := rows.Err(); err != nil {
+			return nil, err
+		}
 		i, ok := idx[r.OwnerParty]
 		if !ok {
 			ws.Parties = append(ws.Parties, Party{Party: r.OwnerParty, Resources: []ProviderResource{}})

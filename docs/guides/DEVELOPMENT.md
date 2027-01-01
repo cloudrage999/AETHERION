@@ -40,6 +40,9 @@ list. The important ones:
 | `AETHER_BOOTSTRAP_ADMIN_EMAIL` / `_PASSWORD` | First platform admin, created on an empty database. |
 | `AETHER_DEMO_SEED` | `true` seeds the simulated demo connection and a project. |
 | `AETHER_ALLOW_NEWER_DATABASE` | `true` starts although a newer version migrated the database. Meant for emergencies. |
+| `AETHER_RATE_LIMIT_PER_MIN` | Requests a minute per accepted session or token, and per address for everyone else (600). Per replica. |
+| `AETHER_MAX_IN_FLIGHT` | Requests handled at once before new ones get 503 (512). |
+| `AETHER_DB_MAX_CONNS` | Database connections of one replica (20). One organization can hold three quarters of them; more of its requests wait up to 5 seconds and then get 429. A single statement of a request ends after 30 seconds. |
 | `AETHER_WEB_DIR` | Directory of the built console (`web/dist`). |
 | `AETHER_BLOB_DIR` | Evidence blob store directory. |
 

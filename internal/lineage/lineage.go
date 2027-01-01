@@ -501,6 +501,9 @@ func (s *Service) Datasets(ctx context.Context, tx pgx.Tx, q string) ([]string, 
 		set[key(ns, n)] = true
 	}
 	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
 	d, err := derived(ctx, tx)
 	if err != nil {
 		return nil, err

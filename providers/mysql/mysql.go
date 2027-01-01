@@ -23,6 +23,9 @@ import (
 // Name is the provider identifier.
 const Name = "mysql"
 
+// maxTables bounds one discovery.
+const maxTables = 5000
+
 // Provider implements provider.Provider for MySQL 8 and MariaDB.
 type Provider struct{}
 
@@ -185,12 +188,19 @@ func (p *Provider) Discover(ctx context.Context, conn provider.Connection) (*pro
 		rel(srv, ref, "contains")
 	}
 	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, classify(err)
+	}
 	rows, err = d.QueryContext(ctx, `SELECT TABLE_SCHEMA, TABLE_NAME, COALESCE(ENGINE,''), TABLE_TYPE, COALESCE(TABLE_ROWS,0)
-		FROM information_schema.TABLES WHERE TABLE_SCHEMA NOT IN ('mysql','information_schema','performance_schema','sys') LIMIT 5000`)
+		FROM information_schema.TABLES WHERE TABLE_SCHEMA NOT IN ('mysql','information_schema','performance_schema','sys') ORDER BY TABLE_SCHEMA, TABLE_NAME LIMIT 5001`)
 	if err != nil {
 		return nil, classify(err)
 	}
-	for rows.Next() {
+	for n := 1; rows.Next(); n++ {
+		if n > maxTables {
+			o.NotRead(fmt.Sprintf("tables discovered for the first %d only", maxTables), provider.Scope{Type: "mysql.table"}, provider.Scope{Type: "mysql.view"})
+			break
+		}
 		var sch, name, engine, typ string
 		var est int64
 		if err := rows.Scan(&sch, &name, &engine, &typ, &est); err != nil {
@@ -207,6 +217,9 @@ func (p *Provider) Discover(ctx context.Context, conn provider.Connection) (*pro
 		rel(srv+"/"+sch, ref, "contains")
 	}
 	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, classify(err)
+	}
 	// Accounts, without authentication strings.
 	if rows, err := d.QueryContext(ctx, `SELECT User, Host, account_locked FROM mysql.user`); err == nil {
 		for rows.Next() {
@@ -219,6 +232,9 @@ func (p *Provider) Discover(ctx context.Context, conn provider.Connection) (*pro
 			}
 		}
 		rows.Close()
+		if err := rows.Err(); err != nil {
+			return nil, classify(err)
+		}
 	} else {
 		o.NotRead("accounts not readable with this login", provider.Scope{Type: "mysql.account"})
 	}

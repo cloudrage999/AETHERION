@@ -146,7 +146,7 @@ func (r *recorder) add(d time.Duration, err error) {
 		if len(r.samples) < 5 {
 			msg := err.Error()
 			if len(msg) > 200 {
-				msg = msg[:200]
+				msg = strings.ToValidUTF8(msg[:200], "")
 			}
 			if !slices.Contains(r.samples, msg) {
 				r.samples = append(r.samples, msg)

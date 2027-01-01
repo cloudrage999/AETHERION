@@ -25,6 +25,7 @@ import (
 	"github.com/aetherion/aetherion/internal/audit"
 	"github.com/aetherion/aetherion/internal/identity"
 	"github.com/aetherion/aetherion/internal/secrets"
+	"github.com/aetherion/aetherion/pkg/provider/netguard"
 )
 
 // LDAPConfig is an organization's directory.
@@ -161,7 +162,7 @@ func (c *LDAPConfig) dial(ctx context.Context) (*ldap.Conn, error) {
 		pool.AppendCertsFromPEM([]byte(c.CACert))
 		tc.RootCAs = pool
 	}
-	d := &net.Dialer{Timeout: 10 * time.Second}
+	d := &net.Dialer{Timeout: 10 * time.Second, Control: (&netguard.Policy{}).Control}
 	conn, err := ldap.DialURL(c.URL, ldap.DialWithDialer(d), ldap.DialWithTLSConfig(tc))
 	if err != nil {
 		return nil, &Error{502, "directory unreachable: " + err.Error()}

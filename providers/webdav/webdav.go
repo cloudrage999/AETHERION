@@ -44,7 +44,7 @@ func open(conn provider.Connection) (*session, error) {
 		return nil, provider.Permanent("plain http needs allow_http (credentials and file contents would travel unencrypted)", nil)
 	}
 	return &session{base: u, user: provider.StringParam(conn.Config, "user"), pass: conn.Secret,
-		http: &http.Client{Timeout: 0, Transport: &http.Transport{Proxy: http.ProxyFromEnvironment, DialContext: netguard.DialContext, ResponseHeaderTimeout: 60 * time.Second}}}, nil
+		http: &http.Client{CheckRedirect: netguard.SameHostRedirect, Timeout: 0, Transport: &http.Transport{Proxy: http.ProxyFromEnvironment, DialContext: netguard.DialContext, ResponseHeaderTimeout: 60 * time.Second}}}, nil
 }
 
 // Describe declares capabilities honestly.

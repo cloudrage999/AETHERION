@@ -8,8 +8,10 @@ package openstack
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/url"
+	"strconv"
 	"strings"
 	"time"
 
@@ -207,19 +209,55 @@ type server struct {
 	Created time.Time `json:"created"`
 }
 
-func listJSON(ctx context.Context, c *restclient.Client, path, key string, out any) error {
-	var raw map[string]json.RawMessage
-	code, err := c.Do(ctx, "GET", path, nil, &raw)
-	if err != nil {
-		return err
+// maxPages bounds one list at pageSize items a page.
+const maxPages, pageSize = 200, 500
+
+// listJSON reads every page of a list by marker (the id of the last item), which Nova, Glance,
+// Neutron and Cinder share. It asks until a page adds nothing new, because services may return
+// fewer items than asked for, and fails rather than return part of a list: what is missing
+// from a list reads as deleted, or as free to create again.
+func listJSON[T any](ctx context.Context, c *restclient.Client, path, key string, out *[]T) error {
+	marker := ""
+	seen := map[string]bool{}
+	for page := 0; page < maxPages; page++ {
+		p := path + "?limit=" + strconv.Itoa(pageSize)
+		if marker != "" {
+			p += "&marker=" + url.QueryEscape(marker)
+		}
+		var raw map[string]json.RawMessage
+		code, err := c.Do(ctx, "GET", p, nil, &raw)
+		if err != nil {
+			return err
+		}
+		if code != 200 {
+			return provider.Business("%s answered %d", path, code)
+		}
+		var items []json.RawMessage
+		if v, ok := raw[key]; ok {
+			if err := json.Unmarshal(v, &items); err != nil {
+				return provider.Transient("unreadable response", err)
+			}
+		}
+		added := false
+		for _, it := range items {
+			var id struct {
+				ID string `json:"id"`
+			}
+			var v T
+			if err := errors.Join(json.Unmarshal(it, &id), json.Unmarshal(it, &v)); err != nil {
+				return provider.Transient("unreadable response", err)
+			}
+			if seen[id.ID] { // a service that ignores the marker repeats the first page
+				continue
+			}
+			seen[id.ID], added, marker = true, true, id.ID
+			*out = append(*out, v)
+		}
+		if !added {
+			return nil
+		}
 	}
-	if code != 200 {
-		return provider.Business("%s answered %d", path, code)
-	}
-	if v, ok := raw[key]; ok {
-		return json.Unmarshal(v, out)
-	}
-	return nil
+	return provider.Business("more than %d items under %s", maxPages*pageSize, path)
 }
 
 func servers(ctx context.Context, s *session) ([]server, error) {
@@ -228,7 +266,8 @@ func servers(ctx context.Context, s *session) ([]server, error) {
 		return nil, err
 	}
 	var out []server
-	return out, listJSON(ctx, c, "/servers/detail?limit=1000", "servers", &out)
+	err = listJSON(ctx, c, "/servers/detail", "servers", &out)
+	return out, err
 }
 
 func findServer(ctx context.Context, s *session, name string) (*server, error) {
@@ -270,7 +309,8 @@ func (s *session) images(ctx context.Context) ([]named, error) {
 		return nil, err
 	}
 	var out []named
-	return out, listJSON(ctx, c, "/v2/images?limit=1000", "images", &out)
+	err = listJSON(ctx, c, "/v2/images", "images", &out)
+	return out, err
 }
 
 // Discover reads the project's servers, flavors, images, networks and volumes.
@@ -351,7 +391,7 @@ func (p *Provider) Discover(ctx context.Context, cn provider.Connection) (*provi
 				ServerID string `json:"server_id"`
 			} `json:"attachments"`
 		}
-		if err := listJSON(ctx, vc, "/volumes/detail?limit=1000", "volumes", &vols); err != nil {
+		if err := listJSON(ctx, vc, "/volumes/detail", "volumes", &vols); err != nil {
 			return nil, err
 		}
 		for _, v := range vols {
@@ -362,6 +402,8 @@ func (p *Provider) Discover(ctx context.Context, cn provider.Connection) (*provi
 			}
 		}
 		cov["volumes"] = len(vols)
+	} else {
+		o.NotRead(err.Error(), provider.Scope{Type: "openstack.volume"})
 	}
 	o.Coverage = cov
 	return o, nil

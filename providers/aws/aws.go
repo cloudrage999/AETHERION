@@ -68,7 +68,7 @@ func newClient(ctx context.Context, cn provider.Connection) (*client, error) {
 		return nil, provider.WithCode(provider.Permanent(`the secret must be {"access_key_id": ..., "secret_access_key": ...} (session_token optional)`, nil), provider.CodeAuth)
 	}
 	c := &client{creds: sigv4.Credentials{AccessKey: s.AccessKeyID, SecretKey: s.SecretAccessKey, SessionToken: s.SessionToken},
-		http: &http.Client{Timeout: 60 * time.Second, Transport: &http.Transport{Proxy: http.ProxyFromEnvironment, DialContext: netguard.DialContext}}}
+		http: &http.Client{CheckRedirect: netguard.SameHostRedirect, Timeout: 60 * time.Second, Transport: &http.Transport{Proxy: http.ProxyFromEnvironment, DialContext: netguard.DialContext}}}
 	if ep := strings.TrimRight(provider.StringParam(cn.Config, "endpoint"), "/"); ep != "" {
 		u, err := url.Parse(ep)
 		if err != nil || u.Host == "" || (u.Scheme != "https" && !(u.Scheme == "http" && provider.BoolParam(cn.Config, "allow_http", false))) {
@@ -264,10 +264,26 @@ type instance struct {
 	} `xml:"blockDeviceMapping>item"`
 }
 
+// maxPages bounds one list.
+const maxPages = 200
+
+// pages calls get until it returns no token. It fails rather than stop early, because what is
+// missing from a list reads as deleted.
+func pages(action string, get func(token string) (next string, err error)) error {
+	tok := ""
+	for i := 0; i < maxPages; i++ {
+		next, err := get(tok)
+		if err != nil || next == "" {
+			return err
+		}
+		tok = next
+	}
+	return provider.Business("%s returned more than %d pages; split the connection by region", action, maxPages)
+}
+
 func (c *client) instances(ctx context.Context, region string, filters url.Values) ([]instance, error) {
 	var out []instance
-	next := ""
-	for page := 0; page < 10; page++ {
+	err := pages("DescribeInstances", func(next string) (string, error) {
 		p := url.Values{"MaxResults": {"1000"}}
 		for k, v := range filters {
 			p[k] = v
@@ -283,16 +299,14 @@ func (c *client) instances(ctx context.Context, region string, filters url.Value
 			Next string `xml:"nextToken"`
 		}
 		if err := c.call(ctx, "ec2", region, "DescribeInstances", ec2Version, p, &r); err != nil {
-			return nil, err
+			return "", err
 		}
 		for _, rs := range r.Reservations {
 			out = append(out, rs.Instances...)
 		}
-		if next = r.Next; next == "" {
-			break
-		}
-	}
-	return out, nil
+		return r.Next, nil
+	})
+	return out, err
 }
 
 // Discover reads the account identity and EC2 resources per region.
@@ -317,15 +331,26 @@ func (p *Provider) Discover(ctx context.Context, cn provider.Connection) (*provi
 		rref := root + "/" + region
 		o.Entities = append(o.Entities, provider.EntityObservation{Type: "aws.region", Name: region, ProviderRef: rref})
 		rel(root, rref, "contains")
-		var vpcs struct {
-			Items []struct {
-				ID        string `xml:"vpcId"`
-				CIDR      string `xml:"cidrBlock"`
-				IsDefault bool   `xml:"isDefault"`
-				Tags      []tag  `xml:"tagSet>item"`
-			} `xml:"vpcSet>item"`
+		type vpcsItem struct {
+			ID        string `xml:"vpcId"`
+			CIDR      string `xml:"cidrBlock"`
+			IsDefault bool   `xml:"isDefault"`
+			Tags      []tag  `xml:"tagSet>item"`
 		}
-		if err := c.call(ctx, "ec2", region, "DescribeVpcs", ec2Version, nil, &vpcs); err != nil {
+		var vpcs struct{ Items []vpcsItem }
+		if err := pages("DescribeVpcs", func(token string) (string, error) {
+			p := url.Values{"MaxResults": {"1000"}}
+			if token != "" {
+				p.Set("NextToken", token)
+			}
+			var r struct {
+				Items []vpcsItem `xml:"vpcSet>item"`
+				Next  string     `xml:"nextToken"`
+			}
+			err := c.call(ctx, "ec2", region, "DescribeVpcs", ec2Version, p, &r)
+			vpcs.Items = append(vpcs.Items, r.Items...)
+			return r.Next, err
+		}); err != nil {
 			return nil, err
 		}
 		for _, v := range vpcs.Items {
@@ -333,16 +358,27 @@ func (p *Provider) Discover(ctx context.Context, cn provider.Connection) (*provi
 			o.Entities = append(o.Entities, provider.EntityObservation{Type: "aws.vpc", Name: firstNonEmpty(tagName(v.Tags), v.ID), ProviderRef: ref, Attrs: map[string]any{"id": v.ID, "cidr": v.CIDR, "default": v.IsDefault}})
 			rel(rref, ref, "contains")
 		}
-		var subnets struct {
-			Items []struct {
-				ID    string `xml:"subnetId"`
-				VpcID string `xml:"vpcId"`
-				CIDR  string `xml:"cidrBlock"`
-				AZ    string `xml:"availabilityZone"`
-				Tags  []tag  `xml:"tagSet>item"`
-			} `xml:"subnetSet>item"`
+		type subnetsItem struct {
+			ID    string `xml:"subnetId"`
+			VpcID string `xml:"vpcId"`
+			CIDR  string `xml:"cidrBlock"`
+			AZ    string `xml:"availabilityZone"`
+			Tags  []tag  `xml:"tagSet>item"`
 		}
-		if err := c.call(ctx, "ec2", region, "DescribeSubnets", ec2Version, nil, &subnets); err != nil {
+		var subnets struct{ Items []subnetsItem }
+		if err := pages("DescribeSubnets", func(token string) (string, error) {
+			p := url.Values{"MaxResults": {"1000"}}
+			if token != "" {
+				p.Set("NextToken", token)
+			}
+			var r struct {
+				Items []subnetsItem `xml:"subnetSet>item"`
+				Next  string        `xml:"nextToken"`
+			}
+			err := c.call(ctx, "ec2", region, "DescribeSubnets", ec2Version, p, &r)
+			subnets.Items = append(subnets.Items, r.Items...)
+			return r.Next, err
+		}); err != nil {
 			return nil, err
 		}
 		for _, s := range subnets.Items {
@@ -350,20 +386,31 @@ func (p *Provider) Discover(ctx context.Context, cn provider.Connection) (*provi
 			o.Entities = append(o.Entities, provider.EntityObservation{Type: "aws.subnet", Name: firstNonEmpty(tagName(s.Tags), s.ID), ProviderRef: ref, Attrs: map[string]any{"id": s.ID, "cidr": s.CIDR, "az": s.AZ}})
 			rel(rref+"/vpc/"+s.VpcID, ref, "contains")
 		}
-		var sgs struct {
-			Items []struct {
-				ID      string `xml:"groupId"`
-				Name    string `xml:"groupName"`
-				VpcID   string `xml:"vpcId"`
-				Ingress []struct {
-					From   int      `xml:"fromPort"`
-					To     int      `xml:"toPort"`
-					Proto  string   `xml:"ipProtocol"`
-					Ranges []string `xml:"ipRanges>item>cidrIp"`
-				} `xml:"ipPermissions>item"`
-			} `xml:"securityGroupInfo>item"`
+		type sgsItem struct {
+			ID      string `xml:"groupId"`
+			Name    string `xml:"groupName"`
+			VpcID   string `xml:"vpcId"`
+			Ingress []struct {
+				From   int      `xml:"fromPort"`
+				To     int      `xml:"toPort"`
+				Proto  string   `xml:"ipProtocol"`
+				Ranges []string `xml:"ipRanges>item>cidrIp"`
+			} `xml:"ipPermissions>item"`
 		}
-		if err := c.call(ctx, "ec2", region, "DescribeSecurityGroups", ec2Version, nil, &sgs); err != nil {
+		var sgs struct{ Items []sgsItem }
+		if err := pages("DescribeSecurityGroups", func(token string) (string, error) {
+			p := url.Values{"MaxResults": {"1000"}}
+			if token != "" {
+				p.Set("NextToken", token)
+			}
+			var r struct {
+				Items []sgsItem `xml:"securityGroupInfo>item"`
+				Next  string    `xml:"nextToken"`
+			}
+			err := c.call(ctx, "ec2", region, "DescribeSecurityGroups", ec2Version, p, &r)
+			sgs.Items = append(sgs.Items, r.Items...)
+			return r.Next, err
+		}); err != nil {
 			return nil, err
 		}
 		for _, g := range sgs.Items {
@@ -399,17 +446,28 @@ func (p *Provider) Discover(ctx context.Context, cn provider.Connection) (*provi
 				}
 			}
 		}
-		var vols struct {
-			Items []struct {
-				ID        string `xml:"volumeId"`
-				Size      int    `xml:"size"`
-				Type      string `xml:"volumeType"`
-				State     string `xml:"status"`
-				Encrypted bool   `xml:"encrypted"`
-				Tags      []tag  `xml:"tagSet>item"`
-			} `xml:"volumeSet>item"`
+		type volsItem struct {
+			ID        string `xml:"volumeId"`
+			Size      int    `xml:"size"`
+			Type      string `xml:"volumeType"`
+			State     string `xml:"status"`
+			Encrypted bool   `xml:"encrypted"`
+			Tags      []tag  `xml:"tagSet>item"`
 		}
-		if err := c.call(ctx, "ec2", region, "DescribeVolumes", ec2Version, nil, &vols); err != nil {
+		var vols struct{ Items []volsItem }
+		if err := pages("DescribeVolumes", func(token string) (string, error) {
+			p := url.Values{"MaxResults": {"1000"}}
+			if token != "" {
+				p.Set("NextToken", token)
+			}
+			var r struct {
+				Items []volsItem `xml:"volumeSet>item"`
+				Next  string     `xml:"nextToken"`
+			}
+			err := c.call(ctx, "ec2", region, "DescribeVolumes", ec2Version, p, &r)
+			vols.Items = append(vols.Items, r.Items...)
+			return r.Next, err
+		}); err != nil {
 			return nil, err
 		}
 		for _, v := range vols.Items {

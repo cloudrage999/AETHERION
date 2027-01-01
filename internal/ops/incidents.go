@@ -546,6 +546,9 @@ func (s *Service) Correlate(ctx context.Context, tx pgx.Tx, id string, lookback 
 			entityConf[eid] = conf
 		}
 		rows.Close()
+		if err := rows.Err(); err != nil {
+			return nil, err
+		}
 	}
 	up, err := s.upstream(ctx, tx, sv.ID)
 	if err != nil {
@@ -619,6 +622,9 @@ func (s *Service) Correlate(ctx context.Context, tx pgx.Tx, id string, lookback 
 		c.Hypotheses = append(c.Hypotheses, h)
 	}
 	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
 	if unlinked > 0 {
 		c.Unknowns = append(c.Unknowns, fmt.Sprintf("%d other change(s) ran in the window with no known link to this service.", unlinked))
 	}
@@ -645,6 +651,9 @@ func (s *Service) Correlate(ctx context.Context, tx pgx.Tx, id string, lookback 
 			c.Hypotheses = append(c.Hypotheses, h)
 		}
 		rows.Close()
+		if err := rows.Err(); err != nil {
+			return nil, err
+		}
 		rows, err = tx.Query(ctx, `SELECT a.id::text, a.title, a.severity, a.service_id::text, sv.name, a.first_at FROM alerts a JOIN ops_services sv ON sv.id=a.service_id
 			WHERE a.service_id::text = ANY($1) AND a.first_at BETWEEN $2 AND $3 AND a.status<>'suppressed' AND a.incident_id IS DISTINCT FROM $4::uuid`, upIDs, c.From, c.To, id)
 		if err != nil {
@@ -662,6 +671,9 @@ func (s *Service) Correlate(ctx context.Context, tx pgx.Tx, id string, lookback 
 				Confidence: round2(min(0.9, 0.5*up[sid]*recency(at)*(1+0.1*float64(sevRank[sev]))))})
 		}
 		rows.Close()
+		if err := rows.Err(); err != nil {
+			return nil, err
+		}
 	}
 	sort.SliceStable(c.Hypotheses, func(i, j int) bool { return c.Hypotheses[i].Confidence > c.Hypotheses[j].Confidence })
 	if len(c.Hypotheses) == 0 {

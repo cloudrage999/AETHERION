@@ -194,6 +194,9 @@ func (p *Provider) Snapshot(ctx context.Context, c provider.Connection, schema s
 		s.Tables = append(s.Tables, t)
 	}
 	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
 	for i := range s.Tables {
 		t := &s.Tables[i]
 		if !objRe.MatchString(t.Name) {
@@ -232,6 +235,9 @@ func (p *Provider) Snapshot(ctx context.Context, c provider.Connection, schema s
 			t.Columns = append(t.Columns, col)
 		}
 		cr.Close()
+		if err := cr.Err(); err != nil {
+			return nil, err
+		}
 		kr, err := q(`SELECT CONSTRAINT_NAME, COLUMN_NAME, REFERENCED_TABLE_SCHEMA, REFERENCED_TABLE_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE
 			WHERE TABLE_SCHEMA=? AND TABLE_NAME=? ORDER BY CONSTRAINT_NAME, ORDINAL_POSITION`, schema, t.Name)
 		if err != nil {
@@ -261,6 +267,9 @@ func (p *Provider) Snapshot(ctx context.Context, c provider.Connection, schema s
 			}
 		}
 		kr.Close()
+		if err := kr.Err(); err != nil {
+			return nil, err
+		}
 		for _, n := range fkOrder {
 			t.ForeignKeys = append(t.ForeignKeys, *fks[n])
 		}
@@ -301,6 +310,9 @@ func (p *Provider) Snapshot(ctx context.Context, c provider.Connection, schema s
 			}
 		}
 		ir.Close()
+		if err := ir.Err(); err != nil {
+			return nil, classify(err)
+		}
 		for _, name := range names {
 			x := idx[name]
 			if x.skip != "" {

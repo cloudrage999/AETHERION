@@ -14,6 +14,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/aetherion/aetherion/pkg/provider/netguard"
 )
 
 // CheckDirectoryURL accepts https, or http to a loopback address only (for a plane on the same host).
@@ -71,6 +73,9 @@ func (r *Reporter) Collect(ctx context.Context) (Report, error) {
 			rep.Orgs = append(rep.Orgs, s)
 		}
 		rows.Close()
+		if err := rows.Err(); err != nil {
+			return err
+		}
 		return tx.QueryRow(ctx, `SELECT count(*) FROM workers WHERE status='active' AND last_seen_at > now() - interval '2 minutes'`).Scan(&rep.WorkersOnline)
 	})
 	rep.Ready = err == nil
@@ -96,7 +101,7 @@ func (r *Reporter) Send(ctx context.Context) (map[string]any, error) {
 	req.Header.Set("Authorization", "Bearer "+r.Token)
 	c := r.Client
 	if c == nil {
-		c = &http.Client{Timeout: 15 * time.Second}
+		c = &http.Client{Timeout: 15 * time.Second, CheckRedirect: netguard.SameHostRedirect}
 	}
 	resp, err := c.Do(req)
 	if err != nil {

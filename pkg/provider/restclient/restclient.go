@@ -41,7 +41,7 @@ func New(base string, allowHTTP bool) (*Client, error) {
 	if u.Scheme == "http" && !allowHTTP {
 		return nil, provider.Permanent("plain http needs allow_http (credentials would travel unencrypted)", nil)
 	}
-	return &Client{Base: base, MaxResponse: 16 << 20, HTTP: &http.Client{Timeout: 30 * time.Second, Transport: &http.Transport{Proxy: http.ProxyFromEnvironment, DialContext: netguard.DialContext}}}, nil
+	return &Client{Base: base, MaxResponse: 16 << 20, HTTP: &http.Client{CheckRedirect: netguard.SameHostRedirect, Timeout: 30 * time.Second, Transport: &http.Transport{Proxy: http.ProxyFromEnvironment, DialContext: netguard.DialContext}}}, nil
 }
 
 // Do sends body (JSON-encoded unless it is []byte) and decodes a JSON response into out. It
@@ -101,7 +101,16 @@ func (c *Client) Full(ctx context.Context, method, path string, body any, ctype 
 		return 0, nil, nil, provider.WithCode(provider.Transient("API unreachable", err), provider.CodeUnavailable)
 	}
 	defer resp.Body.Close()
-	b, _ := io.ReadAll(io.LimitReader(resp.Body, c.MaxResponse))
+	b, err := io.ReadAll(io.LimitReader(resp.Body, c.MaxResponse+1))
+	if err != nil {
+		return resp.StatusCode, resp.Header, nil, provider.Transient("the response broke off", err)
+	}
+	if int64(len(b)) > c.MaxResponse {
+		if resp.StatusCode < 300 {
+			return resp.StatusCode, resp.Header, nil, provider.Business("the response is larger than %d bytes", c.MaxResponse)
+		}
+		b = b[:c.MaxResponse]
+	}
 	switch {
 	case resp.StatusCode == 401 || resp.StatusCode == 403:
 		return resp.StatusCode, resp.Header, b, provider.WithCode(provider.Permanent("the API refused the credentials", nil), provider.CodeAuth)
@@ -120,7 +129,7 @@ func (c *Client) Full(ctx context.Context, method, path string, body any, ctype 
 func snippet(b []byte) string {
 	s := strings.TrimSpace(string(b))
 	if len(s) > 300 {
-		s = s[:300] + "..."
+		s = strings.ToValidUTF8(s[:300], "") + "..."
 	}
 	return s
 }

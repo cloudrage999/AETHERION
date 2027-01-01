@@ -86,7 +86,7 @@ func newClient(conn provider.Connection) (*client, error) {
 		tc.RootCAs = pool
 	}
 	tr := &http.Transport{DialContext: netguard.DialContext, TLSClientConfig: tc, Proxy: nil, MaxIdleConns: 4, IdleConnTimeout: 30 * time.Second, TLSHandshakeTimeout: 10 * time.Second}
-	return &client{cfg: cfg, token: strings.TrimSpace(conn.Secret), http: &http.Client{Transport: tr, Timeout: 30 * time.Second}}, nil
+	return &client{cfg: cfg, token: strings.TrimSpace(conn.Secret), http: &http.Client{CheckRedirect: netguard.SameHostRedirect, Transport: tr, Timeout: 30 * time.Second}}, nil
 }
 
 // apiError is a Kubernetes Status response.
@@ -173,10 +173,13 @@ func (c *client) getJSON(ctx context.Context, path string) (map[string]any, erro
 	return m, json.Unmarshal(b, &m)
 }
 
+// maxListPages bounds one list at 500 objects a page.
+const maxListPages = 200
+
 func (c *client) list(ctx context.Context, path string) ([]map[string]any, error) {
 	var out []map[string]any
 	cont := ""
-	for page := 0; page < 50; page++ {
+	for page := 0; page < maxListPages; page++ {
 		sep := "?"
 		if strings.Contains(path, "?") {
 			sep = "&"
@@ -201,7 +204,8 @@ func (c *client) list(ctx context.Context, path string) ([]map[string]any, error
 			return out, nil
 		}
 	}
-	return out, nil
+	// A partial list would make everything beyond it look deleted.
+	return nil, provider.Business("more than %d objects under %s; limit the connection to namespaces", maxListPages*500, path)
 }
 
 // apply runs a server-side apply; dryRun asks the API server (with admission) what would result.

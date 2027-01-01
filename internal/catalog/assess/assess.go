@@ -38,7 +38,7 @@ var systems = map[string]string{
 var standIns = map[string]bool{"IPMI": true, "REDFISH": true, "LOCALSTACK": true}
 
 // neutral variables tune a test and say nothing about what it runs against.
-var neutral = map[string]bool{"DATABASE": true, "KEEP": true, "LOG": true, "PROVIDER": true, "SECRET": true, "PACKER": true,
+var neutral = map[string]bool{"DATABASE": true, "KEEP": true, "LOG": true, "SCALE": true, "PROVIDER": true, "SECRET": true, "PACKER": true,
 	"ANALYTICS": true, "CHAOS": true, "CHART": true, "CODE": true, "DEVCONTAINER": true, "DOCS": true, "HTTPD": true,
 	"PERF": true, "THEIA": true, "TOOLCHAIN": true, "WS": true}
 

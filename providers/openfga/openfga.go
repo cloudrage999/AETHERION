@@ -127,7 +127,7 @@ func (t Tuple) String() string { return t.Object + "#" + t.Relation + "@" + t.Us
 func stores(ctx context.Context, c *restclient.Client) ([]store, error) {
 	var out []store
 	token := ""
-	for i := 0; i < 50; i++ {
+	for i := 0; i < 200; i++ {
 		var page struct {
 			Stores []store `json:"stores"`
 			Token  string  `json:"continuation_token"`
@@ -141,11 +141,11 @@ func stores(ctx context.Context, c *restclient.Client) ([]store, error) {
 		}
 		out = append(out, page.Stores...)
 		if page.Token == "" {
-			break
+			return out, nil
 		}
 		token = page.Token
 	}
-	return out, nil
+	return nil, provider.Business("more than 20000 stores; a partial list would make the rest look deleted")
 }
 
 func storeByName(ctx context.Context, c *restclient.Client, name string) (*store, error) {

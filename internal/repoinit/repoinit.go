@@ -418,7 +418,7 @@ func (s *Service) onFail(ctx context.Context, tx pgx.Tx, job *workflow.Job, clas
 
 func truncate(s string, n int) string {
 	if len(s) > n {
-		return s[:n]
+		return strings.ToValidUTF8(s[:n], "")
 	}
 	return s
 }

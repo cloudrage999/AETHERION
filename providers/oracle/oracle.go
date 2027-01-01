@@ -184,6 +184,9 @@ func (p *Provider) Discover(ctx context.Context, conn provider.Connection) (*pro
 			}
 		}
 		rows.Close()
+		if err := rows.Err(); err != nil {
+			return nil, classify(err)
+		}
 	} else {
 		o.NotRead("pluggable databases not readable with this user", provider.Scope{Type: "oracle.pdb"})
 	}
@@ -205,6 +208,9 @@ func (p *Provider) Discover(ctx context.Context, conn provider.Connection) (*pro
 		rel(srv, ref)
 	}
 	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, classify(err)
+	}
 	rows, err = d.QueryContext(ctx, `SELECT username, account_status, default_tablespace, authentication_type, created FROM dba_users WHERE oracle_maintained='N' ORDER BY 1`)
 	if err != nil {
 		return nil, classify(err)
@@ -222,6 +228,9 @@ func (p *Provider) Discover(ctx context.Context, conn provider.Connection) (*pro
 		rel(srv, ref)
 	}
 	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, classify(err)
+	}
 	rows, err = d.QueryContext(ctx, `SELECT t.owner, t.table_name, NVL(t.num_rows,-1), NVL(t.tablespace_name,'') FROM dba_tables t JOIN dba_users u ON u.username=t.owner
 		WHERE u.oracle_maintained='N' AND t.nested='NO' AND t.secondary='N' ORDER BY 1,2 FETCH FIRST 5001 ROWS ONLY`)
 	if err != nil {
@@ -250,6 +259,9 @@ func (p *Provider) Discover(ctx context.Context, conn provider.Connection) (*pro
 		rel(srv+"/schema/"+owner, ref)
 	}
 	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, classify(err)
+	}
 	return o, nil
 }
 

@@ -100,6 +100,9 @@ func newClient(ctx context.Context, cn provider.Connection) (*client, error) {
 	return &client{arm: ac, sub: sub}, nil
 }
 
+// maxPages bounds one list; Azure pages hold up to 1000 items.
+const maxPages = 200
+
 func (c *client) path(p, api string) string {
 	sep := "?"
 	if strings.Contains(p, "?") {
@@ -108,10 +111,14 @@ func (c *client) path(p, api string) string {
 	return p + sep + "api-version=" + api
 }
 
-// list follows nextLink pages (up to 20).
+// list follows nextLink pages. It fails rather than return part of a list, because what is
+// missing from a list reads as deleted.
 func (c *client) list(ctx context.Context, p, api string, out *[]json.RawMessage) error {
 	next := c.path(p, api)
-	for i := 0; i < 20 && next != ""; i++ {
+	for i := 0; next != ""; i++ {
+		if i >= maxPages {
+			return provider.Business("more than %d pages for %s; split the connection by subscription", maxPages, p)
+		}
 		var page struct {
 			Value    []json.RawMessage `json:"value"`
 			NextLink string            `json:"nextLink"`

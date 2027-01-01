@@ -342,6 +342,9 @@ func (s *Service) Summary(ctx context.Context, tx pgx.Tx, tenantID string) (*Sta
 		out.Counts[k] = n
 	}
 	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
 	if err := tx.QueryRow(ctx, `SELECT count(*) FROM evidence e WHERE NOT EXISTS (SELECT 1 FROM evidence_vault_copies c WHERE c.evidence_id=e.id)`).Scan(&out.NotYet); err != nil {
 		return nil, err
 	}

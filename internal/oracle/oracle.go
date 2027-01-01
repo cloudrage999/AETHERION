@@ -22,6 +22,7 @@ import (
 	"github.com/aetherion/aetherion/internal/platform/db"
 	"github.com/aetherion/aetherion/internal/platform/ids"
 	"github.com/aetherion/aetherion/internal/secrets"
+	"github.com/aetherion/aetherion/pkg/provider/netguard"
 )
 
 // Error is a typed failure with an HTTP-like status.
@@ -132,11 +133,15 @@ func (s *Service) Sources(ctx context.Context, tx pgx.Tx) ([]Source, error) {
 	})
 }
 
+// metricsHTTP refuses cloud metadata and link-local addresses: the source URL is supplied by
+// an organization while the request leaves from the control plane.
+var metricsHTTP = (&netguard.Policy{}).Client(30 * time.Second)
+
 func (s *Service) client() *http.Client {
 	if s.HTTP != nil {
 		return s.HTTP
 	}
-	return &http.Client{Timeout: 30 * time.Second}
+	return metricsHTTP
 }
 
 // queryRange runs a PromQL range query that must return exactly one series.

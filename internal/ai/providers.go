@@ -21,6 +21,8 @@ import (
 	"strings"
 	"syscall"
 	"time"
+
+	"github.com/aetherion/aetherion/pkg/provider/netguard"
 )
 
 // Message is one chat message. Untrusted marks content from outside the conversation (logs,
@@ -73,7 +75,7 @@ var Providers = []string{"openai", "anthropic", "google", "vllm", "ollama", "ope
 var AllowPrivateURLs = false
 
 func privateIP(ip net.IP) bool {
-	return ip.IsLoopback() || ip.IsPrivate() || ip.IsLinkLocalUnicast() || ip.IsLinkLocalMulticast() || ip.IsUnspecified() || ip.IsMulticast()
+	return netguard.IsPrivate(ip)
 }
 
 // validateURL checks an endpoint base URL.
@@ -104,6 +106,8 @@ func validateURL(raw string) error {
 // that changes after validation cannot reach a private address.
 var httpClient = &http.Client{
 	Timeout: 60 * time.Second,
+	// API keys travel in headers Go does not strip, and prompts in the body.
+	CheckRedirect: netguard.SameHostRedirect,
 	Transport: &http.Transport{
 		Proxy: http.ProxyFromEnvironment,
 		DialContext: (&net.Dialer{Timeout: 10 * time.Second, Control: func(network, address string, _ syscall.RawConn) error {
@@ -145,7 +149,7 @@ func post(ctx context.Context, u string, headers map[string]string, body any, ou
 	if resp.StatusCode >= 300 {
 		msg := strings.TrimSpace(string(data))
 		if len(msg) > 300 {
-			msg = msg[:300]
+			msg = strings.ToValidUTF8(msg[:300], "")
 		}
 		return &upstreamError{Status: resp.StatusCode, Msg: msg, Retryable: resp.StatusCode == 429 || resp.StatusCode >= 500}
 	}
