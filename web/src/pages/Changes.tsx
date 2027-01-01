@@ -7,6 +7,7 @@ import { api, qs } from "@/lib/api";
 import { newIdempotencyKey, timeAgo } from "@/lib/format";
 import { useOrg } from "@/lib/org";
 import type { Change, Connection, Page, Provider, LedgerVerification } from "@/lib/types";
+import { FreezeBanner } from "@/components/Freezes";
 import { Modal } from "@/components/Modal";
 import { cleanParams, ParamForm } from "@/components/ParamForm";
 import { Badge, Button, Card, Empty, ErrorBox, Mono, PageHeader, RiskBadge, SimulatedBadge, Spinner, StatusBadge, Tabs } from "@/components/ui";
@@ -52,6 +53,7 @@ export default function Changes() {
           {can("change:create") && <Button variant="primary" icon={<Plus className="size-4" />} onClick={() => setOpen(true)}>Request change</Button>}
         </>}
       />
+      <FreezeBanner />
       <div className="mb-4 overflow-x-auto">
         <Tabs
           tabs={filters.map((f) => ({ id: f.id, label: f.label }))}

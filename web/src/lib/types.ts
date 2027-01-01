@@ -40,8 +40,16 @@ export interface Provider {
 
 export interface Connection {
   id: string; provider: string; name: string; config: Record<string, unknown>; has_secret: boolean;
-  management_mode: string; tier?: "unspecified" | "production" | "non_production"; status: string; status_detail?: string; last_discovery_at?: string | null;
+  management_mode: string; tier?: "unspecified" | "production" | "non_production"; status: string; last_discovery_at?: string | null; last_error?: string | null;
   created_by: string; created_at: string; simulated: boolean; entity_count: number;
+  discover_every_minutes: number; next_discovery_at?: string | null; warnings: string[] | null;
+}
+export interface AttentionItem { id: string; title: string; detail: string; since: string; link: string }
+export interface AttentionGroup { source: string; kind: "decide" | "waiting" | "fix"; label: string; total: number; items: AttentionItem[] }
+export interface Attention { decide: number; waiting: number; fix: number; groups: AttentionGroup[] }
+export interface ChangeFreeze {
+  id: string; name: string; reason: string; environments: string[]; starts_at: string; ends_at: string; created_by: string; created_at: string;
+  ended_at?: string; ended_by?: string; end_reason?: string; state: "scheduled" | "active" | "over" | "ended";
 }
 
 export interface Entity {

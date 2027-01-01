@@ -652,6 +652,11 @@ export class AetherionClient {
     return this.request("POST", `/orgs/${enc(org)}/changes`, query, body);
   }
 
+  /** Declare a change freeze of up to 90 days; until it ends, changes need an admin or owner who says why they cannot wait (POST /orgs/{org}/change-freezes) */
+  createChangeFreeze(org: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/change-freezes`, query, body);
+  }
+
   /** Create a Rego change policy; it is compiled and its tests must pass before it is saved (POST /orgs/{org}/change-policies) */
   createChangePolicy(org: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/change-policies`, query, body);
@@ -1330,6 +1335,11 @@ export class AetherionClient {
   /** Edit postmortem (PUT /orgs/{org}/incidents/{id}/postmortem) */
   editPostmortem(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("PUT", `/orgs/${enc(org)}/incidents/${enc(id)}/postmortem`, query, body);
+  }
+
+  /** End a freeze before its time, with a reason (POST /orgs/{org}/change-freezes/{id}/end) */
+  endChangeFreeze(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/change-freezes/${enc(id)}/end`, query, body);
   }
 
   /** Bitemporal version history of an entity (GET /orgs/{org}/entities/{id}/history) */
@@ -2342,6 +2352,11 @@ export class AetherionClient {
     return this.request("GET", `/orgs/${enc(org)}/work/items/${enc(key)}/attachments`, query, undefined);
   }
 
+  /** What waits for the caller: decisions they may take (decide), their requests others decide (waiting), failures and unknown outcomes (fix). Sources they may not read are left out (GET /orgs/{org}/attention) */
+  listAttention(org: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/attention`, query, undefined);
+  }
+
   /** Audit entries, newest first (GET /orgs/{org}/audit) */
   listAudit(org: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/audit`, query, undefined);
@@ -2425,6 +2440,11 @@ export class AetherionClient {
   /** Discovered TLS certificates by expiry: expired, expiring within within_days (default 30), ok and revoked; attention=true lists only expired and expiring (GET /orgs/{org}/certificates) */
   listCertificates(org: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/certificates`, query, undefined);
+  }
+
+  /** Change freezes: scheduled, active and past (GET /orgs/{org}/change-freezes) */
+  listChangeFreezes(org: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/change-freezes`, query, undefined);
   }
 
   /** Organization change policies written in Rego (GET /orgs/{org}/change-policies) */
@@ -4509,6 +4529,26 @@ export interface ApiContract {
   version: string;
 }
 
+export interface Attention {
+  decide?: number;
+  fix?: number;
+  groups?: Array<{
+    items?: Array<{
+      detail?: string;
+      id?: string;
+      /** Console path below the organization */
+      link?: string;
+      since?: string;
+      title?: string;
+    }>;
+    kind?: "decide" | "waiting" | "fix";
+    label?: string;
+    source?: string;
+    total?: number;
+  }>;
+  waiting?: number;
+}
+
 export interface AuditVerify {
   broken_at?: number;
   entries?: number;
@@ -4663,6 +4703,21 @@ export interface Change {
     }>;
     outcome?: "verified" | "failed" | "inconclusive";
   };
+}
+
+export interface ChangeFreeze {
+  created_at?: string;
+  created_by?: string;
+  end_reason?: string;
+  ended_at?: string;
+  ended_by?: string;
+  ends_at?: string;
+  environments?: Array<string>;
+  id?: string;
+  name?: string;
+  reason?: string;
+  starts_at?: string;
+  state?: "scheduled" | "active" | "over" | "ended";
 }
 
 export type ChangeStatus = "planning" | "policy_denied" | "awaiting_approval" | "approved" | "executing" | "executed" | "verifying" | "succeeded" | "verification_failed" | "inconclusive" | "failed" | "rejected" | "cancelled" | "partially_applied";

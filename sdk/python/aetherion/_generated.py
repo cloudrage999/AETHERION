@@ -484,6 +484,10 @@ class _Operations:
         """Request a change (POST /orgs/{org}/changes)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/changes", query, body)
 
+    def create_change_freeze(self, org, query=None, body=None):
+        """Declare a change freeze of up to 90 days; until it ends, changes need an admin or owner who says why they cannot wait (POST /orgs/{org}/change-freezes)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/change-freezes", query, body)
+
     def create_change_policy(self, org, query=None, body=None):
         """Create a Rego change policy; it is compiled and its tests must pass before it is saved (POST /orgs/{org}/change-policies)"""
         return self.request("POST", f"/orgs/{_q(org, safe='')}/change-policies", query, body)
@@ -1027,6 +1031,10 @@ class _Operations:
     def edit_postmortem(self, org, id, query=None, body=None):
         """Edit postmortem (PUT /orgs/{org}/incidents/{id}/postmortem)"""
         return self.request("PUT", f"/orgs/{_q(org, safe='')}/incidents/{_q(id, safe='')}/postmortem", query, body)
+
+    def end_change_freeze(self, org, id, query=None, body=None):
+        """End a freeze before its time, with a reason (POST /orgs/{org}/change-freezes/{id}/end)"""
+        return self.request("POST", f"/orgs/{_q(org, safe='')}/change-freezes/{_q(id, safe='')}/end", query, body)
 
     def entity_history(self, org, id, query=None):
         """Bitemporal version history of an entity (GET /orgs/{org}/entities/{id}/history)"""
@@ -1836,6 +1844,10 @@ class _Operations:
         """Attachments of an item (GET /orgs/{org}/work/items/{key}/attachments)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/work/items/{_q(key, safe='')}/attachments", query, None)
 
+    def list_attention(self, org, query=None):
+        """What waits for the caller: decisions they may take (decide), their requests others decide (waiting), failures and unknown outcomes (fix). Sources they may not read are left out (GET /orgs/{org}/attention)"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/attention", query, None)
+
     def list_audit(self, org, query=None):
         """Audit entries, newest first (GET /orgs/{org}/audit)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/audit", query, None)
@@ -1903,6 +1915,10 @@ class _Operations:
     def list_certificates(self, org, query=None):
         """Discovered TLS certificates by expiry: expired, expiring within within_days (default 30), ok and revoked; attention=true lists only expired and expiring (GET /orgs/{org}/certificates)"""
         return self.request("GET", f"/orgs/{_q(org, safe='')}/certificates", query, None)
+
+    def list_change_freezes(self, org, query=None):
+        """Change freezes: scheduled, active and past (GET /orgs/{org}/change-freezes)"""
+        return self.request("GET", f"/orgs/{_q(org, safe='')}/change-freezes", query, None)
 
     def list_change_policies(self, org, query=None):
         """Organization change policies written in Rego (GET /orgs/{org}/change-policies)"""

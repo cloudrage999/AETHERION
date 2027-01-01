@@ -11,6 +11,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -167,7 +168,7 @@ func (s *Service) EvaluatePolicy(ctx context.Context, tx pgx.Tx, tenantID string
 	if s.Custom != nil {
 		d = s.Custom.Apply(ctx, tx, tenantID, in, d)
 	}
-	return d
+	return freeze(ctx, tx, tenantID, in.Environment, d)
 }
 
 // Register installs job handlers.
@@ -597,9 +598,11 @@ func (s *Service) Decide(ctx context.Context, tx pgx.Tx, tenantID, cellID, chang
 	}
 	var pd authz.ChangeDecision
 	_ = json.Unmarshal(c.Policy, &pd)
+	frozenNow := false
 	if decision == "approve" && c.policyInput != nil {
 		// Policy may have been tightened since the plan was made.
 		now := s.EvaluatePolicy(ctx, tx, tenantID, *c.policyInput)
+		frozenNow = frozen(now)
 		switch now.Effect {
 		case authz.EffectDeny:
 			if _, err := tx.Exec(ctx, `UPDATE change_requests SET policy=$2 WHERE id=$1`, changeID, now); err != nil {
@@ -619,6 +622,10 @@ func (s *Service) Decide(ctx context.Context, tx pgx.Tx, tenantID, cellID, chang
 			if _, err := tx.Exec(ctx, `UPDATE change_requests SET policy=$2 WHERE id=$1`, changeID, now); err != nil {
 				return nil, err
 			}
+		default:
+			if frozen(pd) { // only the freeze, now over, asked for a senior
+				pd.RequiredRoles = []string{"approver", "admin", "owner"}
+			}
 		}
 	}
 	ok, why := authz.CanApprove(pd, approverRole, approverID, c.RequestedBy)
@@ -626,6 +633,9 @@ func (s *Service) Decide(ctx context.Context, tx pgx.Tx, tenantID, cellID, chang
 		_, _ = audit.Append(ctx, tx, tenantID, cellID, audit.Entry{Actor: actor, ActorKind: "user", Action: "change." + decision, Target: "change:" + changeID,
 			Outcome: "denied", RequestID: requestID, Payload: map[string]any{"reason": why}})
 		return nil, &ErrForbidden{why}
+	}
+	if decision == "approve" && frozenNow && strings.TrimSpace(comment) == "" {
+		return nil, &ErrInvalid{"a change freeze is in force; say in the comment why this change cannot wait"}
 	}
 	in := jobs.ChangeInput{ChangeID: changeID, Connection: conn.Ref(), Request: provider.ChangeRequest{Operation: c.Operation, Params: c.Params}, PlanDigest: c.PlanDigest}
 	if decision == "approve" {
