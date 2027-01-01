@@ -255,6 +255,9 @@ func (s *Service) entityEvents(ctx context.Context, tx pgx.Tx, id string, from, 
 		out = append(out, e)
 	}
 	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
 	rows, err = tx.Query(ctx, `SELECT r.type, r.valid_from, r.valid_to, CASE WHEN r.src_id=$1 THEN d.name ELSE s.name END, r.src_id=$1 FROM relationships r
 		JOIN entities s ON s.id=r.src_id JOIN entities d ON d.id=r.dst_id WHERE (r.src_id=$1 OR r.dst_id=$1) AND (r.valid_from BETWEEN $2 AND $3 OR r.valid_to BETWEEN $2 AND $3)`, id, from, to)
 	if err != nil {
@@ -308,6 +311,9 @@ func (s *Service) serviceEvents(ctx context.Context, tx pgx.Tx, id string, from,
 		out = append(out, e)
 	}
 	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
 	rows, err = tx.Query(ctx, `SELECT id::text, started_at, number, title, severity, status FROM incidents WHERE service_id=$1 AND started_at BETWEEN $2 AND $3`, id, from, to)
 	if err != nil {
 		return nil, err
@@ -394,6 +400,9 @@ func (s *Service) Reconstruct(ctx context.Context, tx pgx.Tx, incidentID string)
 		r.Timeline = append(r.Timeline, e)
 	}
 	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
 	if svc == nil {
 		r.Limitations = append(r.Limitations, "the incident has no service, so no deployments or changes could be related to it")
 		sortEvents(r.Timeline)
@@ -418,6 +427,9 @@ func (s *Service) Reconstruct(ctx context.Context, tx pgx.Tx, incidentID string)
 		subjects = append(subjects, x)
 	}
 	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
 	for _, x := range subjects {
 		ev, err := s.serviceEvents(ctx, tx, x.id, from, to, x.name)
 		if err != nil {

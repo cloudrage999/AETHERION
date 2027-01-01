@@ -1,9 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Anchor, FileCheck2, Gavel, Scale, ShieldCheck } from "lucide-react";
 import { useState } from "react";
+import { Link } from "react-router";
 import { toast } from "sonner";
 import { StreamsCard } from "@/components/Authority";
-import { api } from "@/lib/api";
+import { FormModal } from "@/components/kit";
+import { api, saveFile } from "@/lib/api";
 import { dateTime, timeAgo } from "@/lib/format";
 import { usePaged } from "@/lib/pages";
 import { useOrg } from "@/lib/org";
@@ -13,6 +15,7 @@ type Result = { control: string; title: string; category: string; status: string
 type Summary = { pass: number; fail: number; not_applicable: number; unknown: number; score: number };
 type Clause = { clause: string; title: string; status: string; controls: Record<string, string> };
 type Framework = { id: string; name: string; version: string; clauses: Clause[]; counts: Record<string, number>; note: string };
+type SignedAnchor = { id: string; seq: number; entry_hash: string; statement: Record<string, unknown>; key_id: string; signature: string; published_ref: string; created_by: string; created_at: string };
 type AnchorCheck = { anchor_id: string; seq: number; status: string; signature_valid: boolean };
 type Settings = { audit_days: number; evidence_days: number; legal_hold: boolean; hold_reason: string; configured: boolean; last_applied_at?: string };
 type Assessment = { id: string; summary: Summary; evidence_id?: string; requested_by: string; created_at: string };
@@ -96,22 +99,32 @@ function AuditRetention({ anchors }: { anchors?: AnchorCheck[] }) {
   const { slug, base, can } = useOrg();
   const qc = useQueryClient();
   const settings = useQuery({ queryKey: [slug, "retention"], queryFn: () => api.get<{ settings: Settings }>(`${base}/compliance/retention`) });
-  const anchor = useMutation({ mutationFn: () => api.post(`${base}/audit/anchors`, {}), onSuccess: () => { toast.success("Chain head signed"); void qc.invalidateQueries({ queryKey: [slug, "anchors"] }); }, onError: (e) => toast.error((e as Error).message) });
+  const signed = usePaged<{ items: SignedAnchor[] }>([slug, "anchors", "list"], `${base}/audit/anchors`);
+  const [anchoring, setAnchoring] = useState(false);
+  const check = new Map(anchors?.map((a) => [a.anchor_id, a]));
+  const problems = anchors?.filter((a) => a.status !== "ok" && a.status !== "pruned") ?? [];
+  const keep = (a: SignedAnchor) => saveFile(new Blob([JSON.stringify(a, null, 2)], { type: "application/json" }), `audit-anchor-${a.seq}.json`);
   const st = settings.data?.settings;
   return (
     <div className="grid gap-6 xl:grid-cols-2">
       <Card title="Signed anchors" subtitle="Each statement signs the verified chain head. Keep a copy outside AETHERION so tampering stays detectable."
-        actions={can("compliance:manage") && <Button size="sm" icon={<Anchor className="size-3.5" />} loading={anchor.isPending} onClick={() => anchor.mutate()}>Anchor now</Button>} bodyClass="p-0">
-        {!anchors?.length ? <Empty icon={<Anchor className="size-5" />} title="No anchors yet" /> : (
-          <table className="table-base">
-            <thead><tr><th>Seq</th><th>Status</th><th>Signature</th><th>Anchor</th></tr></thead>
-            <tbody>{anchors.map((a) => (
-              <tr key={a.anchor_id}><td className="tabular-nums">{a.seq}</td><td><StatusBadge status={a.status === "ok" ? "verified" : a.status} /></td>
-                <td>{a.signature_valid ? "valid" : "invalid"}</td><td><Mono>{a.anchor_id.slice(0, 8)}</Mono></td></tr>
-            ))}</tbody>
-          </table>
+        actions={can("compliance:manage") && <Button size="sm" icon={<Anchor className="size-3.5" />} onClick={() => setAnchoring(true)}>Anchor now</Button>} bodyClass="p-0">
+        {problems.length > 0 && <p role="alert" className="border-b border-white/[0.05] px-4 py-3 text-[13px] text-rose-200">{problems.length} {problems.length === 1 ? "anchor does" : "anchors do"} not match the log: {problems.slice(0, 5).map((a) => `#${a.seq} ${a.status.replace("_", " ")}`).join(", ")}.</p>}
+        {signed.isPending ? <Spinner /> : signed.error ? <div className="p-4"><ErrorBox error={signed.error} /></div> : !signed.data.items.length ? <Empty icon={<Anchor className="size-5" />} title="No anchors yet" /> : (
+          <div className="overflow-x-auto"><table className="table-base">
+            <thead><tr><th>Entry</th><th>Signed</th><th>State</th><th>Copy kept at</th><th /></tr></thead>
+            <tbody>{signed.data.items.map((a) => { const c = check.get(a.id); return (
+              <tr key={a.id}><td className="tabular-nums">{a.seq}</td><td title={dateTime(a.created_at)}>{timeAgo(a.created_at)}</td>
+                <td>{c ? <StatusBadge status={c.status === "ok" && c.signature_valid ? "verified" : c.status} /> : <Badge>not listed by the check</Badge>}</td>
+                <td className="break-all">{a.published_ref || "—"}</td><td className="text-end"><Button size="sm" variant="ghost" aria-label={`Download anchor ${a.seq}`} onClick={() => keep(a)}>Download</Button></td></tr>
+            ); })}</tbody>
+          </table></div>
         )}
-        <div className="border-t border-white/[0.05] p-3 text-[12px] text-ink-400">Export: <Mono>aeth audit export audit.jsonl</Mono> then verify anywhere with <Mono>aeth audit verify-export audit.jsonl</Mono>.</div>
+        <MoreButton q={signed} />
+        <div className="border-t border-white/[0.05] p-3 text-[12px] text-ink-400">{can("audit:read") && <><Link className="text-aether-300 hover:underline" to={`/orgs/${slug}/audit?export=1`}>Export the audit log</Link>, then verify</>}{!can("audit:read") && "An export can be verified"} anywhere with <Mono>aeth audit verify-export audit.jsonl</Mono>.</div>
+        {anchoring && <FormModal title="Sign the audit log as it is now" submit="Sign" done="Chain head signed" onClose={() => setAnchoring(false)} subtitle="The whole chain is verified first. Afterwards, download the statement and keep it outside AETHERION."
+          fields={[{ name: "published_ref", label: "Where will a copy be kept?", placeholder: "a ticket, a document or a transparency log", hint: "Optional. It is recorded with the anchor and cannot be changed later." }]}
+          onSubmit={async (v) => { await api.post(`${base}/audit/anchors`, { published_ref: v.published_ref }); await qc.invalidateQueries({ queryKey: [slug, "anchors"] }); }} />}
       </Card>
       <Card title="Retention" subtitle="Audit history is pruned only behind an anchor and replaced by a checkpoint; referenced evidence is kept; a legal hold blocks deletion.">
         {settings.isPending ? <Spinner /> : !st ? null : (

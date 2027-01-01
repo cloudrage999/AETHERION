@@ -46,7 +46,7 @@ func newClient(cn provider.Connection) (*client, error) {
 	if user == "" {
 		return nil, provider.Permanent("user is required", nil)
 	}
-	return &client{base: u, user: user, pass: cn.Secret, http: &http.Client{Timeout: 30 * time.Second, Transport: &http.Transport{Proxy: nil, DialContext: netguard.DialContext}}}, nil
+	return &client{base: u, user: user, pass: cn.Secret, http: &http.Client{CheckRedirect: netguard.SameHostRedirect, Timeout: 30 * time.Second, Transport: &http.Transport{Proxy: nil, DialContext: netguard.DialContext}}}, nil
 }
 
 func (c *client) do(ctx context.Context, method, path string, body any, out any) (int, error) {

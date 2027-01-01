@@ -96,6 +96,38 @@ type existing struct {
 	version                        int
 }
 
+// edgeChunk is how many relationships one statement writes.
+const edgeChunk = 5000
+
+// edgeRows collects relationships column by column, to write many with one statement.
+type edgeRows struct {
+	id, src, dst, typ, method []string
+	conf                      []float64
+}
+
+func (e *edgeRows) add(id, src, dst, typ, method string, conf float64) {
+	e.id, e.src, e.dst = append(e.id, id), append(e.src, src), append(e.dst, dst)
+	e.typ, e.method, e.conf = append(e.typ, typ), append(e.method, method), append(e.conf, conf)
+}
+
+// queue writes the collected relationships and starts over. Rows are taken in a fixed order, so
+// two discoveries that see the same relationships do not block each other.
+func (e *edgeRows) queue(batch *pgx.Batch, o IngestOptions, now time.Time) {
+	if len(e.id) == 0 {
+		return
+	}
+	batch.Queue(`WITH x AS (SELECT * FROM unnest($1::uuid[],$2::uuid[],$3::uuid[],$4::text[],$5::text[],$6::float8[]) AS x(id,src_id,dst_id,type,method,conf)), r AS (
+			INSERT INTO relationships(id,tenant_id,cell_id,src_id,dst_id,type,confidence,discovery_method,source,valid_from,last_seen)
+			SELECT id,$7::uuid,$8::text,src_id,dst_id,type,conf,method,$9::text,$10::timestamptz,$10::timestamptz FROM x ORDER BY src_id,dst_id,type
+			ON CONFLICT (tenant_id,src_id,dst_id,type) WHERE valid_to IS NULL DO UPDATE SET last_seen=greatest(relationships.last_seen,EXCLUDED.last_seen)
+			RETURNING id,src_id,dst_id,type)
+		INSERT INTO relationship_sources(relationship_id,tenant_id,source,confidence,discovery_method,last_seen)
+		SELECT r.id,$7::uuid,$9::text,x.conf,x.method,$10::timestamptz FROM r JOIN x USING (src_id,dst_id,type) ORDER BY r.id
+		ON CONFLICT (relationship_id,source) DO UPDATE SET confidence=EXCLUDED.confidence, discovery_method=EXCLUDED.discovery_method, last_seen=EXCLUDED.last_seen`,
+		e.id, e.src, e.dst, e.typ, e.method, e.conf, o.TenantID, o.CellID, o.Source, now)
+	*e = edgeRows{}
+}
+
 // Ingest merges an observation into the graph inside tx. Entities and relationships that were not
 // observed count as gone, except in the parts the observation says it could not read.
 func Ingest(ctx context.Context, tx pgx.Tx, o IngestOptions, obs *provider.Observation) (*IngestStats, error) {
@@ -134,10 +166,14 @@ func Ingest(ctx context.Context, tx pgx.Tx, o IngestOptions, obs *provider.Obser
 		cur[ref] = e
 	}
 	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
 	kept := map[string]bool{} // ids of entities in parts of the target this run could not read
 
 	refToID := map[string]string{}
 	seen := map[string]bool{}
+	var same []string // unchanged entities, updated together
 	batch := &pgx.Batch{}
 	for _, e := range obs.Entities {
 		if e.ProviderRef == "" || e.Type == "" || seen[e.ProviderRef] {
@@ -159,7 +195,7 @@ func Ingest(ctx context.Context, tx pgx.Tx, o IngestOptions, obs *provider.Obser
 			refToID[e.ProviderRef] = ex.id
 			if ex.hash == h && ex.lifecycle == "active" {
 				st.EntitiesUnchanged++
-				batch.Queue(`UPDATE entities SET last_seen=$2, connection_id=COALESCE(connection_id,$3::uuid) WHERE id=$1`, ex.id, now, o.ConnectionID)
+				same = append(same, ex.id)
 				continue
 			}
 			st.EntitiesChanged++
@@ -204,6 +240,9 @@ func Ingest(ctx context.Context, tx pgx.Tx, o IngestOptions, obs *provider.Obser
 			SELECT tenant_id,id,$2,cell_id,$3,jsonb_build_object('type',type,'name',name,'attrs',attrs,'observed_state',observed_state,
 			'classification',classification,'lifecycle_state','missing'),$4 FROM entities WHERE id=$1`, ex.id, nv, now, o.Source)
 	}
+	if len(same) > 0 {
+		batch.Queue(`UPDATE entities SET last_seen=$2, connection_id=COALESCE(connection_id,$3::uuid) WHERE id = ANY($1::uuid[])`, same, now, o.ConnectionID)
+	}
 	if err := tx.SendBatch(ctx, batch).Close(); err != nil {
 		return nil, fmt.Errorf("ingest entities: %w", err)
 	}
@@ -228,8 +267,12 @@ func Ingest(ctx context.Context, tx pgx.Tx, o IngestOptions, obs *provider.Obser
 		live[k] = id
 	}
 	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
 	observed := map[key]bool{}
 	batch = &pgx.Batch{}
+	var edges edgeRows
 	for _, r := range obs.Relationships {
 		s, ok1 := refToID[r.SrcRef]
 		d, ok2 := refToID[r.DstRef]
@@ -262,14 +305,12 @@ func Ingest(ctx context.Context, tx pgx.Tx, o IngestOptions, obs *provider.Obser
 		} else {
 			st.RelationshipsCreated++
 		}
-		batch.Queue(`WITH r AS (
-				INSERT INTO relationships(id,tenant_id,cell_id,src_id,dst_id,type,confidence,discovery_method,source,valid_from,last_seen)
-				VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$10)
-				ON CONFLICT (tenant_id,src_id,dst_id,type) WHERE valid_to IS NULL DO UPDATE SET last_seen=greatest(relationships.last_seen,EXCLUDED.last_seen) RETURNING id)
-			INSERT INTO relationship_sources(relationship_id,tenant_id,source,confidence,discovery_method,last_seen) SELECT id,$2,$9,$7,$8,$10 FROM r
-			ON CONFLICT (relationship_id,source) DO UPDATE SET confidence=EXCLUDED.confidence, discovery_method=EXCLUDED.discovery_method, last_seen=EXCLUDED.last_seen`,
-			ids.New(), o.TenantID, o.CellID, s, d, r.Type, conf, method, o.Source, now)
+		edges.add(ids.New(), s, d, r.Type, method, conf)
+		if len(edges.id) == edgeChunk {
+			edges.queue(batch, o, now)
+		}
 	}
+	edges.queue(batch, o, now)
 	gone := []string{}
 	for k, id := range live {
 		if !observed[k] {

@@ -110,6 +110,8 @@ type Server struct {
 	// TLSPQC is the post-quantum key exchange mode when aetherd serves TLS itself (CAP-SEC-031).
 	TLSPQC           pqc.Mode
 	DB               *db.DB
+	share            orgShare
+	streams          streamCount
 	Log              *slog.Logger
 	Identity         *identity.Service
 	Engine           *workflow.Engine
@@ -1154,13 +1156,19 @@ func bearer(r *http.Request) string {
 	return ""
 }
 
+// credential is the caller's session or API token.
+func credential(r *http.Request) string {
+	tok := bearer(r)
+	if tok == "" && r.Method == http.MethodGet && strings.HasSuffix(r.URL.Path, "/events/stream") {
+		tok = r.URL.Query().Get("access_token") // EventSource cannot set headers
+	}
+	return tok
+}
+
 // authn requires a valid session or API token.
 func (s *Server) authn(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		tok := bearer(r)
-		if tok == "" && r.Method == http.MethodGet && strings.HasSuffix(r.URL.Path, "/events/stream") {
-			tok = r.URL.Query().Get("access_token") // EventSource cannot set headers
-		}
+		tok := credential(r)
 		if tok == "" {
 			httpx.Fail(w, r, httpx.ErrUnauthenticated)
 			return
@@ -1174,6 +1182,7 @@ func (s *Server) authn(next http.HandlerFunc) http.HandlerFunc {
 			httpx.Fail(w, r, err)
 			return
 		}
+		httpx.CredentialAccepted(r.Context())
 		next(w, r.WithContext(context.WithValue(r.Context(), keyPrincipal, p)))
 	}
 }
@@ -1275,7 +1284,7 @@ func (s *Server) deny(w http.ResponseWriter, r *http.Request, t *tenantCtx, perm
 
 // tx runs fn in the tenant's RLS-scoped transaction.
 func (s *Server) tx(r *http.Request, t *tenantCtx, fn func(tx pgx.Tx) error) error {
-	return s.DB.InTenant(r.Context(), t.Org.ID, fn)
+	return s.limitedTx(r.Context(), t.Org.ID, fn)
 }
 
 func (s *Server) auditTx(r *http.Request, tx pgx.Tx, t *tenantCtx, action, target string, payload map[string]any) error {
@@ -1584,6 +1593,7 @@ func (s *Server) worker(next http.HandlerFunc) http.HandlerFunc {
 			httpx.Fail(w, r, httpx.ErrUnauthenticated)
 			return
 		}
+		httpx.CredentialAccepted(r.Context())
 		next(w, r)
 	}
 }

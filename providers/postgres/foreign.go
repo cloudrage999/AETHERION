@@ -80,7 +80,7 @@ func stage(ctx context.Context, tx pgx.Tx, rows *provider.RowBatch, keyCol strin
 				key = f[keyIdx]
 			}
 			if len(row) > 4096 {
-				row = row[:4096]
+				row = strings.ToValidUTF8(row[:4096], "")
 			}
 			rejects = append(rejects, provider.RejectedRow{Key: key, Reason: "source value does not fit the translated type: " + pgMessage(err), Row: row})
 			continue

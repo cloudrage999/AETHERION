@@ -286,6 +286,8 @@ func (p *Provider) Discover(ctx context.Context, cn provider.Connection) (*provi
 	}
 	if code, err := c.Do(ctx, "GET", api+"/robots?page=1&page_size=100", nil, &robots); err != nil || code != 200 {
 		o.NotRead("robot accounts not readable with these credentials", provider.Scope{Type: "harbor.robot"})
+	} else if len(robots) == 100 {
+		o.NotRead("robot accounts discovered for the first 100 only", provider.Scope{Type: "harbor.robot"})
 	}
 	for _, r := range robots {
 		var scopes []string

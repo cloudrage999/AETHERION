@@ -7,7 +7,9 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/url"
+	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -538,12 +540,17 @@ func hostAllowed(host string, rules []string) bool {
 	return false
 }
 
+// urlRe matches an argument that is an address, in any scheme and case, and also without a
+// scheme (//host/path), which many HTTP clients accept. An address mentioned inside a longer
+// text is not a destination.
+var urlRe = regexp.MustCompile(`(?i)^\s*(?:[a-z][a-z0-9+.-]*:)?//\S+`)
+
 // urlsIn finds URL-valued arguments (at any depth).
 func urlsIn(v any, out *[]string) {
 	switch x := v.(type) {
 	case string:
-		if strings.HasPrefix(x, "http://") || strings.HasPrefix(x, "https://") {
-			*out = append(*out, x)
+		if m := urlRe.FindString(x); m != "" {
+			*out = append(*out, strings.TrimSpace(m))
 		}
 	case map[string]any:
 		for _, y := range x {
@@ -658,6 +665,10 @@ func (s *Service) AuthorizeToolCall(ctx context.Context, tx pgx.Tx, tenantID, ce
 	if in.Arguments == nil {
 		in.Arguments = map[string]any{}
 	}
+	// Calls of one agent are decided one after another, so the hourly limit holds for calls sent at once.
+	if _, err := tx.Exec(ctx, `SELECT 1 FROM ai_agents WHERE id=$1 FOR UPDATE`, a.ID); err != nil {
+		return nil, err
+	}
 	args, _ := json.Marshal(in.Arguments)
 	if len(args) > 64<<10 {
 		return nil, bad("arguments are limited to 64 KiB")
@@ -744,6 +755,17 @@ func (s *Service) AuthorizeToolCall(ctx context.Context, tx pgx.Tx, tenantID, ce
 		}
 		ctxCall = &in.ContextToolCallID
 	}
+	// The agent names its context itself. What it read a moment ago may steer it whether or not
+	// it says so, so recent tainted content counts too.
+	if len(review) == 0 {
+		src, err := recentTaint(ctx, tx, a.ID)
+		if err != nil {
+			return nil, err
+		}
+		if src != "" {
+			review = append(review, src+" in the last "+strconv.Itoa(taintMinutes)+" minutes contains likely prompt injection")
+		}
+	}
 	switch {
 	case a.Mode == "assisted" && t.Risk != "read":
 		review = append(review, "assisted mode: a person reviews every change")
@@ -776,6 +798,37 @@ func (s *Service) AuthorizeToolCall(ctx context.Context, tx pgx.Tx, tenantID, ce
 	return s.GetToolCall(ctx, tx, id)
 }
 
+// taintMinutes is how long an agent's later calls are reviewed after it met likely injection.
+const taintMinutes = 30
+
+// recentTaint names the newest recent request or tool result of the agent that contains
+// likely prompt injection, or returns "".
+func recentTaint(ctx context.Context, tx pgx.Tx, agentID string) (string, error) {
+	rows, err := tx.Query(ctx, `SELECT src, injection FROM (
+			(SELECT 'a model request' AS src, injection, created_at FROM ai_requests WHERE agent_id=$1 AND injection <> '[]' AND created_at > now() - make_interval(mins => $2)
+				ORDER BY created_at DESC LIMIT 200)
+			UNION ALL
+			(SELECT 'a tool result', result_injection, created_at FROM ai_tool_calls WHERE agent_id=$1 AND result_injection <> '[]' AND created_at > now() - make_interval(mins => $2)
+				ORDER BY created_at DESC LIMIT 200)) x ORDER BY created_at DESC`, agentID, taintMinutes)
+	if err != nil {
+		return "", err
+	}
+	found := ""
+	var src string
+	var inj []byte
+	_, err = pgx.ForEachRow(rows, []any{&src, &inj}, func() error {
+		var fs []Finding
+		if err := json.Unmarshal(inj, &fs); err != nil {
+			return err
+		}
+		if found == "" && Score(fs) >= InjectionThreshold {
+			found = src
+		}
+		return nil
+	})
+	return found, err
+}
+
 // DecideToolCall approves or rejects a pending call. Only people decide, never an agent.
 func (s *Service) DecideToolCall(ctx context.Context, tx pgx.Tx, tenantID, cellID, actor, accountID, id string, approve bool, note string) (*ToolCall, error) {
 	if a, err := s.agentByAccount(ctx, tx, accountID); err != nil {
@@ -799,9 +852,11 @@ func (s *Service) DecideToolCall(ctx context.Context, tx pgx.Tx, tenantID, cellI
 	if approve {
 		st = "approved"
 	}
-	if _, err := tx.Exec(ctx, `UPDATE ai_tool_calls SET status=$2, decided_by=$3, decided_at=now(), reasons=CASE WHEN $4<>'' THEN array_append(reasons, $4) ELSE reasons END WHERE id=$1`,
+	if tag, err := tx.Exec(ctx, `UPDATE ai_tool_calls SET status=$2, decided_by=$3, decided_at=now(), reasons=CASE WHEN $4<>'' THEN array_append(reasons, $4) ELSE reasons END WHERE id=$1 AND status='pending'`,
 		id, st, actor, note); err != nil {
 		return nil, err
+	} else if tag.RowsAffected() == 0 {
+		return nil, conflict("someone else has just decided this tool call")
 	}
 	if err := s.audit(ctx, tx, tenantID, cellID, actor, "ai.tool_call."+st, "ai_tool_call:"+id, "success", map[string]any{"agent": c.Agent, "tool": c.Tool, "note": note}); err != nil {
 		return nil, err

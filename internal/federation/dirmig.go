@@ -105,6 +105,9 @@ func (s *Service) MigrateDirectory(ctx context.Context, tenantID, cellID, actor,
 			current[e] = r
 		}
 		rows.Close()
+		if err := rows.Err(); err != nil {
+			return err
+		}
 		emails := make([]string, 0, len(byEmail))
 		for e := range byEmail {
 			emails = append(emails, e)

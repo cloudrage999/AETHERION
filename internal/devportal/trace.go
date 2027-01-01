@@ -121,6 +121,9 @@ func (s *Service) TraceIssue(ctx context.Context, tx pgx.Tx, issue, repo string)
 		t.Commits = append(t.Commits, st)
 	}
 	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
 	// Runs of those commits, or of branches named after the issue.
 	like := "%" + strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace(issue) + "%"
 	if strings.HasPrefix(issue, "#") {
@@ -144,6 +147,9 @@ func (s *Service) TraceIssue(ctx context.Context, tx pgx.Tx, issue, repo string)
 		t.Runs = append(t.Runs, st)
 	}
 	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
 	rows, err = tx.Query(ctx, `SELECT r.id::text, s.name || ' ' || r.version, r.status, r.created_at FROM dl_releases r JOIN ops_services s ON s.id=r.service_id
 		WHERE r.run_id::text = ANY($1) OR ($2 <> '' AND r.notes LIKE '%' || $2 || '%') ORDER BY r.created_at LIMIT 200`, runIDs, issue)
 	if err != nil {
@@ -161,6 +167,9 @@ func (s *Service) TraceIssue(ctx context.Context, tx pgx.Tx, issue, repo string)
 		t.Releases = append(t.Releases, st)
 	}
 	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
 	rows, err = tx.Query(ctx, `SELECT d.id::text, s.name || ' ' || r.version || ' to ' || d.stage, d.status, d.stage, coalesce(d.finished_at, d.created_at) FROM dl_deployments d
 		JOIN dl_releases r ON r.id=d.release_id JOIN ops_services s ON s.id=d.service_id WHERE d.release_id::text = ANY($1) ORDER BY d.created_at LIMIT 200`, relIDs)
 	if err != nil {
@@ -180,6 +189,9 @@ func (s *Service) TraceIssue(ctx context.Context, tx pgx.Tx, issue, repo string)
 		t.Deployments = append(t.Deployments, st)
 	}
 	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
 	switch {
 	case len(t.Commits) == 0 && len(t.Runs) == 0:
 		t.Summary = "no recorded commits or runs mention " + issue
@@ -452,6 +464,9 @@ func (s *Service) Architecture(ctx context.Context, tx pgx.Tx) ([]ArchNode, []Ar
 		svcs = append(svcs, x)
 	}
 	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, nil, err
+	}
 	deps := map[string][]string{}
 	rows, err = tx.Query(ctx, `SELECT service_id::text, depends_on_id::text FROM ops_service_deps`)
 	if err != nil {
@@ -467,6 +482,9 @@ func (s *Service) Architecture(ctx context.Context, tx pgx.Tx) ([]ArchNode, []Ar
 		edges = append(edges, ArchEdge{From: "service:" + a, To: "service:" + b, Kind: "depends_on"})
 	}
 	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, nil, err
+	}
 	// Layer = longest path from a caller; bounded so cycles cannot loop.
 	layer := map[string]int{}
 	for i := 0; i < len(svcs)+1; i++ {

@@ -1339,46 +1339,6 @@ func (s *Server) simulatePolicy(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// eventStream streams live tenant events as Server-Sent Events.
-func (s *Server) eventStream(w http.ResponseWriter, r *http.Request) {
-	t := s.org(w, r, authz.OrgRead)
-	if t == nil {
-		return
-	}
-	fl, ok := w.(http.Flusher)
-	if !ok {
-		if u, ok2 := w.(interface{ Unwrap() http.ResponseWriter }); ok2 {
-			fl, ok = u.Unwrap().(http.Flusher)
-		}
-	}
-	if !ok {
-		httpx.Fail(w, r, httpx.Errorf(500, "streaming_unsupported", "streaming unsupported"))
-		return
-	}
-	w.Header().Set("Content-Type", "text/event-stream")
-	w.Header().Set("Cache-Control", "no-cache")
-	w.Header().Set("X-Accel-Buffering", "no")
-	ch, stop := s.Dispatcher.Listen(t.Org.ID)
-	defer stop()
-	fmt.Fprintf(w, ": connected\n\n")
-	fl.Flush()
-	ping := time.NewTicker(20 * time.Second)
-	defer ping.Stop()
-	for {
-		select {
-		case <-r.Context().Done():
-			return
-		case <-ping.C:
-			fmt.Fprintf(w, ": ping\n\n")
-			fl.Flush()
-		case e := <-ch:
-			b, _ := json.Marshal(e)
-			fmt.Fprintf(w, "event: %s\ndata: %s\n\n", e.Type, b)
-			fl.Flush()
-		}
-	}
-}
-
 // listCertificates reports discovered TLS certificates by expiry (CAP-INF-013).
 func (s *Server) listCertificates(w http.ResponseWriter, r *http.Request) {
 	t := s.org(w, r, authz.InventoryRead)

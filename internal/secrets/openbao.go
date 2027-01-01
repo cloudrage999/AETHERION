@@ -8,7 +8,6 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
-	"time"
 )
 
 // OpenBao reads secrets from an OpenBao (or HashiCorp Vault) KV version 2 engine
@@ -59,7 +58,7 @@ func (o *OpenBao) Read(ctx context.Context, rest string) (string, error) {
 	}
 	c := o.Client
 	if c == nil {
-		c = &http.Client{Timeout: 10 * time.Second}
+		c = baoHTTP
 	}
 	resp, err := c.Do(req)
 	if err != nil {
@@ -129,7 +128,7 @@ func (o *OpenBao) Create(ctx context.Context, rest, value string) error {
 	}
 	c := o.Client
 	if c == nil {
-		c = &http.Client{Timeout: 10 * time.Second}
+		c = baoHTTP
 	}
 	resp, err := c.Do(req)
 	if err != nil {

@@ -117,6 +117,9 @@ func (s *Service) detectFindings(ctx context.Context, tx pgx.Tx) ([]detected, er
 			detail: map[string]any{"dependents": deps, "most_critical_dependent_tier": minTier, "redundancy_recorded": false}})
 	}
 	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
 	// Tier 1 and 2 services nobody owns.
 	rows, err = tx.Query(ctx, `SELECT id::text, name, tier FROM ops_services WHERE tier <= 2 AND owner_id IS NULL AND team = ''`)
 	if err != nil {
@@ -134,6 +137,9 @@ func (s *Service) detectFindings(ctx context.Context, tx pgx.Tx) ([]detected, er
 			title: fmt.Sprintf("tier %d service %s has no owner or team", tier, name), detail: map[string]any{"tier": tier}})
 	}
 	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
 	// Overprovisioned capacity: 30-day p95 under 40% of the limit.
 	rows, err = tx.Query(ctx, `SELECT c.id::text, c.name, c.limit_value, percentile_cont(0.95) WITHIN GROUP (ORDER BY m.value), count(*)
 		FROM cap_items c JOIN mt_samples m ON m.series_id=c.series_id AND m.ts >= $1 GROUP BY c.id, c.name, c.limit_value HAVING count(*) >= 24`, now.AddDate(0, 0, -30))
@@ -157,6 +163,9 @@ func (s *Service) detectFindings(ctx context.Context, tx pgx.Tx) ([]detected, er
 			detail: map[string]any{"limit": limit, "p95": math.Round(p95*100) / 100, "samples": n}})
 	}
 	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
 	// Legacy: entities running a version past upstream end of life.
 	rows, err = tx.Query(ctx, `SELECT id::text, type, name, attrs FROM entities WHERE lifecycle_state <> 'retired' AND (type LIKE 'postgres.server%' OR type LIKE 'k8s.cluster%' OR type LIKE 'mysql.server%')`)
 	if err != nil {
@@ -190,6 +199,9 @@ func (s *Service) detectFindings(ctx context.Context, tx pgx.Tx) ([]detected, er
 			detail: map[string]any{"product": prod, "version": ver, "end_of_life": end, "eol_table_reviewed": EOLTableDate}})
 	}
 	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
 	// Duplicate tools: more than one tool doing the same job.
 	dup := func(fp, title string, q string, args ...any) error {
 		rows, err := tx.Query(ctx, q, args...)
@@ -426,6 +438,9 @@ func (s *Service) detectUnknowns(ctx context.Context, tx pgx.Tx) ([]unknownDet, 
 		}
 	}
 	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
 	rows, err = tx.Query(ctx, `SELECT id::text, name FROM mt_sources WHERE last_error <> ''`)
 	if err != nil {
 		return nil, err
@@ -441,6 +456,9 @@ func (s *Service) detectUnknowns(ctx context.Context, tx pgx.Tx) ([]unknownDet, 
 			description: fmt.Sprintf("metric source %s failed its last pull", name), impact: "forecasts using its series are based on old data"})
 	}
 	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
 	rows, err = tx.Query(ctx, `SELECT type, count(*) FROM entities WHERE lifecycle_state <> 'retired' AND owner_ref = '' GROUP BY type ORDER BY type`)
 	if err != nil {
 		return nil, err
@@ -456,6 +474,9 @@ func (s *Service) detectUnknowns(ctx context.Context, tx pgx.Tx) ([]unknownDet, 
 			description: fmt.Sprintf("%d %s entit%s with no owner", n, typ, map[bool]string{true: "y", false: "ies"}[n == 1]), impact: "nobody is accountable or reachable when these break"})
 	}
 	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
 	var low int
 	if err := tx.QueryRow(ctx, `SELECT count(*) FROM relationships WHERE valid_to IS NULL AND confidence < 0.5`).Scan(&low); err != nil {
 		return nil, err
@@ -642,6 +663,9 @@ func (s *Service) Integrations(ctx context.Context, tx pgx.Tx) ([]Integration, i
 		items = append(items, it)
 	}
 	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, 0, err
+	}
 	for _, it := range items {
 		add(it, 6*time.Hour)
 	}
@@ -659,6 +683,9 @@ func (s *Service) Integrations(ctx context.Context, tx pgx.Tx) ([]Integration, i
 		items = append(items, it)
 	}
 	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, 0, err
+	}
 	for _, it := range items {
 		add(it, time.Hour)
 	}

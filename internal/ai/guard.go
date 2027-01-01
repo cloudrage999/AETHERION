@@ -144,7 +144,7 @@ func Scan(text, source string) (string, []Finding) {
 		if loc := r.re.FindStringIndex(clean); loc != nil {
 			ex := clean[loc[0]:loc[1]]
 			if len(ex) > 120 {
-				ex = ex[:120] + "…"
+				ex = strings.ToValidUTF8(ex[:120], "") + "…"
 			}
 			fs = append(fs, Finding{Rule: r.name, Source: source, Excerpt: ex, Weight: r.weight})
 		}

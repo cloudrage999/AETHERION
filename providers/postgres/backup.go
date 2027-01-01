@@ -264,6 +264,9 @@ func (p *Provider) backupSchema(ctx context.Context, tx pgx.Tx, schema, tmp stri
 		m.Objects["enums"]++
 	}
 	rows.Close()
+	if err := rows.Err(); err != nil {
+		return fail("enums", err)
+	}
 
 	// Free-standing sequences (identity sequences come with their columns).
 	type seq struct {
@@ -287,6 +290,9 @@ func (p *Provider) backupSchema(ctx context.Context, tx pgx.Tx, schema, tmp stri
 		seqs = append(seqs, s)
 	}
 	rows.Close()
+	if err := rows.Err(); err != nil {
+		return fail("sequences", err)
+	}
 	for _, s := range seqs {
 		cyc := "NO CYCLE"
 		if s.cycle {
@@ -319,6 +325,9 @@ func (p *Provider) backupSchema(ctx context.Context, tx pgx.Tx, schema, tmp stri
 		post = append(post, fmt.Sprintf("ALTER SEQUENCE %s OWNED BY %s.%s", qi(s), qi(t), qi(a)))
 	}
 	rows.Close()
+	if err := rows.Err(); err != nil {
+		return fail("sequence ownership", err)
+	}
 
 	// Tables.
 	type tbl struct {
@@ -339,6 +348,9 @@ func (p *Provider) backupSchema(ctx context.Context, tx pgx.Tx, schema, tmp stri
 		tables = append(tables, t)
 	}
 	rows.Close()
+	if err := rows.Err(); err != nil {
+		return fail("tables", err)
+	}
 	for _, t := range tables {
 		rows, err := tx.Query(ctx, `SELECT a.attname, format_type(a.atttypid, a.atttypmod), a.attnotnull, pg_get_expr(d.adbin, d.adrelid), a.attidentity::text, a.attgenerated::text
 			FROM pg_attribute a LEFT JOIN pg_attrdef d ON d.adrelid=a.attrelid AND d.adnum=a.attnum
@@ -378,6 +390,9 @@ func (p *Provider) backupSchema(ctx context.Context, tx pgx.Tx, schema, tmp stri
 			}
 		}
 		rows.Close()
+		if err := rows.Err(); err != nil {
+			return fail("columns", err)
+		}
 		if len(copyCols) == 0 {
 			return pre, nil, nil, nil, provider.Permanent("table "+t.name+" has no copyable columns", nil)
 		}
@@ -437,6 +452,9 @@ func (p *Provider) backupSchema(ctx context.Context, tx pgx.Tx, schema, tmp stri
 			m.Objects["constraints"]++
 		}
 		crow.Close()
+		if err := crow.Err(); err != nil {
+			return fail("constraints", err)
+		}
 		// Indexes that do not back a constraint.
 		irow, err := tx.Query(ctx, `SELECT pg_get_indexdef(i.indexrelid) FROM pg_index i WHERE i.indrelid=$1
 			AND NOT EXISTS (SELECT 1 FROM pg_constraint c WHERE c.conindid=i.indexrelid) ORDER BY i.indexrelid`, t.oid)
@@ -457,6 +475,9 @@ func (p *Provider) backupSchema(ctx context.Context, tx pgx.Tx, schema, tmp stri
 			m.Objects["indexes"]++
 		}
 		irow.Close()
+		if err := irow.Err(); err != nil {
+			return fail("indexes", err)
+		}
 	}
 	// Views in creation order.
 	rows, err = tx.Query(ctx, `SELECT c.relname, pg_get_viewdef(c.oid, true) FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
@@ -474,6 +495,9 @@ func (p *Provider) backupSchema(ctx context.Context, tx pgx.Tx, schema, tmp stri
 		m.Objects["views"]++
 	}
 	rows.Close()
+	if err := rows.Err(); err != nil {
+		return fail("views", err)
+	}
 	return pre, data, post, fks, nil
 }
 

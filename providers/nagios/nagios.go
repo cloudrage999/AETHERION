@@ -78,7 +78,7 @@ func newClient(cn provider.Connection) (*client, error) {
 	}
 	jar, _ := cookiejar.New(nil)
 	return &client{base: raw, user: user, pass: cn.Secret, dateFormat: df, loc: loc,
-		http: &http.Client{Timeout: 30 * time.Second, Jar: jar, Transport: &http.Transport{Proxy: http.ProxyFromEnvironment, DialContext: netguard.DialContext}}}, nil
+		http: &http.Client{CheckRedirect: netguard.SameHostRedirect, Timeout: 30 * time.Second, Jar: jar, Transport: &http.Transport{Proxy: http.ProxyFromEnvironment, DialContext: netguard.DialContext}}}, nil
 }
 
 func (c *client) do(req *http.Request) ([]byte, error) {

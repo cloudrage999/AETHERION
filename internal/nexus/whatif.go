@@ -5,11 +5,15 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"slices"
 	"sort"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
+
+	"github.com/aetherion/aetherion/internal/platform/ids"
 )
 
 // What-if simulation (CAP-NEX-014): read-only scenarios over the live resource graph. Nothing is
@@ -88,7 +92,7 @@ func WhatIf(ctx context.Context, tx pgx.Tx, req WhatIfRequest) (*WhatIfResult, e
 		if req.ConnectionID == "" {
 			return nil, fmt.Errorf("%w: connection_id is required", ErrScenario)
 		}
-		rows, err := tx.Query(ctx, `SELECT id FROM entities WHERE connection_id=$1 AND lifecycle_state <> 'retired' LIMIT 5000`, req.ConnectionID)
+		rows, err := tx.Query(ctx, `SELECT id FROM entities WHERE connection_id=$1 AND lifecycle_state <> 'retired' ORDER BY id LIMIT 5001`, req.ConnectionID)
 		if err != nil {
 			return nil, err
 		}
@@ -99,6 +103,13 @@ func WhatIf(ctx context.Context, tx pgx.Tx, req WhatIfRequest) (*WhatIfResult, e
 			}
 		}
 		rows.Close()
+		if err := rows.Err(); err != nil {
+			return nil, err
+		}
+		if len(req.EntityIDs) > 5000 {
+			req.EntityIDs = req.EntityIDs[:5000]
+			res.Unknowns = append(res.Unknowns, Unknown{Question: "What else fails? The connection has more than 5000 entities and only 5000 were analysed.", ResolvedBy: "Split the connection, or analyse its parts."})
+		}
 		if len(req.EntityIDs) == 0 {
 			return nil, fmt.Errorf("%w: the connection has no discovered entities", ErrScenario)
 		}
@@ -125,53 +136,65 @@ func WhatIf(ctx context.Context, tx pgx.Tx, req WhatIfRequest) (*WhatIfResult, e
 
 // failure marks the given entities failed and walks what depends on them.
 func failure(ctx context.Context, tx pgx.Tx, req WhatIfRequest, res *WhatIfResult) error {
-	failed := map[string]bool{}
 	for _, id := range req.EntityIDs {
-		e, err := entity(ctx, tx, id)
-		if err != nil {
-			if errors.Is(err, pgx.ErrNoRows) {
-				return fmt.Errorf("%w: entity %s not found", ErrScenario, id)
-			}
-			return err
+		if !ids.Valid(id) {
+			return fmt.Errorf("%w: entity %s not found", ErrScenario, id)
 		}
-		e.Effect, e.Confidence = "down", 1
+	}
+	infos, err := entityInfos(ctx, tx, req.EntityIDs)
+	if err != nil {
+		return err
+	}
+	failed := map[string]bool{}
+	var failedIDs, types []string
+	for _, id := range req.EntityIDs {
+		in, ok := infos[strings.ToLower(id)]
+		if !ok {
+			return fmt.Errorf("%w: entity %s not found", ErrScenario, id)
+		}
+		id = strings.ToLower(id)
+		if failed[id] {
+			continue
+		}
+		e := AffectedEntity{ID: id, Name: in.name, Type: in.typ, Simulated: in.simulated, Effect: "down", Confidence: 1}
 		if req.Scenario == ScenarioDBMigrate {
 			e.Effect = "migrating"
 		}
 		failed[id] = true
+		failedIDs = append(failedIDs, id)
+		if !slices.Contains(types, e.Type) {
+			types = append(types, e.Type)
+		}
 		res.Failed = append(res.Failed, e)
 	}
-	best := map[string]ImpactedEntity{}
-	for _, id := range req.EntityIDs {
-		imp, err := BlastRadius(ctx, tx, id, req.MaxDepth)
-		if err != nil {
-			return err
-		}
-		for _, ie := range imp.Impacted {
-			if failed[ie.ID] {
-				continue
-			}
-			if cur, ok := best[ie.ID]; !ok || ie.Confidence > cur.Confidence {
-				best[ie.ID] = ie
-			}
-		}
-		res.Unknowns = mergeUnknowns(res.Unknowns, imp.Unknowns)
+	imp, err := impactOf(ctx, tx, failedIDs, req.MaxDepth)
+	if err != nil {
+		return err
 	}
+	res.Unknowns = mergeUnknowns(res.Unknowns, imp.Unknowns)
 	// Redundancy: a direct dependent that also depends on a surviving entity of the same type
 	// as a failed one is degraded rather than down.
-	for id, ie := range best {
-		a := AffectedEntity{ID: id, Name: ie.Name, Type: ie.Type, Confidence: ie.Confidence, Depth: ie.Depth, Simulated: ie.Simulated, Effect: "down"}
+	reached := make([]string, len(imp.Impacted))
+	for i, ie := range imp.Impacted {
+		reached[i] = ie.ID
+	}
+	rows, err := tx.Query(ctx, `SELECT r.src_id::text, count(*) FROM relationships r JOIN entities d ON d.id=r.dst_id
+		WHERE r.src_id = ANY($1::uuid[]) AND r.type='depends_on' AND r.valid_to IS NULL AND NOT (r.dst_id = ANY($2::uuid[])) AND d.type = ANY($3) GROUP BY 1`, reached, failedIDs, types)
+	if err != nil {
+		return err
+	}
+	survivors := map[string]int{}
+	var src string
+	var n int
+	if _, err := pgx.ForEachRow(rows, []any{&src, &n}, func() error { survivors[src] = n; return nil }); err != nil {
+		return err
+	}
+	for _, ie := range imp.Impacted {
+		a := AffectedEntity{ID: ie.ID, Name: ie.Name, Type: ie.Type, Confidence: ie.Confidence, Depth: ie.Depth, Simulated: ie.Simulated, Effect: "down"}
 		if ie.Via == "contains" {
 			a.Effect, a.Detail = "down", "contained in a failed entity"
-		} else {
-			var alive int
-			_ = tx.QueryRow(ctx, `
-				SELECT count(*) FROM relationships r JOIN entities d ON d.id=r.dst_id
-				 WHERE r.src_id=$1 AND r.type='depends_on' AND r.valid_to IS NULL AND NOT (r.dst_id = ANY($2))
-				   AND d.type IN (SELECT type FROM entities WHERE id = ANY($2))`, id, req.EntityIDs).Scan(&alive)
-			if alive > 0 {
-				a.Effect, a.Detail = "degraded", fmt.Sprintf("still has %d other dependenc%s of the same type", alive, map[bool]string{true: "y", false: "ies"}[alive == 1])
-			}
+		} else if alive := survivors[ie.ID]; alive > 0 {
+			a.Effect, a.Detail = "degraded", fmt.Sprintf("still has %d other dependenc%s of the same type", alive, map[bool]string{true: "y", false: "ies"}[alive == 1])
 		}
 		if req.Scenario == ScenarioDBMigrate {
 			a.Effect = "at_risk"
@@ -229,7 +252,7 @@ func traffic(ctx context.Context, tx pgx.Tx, req WhatIfRequest, res *WhatIfResul
 		return err
 	}
 	res.Level = LevelEstimate
-	found, truncated, err := walk(ctx, tx, root.ID, req.MaxDepth, loadToDst, nil)
+	found, truncated, err := walk(ctx, tx, []string{root.ID}, req.MaxDepth, loadToDst, nil)
 	if err != nil {
 		return err
 	}

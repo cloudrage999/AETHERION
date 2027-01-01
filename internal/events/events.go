@@ -223,7 +223,7 @@ func (d *Dispatcher) DeliverBatch(ctx context.Context, limit int) (int, error) {
 
 func trunc(s string, n int) string {
 	if len(s) > n {
-		s = s[:n]
+		s = strings.ToValidUTF8(s[:n], "")
 	}
 	return strings.ToValidUTF8(s, "")
 }

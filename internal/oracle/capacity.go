@@ -172,6 +172,9 @@ func (s *Service) capacityItems(ctx context.Context, tx pgx.Tx, tenantID, cellID
 		out = append(out, *c)
 	}
 	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
 	for i := range out {
 		a, err := s.assess(ctx, tx, tenantID, cellID, &out[i], record)
 		if err != nil {
@@ -357,6 +360,9 @@ func (s *Service) ForecastCost(ctx context.Context, tx pgx.Tx, tenantID, cellID,
 		byCur[cur] = append(byCur[cur], p)
 	}
 	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
 	out := []CostForecast{}
 	for _, cur := range order {
 		pts := byCur[cur]

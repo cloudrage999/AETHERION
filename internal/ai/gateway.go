@@ -812,13 +812,17 @@ func (s *Service) Chat(ctx context.Context, tenantID, cellID string, c Caller, i
 		if agent == nil && len(a.AllowedRoles) > 0 && !slices.Contains(a.AllowedRoles, c.Role) {
 			return refuse(403, "model %s is limited to roles %s", a.Alias, strings.Join(a.AllowedRoles, ", "))
 		}
-		// Rate limit and budgets.
+		// Rate limit and budgets, counting requests that are still running.
+		busy, err := lockPrincipal(ctx, tx, tenantID, c.Actor)
+		if err != nil {
+			return err
+		}
 		if pol.RPM > 0 {
 			var n int
 			if err := tx.QueryRow(ctx, `SELECT count(*) FROM ai_requests WHERE principal=$1 AND created_at > now() - interval '1 minute'`, c.Actor).Scan(&n); err != nil {
 				return err
 			}
-			if n >= pol.RPM {
+			if n+busy.requests >= pol.RPM {
 				return refuse(429, "rate limit: %d requests per minute", pol.RPM)
 			}
 		}
@@ -830,10 +834,10 @@ func (s *Service) Chat(ctx context.Context, tenantID, cellID string, c Caller, i
 		if agent != nil {
 			limTok, limCost = agent.DailyTokens, agent.DailyCost
 		}
-		if limTok > 0 && tok >= limTok {
+		if limTok > 0 && tok+busy.tokens >= limTok {
 			return refuse(429, "daily token budget of %d is used up", limTok)
 		}
-		if limCost > 0 && cost >= limCost {
+		if limCost > 0 && cost+busy.cost >= limCost {
 			return refuse(429, "daily cost budget of %.2f is used up", limCost)
 		}
 		// Eligible targets: classification and residency.
@@ -863,11 +867,14 @@ func (s *Service) Chat(ctx context.Context, tenantID, cellID string, c Caller, i
 				return boolRank(!x.endpoint.SelfHosted) - boolRank(!y.endpoint.SelfHosted)
 			})
 		}
-		return nil
+		return reserve(ctx, tx, res.ID, tenantID, c.Actor, in, plan)
 	})
 	if err != nil {
 		return nil, err
 	}
+	// From here on the request is finished and recorded even when the caller goes away: the
+	// provider bills for it, so it has to count against the caller's budget.
+	ctx = context.WithoutCancel(ctx)
 	// Phase 2: redaction and injection fencing.
 	msgs := in.Messages
 	if refusal == nil {
@@ -961,6 +968,9 @@ func (s *Service) Chat(ctx context.Context, tenantID, cellID string, c Caller, i
 	res.LatencyMS = float64(time.Since(start).Microseconds()) / 1000
 	// Phase 4: record the trace and audit refusals.
 	if err := s.DB.InTenant(ctx, tenantID, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, `DELETE FROM ai_reservations WHERE id=$1`, res.ID); err != nil {
+			return err
+		}
 		red, _ := json.Marshal(res.Redactions)
 		inj, _ := json.Marshal(res.Injection)
 		att, _ := json.Marshal(res.Attempts)

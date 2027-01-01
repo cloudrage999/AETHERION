@@ -441,7 +441,7 @@ func (p *Provider) writeChunk(ctx context.Context, dst provider.Connection, req 
 					}
 					row := strings.TrimRight(string(line), "\n")
 					if len(row) > 4096 {
-						row = row[:4096]
+						row = strings.ToValidUTF8(row[:4096], "")
 					}
 					res.Rejects = append(res.Rejects, provider.RejectedRow{Key: key, Reason: pgMessage(err), Row: row})
 				}
@@ -610,6 +610,9 @@ func validateTable(ctx context.Context, sconn, dconn *pgx.Conn, t provider.Valid
 				got[k] = r
 			}
 			rows.Close()
+			if err := rows.Err(); err != nil {
+				return nil, classify("sample target", err)
+			}
 		}
 		v.Sampled = len(keys)
 		for _, k := range keys {

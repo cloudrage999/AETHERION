@@ -82,7 +82,7 @@ func newClient(cn provider.Connection) (*client, error) {
 		tcfg.RootCAs = pool
 	}
 	c := &client{base: u, prefix: "/minio/admin/" + ver, region: region,
-		http: &http.Client{Timeout: 30 * time.Second, Transport: &http.Transport{Proxy: http.ProxyFromEnvironment, DialContext: netguard.DialContext, TLSClientConfig: tcfg}}}
+		http: &http.Client{CheckRedirect: netguard.SameHostRedirect, Timeout: 30 * time.Second, Transport: &http.Transport{Proxy: http.ProxyFromEnvironment, DialContext: netguard.DialContext, TLSClientConfig: tcfg}}}
 	var s struct {
 		AccessKey string `json:"access_key"`
 		SecretKey string `json:"secret_key"`

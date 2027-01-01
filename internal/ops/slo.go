@@ -343,6 +343,9 @@ func (s *Service) Health(ctx context.Context, tx pgx.Tx) ([]ServiceHealth, error
 			}
 		}
 		rows.Close()
+		if err := rows.Err(); err != nil {
+			return nil, err
+		}
 		rows, err = tx.Query(ctx, `SELECT severity, count(*) FROM alerts WHERE service_id=$1 AND status='firing' GROUP BY severity`, sv.ID)
 		if err != nil {
 			return nil, err
@@ -363,6 +366,9 @@ func (s *Service) Health(ctx context.Context, tx pgx.Tx) ([]ServiceHealth, error
 			}
 		}
 		rows.Close()
+		if err := rows.Err(); err != nil {
+			return nil, err
+		}
 		hasData := false
 		for _, o := range slos {
 			if o.ServiceID != sv.ID {
@@ -470,6 +476,9 @@ func (s *Service) SLA(ctx context.Context, tx pgx.Tx, serviceID string, months i
 		incs = append(incs, x)
 	}
 	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
 	for m := 0; m < months; m++ {
 		a := first.AddDate(0, m, 0)
 		b := a.AddDate(0, 1, 0)

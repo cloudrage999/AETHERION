@@ -13,7 +13,6 @@ import (
 	"runtime/debug"
 	"strconv"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgconn"
@@ -242,7 +241,10 @@ func SecurityHeaders(next http.Handler) http.Handler {
 		h.Set("X-Content-Type-Options", "nosniff")
 		h.Set("X-Frame-Options", "DENY")
 		h.Set("Referrer-Policy", "no-referrer")
-		h.Set("Content-Security-Policy", "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'")
+		h.Set("Content-Security-Policy", "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'")
+		if strings.HasPrefix(r.URL.Path, "/api/") || strings.HasPrefix(r.URL.Path, "/worker/") {
+			h.Set("Cache-Control", "no-store") // answers hold tenant data; no proxy or browser cache should
+		}
 		next.ServeHTTP(w, r)
 	})
 }
@@ -268,60 +270,6 @@ func CORS(origins []string) Middleware {
 			next.ServeHTTP(w, r)
 		})
 	}
-}
-
-// RateLimiter is a fixed-window limiter keyed by client (token prefix or IP).
-type RateLimiter struct {
-	mu     sync.Mutex
-	limit  int
-	window time.Duration
-	counts map[string]*bucket
-}
-
-type bucket struct {
-	start time.Time
-	n     int
-}
-
-// NewRateLimiter allows limit requests per window per key.
-func NewRateLimiter(limit int, window time.Duration) *RateLimiter {
-	return &RateLimiter{limit: limit, window: window, counts: map[string]*bucket{}}
-}
-
-// Allow records a request for key and reports whether it is within the limit.
-func (rl *RateLimiter) Allow(key string, now time.Time) (bool, time.Duration) {
-	rl.mu.Lock()
-	defer rl.mu.Unlock()
-	b := rl.counts[key]
-	if b == nil || now.Sub(b.start) >= rl.window {
-		if len(rl.counts) > 100_000 { // bound memory
-			rl.counts = map[string]*bucket{}
-		}
-		b = &bucket{start: now}
-		rl.counts[key] = b
-	}
-	b.n++
-	if b.n > rl.limit {
-		return false, rl.window - now.Sub(b.start)
-	}
-	return true, 0
-}
-
-// Middleware enforces the limit, keyed by bearer token hash prefix or remote IP.
-func (rl *RateLimiter) Middleware(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		key := ClientIP(r)
-		if a := r.Header.Get("Authorization"); len(a) > 20 {
-			key = "tok:" + a[len(a)-12:]
-		}
-		ok, retry := rl.Allow(key, time.Now())
-		if !ok {
-			w.Header().Set("Retry-After", strconv.Itoa(int(retry.Seconds())+1))
-			Fail(w, r, Errorf(429, "rate_limited", "too many requests"))
-			return
-		}
-		next.ServeHTTP(w, r)
-	})
 }
 
 // ClientIP returns the remote IP (proxy headers are not trusted by default).
