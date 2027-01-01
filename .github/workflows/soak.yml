@@ -1,0 +1,31 @@
+name: Long run
+
+# Five hours of steady work, watched for what only shows after hours: growing memory, open files,
+# goroutines and database connections, answers that become slower, and jobs that nobody finishes
+# (test/ha/soak.py). GitHub stops a job after six hours, so longer runs need another machine.
+on:
+  schedule: [{ cron: "23 0 * * 0" }]
+  workflow_dispatch:
+    inputs:
+      minutes: { description: "How long to run, in minutes (at most 320)", default: "60", type: string }
+
+permissions:
+  contents: read
+
+concurrency:
+  group: soak-${{ github.ref }}
+
+jobs:
+  soak:
+    name: Leaks, stuck jobs, slowdown
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with: { persist-credentials: false }
+      - name: Build the images and run
+        run: test/ha/soak.py "$MINUTES"
+        env: { MINUTES: "${{ inputs.minutes || '300' }}", HA_LOGS: /tmp/ha-logs }
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
+        if: failure()
+        with: { name: logs, path: /tmp/ha-logs, retention-days: 14 }

@@ -1,0 +1,33 @@
+name: Failover exercise
+
+# Three control planes and three workers on one runner, and faults on purpose: cut networks, killed
+# and frozen processes, a dead database, a rolling update (test/ha/run.py). Nothing may be applied
+# twice, forgotten or misreported. Containers on one machine only approximate separate machines.
+on:
+  schedule: [{ cron: "17 2 * * *" }]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: failover-${{ github.ref }}
+
+jobs:
+  exercise:
+    name: ${{ matrix.scenarios }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        scenarios: [leader-cut leader-kill leader-freeze, worker-kill worker-cut worker-freeze, database-kill rolling-restart]
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with: { persist-credentials: false }
+      - name: Build the images, break things, check the rules
+        run: test/ha/run.py $SCENARIOS
+        env: { SCENARIOS: "${{ matrix.scenarios }}", HA_LOGS: /tmp/ha-logs }
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
+        if: failure()
+        with: { name: "logs-${{ strategy.job-index }}", path: /tmp/ha-logs, retention-days: 14 }

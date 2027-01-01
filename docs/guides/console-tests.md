@@ -18,10 +18,12 @@ npm run e2e        # needs a local PostgreSQL; AETHER_UI_ADMIN_URL overrides the
 | `a11y.spec.ts` | axe-core WCAG 2.2 A/AA rules on the main views and the login page |
 | `dialogs.spec.ts` | the forms of every page open; a connection can be tested before it is added |
 | `startup.spec.ts` | the startup workspace |
+| `journeys.spec.ts` | several people in their own browsers: a production change to a real PostgreSQL that one person asks for and another approves, refuses or undoes, with evidence checked in the browser; an environment made and torn down; an incident; a changed password that ends the other sessions. Every page of the router in a new, empty organization and for a viewer: no crash, no error, and no request that the viewer may not make |
 | `modules.spec.ts` | the main task of Work, On-call, Change policies, Transfers, Failover, Workspaces and the AI gateway from start to end, and a viewer who sees no change buttons and gets 403 from the server. No Docker host, file server or model provider is used: workspaces and transfers run against an address nothing listens on, and the model is a small stand-in server |
 
 Every test fails on an uncaught page error or a console error. CI runs them in the
-`console-e2e` job and keeps traces of failures.
+`console-e2e` job and keeps traces of failures. `AETHER_UI_BROWSER=firefox` or `webkit` runs them in
+another browser, which the `browsers.yml` workflow does every night.
 
 The accessibility test is automated only. It does not replace a manual audit with a screen
 reader and keyboard-only navigation, which has not been done.

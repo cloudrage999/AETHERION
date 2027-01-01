@@ -434,6 +434,7 @@ docs/           vision, ADRs, architecture, security, guides, generated catalog
 - [Deployment profiles: sizing, ports, recovery and limits](docs/guides/deployment-profiles.md)
 - [Installation subscription (licenses, non-billing)](docs/guides/subscription.md)
 - [Customer-managed keys (BYOK)](docs/guides/customer-managed-keys.md)
+- [Test suites: what runs when, and what it can show](docs/guides/test-suites.md)
 - [Console browser tests](docs/guides/console-tests.md)
 - [Organization quotas](docs/guides/org-quotas.md)
 - [Provider conformance, capability matrix and deprecation policy](docs/providers/LIFECYCLE.md) · [matrix](docs/PROVIDER_MATRIX.md)

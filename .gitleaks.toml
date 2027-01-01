@@ -1,0 +1,21 @@
+# Secrets that the scanner finds in this repository's history and that are none: made-up values in
+# tests, and passwords of throwaway containers that the tests start. Each is listed by its value, so
+# a real secret is still found, in a test too. Never add one that gives access to anything.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "values made up for tests"
+regexTarget = "match"
+regexes = [
+  '''(tok|pw)-0123456789''',
+  '''"0123456789abcdef0123456789abcdef"''',
+  '''dGhlIHNhbXBsZSBub25jZQ==''', # the example of RFC 6455
+  '''AKIAABCDEFGHIJKLMNOP''',
+  '''AethOra-Test-2026''',
+  '''aeth-(pdns|pdns-src)-key''',
+  '''aeth-vault-root''',
+  '''nagiosadmin:aeth-nagios''',
+  '''JENKINS_TOKEN=11a3e7c9d1f04b2a8c6e5d7f9a1b3c5d7e''',
+  '''replace-with-64-hex-chars''',
+]
