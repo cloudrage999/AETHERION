@@ -67,6 +67,10 @@ jobs:
         run: |
           go run ./cmd/catalogctl generate
           git diff --exit-code -- docs/CAPABILITY_CATALOG.md docs/TRACEABILITY.md
+      - name: Upgrade in place from the previous version
+        run: |
+          PGPASSWORD=postgres psql -h localhost -U postgres -c "CREATE DATABASE aether_upgrade"
+          UPGRADE_DATABASE_URL="postgres://postgres:postgres@localhost:5432/aether_upgrade?sslmode=disable" scripts/upgrade-test.sh
       - name: Test tools (OpenLDAP slapd for directory sign-in, Graphviz for graph export)
         run: |
           sudo systemctl disable --now apparmor 2>/dev/null || true
