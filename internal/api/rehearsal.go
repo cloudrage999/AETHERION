@@ -17,7 +17,7 @@ func (s *Server) startRehearsal(w http.ResponseWriter, r *http.Request) {
 	if t == nil {
 		return
 	}
-	if d := authz.Check(authz.Subject{Role: t.Role, Scopes: t.scopes()}, authz.ChangeCreate); !d.Allowed {
+	if d := authz.Check(t.subject(), authz.ChangeCreate); !d.Allowed {
 		httpx.Fail(w, r, httpx.Errorf(403, "forbidden", "%s", d.Reason))
 		return
 	}

@@ -631,6 +631,7 @@ domains:
         evidence:
           - "internal/authz/authz_test.go#TestSeparationOfDuties"
           - "internal/api/e2e_test.go#TestVerticalSlice"
+          - "internal/api/change_integrity_e2e_test.go#TestOnlyPeopleApprove"
         notes: "Requester cannot approve their own change."
       - id: CAP-SEC-007
         title: "Approval workflows with role requirements by risk"
@@ -641,6 +642,8 @@ domains:
         airgap: full
         evidence:
           - "internal/api/e2e_test.go#TestVerticalSlice"
+          - "internal/api/change_integrity_e2e_test.go#TestApprovalHoldsOnlyForItsPlan"
+          - "docs/guides/change-approvals.md"
         notes: "Policy states minimum approvals and required roles."
       - id: CAP-SEC-008
         title: "Tamper-evident hash-chained audit log"

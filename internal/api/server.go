@@ -1152,6 +1152,11 @@ func (t *tenantCtx) scopes() []string {
 	return nil
 }
 
+// subject is the caller as the authorization rules see it.
+func (t *tenantCtx) subject() authz.Subject {
+	return authz.Subject{Role: t.Role, Scopes: t.scopes(), Service: t.P.Service}
+}
+
 // org resolves the {org} path segment and checks perm. On denial it writes the response,
 // audits the denial and returns nil.
 func (s *Server) org(w http.ResponseWriter, r *http.Request, perm string) *tenantCtx {
@@ -1159,7 +1164,7 @@ func (s *Server) org(w http.ResponseWriter, r *http.Request, perm string) *tenan
 	if t == nil {
 		return nil
 	}
-	d := authz.Check(authz.Subject{Role: t.Role, Scopes: t.scopes()}, perm)
+	d := authz.Check(t.subject(), perm)
 	metrics.AuthzDecisions.WithLabelValues(perm, map[bool]string{true: "allow", false: "deny"}[d.Allowed]).Inc()
 	if !d.Allowed {
 		s.deny(w, r, t, perm, d.Reason, 403)

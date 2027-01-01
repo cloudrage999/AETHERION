@@ -7,10 +7,15 @@
 package provider
 
 import (
+	"cmp"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"github.com/aetherion/aetherion/pkg/provider/netguard"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -199,6 +204,24 @@ type Plan struct {
 	Changes    []PlannedChange `json:"changes"`
 	Warnings   []string        `json:"warnings,omitempty"`
 	Facts      map[string]any  `json:"facts,omitempty"`
+}
+
+// Digest identifies what the plan would do: the target, the statements and the resource changes.
+// Warnings and facts are left out, because they may carry values that move on their own. Two
+// plans of the same request against the same state must have the same digest, so a provider must
+// not put times, random names or other volatile values in Statements or Changes. The order of
+// changes and statements does not matter to the digest, so map iteration is harmless.
+func (p Plan) Digest() string {
+	c := slices.Clone(p.Changes)
+	slices.SortFunc(c, func(a, b PlannedChange) int {
+		return cmp.Or(cmp.Compare(a.ProviderRef, b.ProviderRef), cmp.Compare(a.Type, b.Type), cmp.Compare(a.Action, b.Action), cmp.Compare(a.Detail, b.Detail))
+	})
+	st := slices.Clone(p.Statements)
+	slices.Sort(st)
+	// Length-prefixed by JSON, so no two different plans can serialize alike.
+	b, _ := json.Marshal([]any{p.Exact, p.Noop, p.TargetRef, append([]string{}, st...), append([]PlannedChange{}, c...)})
+	h := sha256.Sum256(b)
+	return "sha256:" + hex.EncodeToString(h[:])
 }
 
 // ApplyResult reports what the provider did. It is never treated as proof of success.

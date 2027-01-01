@@ -70,7 +70,24 @@ type ChangeInput struct {
 	ChangeID   string                 `json:"change_id"`
 	Connection ConnectionRef          `json:"connection"`
 	Request    provider.ChangeRequest `json:"request"`
+	// PlanDigest, on change.apply, is the digest of the approved plan. The worker plans again
+	// immediately before it applies and applies only if the digest is the same.
+	PlanDigest string `json:"plan_digest,omitempty"`
+	// Recheck, on change.verify, marks the second look after an apply step whose outcome is unknown.
+	Recheck bool `json:"recheck,omitempty"`
 }
+
+// ChangeApplyResult is the result of change.apply: what the provider reported or, when the approved
+// plan no longer matches the target, the plan that would be needed now. With StalePlan set nothing
+// was run.
+type ChangeApplyResult struct {
+	provider.ApplyResult
+	StalePlan *provider.Plan `json:"stale_plan,omitempty"`
+}
+
+// CodeNotExecuted is the error code of a change.apply job that failed before the provider was
+// asked to change anything, so the target is certainly untouched.
+const CodeNotExecuted = "not_executed"
 
 // BackupInput is the input of backup.run. The artifact is streamed to the control plane,
 // which encrypts and stores it; the worker never keeps it after the job.

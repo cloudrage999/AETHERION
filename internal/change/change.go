@@ -4,7 +4,10 @@
 package change
 
 import (
+	"bytes"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -84,10 +87,19 @@ type Change struct {
 	EvidenceID     *string         `json:"evidence_id,omitempty"`
 	Origin         string          `json:"origin"`
 	EnvironmentID  *string         `json:"environment_id,omitempty"`
-	CreatedAt      time.Time       `json:"created_at"`
-	UpdatedAt      time.Time       `json:"updated_at"`
-	Timeline       []Event         `json:"timeline,omitempty"`
-	Approvals      []Approval      `json:"approvals,omitempty"`
+	// PlanDigest identifies the plan that approvals are given for and that execution is held to.
+	PlanDigest    string     `json:"plan_digest,omitempty"`
+	PlanExpiresAt *time.Time `json:"plan_expires_at,omitempty"` // approvals are accepted until then
+	Replans       int        `json:"replans"`                   // times the plan went stale and was made again
+	// Execution says what is known about the apply step: not_started, not_executed, running,
+	// reported (the provider said it finished), failed, or unknown.
+	Execution   string    `json:"execution"`
+	CreatedAt   time.Time `json:"created_at"`
+	UpdatedAt   time.Time `json:"updated_at"`
+	connDigest  string
+	policyInput *authz.ChangeInput
+	Timeline    []Event    `json:"timeline,omitempty"`
+	Approvals   []Approval `json:"approvals,omitempty"`
 }
 
 // Event is a status transition.
@@ -106,6 +118,10 @@ type Approval struct {
 	Decision  string    `json:"decision"`
 	Comment   string    `json:"comment"`
 	DecidedAt time.Time `json:"decided_at"`
+	// PlanDigest is the plan this decision was about. InvalidatedAt is set when that plan went
+	// stale: the decision stays on record and no longer counts.
+	PlanDigest    string     `json:"plan_digest,omitempty"`
+	InvalidatedAt *time.Time `json:"invalidated_at,omitempty"`
 }
 
 // Service runs the pipeline.
@@ -123,7 +139,18 @@ type Service struct {
 	// evidence is written),
 	// so dependent orchestration (environments) advances atomically with the change.
 	OnTerminal []func(ctx context.Context, tx pgx.Tx, tenantID, cellID, changeID, status string) error
+	// PlanTTL is how long a plan may wait for approval (default DefaultPlanTTL).
+	PlanTTL time.Duration
+	// UnknownDelays are the waits before the first and the second verification of an apply step
+	// whose outcome is unknown (default 10 s and 1 min): the step may still be finishing.
+	UnknownDelays [2]time.Duration
 }
+
+// DefaultPlanTTL is how long a plan may wait for approval before it must be made again.
+const DefaultPlanTTL = 72 * time.Hour
+
+// MaxReplans bounds how often a change is planned again because its plan went stale.
+const MaxReplans = 3
 
 // CustomPolicies applies organization-defined change policies.
 type CustomPolicies interface {
@@ -172,17 +199,36 @@ func (e *ErrConflict) Error() string { return e.Msg }
 
 var environments = map[string]bool{"development": true, "test": true, "staging": true, "production": true, "dr": true, "preview": true, "sandbox": true, "performance": true}
 
+const defaultEnvironment = "development"
+
+// sameRequest reports whether r asks for what c already is, so a replayed Idempotency-Key may
+// return c. A key reused for something else is a client error, not a replay.
+func sameRequest(c *Change, r Request) bool {
+	if r.Environment == "" {
+		r.Environment = defaultEnvironment
+	}
+	if r.Params == nil {
+		r.Params = map[string]any{}
+	}
+	a, _ := json.Marshal(c.Params)
+	b, _ := json.Marshal(r.Params)
+	return c.ConnectionID == r.ConnectionID && c.Operation == r.Operation && c.Environment == r.Environment && bytes.Equal(a, b)
+}
+
 // Create records the intent and schedules planning in the execution plane.
 func (s *Service) Create(ctx context.Context, tx pgx.Tx, tenantID, cellID, userID, actor string, r Request, correlationID string) (*Change, bool, error) {
 	if r.IdempotencyKey != "" {
 		var id string
 		if err := tx.QueryRow(ctx, `SELECT id FROM change_requests WHERE tenant_id=$1 AND idempotency_key=$2`, tenantID, r.IdempotencyKey).Scan(&id); err == nil {
 			c, err := s.Get(ctx, tx, id)
+			if err == nil && !sameRequest(c, r) {
+				return nil, false, &ErrConflict{"this Idempotency-Key was already used for a different change request"}
+			}
 			return c, false, err
 		}
 	}
 	if r.Environment == "" {
-		r.Environment = "development"
+		r.Environment = defaultEnvironment
 	}
 	if !environments[r.Environment] {
 		return nil, false, &ErrInvalid{"unknown environment " + r.Environment}
@@ -300,6 +346,13 @@ func (s *Service) onPlanned(ctx context.Context, tx pgx.Tx, job *workflow.Job, r
 	if err := json.Unmarshal(result, &plan); err != nil {
 		return err
 	}
+	return s.decideOnPlan(ctx, tx, job, in, plan)
+}
+
+// decideOnPlan analyses a plan (the first, or one made again because the previous went stale),
+// evaluates policy and either denies, asks for approval or dispatches the change.
+func (s *Service) decideOnPlan(ctx context.Context, tx pgx.Tx, job *workflow.Job, in jobs.ChangeInput, plan provider.Plan) error {
+	in.PlanDigest = plan.Digest()
 	var env, origin string
 	if err := tx.QueryRow(ctx, `SELECT environment,origin FROM change_requests WHERE id=$1 AND tenant_id=$2`, in.ChangeID, job.TenantID).Scan(&env, &origin); err != nil {
 		return err
@@ -338,9 +391,10 @@ func (s *Service) onPlanned(ctx context.Context, tx pgx.Tx, job *workflow.Job, r
 		}
 	}
 	risk := Assess(op, &plan, env, impactCount, impactKnown)
-	decision := s.EvaluatePolicy(ctx, tx, job.TenantID, authz.ChangeInput{Operation: in.Request.Operation, OperationSupported: supported && op.Support != provider.Unsupported,
+	pin := authz.ChangeInput{Operation: in.Request.Operation, OperationSupported: supported && op.Support != provider.Unsupported,
 		Destructive: op.Destructive, RiskLevel: risk.Level, Environment: env, PlanExact: plan.Exact, ImpactCount: impactCount,
-		ImpactUnknown: !impactKnown, Simulated: caps.Simulated, RestrictedTargets: restricted, EnvironmentOwnedTeardown: origin == "environment_teardown"})
+		ImpactUnknown: !impactKnown, Simulated: caps.Simulated, RestrictedTargets: restricted, EnvironmentOwnedTeardown: origin == "environment_teardown"}
+	decision := s.EvaluatePolicy(ctx, tx, job.TenantID, pin)
 
 	// Customer-managed resources (management mode external, CAP-ENV-009) are operated by
 	// someone else: AETHERION records them but never changes them.
@@ -371,8 +425,9 @@ func (s *Service) onPlanned(ctx context.Context, tx pgx.Tx, job *workflow.Job, r
 	if err := sp.Rollback(ctx); err != nil {
 		return err
 	}
-	if _, err := tx.Exec(ctx, `UPDATE change_requests SET plan=$2, impact=$3, risk=$4, risk_level=$5, policy=$6, target_entity_id=$7, intelligence=$8, updated_at=now() WHERE id=$1`,
-		in.ChangeID, plan, impact, risk, risk.Level, decision, targetID, intel); err != nil {
+	if _, err := tx.Exec(ctx, `UPDATE change_requests SET plan=$2, impact=$3, risk=$4, risk_level=$5, policy=$6, target_entity_id=$7, intelligence=$8,
+		plan_digest=$9, connection_digest=$10, policy_input=$11, plan_expires_at=$12, execution='not_started', updated_at=now() WHERE id=$1`,
+		in.ChangeID, plan, impact, risk, risk.Level, decision, targetID, intel, in.PlanDigest, connectionDigest(in.Connection), pin, time.Now().Add(s.planTTL())); err != nil {
 		return err
 	}
 	if _, err := audit.Append(ctx, tx, job.TenantID, job.CellID, audit.Entry{Actor: "system", ActorKind: "system", Action: "change.policy_evaluated",
@@ -415,22 +470,86 @@ func reasonsText(d authz.ChangeDecision) string {
 	return s
 }
 
+// applyKey is the idempotency key of a change's apply job. A change is executed again only after
+// a stale plan, when the previous apply job ran nothing.
+func applyKey(changeID string, replans int) string {
+	if replans == 0 {
+		return "change:" + changeID + ":apply"
+	}
+	return fmt.Sprintf("change:%s:apply:%d", changeID, replans)
+}
+
+// connectionDigest identifies the system a plan was made against. The credential reference is left
+// out, so rotating a secret does not make plans stale.
+func connectionDigest(c jobs.ConnectionRef) string {
+	b, _ := json.Marshal([]any{c.ID, c.Provider, c.Config})
+	h := sha256.Sum256(b)
+	return "sha256:" + hex.EncodeToString(h[:])
+}
+
+func (s *Service) planTTL() time.Duration {
+	if s.PlanTTL > 0 {
+		return s.PlanTTL
+	}
+	return DefaultPlanTTL
+}
+
 func (s *Service) dispatchApply(ctx context.Context, tx pgx.Tx, tenantID, cellID string, in jobs.ChangeInput, actor string) error {
 	var runID string
-	if err := tx.QueryRow(ctx, `SELECT run_id FROM change_requests WHERE id=$1`, in.ChangeID).Scan(&runID); err != nil {
+	var replans int
+	if err := tx.QueryRow(ctx, `UPDATE change_requests SET execution='running' WHERE id=$1 RETURNING run_id, replans`, in.ChangeID).Scan(&runID, &replans); err != nil {
 		return err
 	}
 	if _, err := s.transition(ctx, tx, tenantID, cellID, in.ChangeID, []string{StatusApproved}, StatusExecuting, actor, "dispatched to execution plane"); err != nil {
 		return err
 	}
-	// Apply is not blindly retried: a transient failure after partial execution must be reviewed.
+	// Apply is not retried: after a step that may have run, the verifier decides what happened.
 	_, err := s.Engine.Enqueue(ctx, tx, workflow.Spec{TenantID: tenantID, CellID: cellID, RunID: runID, Pool: jobs.PoolChanges,
-		Kind: jobs.KindChangeApply, Key: "change:" + in.ChangeID + ":apply", Input: in, MaxAttempts: 1})
+		Kind: jobs.KindChangeApply, Key: applyKey(in.ChangeID, replans), Input: in, MaxAttempts: 1})
 	return err
 }
 
-// Decide records an approval or rejection with separation of duties.
+// goStale moves a change back to planning because its plan can no longer be used. Approvals of the
+// old plan stay on record and stop counting. It fails the change after MaxReplans.
+func (s *Service) goStale(ctx context.Context, tx pgx.Tx, tenantID, cellID, changeID, from, actor, why string) (replans int, err error) {
+	if err := tx.QueryRow(ctx, `UPDATE change_requests SET replans=replans+1, execution=CASE WHEN status='executing' THEN 'not_executed' ELSE execution END
+		WHERE id=$1 RETURNING replans`, changeID).Scan(&replans); err != nil {
+		return 0, err
+	}
+	if _, err := tx.Exec(ctx, `UPDATE approvals SET invalidated_at=now() WHERE change_id=$1 AND invalidated_at IS NULL`, changeID); err != nil {
+		return 0, err
+	}
+	if replans > MaxReplans {
+		return replans, nil
+	}
+	if _, err := s.transition(ctx, tx, tenantID, cellID, changeID, []string{from}, StatusPlanning, actor, why+"; planning again, earlier approvals no longer count"); err != nil {
+		return 0, err
+	}
+	_, err = audit.Append(ctx, tx, tenantID, cellID, audit.Entry{Actor: actor, ActorKind: "system", Action: "change.plan_stale", Target: "change:" + changeID,
+		Outcome: "success", Payload: map[string]any{"reason": why, "replans": replans}})
+	return replans, err
+}
+
+// staleBeforeApproval says why the plan a change is waiting on can no longer be approved ("" when
+// it can): it expired, or the connection it was made against was edited.
+func (s *Service) staleBeforeApproval(c *Change, conn *discovery.Connection) string {
+	if c.PlanExpiresAt != nil && time.Now().After(*c.PlanExpiresAt) {
+		return "the plan waited too long for approval and expired"
+	}
+	if c.connDigest != "" && c.connDigest != connectionDigest(conn.Ref()) {
+		return "the connection was edited after the plan was made"
+	}
+	return ""
+}
+
+// Decide records an approval or rejection with separation of duties. An approval is given for the
+// plan on record: if that plan can no longer be used, the approval is not recorded and the change
+// is planned again.
 func (s *Service) Decide(ctx context.Context, tx pgx.Tx, tenantID, cellID, changeID, approverID, approverRole, actor, decision, comment, requestID string) (*Change, error) {
+	// Decisions on one change are taken one at a time, so two last approvals cannot miss each other.
+	if err := tx.QueryRow(ctx, `SELECT id FROM change_requests WHERE id=$1 AND tenant_id=$2 FOR UPDATE`, changeID, tenantID).Scan(new(string)); err != nil {
+		return nil, db.NotFound(err)
+	}
 	c, err := s.Get(ctx, tx, changeID)
 	if err != nil {
 		return nil, err
@@ -438,33 +557,79 @@ func (s *Service) Decide(ctx context.Context, tx pgx.Tx, tenantID, cellID, chang
 	if c.Status != StatusAwaitingApproval {
 		return nil, &ErrConflict{"change is not awaiting approval (status " + c.Status + ")"}
 	}
+	var job workflow.Job
+	job.TenantID, job.CellID = tenantID, cellID
+	if c.RunID != nil {
+		job.RunID = *c.RunID
+	}
+	conn, err := s.Discovery.Get(ctx, tx, c.ConnectionID)
+	if err != nil {
+		return nil, err
+	}
 	var pd authz.ChangeDecision
 	_ = json.Unmarshal(c.Policy, &pd)
+	if decision == "approve" && c.policyInput != nil {
+		// Policy may have been tightened since the plan was made.
+		now := s.EvaluatePolicy(ctx, tx, tenantID, *c.policyInput)
+		switch now.Effect {
+		case authz.EffectDeny:
+			if _, err := tx.Exec(ctx, `UPDATE change_requests SET policy=$2 WHERE id=$1`, changeID, now); err != nil {
+				return nil, err
+			}
+			if _, err := s.transition(ctx, tx, tenantID, cellID, changeID, []string{StatusAwaitingApproval}, StatusPolicyDenied, "policy",
+				"denied by policy at approval: "+reasonsText(now)); err != nil {
+				return nil, err
+			}
+			if err := s.finish(ctx, tx, &job, changeID, StatusPolicyDenied, nil); err != nil {
+				return nil, err
+			}
+			return s.Get(ctx, tx, changeID)
+		case authz.EffectRequireApproval:
+			now.MinApprovals = max(now.MinApprovals, pd.MinApprovals)
+			pd = now
+			if _, err := tx.Exec(ctx, `UPDATE change_requests SET policy=$2 WHERE id=$1`, changeID, now); err != nil {
+				return nil, err
+			}
+		}
+	}
 	ok, why := authz.CanApprove(pd, approverRole, approverID, c.RequestedBy)
 	if !ok {
 		_, _ = audit.Append(ctx, tx, tenantID, cellID, audit.Entry{Actor: actor, ActorKind: "user", Action: "change." + decision, Target: "change:" + changeID,
 			Outcome: "denied", RequestID: requestID, Payload: map[string]any{"reason": why}})
 		return nil, &ErrForbidden{why}
 	}
-	if _, err := tx.Exec(ctx, `INSERT INTO approvals(id,tenant_id,cell_id,change_id,decided_by,decision,comment) VALUES ($1,$2,$3,$4,$5,$6,$7)`,
-		ids.New(), tenantID, cellID, changeID, approverID, map[string]string{"approve": "approved", "reject": "rejected"}[decision], comment); err != nil {
+	in := jobs.ChangeInput{ChangeID: changeID, Connection: conn.Ref(), Request: provider.ChangeRequest{Operation: c.Operation, Params: c.Params}, PlanDigest: c.PlanDigest}
+	if decision == "approve" {
+		if why := s.staleBeforeApproval(c, conn); why != "" {
+			replans, err := s.goStale(ctx, tx, tenantID, cellID, changeID, StatusAwaitingApproval, actor, why)
+			if err != nil {
+				return nil, err
+			}
+			if replans > MaxReplans {
+				return nil, &ErrConflict{why + ", and the change was already planned again " + fmt.Sprint(MaxReplans) + " times; create a new change"}
+			}
+			in.PlanDigest = ""
+			if _, err := s.Engine.Enqueue(ctx, tx, workflow.Spec{TenantID: tenantID, CellID: cellID, RunID: job.RunID, Pool: jobs.PoolChanges,
+				Kind: jobs.KindChangePlan, Key: fmt.Sprintf("change:%s:plan:%d", changeID, replans), Input: in, MaxAttempts: 3}); err != nil {
+				return nil, err
+			}
+			return s.Get(ctx, tx, changeID)
+		}
+	}
+	if _, err := tx.Exec(ctx, `INSERT INTO approvals(id,tenant_id,cell_id,change_id,decided_by,decision,comment,plan_digest) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
+		ids.New(), tenantID, cellID, changeID, approverID, map[string]string{"approve": "approved", "reject": "rejected"}[decision], comment, c.PlanDigest); err != nil {
 		if db.IsUniqueViolation(err) {
 			return nil, &ErrConflict{"you already decided on this change"}
 		}
 		return nil, err
 	}
 	if _, err := audit.Append(ctx, tx, tenantID, cellID, audit.Entry{Actor: actor, ActorKind: "user", Action: "change." + decision, Target: "change:" + changeID,
-		Outcome: "success", RequestID: requestID, Payload: map[string]any{"comment": comment, "role": approverRole}}); err != nil {
+		Outcome: "success", RequestID: requestID, Payload: map[string]any{"comment": comment, "role": approverRole, "plan_digest": c.PlanDigest}}); err != nil {
 		return nil, err
 	}
 	if decision == "reject" {
 		if _, err := s.transition(ctx, tx, tenantID, cellID, changeID, []string{StatusAwaitingApproval}, StatusRejected, actor, comment); err != nil {
 			return nil, err
-		}
-		var job workflow.Job
-		job.TenantID, job.CellID = tenantID, cellID
-		if c.RunID != nil {
-			job.RunID = *c.RunID
 		}
 		if err := s.finish(ctx, tx, &job, changeID, StatusRejected, nil); err != nil {
 			return nil, err
@@ -472,16 +637,20 @@ func (s *Service) Decide(ctx context.Context, tx pgx.Tx, tenantID, cellID, chang
 		return s.Get(ctx, tx, changeID)
 	}
 	var approvals int
-	_ = tx.QueryRow(ctx, `SELECT count(*) FROM approvals WHERE change_id=$1 AND decision='approved'`, changeID).Scan(&approvals)
+	if err := tx.QueryRow(ctx, `SELECT count(*) FROM approvals WHERE change_id=$1 AND decision='approved' AND invalidated_at IS NULL`, changeID).Scan(&approvals); err != nil {
+		return nil, err
+	}
 	if approvals >= max(pd.MinApprovals, 1) {
 		if _, err := s.transition(ctx, tx, tenantID, cellID, changeID, []string{StatusAwaitingApproval}, StatusApproved, actor, "approved: "+comment); err != nil {
 			return nil, err
 		}
-		conn, err := s.Discovery.Get(ctx, tx, c.ConnectionID)
-		if err != nil {
-			return nil, err
+		if in.PlanDigest == "" { // planned before plans carried a digest
+			var plan provider.Plan
+			if err := json.Unmarshal(c.Plan, &plan); err != nil {
+				return nil, err
+			}
+			in.PlanDigest = plan.Digest()
 		}
-		in := jobs.ChangeInput{ChangeID: changeID, Connection: conn.Ref(), Request: provider.ChangeRequest{Operation: c.Operation, Params: c.Params}}
 		if err := s.dispatchApply(ctx, tx, tenantID, cellID, in, actor); err != nil {
 			return nil, err
 		}
@@ -529,8 +698,15 @@ func (s *Service) onApplied(ctx context.Context, tx pgx.Tx, job *workflow.Job, r
 	if err != nil {
 		return err
 	}
-	var ar provider.ApplyResult
+	var ar jobs.ChangeApplyResult
 	_ = json.Unmarshal(result, &ar)
+	var cancelAt *time.Time
+	if err := tx.QueryRow(ctx, `SELECT cancel_requested_at FROM change_requests WHERE id=$1`, in.ChangeID).Scan(&cancelAt); err != nil {
+		return err
+	}
+	if ar.StalePlan != nil {
+		return s.onStalePlan(ctx, tx, job, in, *ar.StalePlan, cancelAt != nil)
+	}
 	note := "provider reported applied (not yet trusted)"
 	if !ar.Applied {
 		note = "provider reported no-op (target already in desired state)"
@@ -538,11 +714,7 @@ func (s *Service) onApplied(ctx context.Context, tx pgx.Tx, job *workflow.Job, r
 	if _, err := s.transition(ctx, tx, job.TenantID, job.CellID, in.ChangeID, []string{StatusExecuting}, StatusExecuted, "worker", note); err != nil {
 		return err
 	}
-	if _, err := tx.Exec(ctx, `UPDATE change_requests SET verification=jsonb_build_object('apply_output',$2::jsonb) WHERE id=$1`, in.ChangeID, ar.Output); err != nil {
-		return err
-	}
-	var cancelAt *time.Time
-	if err := tx.QueryRow(ctx, `SELECT cancel_requested_at FROM change_requests WHERE id=$1`, in.ChangeID).Scan(&cancelAt); err != nil {
+	if _, err := tx.Exec(ctx, `UPDATE change_requests SET execution='reported', verification=jsonb_build_object('apply_output',$2::jsonb) WHERE id=$1`, in.ChangeID, ar.Output); err != nil {
 		return err
 	}
 	if cancelAt != nil {
@@ -560,6 +732,66 @@ func (s *Service) onApplied(ctx context.Context, tx pgx.Tx, job *workflow.Job, r
 	return err
 }
 
+// onStalePlan handles an apply step that found the target no longer matches the approved plan.
+// Nothing was run, so the new plan is decided on from the start.
+func (s *Service) onStalePlan(ctx context.Context, tx pgx.Tx, job *workflow.Job, in jobs.ChangeInput, plan provider.Plan, cancelled bool) error {
+	const why = "the target changed after the plan was approved; nothing was executed"
+	if cancelled {
+		if _, err := tx.Exec(ctx, `UPDATE change_requests SET execution='not_executed' WHERE id=$1`, in.ChangeID); err != nil {
+			return err
+		}
+		if _, err := s.transition(ctx, tx, job.TenantID, job.CellID, in.ChangeID, []string{StatusExecuting}, StatusCancelled, "system", "cancelled as requested; nothing was executed"); err != nil {
+			return err
+		}
+		if err := s.Engine.FinishRun(ctx, tx, job.RunID, "cancelled", ""); err != nil {
+			return err
+		}
+		return s.finish(ctx, tx, job, in.ChangeID, StatusCancelled, nil)
+	}
+	replans, err := s.goStale(ctx, tx, job.TenantID, job.CellID, in.ChangeID, StatusExecuting, "worker", why)
+	if err != nil {
+		return err
+	}
+	if replans > MaxReplans {
+		note := fmt.Sprintf("the target changed again after each of %d plans; nothing was executed", MaxReplans+1)
+		if _, err := tx.Exec(ctx, `UPDATE change_requests SET outcome='failed', verification=jsonb_build_object('error',$2::text,'stage','execution') WHERE id=$1`, in.ChangeID, note); err != nil {
+			return err
+		}
+		if _, err := s.transition(ctx, tx, job.TenantID, job.CellID, in.ChangeID, []string{StatusExecuting}, StatusFailed, "worker", note); err != nil {
+			return err
+		}
+		return s.finish(ctx, tx, job, in.ChangeID, StatusFailed, nil)
+	}
+	return s.decideOnPlan(ctx, tx, job, in, plan)
+}
+
+func (s *Service) unknownDelay(i int) time.Duration {
+	if d := s.UnknownDelays[i]; d > 0 {
+		return d
+	}
+	return [2]time.Duration{10 * time.Second, time.Minute}[i]
+}
+
+// onOutcomeUnknown handles an apply step that may have run although nobody can say so: the worker
+// vanished, timed out or lost contact. Calling it failed would be a guess, so the verifier looks.
+func (s *Service) onOutcomeUnknown(ctx context.Context, tx pgx.Tx, job *workflow.Job, in jobs.ChangeInput, msg string) error {
+	if _, err := tx.Exec(ctx, `UPDATE change_requests SET execution='unknown', verification=COALESCE(verification,'{}'::jsonb) || jsonb_build_object('apply_error',$2::text) WHERE id=$1`,
+		in.ChangeID, msg); err != nil {
+		return err
+	}
+	if _, err := audit.Append(ctx, tx, job.TenantID, job.CellID, audit.Entry{Actor: "worker", ActorKind: "worker", Action: "change.outcome_unknown",
+		Target: "change:" + in.ChangeID, Outcome: "failure", Payload: map[string]any{"error": msg}}); err != nil {
+		return err
+	}
+	if _, err := s.transition(ctx, tx, job.TenantID, job.CellID, in.ChangeID, []string{StatusExecuting}, StatusVerifying, "system",
+		"the outcome of the apply step is unknown ("+msg+"); the verifier checks the target"); err != nil {
+		return err
+	}
+	_, err := s.Engine.Enqueue(ctx, tx, workflow.Spec{TenantID: job.TenantID, CellID: job.CellID, RunID: job.RunID, Pool: jobs.PoolChanges,
+		Kind: jobs.KindChangeVerify, Key: "change:" + in.ChangeID + ":verify", Input: in, MaxAttempts: 4, Delay: s.unknownDelay(0)})
+	return err
+}
+
 func (s *Service) onVerified(ctx context.Context, tx pgx.Tx, job *workflow.Job, result json.RawMessage) error {
 	in, err := s.input(job)
 	if err != nil {
@@ -573,6 +805,26 @@ func (s *Service) onVerified(ctx context.Context, tx pgx.Tx, job *workflow.Job, 
 	if to == "" {
 		to = StatusInconclusive
 	}
+	note := "verifier outcome: " + vr.Outcome
+	var execution string
+	if err := tx.QueryRow(ctx, `SELECT execution FROM change_requests WHERE id=$1`, in.ChangeID).Scan(&execution); err != nil {
+		return err
+	}
+	if execution == "unknown" {
+		switch {
+		case vr.Outcome == provider.Verified:
+			note += "; the apply step never reported back, and the verifier found the change in place"
+		case vr.Outcome == provider.VerifyFailed && !in.Recheck:
+			// The step may have been slow rather than lost: look once more before concluding.
+			in.Recheck = true
+			_, err := s.Engine.Enqueue(ctx, tx, workflow.Spec{TenantID: job.TenantID, CellID: job.CellID, RunID: job.RunID, Pool: jobs.PoolChanges,
+				Kind: jobs.KindChangeVerify, Key: "change:" + in.ChangeID + ":verify:again", Input: in, MaxAttempts: 4, Delay: s.unknownDelay(1)})
+			return err
+		case vr.Outcome == provider.VerifyFailed:
+			to = StatusFailed
+			note += "; the apply step never reported back, and the change is not in place"
+		}
+	}
 	if _, err := tx.Exec(ctx, `UPDATE change_requests SET verification=COALESCE(verification,'{}'::jsonb) || jsonb_build_object('outcome',$2::text,'checks',$3::jsonb,'facts',$4::jsonb,'verified_at',now()), outcome=$2 WHERE id=$1`,
 		in.ChangeID, vr.Outcome, vr.Checks, vr.Facts); err != nil {
 		return err
@@ -580,7 +832,7 @@ func (s *Service) onVerified(ctx context.Context, tx pgx.Tx, job *workflow.Job, 
 	if err := s.compare(ctx, tx, in.ChangeID, vr); err != nil {
 		return err
 	}
-	if _, err := s.transition(ctx, tx, job.TenantID, job.CellID, in.ChangeID, []string{StatusVerifying}, to, "verifier", "verifier outcome: "+vr.Outcome); err != nil {
+	if _, err := s.transition(ctx, tx, job.TenantID, job.CellID, in.ChangeID, []string{StatusVerifying}, to, "verifier", note); err != nil {
 		return err
 	}
 	return s.finish(ctx, tx, job, in.ChangeID, to, &vr)
@@ -638,17 +890,27 @@ func (s *Service) onFailed(stage string) func(ctx context.Context, tx pgx.Tx, jo
 			return err
 		}
 		from := []string{StatusPlanning}
+		execution, advice := "not_started", ""
 		if stage == "execution" {
 			from = []string{StatusExecuting}
+			var code string
+			if err := tx.QueryRow(ctx, `SELECT COALESCE(error_code,'') FROM jobs WHERE id=$1`, job.ID).Scan(&code); err != nil {
+				return err
+			}
+			switch {
+			case code == jobs.CodeNotExecuted:
+				execution = "not_executed"
+			case class == workflow.ClassTransient:
+				return s.onOutcomeUnknown(ctx, tx, job, in, msg)
+			default:
+				execution, advice = "failed", ". The target may be partially applied; re-run discovery and review before retrying."
+			}
 		}
-		if _, err := tx.Exec(ctx, `UPDATE change_requests SET outcome='failed', verification=COALESCE(verification,'{}'::jsonb) || jsonb_build_object('error',$2::text,'error_class',$3::text,'stage',$4::text) WHERE id=$1`,
-			in.ChangeID, msg, class, stage); err != nil {
+		if _, err := tx.Exec(ctx, `UPDATE change_requests SET outcome='failed', execution=$5, verification=COALESCE(verification,'{}'::jsonb) || jsonb_build_object('error',$2::text,'error_class',$3::text,'stage',$4::text) WHERE id=$1`,
+			in.ChangeID, msg, class, stage, execution); err != nil {
 			return err
 		}
-		note := fmt.Sprintf("%s failed (%s): %s", stage, class, msg)
-		if stage == "execution" {
-			note += ". The target may be partially applied; re-run discovery and review before retrying."
-		}
+		note := fmt.Sprintf("%s failed (%s): %s", stage, class, msg) + advice
 		if _, err := s.transition(ctx, tx, job.TenantID, job.CellID, in.ChangeID, from, StatusFailed, "worker", note); err != nil {
 			return err
 		}
@@ -743,13 +1005,15 @@ func (s *Service) terminalHooks(ctx context.Context, tx pgx.Tx, tenantID, cellID
 }
 
 const changeCols = `c.id,c.project_id,c.connection_id,cn.name,cn.provider,c.title,c.operation,c.params,c.environment,c.target_entity_id,c.status,
-	c.risk_level,c.risk,c.plan,c.impact,c.intelligence,c.comparison,c.policy,c.verification,c.outcome,c.requested_by,u.email,c.run_id,c.evidence_id,c.origin,c.environment_id,c.created_at,c.updated_at`
+	c.risk_level,c.risk,c.plan,c.impact,c.intelligence,c.comparison,c.policy,c.verification,c.outcome,c.requested_by,u.email,c.run_id,c.evidence_id,c.origin,c.environment_id,c.created_at,c.updated_at,
+	c.plan_digest,c.connection_digest,c.plan_expires_at,c.replans,c.execution,c.policy_input`
 
 func (s *Service) scan(r pgx.Row) (*Change, error) {
 	c := &Change{}
 	err := r.Scan(&c.ID, &c.ProjectID, &c.ConnectionID, &c.ConnectionName, &c.Provider, &c.Title, &c.Operation, &c.Params, &c.Environment, &c.TargetEntityID,
 		&c.Status, &c.RiskLevel, &c.Risk, &c.Plan, &c.Impact, &c.Intelligence, &c.Comparison, &c.Policy, &c.Verification, &c.Outcome, &c.RequestedBy, &c.RequesterEmail, &c.RunID,
-		&c.EvidenceID, &c.Origin, &c.EnvironmentID, &c.CreatedAt, &c.UpdatedAt)
+		&c.EvidenceID, &c.Origin, &c.EnvironmentID, &c.CreatedAt, &c.UpdatedAt,
+		&c.PlanDigest, &c.connDigest, &c.PlanExpiresAt, &c.Replans, &c.Execution, &c.policyInput)
 	if err != nil {
 		return nil, err
 	}
@@ -777,13 +1041,13 @@ func (s *Service) Get(ctx context.Context, tx pgx.Tx, id string) (*Change, error
 	if err != nil {
 		return nil, err
 	}
-	rows, err = tx.Query(ctx, `SELECT a.decided_by,u.email,a.decision,a.comment,a.decided_at FROM approvals a JOIN users u ON u.id=a.decided_by WHERE a.change_id=$1 ORDER BY a.decided_at`, id)
+	rows, err = tx.Query(ctx, `SELECT a.decided_by,u.email,a.decision,a.comment,a.decided_at,a.plan_digest,a.invalidated_at FROM approvals a JOIN users u ON u.id=a.decided_by WHERE a.change_id=$1 ORDER BY a.decided_at`, id)
 	if err != nil {
 		return nil, err
 	}
 	c.Approvals, err = pgx.CollectRows(rows, func(r pgx.CollectableRow) (Approval, error) {
 		var a Approval
-		err := r.Scan(&a.DecidedBy, &a.Email, &a.Decision, &a.Comment, &a.DecidedAt)
+		err := r.Scan(&a.DecidedBy, &a.Email, &a.Decision, &a.Comment, &a.DecidedAt, &a.PlanDigest, &a.InvalidatedAt)
 		return a, err
 	})
 	return c, err

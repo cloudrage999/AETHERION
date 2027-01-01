@@ -4575,6 +4575,9 @@ export interface Change {
     decided_by?: string;
     decision?: string;
     email?: string;
+    /** Set when the approved plan went stale; the decision no longer counts. */
+    invalidated_at?: string;
+    plan_digest?: string;
   }>;
   /** Predicted vs actual for a verified change: plan against the verifier outcome, estimated against observed apply time, declared recovery. */
   comparison?: Record<string, unknown>;
@@ -4584,6 +4587,8 @@ export interface Change {
   environment?: string;
   environment_id?: string;
   evidence_id?: string;
+  /** What is known about the apply step. not_executed: it ended before the target was touched. unknown: nobody reported back, so the status comes from verification. */
+  execution?: "not_started" | "not_executed" | "running" | "reported" | "failed" | "unknown";
   id?: string;
   impact?: Impact;
   /** Change Intelligence report: compatibility, security, cost (with capacity), downtime (with ranges) and recovery sections, each with level, findings, evidence, assumptions and unknowns. */
@@ -4600,8 +4605,14 @@ export interface Change {
     statements?: Array<string>;
     target_ref?: string;
   };
+  /** Identifies the plan. Approvals are given for it, and execution is held to it. */
+  plan_digest?: string;
+  /** Until when this plan can be approved. Approving later plans the change again. */
+  plan_expires_at?: string;
   policy?: Policy;
   provider?: string;
+  /** Times the plan went stale (target moved, connection edited, plan expired) and was made again. */
+  replans?: number;
   requested_by?: string;
   requester_email?: string;
   risk?: {

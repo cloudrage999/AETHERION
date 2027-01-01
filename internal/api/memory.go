@@ -13,11 +13,7 @@ import (
 
 // can reports whether the caller also holds perm (for endpoints whose results span modules).
 func (t *tenantCtx) can(perm string) bool {
-	var scopes []string
-	if t.P.Kind == "api_token" {
-		scopes = t.P.Scopes
-	}
-	return authz.Check(authz.Subject{Role: t.Org.Role, Scopes: scopes}, perm).Allowed
+	return authz.Check(t.subject(), perm).Allowed
 }
 
 func queryTime(r *http.Request, key string, def time.Time) (time.Time, error) {

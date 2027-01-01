@@ -15,7 +15,7 @@ import (
 // recorded and the change ends as partially_applied when the step reports back.
 func (s *Service) cancelExecuting(ctx context.Context, tx pgx.Tx, tenantID, cellID string, c *Change, actor, reason, requestID string) (*Change, error) {
 	tag, err := tx.Exec(ctx, `UPDATE jobs SET status='cancelled', finished_at=now() WHERE tenant_id=$1 AND idempotency_key=$2 AND status='queued'`,
-		tenantID, "change:"+c.ID+":apply")
+		tenantID, applyKey(c.ID, c.Replans))
 	if err != nil {
 		return nil, err
 	}
