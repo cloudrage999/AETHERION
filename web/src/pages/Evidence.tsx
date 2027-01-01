@@ -6,8 +6,9 @@ import { download, api } from "@/lib/api";
 import { bytes, dateTime, timeAgo } from "@/lib/format";
 import { verifyBundleText, type ItemCheck } from "@/lib/integrity";
 import { useOrg } from "@/lib/org";
-import type { EvidenceDetail, EvidenceRecord, Page } from "@/lib/types";
-import { Badge, Button, Card, Empty, ErrorBox, Hash, JsonView, KV, Mono, PageHeader, Spinner } from "@/components/ui";
+import { usePages } from "@/lib/pages";
+import type { EvidenceDetail, EvidenceRecord } from "@/lib/types";
+import { Badge, Button, Card, Empty, ErrorBox, Hash, JsonView, KV, Mono, MoreButton, PageHeader, Spinner } from "@/components/ui";
 
 export default function Evidence() {
   const { id } = useParams();
@@ -15,19 +16,19 @@ export default function Evidence() {
 }
 
 function EvidenceList() {
-  const { slug, base } = useOrg();
+  const { base } = useOrg();
   const navigate = useNavigate();
-  const q = useQuery({ queryKey: [slug, "evidence"], queryFn: () => api.get<Page<EvidenceRecord>>(`/orgs/${slug}/evidence?limit=200`) });
+  const q = usePages<EvidenceRecord>("evidence");
   return (
     <div>
       <PageHeader icon={<FileCheck2 className="size-5" />} title="Evidence" subtitle="Content-addressed bundles produced by discovery and changes. Each item is hashed so a bundle can be verified offline." />
       <Card bodyClass="p-0">
-        {q.isPending ? <Spinner /> : q.error ? <div className="p-4"><ErrorBox error={q.error} /></div> : q.data.items.length === 0 ? <Empty icon={<FileCheck2 className="size-5" />} title="No evidence yet" /> : (
+        {q.isPending ? <Spinner /> : q.error ? <div className="p-4"><ErrorBox error={q.error} /></div> : q.items.length === 0 ? <Empty icon={<FileCheck2 className="size-5" />} title="No evidence yet" /> : (
           <div className="overflow-x-auto">
             <table className="table-base">
               <thead><tr><th>Kind</th><th>Subject</th><th>SHA-256</th><th>Size</th><th>Created</th></tr></thead>
               <tbody>
-                {q.data.items.map((e) => (
+                {q.items.map((e) => (
                   <tr key={e.id} className="cursor-pointer" onClick={() => navigate(`${base}/evidence/${e.id}`)}>
                     <td><Badge tone={e.kind === "change" ? "violet" : "info"}>{e.kind}</Badge></td>
                     <td className="max-w-[320px] truncate"><Mono>{e.subject}</Mono></td>
@@ -40,6 +41,7 @@ function EvidenceList() {
             </table>
           </div>
         )}
+        <MoreButton q={q} />
       </Card>
     </div>
   );

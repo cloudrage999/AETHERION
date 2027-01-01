@@ -56,3 +56,21 @@ func TestVerify(t *testing.T) {
 		t.Fatal("truncated export must fail")
 	}
 }
+
+// Entries of both forms verify, and a changed request id is noticed in the newer one.
+func TestRequestIDIsProtected(t *testing.T) {
+	e := Entry{Seq: 7, TS: time.Date(2026, 3, 1, 12, 0, 0, 123456000, time.UTC), Actor: "user:a", ActorKind: "user", Action: "x.y", Target: "t:1",
+		Outcome: "success", PayloadHash: "abc", PrevHash: "p", RequestID: "r1"}
+	e.EntryHash = EntryHash(e.PrevHash, e.Seq, e.TS, e.Actor, e.ActorKind, e.Action, e.Target, e.Outcome, e.PayloadHash)
+	if !ValidEntry(&e) {
+		t.Fatal("earlier entries must still verify")
+	}
+	e.EntryHash = EntryHashV2(e.PrevHash, e.Seq, e.TS, e.Actor, e.ActorKind, e.Action, e.Target, e.Outcome, e.PayloadHash, e.RequestID)
+	if !ValidEntry(&e) {
+		t.Fatal("new entries must verify")
+	}
+	e.RequestID = "r2"
+	if ValidEntry(&e) {
+		t.Fatal("a changed request id must be noticed")
+	}
+}

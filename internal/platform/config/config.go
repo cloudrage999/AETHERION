@@ -13,20 +13,22 @@ import (
 
 // Config is the control-plane configuration.
 type Config struct {
-	Listen            string
-	DatabaseURL       string
-	DBMaxConns        int32
-	CellID            string
-	CellRegion        string
-	BlobDir           string
-	WebDir            string
-	LogLevel          string
-	LogFormat         string
-	SessionTTL        time.Duration
-	BootstrapEmail    string
-	BootstrapPass     string
-	BootstrapOrg      string
-	WorkerToken       string
+	Listen         string
+	DatabaseURL    string
+	DBMaxConns     int32
+	CellID         string
+	CellRegion     string
+	BlobDir        string
+	WebDir         string
+	LogLevel       string
+	LogFormat      string
+	SessionTTL     time.Duration
+	BootstrapEmail string
+	BootstrapPass  string
+	BootstrapOrg   string
+	WorkerToken    string
+	// MetricsToken is the bearer token /metrics asks for; empty leaves it open.
+	MetricsToken      string
 	MasterKey         []byte
 	RateLimitPerMin   int
 	AllowedOrigins    []string
@@ -90,6 +92,7 @@ func Load() (*Config, error) {
 		BootstrapPass:     sec["AETHER_BOOTSTRAP_ADMIN_PASSWORD"],
 		BootstrapOrg:      env("AETHER_BOOTSTRAP_ORG", "acme"),
 		WorkerToken:       sec["AETHER_WORKER_TOKEN"],
+		MetricsToken:      sec["AETHER_METRICS_TOKEN"],
 		RateLimitPerMin:   envInt("AETHER_RATE_LIMIT_PER_MIN", 600),
 		MaxInFlight:       envInt("AETHER_MAX_IN_FLIGHT", 512),
 		OpenBaoAddr:       os.Getenv("AETHER_OPENBAO_ADDR"),
@@ -180,7 +183,7 @@ func (c *Config) Validate() error {
 
 // fileSecrets may be given as NAME_FILE (a path) instead of NAME, so container secrets and
 // mounted files never have to pass through the process environment of the orchestrator.
-var fileSecrets = []string{"AETHER_DATABASE_URL", "AETHER_MASTER_KEY", "AETHER_WORKER_TOKEN", "AETHER_BOOTSTRAP_ADMIN_PASSWORD", "AETHER_OPENBAO_TOKEN", "AETHER_DIRECTORY_TOKEN"}
+var fileSecrets = []string{"AETHER_DATABASE_URL", "AETHER_MASTER_KEY", "AETHER_WORKER_TOKEN", "AETHER_METRICS_TOKEN", "AETHER_BOOTSTRAP_ADMIN_PASSWORD", "AETHER_OPENBAO_TOKEN", "AETHER_DIRECTORY_TOKEN"}
 
 // SecretEnv returns NAME, or the contents of the file named by NAME_FILE (trailing newlines
 // removed). Setting both, or pointing at an empty or unreadable file, is an error.

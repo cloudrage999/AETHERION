@@ -179,8 +179,9 @@ func (s *Service) Get(ctx context.Context, tx pgx.Tx, id string) (*Record, error
 }
 
 // List returns evidence newest first.
-func (s *Service) List(ctx context.Context, tx pgx.Tx, limit int) ([]Record, error) {
-	rows, err := tx.Query(ctx, `SELECT id,subject,kind,blob_sha256,size_bytes,summary,created_at FROM evidence ORDER BY created_at DESC LIMIT $1`, limit)
+func (s *Service) List(ctx context.Context, tx pgx.Tx, before string, limit int) ([]Record, error) {
+	rows, err := tx.Query(ctx, `SELECT id,subject,kind,blob_sha256,size_bytes,summary,created_at FROM evidence WHERE $2='' OR (created_at,id) < (SELECT created_at,id FROM evidence WHERE id=nullif($2,'')::uuid)
+		ORDER BY created_at DESC, id DESC LIMIT $1`, limit, before)
 	if err != nil {
 		return nil, err
 	}

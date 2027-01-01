@@ -32,7 +32,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-KRN-022` | Python SDK | 🟡 prototype |  | `internal/api/sdk_e2e_test.go#TestSDKScripts`<br/>`sdk/python/aetherion/__init__.py`<br/>`sdk/python/aetherion/_generated.py` |
 | `CAP-KRN-023` | TypeScript SDK generated from OpenAPI | 🟡 prototype |  | `internal/api/sdk_e2e_test.go#TestSDKScripts`<br/>`sdk/typescript/src/generated.ts`<br/>`tools/sdkgen/main.go` |
 | `CAP-KRN-024` | Self-observability: structured logs with correlation IDs | 🟡 prototype |  | `internal/platform/logx/logx_test.go#TestRedactsSensitiveAttributes` |
-| `CAP-KRN-025` | Self-observability: Prometheus metrics endpoint | 🟡 prototype |  | `internal/api/e2e_test.go#TestVerticalSlice` |
+| `CAP-KRN-025` | Self-observability: Prometheus metrics endpoint | 🟡 prototype |  | `internal/api/e2e_test.go#TestVerticalSlice`<br/>`internal/api/operate_e2e_test.go#TestMetricsToken` |
 | `CAP-KRN-026` | Self-observability: OpenTelemetry traces | 🟡 prototype |  | `pkg/tracing/tracing_test.go#TestLiveJaegerExport`<br/>`pkg/tracing/tracing_test.go#TestExportAndMiddleware`<br/>`internal/api/observability_e2e_test.go#TestLiveObservability`<br/>`pkg/tracing/tracing.go` |
 | `CAP-KRN-027` | Health and readiness endpoints | 🟡 prototype |  | `internal/api/e2e_test.go#TestVerticalSlice` |
 | `CAP-KRN-028` | Database migrations with forward-only versioning and rollback plan | 🟡 prototype |  | `internal/api/e2e_test.go#TestVerticalSlice` |

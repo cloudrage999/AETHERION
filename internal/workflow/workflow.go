@@ -580,9 +580,10 @@ func (e *Engine) CancelRun(ctx context.Context, tx pgx.Tx, runID string) error {
 }
 
 // ListRuns lists runs for the tenant in tx (RLS-scoped).
-func (e *Engine) ListRuns(ctx context.Context, tx pgx.Tx, limit int) ([]Run, error) {
+func (e *Engine) ListRuns(ctx context.Context, tx pgx.Tx, before string, limit int) ([]Run, error) {
 	rows, err := tx.Query(ctx, `SELECT id,kind,definition_version,subject,status,correlation_id,started_by,created_at,finished_at,error
-		FROM workflow_runs ORDER BY created_at DESC LIMIT $1`, limit)
+		FROM workflow_runs WHERE $2='' OR (created_at,id) < (SELECT created_at,id FROM workflow_runs WHERE id=nullif($2,'')::uuid)
+		ORDER BY created_at DESC, id DESC LIMIT $1`, limit, before)
 	if err != nil {
 		return nil, err
 	}

@@ -17,7 +17,10 @@ import (
 )
 
 // Format identifies the export format.
-const Format = "aetherion.audit-export.v1"
+const Format = "aetherion.audit-export.v2"
+
+// formatV1 exports hold only entries hashed without their request id.
+const formatV1 = "aetherion.audit-export.v1"
 
 // Entry is one exported audit record.
 type Entry struct {
@@ -62,10 +65,22 @@ func (m Manifest) SigningBytes() []byte {
 
 func sum(b []byte) string { h := sha256.Sum256(b); return hex.EncodeToString(h[:]) }
 
-// EntryHash computes the chained hash exactly as the audit log does.
+// EntryHash computes the chained hash as the audit log did before EntryHashV2.
 func EntryHash(prev string, seq int64, ts time.Time, actor, actorKind, action, target, outcome, payloadHash string) string {
 	b, _ := json.Marshal([]any{prev, seq, ts.UTC().Format(time.RFC3339Nano), actor, actorKind, action, target, outcome, payloadHash})
 	return sum(b)
+}
+
+// EntryHashV2 is EntryHash with the request id, which earlier entries left unprotected.
+func EntryHashV2(prev string, seq int64, ts time.Time, actor, actorKind, action, target, outcome, payloadHash, requestID string) string {
+	b, _ := json.Marshal([]any{"v2", prev, seq, ts.UTC().Format(time.RFC3339Nano), actor, actorKind, action, target, outcome, payloadHash, requestID})
+	return sum(b)
+}
+
+// ValidEntry reports whether e carries the hash of its fields, in either form.
+func ValidEntry(e *Entry) bool {
+	return e.EntryHash == EntryHashV2(e.PrevHash, e.Seq, e.TS, e.Actor, e.ActorKind, e.Action, e.Target, e.Outcome, e.PayloadHash, e.RequestID) ||
+		e.EntryHash == EntryHash(e.PrevHash, e.Seq, e.TS, e.Actor, e.ActorKind, e.Action, e.Target, e.Outcome, e.PayloadHash)
 }
 
 // PayloadHash hashes a payload in the audit log's canonical form.
@@ -131,7 +146,7 @@ func Verify(r io.Reader, trustedKey []byte) (*Result, error) {
 			res.Problems = append(res.Problems, fmt.Sprintf("seq %d: prev_hash does not link to the previous entry", e.Seq))
 		case PayloadHash(e.Payload) != e.PayloadHash:
 			res.Problems = append(res.Problems, fmt.Sprintf("seq %d: payload does not match payload_hash", e.Seq))
-		case EntryHash(e.PrevHash, e.Seq, e.TS, e.Actor, e.ActorKind, e.Action, e.Target, e.Outcome, e.PayloadHash) != e.EntryHash:
+		case !ValidEntry(&e):
 			res.Problems = append(res.Problems, fmt.Sprintf("seq %d: entry_hash mismatch", e.Seq))
 		}
 		if res.Entries > 0 && e.Seq != res.LastSeq+1 {
@@ -147,7 +162,7 @@ func Verify(r io.Reader, trustedKey []byte) (*Result, error) {
 		return nil, errors.New("export has no manifest; it may be truncated")
 	}
 	res.KeyID = man.KeyID
-	if man.Format != Format {
+	if man.Format != Format && man.Format != formatV1 {
 		res.Problems = append(res.Problems, "unknown format "+man.Format)
 	}
 	if man.Count != res.Entries || man.HeadHash != res.HeadHash || (res.Entries > 0 && (man.FirstSeq != res.FirstSeq || man.LastSeq != res.LastSeq)) {

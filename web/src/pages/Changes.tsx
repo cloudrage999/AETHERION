@@ -3,14 +3,15 @@ import { GitPullRequestArrow, Plus } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { toast } from "sonner";
-import { api, qs } from "@/lib/api";
+import { api } from "@/lib/api";
 import { newIdempotencyKey, timeAgo } from "@/lib/format";
 import { useOrg } from "@/lib/org";
+import { usePages } from "@/lib/pages";
 import type { Change, Connection, Page, Provider, LedgerVerification } from "@/lib/types";
 import { FreezeBanner } from "@/components/Freezes";
 import { Modal } from "@/components/Modal";
 import { cleanParams, ParamForm } from "@/components/ParamForm";
-import { Badge, Button, Card, Empty, ErrorBox, Mono, PageHeader, RiskBadge, SimulatedBadge, Spinner, StatusBadge, Tabs } from "@/components/ui";
+import { Badge, Button, Card, Empty, ErrorBox, Mono, MoreButton, PageHeader, RiskBadge, SimulatedBadge, Spinner, StatusBadge, Tabs } from "@/components/ui";
 
 const filters = [
   { id: "", label: "All" },
@@ -27,11 +28,7 @@ export default function Changes() {
   const navigate = useNavigate();
   const [sp, setSp] = useSearchParams();
   const status = sp.get("status") ?? "";
-  const q = useQuery({
-    queryKey: [slug, "changes", status],
-    queryFn: () => api.get<Page<Change>>(`/orgs/${slug}/changes${qs({ status, limit: 200 })}`),
-    refetchInterval: 15_000,
-  });
+  const q = usePages<Change>("changes", { status }, 15_000);
   const ledger = useQuery({ queryKey: [slug, "change-ledger", "verify"], queryFn: () => api.get<LedgerVerification>(`/orgs/${slug}/change-ledger/verify`), refetchInterval: 60_000 });
   const open = sp.get("new") === "1";
   const setOpen = (v: boolean) => {
@@ -67,14 +64,14 @@ export default function Changes() {
         />
       </div>
       <Card bodyClass="p-0">
-        {q.isPending ? <Spinner /> : q.error ? <div className="p-4"><ErrorBox error={q.error} /></div> : q.data.items.length === 0 ? (
+        {q.isPending ? <Spinner /> : q.error ? <div className="p-4"><ErrorBox error={q.error} /></div> : q.items.length === 0 ? (
           <Empty icon={<GitPullRequestArrow className="size-5" />} title="No changes match">Try another filter or request a new change.</Empty>
         ) : (
           <div className="overflow-x-auto">
             <table className="table-base">
               <thead><tr><th>Change</th><th>Target</th><th>Environment</th><th>Risk</th><th>Policy</th><th>Status</th><th>Requested</th></tr></thead>
               <tbody>
-                {q.data.items.map((c) => (
+                {q.items.map((c) => (
                   <tr key={c.id} className="cursor-pointer" onClick={() => navigate(`${base}/changes/${c.id}`)}>
                     <td>
                       <div className="font-medium text-ink-100">{c.title || c.operation}</div>
@@ -92,6 +89,7 @@ export default function Changes() {
             </table>
           </div>
         )}
+        <MoreButton q={q} />
       </Card>
       <NewChangeModal open={open} onClose={() => setOpen(false)} onCreated={(id) => navigate(`${base}/changes/${id}`)} />
     </div>
@@ -145,7 +143,7 @@ export function NewChangeModal({ open, onClose, onCreated, preset }: { open: boo
             <span className="label">Connection</span>
             <select className="input" value={connId} onChange={(e) => { setConnId(e.target.value); setOpName(""); setParams({}); }}>
               <option value="">Select a connection…</option>
-              {conns.data?.items.map((c) => (
+              {conns.data?.items.filter((c) => c.status !== "retired").map((c) => (
                 <option key={c.id} value={c.id}>{c.name} ({c.provider})</option>
               ))}
             </select>

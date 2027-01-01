@@ -160,6 +160,9 @@ func main() {
 		srv.TLSPQC = mode
 	}
 	go func() {
+		if cfg.MetricsToken == "" {
+			log.Warn("/metrics is open to everyone who can reach this address; set AETHER_METRICS_TOKEN unless a proxy keeps it private")
+		}
 		log.Info("aetherd listening", "addr", cfg.Listen, "version", api.Version, "cell", cfg.CellID, "ai_enabled", cfg.AIEnabled,
 			"tls", hs.TLSConfig != nil, "tls_pqc", srv.TLSPQC, "worker_auth", cfg.WorkerAuth)
 		var err error

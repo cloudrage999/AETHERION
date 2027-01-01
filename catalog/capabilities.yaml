@@ -292,6 +292,7 @@ domains:
         providers: ["Prometheus"]
         evidence:
           - "internal/api/e2e_test.go#TestVerticalSlice"
+          - "internal/api/operate_e2e_test.go#TestMetricsToken"
         notes: "/metrics with aether_* series (HTTP, authz, workflow, events)."
       - id: CAP-KRN-026
         title: "Self-observability: OpenTelemetry traces"

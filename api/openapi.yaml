@@ -490,6 +490,7 @@ paths:
       parameters:
         - { name: status, in: query, schema: { $ref: "#/components/schemas/ChangeStatus" } }
         - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
+        - { name: before, in: query, schema: { type: string, format: uuid }, description: "Id of the last entry of the previous page" }
       responses:
         "200": { description: OK, content: { application/json: { schema: { type: object, properties: { items: { type: array, items: { $ref: "#/components/schemas/Change" } } } } } } }
     post:
@@ -573,6 +574,9 @@ paths:
       tags: [trust]
       summary: List workflow runs
       x-permission: workflow:read
+      parameters:
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
+        - { name: before, in: query, schema: { type: string, format: uuid }, description: "Id of the last entry of the previous page" }
       responses:
         "200": { description: OK }
   /orgs/{org}/workflows/{id}:
@@ -673,6 +677,9 @@ paths:
       tags: [trust]
       summary: List evidence bundles
       x-permission: evidence:read
+      parameters:
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
+        - { name: before, in: query, schema: { type: string, format: uuid }, description: "Id of the last entry of the previous page" }
       responses:
         "200": { description: OK }
   /orgs/{org}/evidence/{id}:

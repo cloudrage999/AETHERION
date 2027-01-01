@@ -71,7 +71,7 @@ func TestBadOutputHoldsChange(t *testing.T) {
 	if _, err := c.Eval(ctx, authz.ChangeInput{}, authz.EffectAllow); err == nil || !strings.Contains(err.Error(), "unknown role") {
 		t.Fatalf("unknown role accepted: %v", err)
 	}
-	d := hold(authz.ChangeDecision{Effect: authz.EffectAllow}, "rego:t@v1", "failed")
+	d := Hold(authz.ChangeDecision{Effect: authz.EffectAllow}, "rego:t@v1", "failed")
 	if d.Effect != authz.EffectRequireApproval || d.RequiredRoles[0] != "admin" {
 		t.Fatalf("hold: %+v", d)
 	}

@@ -31,4 +31,12 @@ possible, and a change that waited can be approved as usual after the freeze.
 A freeze covers changes. It does not stop discovery, backups, remote sessions or data queries, and it
 does not stop a change that is already executing. Declaring and ending a freeze are in the audit log.
 
+## Keeping an installation tidy
+
+- Lists of changes, workflow runs and evidence go on with `?before=<id of the last entry>`.
+- Finished discovery runs are deleted after 30 days, like delivered events and ended sessions. Runs of
+  changes, and failed events, stay.
+- `/metrics` asks for a bearer token when `AETHER_METRICS_TOKEN` (or `AETHER_METRICS_TOKEN_FILE`) is set.
+  Set it unless a proxy keeps the path private. `aetherd` warns at startup when it is open.
+
 Tests: `internal/api/operate_e2e_test.go`.
