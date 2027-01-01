@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "emergency_id",
+    "user_id",
+    "user",
+    "role",
+    "minutes",
+    "reason"
+  ],
+  "properties": {
+    "emergency_id": {
+      "type": "string"
+    },
+    "user_id": {
+      "type": "string"
+    },
+    "user": {
+      "type": "string"
+    },
+    "role": {
+      "type": "string",
+      "enum": [
+        "operator",
+        "approver",
+        "admin"
+      ]
+    },
+    "minutes": {
+      "type": "integer"
+    },
+    "reason": {
+      "type": "string"
+    }
+  },
+  "title": "emergency_access.requested",
+  "description": "Payload of the emergency_access.requested event (schema version 1)."
+}

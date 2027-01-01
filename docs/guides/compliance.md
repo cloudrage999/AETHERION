@@ -74,6 +74,9 @@ can later prove whether history was rewritten. The signed statement is also save
 so an organization with an [evidence vault](evidence-vault.md) gets a copy outside AETHERION's
 database by itself.
 
+To keep a copy elsewhere all the time, [send the log to another
+system](team-governance.md#sending-the-audit-log-to-another-system).
+
 `GET /audit/anchors/verify` re-checks every anchor against the chain. `missing` means that an
 anchored entry is gone although retention did not remove it: somebody cut the log. Like
 `mismatch` and `bad_signature` it makes the answer invalid. `pruned` is an entry that retention

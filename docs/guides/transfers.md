@@ -77,6 +77,8 @@ curl -X POST $API/orgs/acme/tree-migrations/<id>/cutover/decision -d '{"approve"
 - **Verify** reads every copied file on both sides and compares SHA-256. This catches edits
   that keep the size, which a sync cannot see. Mismatched files are copied again by the next
   sync.
+- **Freezes and maintenance windows** of the named environment (production if none is named) hold
+  the approval of every cutover in this guide for an admin or owner who says why it cannot wait.
 - **Cutover** needs a verification in which every file matched, a reason, and approval by
   someone other than the requester (`migration:approve`). Approval saves an evidence bundle
   with the migration, the verification and the manifest of every file with its SHA-256. The

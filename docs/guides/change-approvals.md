@@ -32,6 +32,10 @@ without approval.
 
 Two administrators who are really the same person are not detected. Review membership for that.
 
+Somebody who is away can name a [stand-in](team-governance.md#stand-ins), who decides with their
+role, but never on a request of their own or of the person they stand in for. An approved change may also wait for a
+[maintenance window](team-governance.md#maintenance-windows).
+
 ## What is known about the apply step
 
 `execution` is separate from `status`:

@@ -39,7 +39,7 @@ export function NotificationBell() {
   const unread = inbox.data?.unread ?? 0;
   return (
     <div ref={ref} className="relative">
-      <button aria-label={`Notifications${unread ? ` (${unread} unread)` : ""}`} onClick={() => setOpen(!open)}
+      <button aria-label={unread ? `Notifications: ${unread > 99 ? "99+" : unread} unread` : "Notifications"} onClick={() => setOpen(!open)}
         className="relative grid size-8 place-items-center rounded-lg border border-white/[0.07] bg-white/[0.03] text-ink-300 transition hover:border-white/15 hover:text-ink-100">
         <Bell className="size-4" />
         {unread > 0 && <span className="absolute -end-1 -top-1 grid h-4 min-w-4 place-items-center rounded-full bg-violet-500 px-1 text-[10px] font-semibold text-white">{unread > 99 ? "99+" : unread}</span>}

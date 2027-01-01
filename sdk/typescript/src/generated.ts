@@ -612,6 +612,11 @@ export class AetherionClient {
     return this.request("POST", `/orgs/${enc(org)}/compliance/assessments`, query, undefined);
   }
 
+  /** Send every audit entry to an HTTPS address, in order and at least once, as the lines of an audit export (POST /orgs/{org}/audit/streams) */
+  createAuditStream(org: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/audit/streams`, query, body);
+  }
+
   /** Start a manual backup of a policy or of connection schemas (POST /orgs/{org}/backups) */
   createBackup(org: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/backups`, query, body);
@@ -817,6 +822,11 @@ export class AetherionClient {
     return this.request("POST", `/orgs/${enc(org)}/lessons`, query, body);
   }
 
+  /** Declare a maintenance window; approved changes to an environment with a weekly window start only inside one (POST /orgs/{org}/maintenance-windows) */
+  createMaintenanceWindow(org: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/maintenance-windows`, query, body);
+  }
+
   /** Link two recorded things with a typed relation (POST /orgs/{org}/memory/links) */
   createMemoryLink(org: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/memory/links`, query, body);
@@ -955,6 +965,11 @@ export class AetherionClient {
   /** Create a sprint (POST /orgs/{org}/work/sprints) */
   createSprint(org: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/work/sprints`, query, body);
+  }
+
+  /** Name somebody who approves in your place for at most 30 days, except what you asked for yourself (POST /orgs/{org}/stand-ins) */
+  createStandIn(org: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/stand-ins`, query, body);
   }
 
   /** Create a scoped API token. The secret is returned once. (POST /orgs/{org}/tokens) */
@@ -1097,6 +1112,11 @@ export class AetherionClient {
     return this.request("POST", `/orgs/${enc(org)}/evolution/paths/${enc(id)}/decision`, query, body);
   }
 
+  /** Grant or deny a request of somebody else (POST /orgs/{org}/emergency-access/{id}/decide) */
+  decideEmergencyAccess(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/emergency-access/${enc(id)}/decide`, query, body);
+  }
+
   /** Approve and start an experiment (an approver, admin or owner other than the requester) (POST /orgs/{org}/fault-experiments/{id}/approve) */
   decideFaultExperiment(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/fault-experiments/${enc(id)}/approve`, query, body);
@@ -1170,6 +1190,11 @@ export class AetherionClient {
   /** Token exchange: mint a short-lived token no broader than the caller (POST /orgs/{org}/tokens/delegate) */
   delegateToken(org: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/tokens/delegate`, query, body);
+  }
+
+  /** Stop sending to a destination (DELETE /orgs/{org}/audit/streams/{id}) */
+  deleteAuditStream(org: string, id: string, query?: Query): Promise<any> {
+    return this.request("DELETE", `/orgs/${enc(org)}/audit/streams/${enc(id)}`, query, undefined);
   }
 
   /** Delete a benchmark and its runs (DELETE /orgs/{org}/benchmarks/{id}) */
@@ -1350,6 +1375,21 @@ export class AetherionClient {
   /** End a freeze before its time, with a reason (POST /orgs/{org}/change-freezes/{id}/end) */
   endChangeFreeze(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/change-freezes/${enc(id)}/end`, query, body);
+  }
+
+  /** End emergency access before its time (POST /orgs/{org}/emergency-access/{id}/end) */
+  endEmergencyAccess(org: string, id: string, query?: Query): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/emergency-access/${enc(id)}/end`, query, undefined);
+  }
+
+  /** End a maintenance window, with a reason (POST /orgs/{org}/maintenance-windows/{id}/end) */
+  endMaintenanceWindow(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/maintenance-windows/${enc(id)}/end`, query, body);
+  }
+
+  /** End a stand-in early (POST /orgs/{org}/stand-ins/{id}/end) */
+  endStandIn(org: string, id: string, query?: Query): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/stand-ins/${enc(id)}/end`, query, undefined);
   }
 
   /** Bitemporal version history of an entity (GET /orgs/{org}/entities/{id}/history) */
@@ -1695,6 +1735,11 @@ export class AetherionClient {
   /** Get a documentation build with its commit, log, sandbox settings and site checksum (GET /orgs/{org}/doc-builds/{id}) */
   getDocBuild(org: string, id: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/doc-builds/${enc(id)}`, query, undefined);
+  }
+
+  /** One use of emergency access with everything the person did in that time (GET /orgs/{org}/emergency-access/{id}) */
+  getEmergencyAccess(org: string, id: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/emergency-access/${enc(id)}`, query, undefined);
   }
 
   /** Entity with its live relationships (GET /orgs/{org}/entities/{id}) */
@@ -2382,6 +2427,11 @@ export class AetherionClient {
     return this.request("GET", `/orgs/${enc(org)}/audit`, query, undefined);
   }
 
+  /** Systems outside that receive every audit entry (GET /orgs/{org}/audit/streams) */
+  listAuditStreams(org: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/audit/streams`, query, undefined);
+  }
+
   /** List backup repository migrations (restic to restic) (GET /orgs/{org}/backup-migrations) */
   listBackupMigrations(org: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/backup-migrations`, query, undefined);
@@ -2607,6 +2657,16 @@ export class AetherionClient {
     return this.request("GET", `/orgs/${enc(org)}/edge-agents`, query, undefined);
   }
 
+  /** Uses of emergency access and requests for it; what waits for somebody comes first (GET /orgs/{org}/emergency-access) */
+  listEmergencyAccess(org: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/emergency-access`, query, undefined);
+  }
+
+  /** Who may take emergency access without asking first (GET /orgs/{org}/emergency-members) */
+  listEmergencyMembers(org: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/emergency-members`, query, undefined);
+  }
+
   /** Search entities (GET /orgs/{org}/entities) */
   listEntities(org: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/entities`, query, undefined);
@@ -2755,6 +2815,11 @@ export class AetherionClient {
   /** Load test history for a repository with p95 change against the baseline (GET /orgs/{org}/quality/load-tests) */
   listLoadTests(org: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/quality/load-tests`, query, undefined);
+  }
+
+  /** Maintenance windows with their next opening, in force first (GET /orgs/{org}/maintenance-windows) */
+  listMaintenanceWindows(org: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/maintenance-windows`, query, undefined);
   }
 
   /** Every mapping version, newest first (GET /orgs/{org}/migrations/{id}/mappings) */
@@ -3047,6 +3112,11 @@ export class AetherionClient {
     return this.request("GET", `/orgs/${enc(org)}/ops/services/${enc(id)}/stage-targets`, query, undefined);
   }
 
+  /** Who decides in whose place, and until when (GET /orgs/{org}/stand-ins) */
+  listStandIns(org: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/stand-ins`, query, undefined);
+  }
+
   /** List API tokens (metadata only) (GET /orgs/{org}/tokens) */
   listTokens(org: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/tokens`, query, undefined);
@@ -3145,6 +3215,11 @@ export class AetherionClient {
   /** Consistency modes with their support status and guarantees (GET /orgs/{org}/migration-modes) */
   migrationModes(org: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/migration-modes`, query, undefined);
+  }
+
+  /** What to know before a cutover: final check, backup, freezes and windows, and what depends on source and target (GET /orgs/{org}/migrations/{id}/readiness) */
+  migrationReadiness(org: string, id: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/migrations/${enc(id)}/readiness`, query, undefined);
   }
 
   /** Migration report with waves, runs, totals, approvals and evidence (GET /orgs/{org}/migrations/{id}/report) */
@@ -3407,6 +3482,11 @@ export class AetherionClient {
     return this.request("PUT", `/platform/cells/${enc(id)}`, query, body);
   }
 
+  /** Let a member (user id) take emergency access at once, up to a role and a time (PUT /orgs/{org}/emergency-members/{id}) */
+  putEmergencyMember(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("PUT", `/orgs/${enc(org)}/emergency-members/${enc(id)}`, query, body);
+  }
+
   /** Configure an object-locked S3 bucket that receives an immutable copy of every evidence bundle; a lock mode (compliance or governance) is mandatory (PUT /orgs/{org}/evidence-vault) */
   putEvidenceVault(org: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("PUT", `/orgs/${enc(org)}/evidence-vault`, query, body);
@@ -3622,6 +3702,11 @@ export class AetherionClient {
     return this.request("POST", `/orgs/${enc(org)}/entities/${enc(id)}/remediate`, query, body);
   }
 
+  /** Take a member off the list, which also ends the access they are using (DELETE /orgs/{org}/emergency-members/{id}) */
+  removeEmergencyMember(org: string, id: string, query?: Query): Promise<any> {
+    return this.request("DELETE", `/orgs/${enc(org)}/emergency-members/${enc(id)}`, query, undefined);
+  }
+
   /** Detach a hybrid member (DELETE /orgs/{org}/environments/{id}/members/{mid}) */
   removeEnvironmentMember(org: string, id: string, mid: string, query?: Query): Promise<any> {
     return this.request("DELETE", `/orgs/${enc(org)}/environments/${enc(id)}/members/${enc(mid)}`, query, undefined);
@@ -3660,6 +3745,11 @@ export class AetherionClient {
   /** Replace the recovery codes (needs a code from the app) (POST /auth/second-factor/recovery-codes) */
   renewRecoveryCodes(query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/auth/second-factor/recovery-codes`, query, body);
+  }
+
+  /** Evaluate a draft policy on the facts of past changes and list those it would have treated more strictly; saves nothing (POST /orgs/{org}/change-policies/replay) */
+  replayChangePolicy(org: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/change-policies/replay`, query, body);
   }
 
   /** Re-drive a dead letter once, in a new run, for replayable (idempotent) kinds only; audited (POST /orgs/{org}/dead-letters/{id}/replay) */
@@ -3750,6 +3840,11 @@ export class AetherionClient {
   /** Offer one dead event (id) or all of them to the consumers that failed; audited (POST /orgs/{org}/dead-events/retry) */
   retryDeadEvents(org: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/dead-events/retry`, query, body);
+  }
+
+  /** Record whether a use that is over was justified (not your own); keeps what was done as evidence (POST /orgs/{org}/emergency-access/{id}/review) */
+  reviewEmergencyAccess(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/emergency-access/${enc(id)}/review`, query, body);
   }
 
   /** Revoke an agent: account disabled, tokens revoked, pending calls rejected (POST /orgs/{org}/ai/agents/{id}/revoke) */
@@ -3967,6 +4062,11 @@ export class AetherionClient {
     return this.request("POST", `/orgs/${enc(org)}/ai/endpoints/${enc(id)}/disable`, query, undefined);
   }
 
+  /** Pause a stream, or go on where it stopped (PATCH /orgs/{org}/audit/streams/{id}) */
+  setAuditStream(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("PATCH", `/orgs/${enc(org)}/audit/streams/${enc(id)}`, query, body);
+  }
+
   /** Set a manual column classification (class none clears) (PUT /orgs/{org}/data/profiles/{id}/classifications) */
   setDataClassification(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("PUT", `/orgs/${enc(org)}/data/profiles/${enc(id)}/classifications`, query, body);
@@ -4085,6 +4185,11 @@ export class AetherionClient {
   /** Start a Jenkins to Woodpecker pipeline migration (or a dry run) (POST /orgs/{org}/ci-migrations) */
   startCIMigration(org: string, query?: Query, body?: unknown): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/ci-migrations`, query, body);
+  }
+
+  /** Start an approved change outside its maintenance window; needs an admin or owner other than the requester, and a reason (POST /orgs/{org}/changes/{id}/start-now) */
+  startChangeNow(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/changes/${enc(id)}/start-now`, query, body);
   }
 
   /** Start replication after a safe assessment (POST /orgs/{org}/coexistence/{id}/start) */
@@ -4250,6 +4355,11 @@ export class AetherionClient {
   /** Start a pass: list both trees, then copy new, resized, failed and mismatched files in worker batches (POST /orgs/{org}/tree-migrations/{id}/sync) */
   syncTreeMigration(org: string, id: string, query?: Query): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/tree-migrations/${enc(id)}/sync`, query, undefined);
+  }
+
+  /** Act with a higher role for at most 8 hours: at once for members on the list, otherwise a request a second person decides. Needs a signed-in person (POST /orgs/{org}/emergency-access) */
+  takeEmergencyAccess(org: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/emergency-access`, query, body);
   }
 
   /** Start verified teardown in reverse dependency order (POST /orgs/{org}/environments/{id}/teardown) */
@@ -4599,6 +4709,22 @@ export interface Attention {
   waiting?: number;
 }
 
+export interface AuditStream {
+  authorized?: boolean;
+  behind?: number;
+  created_at?: string;
+  created_by?: string;
+  enabled?: boolean;
+  failures?: number;
+  id?: string;
+  last_error?: string;
+  last_sent_at?: string;
+  last_seq?: number;
+  name?: string;
+  signed?: boolean;
+  url?: string;
+}
+
 export interface AuditVerify {
   broken_at?: number;
   entries?: number;
@@ -4739,6 +4865,8 @@ export interface Change {
   };
   risk_level?: string;
   run_id?: string;
+  /** Approved and waiting for a maintenance window that opens then */
+  scheduled_for?: string;
   simulated?: boolean;
   status?: ChangeStatus;
   target_entity_id?: string;
@@ -4867,6 +4995,38 @@ export interface DriftProposal {
   type?: string;
 }
 
+export interface EmergencyAccess {
+  decided_by?: string;
+  decision_note?: string;
+  email?: string;
+  ended_at?: string;
+  ended_by?: string;
+  evidence_id?: string;
+  expires_at?: string;
+  id?: string;
+  justified?: boolean;
+  minutes?: number;
+  needs_review?: boolean;
+  reason?: string;
+  requested_at?: string;
+  review_note?: string;
+  reviewed_at?: string;
+  reviewed_by?: string;
+  role?: string;
+  starts_at?: string;
+  state?: "pending" | "active" | "over" | "denied" | "lapsed";
+  user_id?: string;
+}
+
+export interface EmergencyMember {
+  added_at?: string;
+  added_by?: string;
+  email?: string;
+  max_minutes?: number;
+  role?: string;
+  user_id?: string;
+}
+
 export interface Entity {
   attrs?: Record<string, unknown>;
   classification?: string;
@@ -4979,6 +5139,14 @@ export interface EnvironmentRevision {
 
 export type EnvironmentStatus = "provisioning" | "ready" | "failed" | "upgrading" | "tearing_down" | "torn_down" | "teardown_failed";
 
+export interface ExtraAuthority {
+  id?: string;
+  kind?: "stand_in" | "emergency";
+  role?: string;
+  until?: string;
+  why?: string;
+}
+
 export interface Governance {
   classification?: "public" | "internal" | "confidential" | "restricted";
   classification_source?: "observed" | "governed";
@@ -5073,8 +5241,30 @@ export interface Location {
   zone?: string;
 }
 
+export interface MaintenanceWindow {
+  closes_at?: string;
+  created_at?: string;
+  created_by?: string;
+  days?: Array<number>;
+  end_reason?: string;
+  ended_at?: string;
+  ended_by?: string;
+  environments?: Array<string>;
+  id?: string;
+  kind?: "weekly" | "once";
+  minutes?: number;
+  name?: string;
+  opens_at?: string;
+  start_time?: string;
+  starts_at?: string;
+  state?: "open" | "waiting" | "over" | "ended";
+  timezone?: string;
+}
+
 export interface Me {
   auth_kind?: "user" | "token";
+  /** What goes beyond the role for a while, keyed by org ID */
+  extra?: Record<string, unknown>;
   orgs?: Array<Org>;
   /** Permissions keyed by org ID */
   permissions?: Record<string, unknown>;
@@ -5090,6 +5280,24 @@ export interface Meta {
   stage?: string;
   started_at?: string;
   version?: string;
+}
+
+export interface MigrationReadiness {
+  checked_at?: string;
+  checks?: Array<{
+    detail?: string;
+    id?: string;
+    state?: "ok" | "warning" | "blocked" | "unknown";
+  }>;
+  environment?: string;
+  holds?: Array<{
+    message?: string;
+    rule?: string;
+  }>;
+  ready?: boolean;
+  references?: Array<Record<string, unknown>>;
+  source?: Record<string, unknown>;
+  target?: Record<string, unknown>;
 }
 
 export interface Org {
@@ -5121,6 +5329,32 @@ export interface Policy {
     rule?: string;
   }>;
   required_roles?: Array<string>;
+}
+
+export interface PolicyReplay {
+  changes?: Array<{
+    created_at?: string;
+    environment?: string;
+    id?: string;
+    messages?: Array<string>;
+    operation?: string;
+    status?: string;
+    title?: string;
+    was?: string;
+    would?: string;
+  }>;
+  changes_omitted?: number;
+  days?: number;
+  denied?: number;
+  denied_bad?: number;
+  denied_good?: number;
+  evaluated?: number;
+  failed?: number;
+  first_error?: string;
+  need_approval?: number;
+  truncated?: boolean;
+  unaffected?: number;
+  without_record?: number;
 }
 
 export interface PromotionRule {
@@ -5256,6 +5490,21 @@ export interface SecretGrant {
   org?: string;
   pattern?: string;
   reason?: string;
+}
+
+export interface StandIn {
+  ended_at?: string;
+  ended_by?: string;
+  ends_at?: string;
+  from_email?: string;
+  from_user?: string;
+  id?: string;
+  permissions?: Array<string>;
+  reason?: string;
+  starts_at?: string;
+  state?: "scheduled" | "active" | "over" | "ended";
+  to_email?: string;
+  to_user?: string;
 }
 
 export interface Summary {

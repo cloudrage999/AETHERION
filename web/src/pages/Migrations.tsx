@@ -6,6 +6,8 @@ import { api } from "@/lib/api";
 import { timeAgo } from "@/lib/format";
 import { usePaged } from "@/lib/pages";
 import { useOrg } from "@/lib/org";
+import { ENVIRONMENTS } from "@/components/Authority";
+import { FormModal, useGet } from "@/components/kit";
 import type { Connection, Migration, MigrationApproval, MigrationMapping, MigrationReject, MigrationRun, MigrationWave, Page } from "@/lib/types";
 import { Modal } from "@/components/Modal";
 import { Badge, Button, Card, Empty, ErrorBox, Mono, MoreButton, PageHeader, Spinner, StatusBadge } from "@/components/ui";
@@ -70,8 +72,26 @@ function CreateModal({ open, onClose, onCreated }: { open: boolean; onClose: () 
   );
 }
 
+type Check = { id: string; state: "ok" | "warning" | "blocked" | "unknown"; detail: string };
+const checkTone = { ok: "success", warning: "warning", blocked: "danger", unknown: "neutral" } as const;
+const checkName: Record<string, string> = { final_check: "Final validation", backup: "Backup of the source", target_backup: "Backups of the target", holds: "Freezes and windows", source_impact: "Depends on the source", target_impact: "Depends on the target", references: "Still points at the source" };
+
+function ReadinessCard({ id }: { id: string }) {
+  const q = useGet<{ environment: string; ready: boolean; checks: Check[] }>(`/migrations/${id}/readiness`, { refetch: 30_000 });
+  return (
+    <Card title="Ready to cut over?" subtitle="Read again when the cutover is decided, and kept as evidence." bodyClass="p-0">
+      {q.error ? <div className="p-4"><ErrorBox error={q.error} /></div> : !q.data ? <Spinner /> : (
+        <table className="table-base"><thead><tr><th>Check</th><th>State</th><th>Detail</th></tr></thead>
+          <tbody>{q.data.checks.map((c, i) => <tr key={i}><td className="whitespace-nowrap text-ink-100">{checkName[c.id] ?? c.id}</td><td><Badge tone={checkTone[c.state]}>{c.state}</Badge></td><td className="text-[12.5px]">{c.detail}</td></tr>)}</tbody></table>
+      )}
+    </Card>
+  );
+}
+
 function MigrationDetail({ id }: { id: string }) {
   const { slug, base, can } = useOrg();
+  const [cutover, setCutover] = useState(false);
+  const [decide, setDecide] = useState<{ a: MigrationApproval; approve: boolean } | null>(null);
   const qc = useQueryClient();
   const key = [slug, "migration", id];
   const q = useQuery({ queryKey: key, queryFn: () => api.get<Detail>(`${base}/migrations/${id}`), refetchInterval: 4000 });
@@ -90,7 +110,7 @@ function MigrationDetail({ id }: { id: string }) {
       <Card title={<span className="flex items-center gap-2">{m.name} <StatusBadge status={m.status} /></span>} subtitle={<Mono>{m.source_connection}:{m.source_schema} → {m.target_connection}:{m.target_schema} · {m.mode}</Mono>}
         actions={can("migration:write") && <div className="flex gap-2">
           {["draft", "assessed", "rolled_back"].includes(m.status) && <Button size="sm" onClick={() => act.mutate(["/assess"])}>Assess</Button>}
-          {m.status === "assessed" && waves.length > 0 && waves.every((w) => w.status === "accepted") && <Button size="sm" variant="primary" onClick={() => { const r = window.prompt("Why cut over now?"); if (r) act.mutate(["/cutover", { reason: r }]); }}>Request cutover</Button>}
+          {m.status === "assessed" && waves.length > 0 && waves.every((w) => w.status === "accepted") && <Button size="sm" variant="primary" onClick={() => setCutover(true)}>Request cutover</Button>}
           {m.status === "cut_over" && <Button size="sm" onClick={() => { const r = window.prompt("Why decommission the source?"); if (r) act.mutate(["/decommission", { reason: r }]); }}>Request decommission</Button>}
         </div>}>
         {!a ? <div className="text-[12.5px] text-ink-400">{m.status === "assessing" ? "Assessing both schemas…" : m.assess_error ?? "Run an assessment to compare the schemas."}</div> : (
@@ -124,12 +144,20 @@ function MigrationDetail({ id }: { id: string }) {
           {mapping.warnings.length > 0 && <div className="mt-3 text-[11.5px] text-amber-200">{mapping.warnings.join(" · ")}</div>}
         </Card>
       )}
+      {cutover && <FormModal title="Request cutover" subtitle="A final validation compares all tables, then somebody else decides." submit="Request cutover" done="Cutover requested" onClose={() => setCutover(false)}
+        fields={[{ name: "reason", label: "Why cut over now?", required: true }, { name: "environment", label: "Environment", type: "select", required: true, initial: "production", options: ENVIRONMENTS.map((e) => ({ value: e, label: e })), hint: "Its change freezes and maintenance windows apply." },
+          { name: "no_backup_reason", label: "Why no backup is needed", hint: "Only if the source has no good backup of the last 24 hours." }]}
+        onSubmit={async (v, b) => { await api.post(`${b}/migrations/${id}/cutover`, v); void q.refetch(); }} />}
+      {decide && <FormModal title={decide.approve ? `Approve the ${decide.a.kind}` : `Reject the ${decide.a.kind}`} subtitle={decide.a.reason} submit={decide.approve ? "Approve" : "Reject"} done="Decision recorded" onClose={() => setDecide(null)}
+        fields={[{ name: "note", label: "Note", hint: "Required during a change freeze or outside the maintenance windows: why it cannot wait." }]}
+        onSubmit={async (v, b) => { await api.post(`${b}/migrations/${id}/approvals/${decide.a.id}/decide`, { decision: decide.approve ? "approve" : "reject", note: v.note }); void q.refetch(); }} />}
+      {(m.status === "cutover_pending" || (m.status === "assessed" && waves.length > 0 && waves.every((w) => w.status === "accepted"))) && <ReadinessCard id={id} />}
       {pending.length > 0 && (
         <Card title="Waiting for a decision">
           {pending.map((p) => (
             <div key={p.id} className="flex items-center gap-3 text-[12.5px]">
               <Badge tone="warning">{p.kind}</Badge><span className="text-ink-200">{p.reason}</span><span className="text-ink-500">requested by {p.requested_by}</span>
-              {can("migration:approve") && <span className="ms-auto flex gap-1"><Button size="sm" icon={<CheckCircle2 className="size-3.5" />} onClick={() => act.mutate([`/approvals/${p.id}/decide`, { decision: "approve" }])}>Approve</Button><Button size="sm" variant="ghost" icon={<XCircle className="size-3.5" />} onClick={() => act.mutate([`/approvals/${p.id}/decide`, { decision: "reject" }])}>Reject</Button></span>}
+              {can("migration:approve") && <span className="ms-auto flex gap-1"><Button size="sm" icon={<CheckCircle2 className="size-3.5" />} onClick={() => setDecide({ a: p, approve: true })}>Approve</Button><Button size="sm" variant="ghost" icon={<XCircle className="size-3.5" />} onClick={() => setDecide({ a: p, approve: false })}>Reject</Button></span>}
             </div>
           ))}
         </Card>

@@ -4,7 +4,7 @@ export type Role = "owner" | "admin" | "operator" | "developer" | "approver" | "
 
 export interface Org { id: string; slug: string; name: string; cell_id: string; role: Role; created_at: string }
 export interface User { id: string; email: string; display_name: string; platform_admin: boolean }
-export interface Me { auth_kind: string; second_factor_missing?: string[]; orgs: Org[]; permissions: Record<string, string[]>; scopes: string[] | null; user: User }
+export interface Me { auth_kind: string; second_factor_missing?: string[]; orgs: Org[]; permissions: Record<string, string[]>; extra?: Record<string, { id: string; kind: "stand_in" | "emergency"; role: string; why: string; until: string }[]>; scopes: string[] | null; user: User }
 export interface Meta { product: string; version: string; api_version: string; stage: string; cell_id: string; ai_enabled: boolean; started_at: string }
 export interface LoginResponse { token: string; expires_in: number; orgs: Org[]; user: User }
 
@@ -99,7 +99,8 @@ export interface Change {
   run_id?: string; evidence_id?: string; created_at: string; updated_at: string;
   origin?: "user" | "environment_apply" | "environment_teardown" | "drift_remediation" | "undo"; environment_id?: string; undoes?: string;
   timeline?: { from: string; to: string; actor: string; note: string; at: string }[];
-  approvals?: { decided_by: string; email: string; decision: string; comment: string; decided_at: string; plan_digest?: string; invalidated_at?: string }[];
+  approvals?: { decided_by: string; email: string; decision: string; comment: string; decided_at: string; plan_digest?: string; invalidated_at?: string; on_behalf_of?: string }[];
+  scheduled_for?: string;
   plan_digest?: string; plan_expires_at?: string; replans: number;
   execution: "not_started" | "not_executed" | "running" | "reported" | "failed" | "unknown";
 }
@@ -321,7 +322,7 @@ export interface MigrationRun {
   adjustments: { from: number; to: number; chunk_ms: number }[]; chunks?: MigrationChunk[];
   validation?: { table: string; source_rows: number; target_rows: number; expected_rows: number; sampled: number; sample_mismatches: string[]; ok: boolean; notes: string[] }[];
 }
-export interface MigrationApproval { id: string; kind: string; run_id?: string; status: string; reason: string; requested_by: string; decided_by?: string; decided_at?: string; note?: string; created_at: string }
+export interface MigrationApproval { id: string; kind: string; run_id?: string; status: string; reason: string; requested_by: string; decided_by?: string; decided_at?: string; note?: string; created_at: string; environment: string; no_backup_reason?: string }
 export interface MigrationReject { id: string; table: string; key: string; reason: string; row: string; status: string; created_at: string }
 
 export interface IntelFinding { severity: "info" | "low" | "medium" | "high"; code: string; message: string }

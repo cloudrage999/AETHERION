@@ -33,6 +33,15 @@ info contains "reviewed by the platform team" if input.builtin.effect == "allow"
 `simulated`, `restricted_targets`, `environment_owned_teardown`. `input.builtin.effect` is the
 built-in engine's verdict.
 
+## On past changes
+
+**Try on past changes** in the editor, `aeth policies replay draft.rego --days 90` or
+`POST /orgs/{org}/change-policies/replay` evaluate a draft on the facts that were recorded with the
+changes of up to a year (the newest 2000). The answer counts the changes it would have denied, and how many of those had
+succeeded, those it would have held for more approval, and lists the newest 100 of them. Nothing is saved
+and no change is touched. Only what the draft adds is shown: it is compared with the decision each
+change had when it was planned last. Changes from before these facts were kept are counted and left out.
+
 ## Guarantees
 
 - **Sandboxed.** Modules are compiled with a reduced set of built-in functions: no
@@ -67,6 +76,7 @@ refuses to save a policy whose tests fail, whichever way it is sent.
 | `GET /orgs/{org}/change-policies` | list (permission `policy:simulate`) |
 | `POST /orgs/{org}/change-policies` | create (`policy:manage`, admins and owners) |
 | `POST /orgs/{org}/change-policies/check` | compile and test without saving |
+| `POST /orgs/{org}/change-policies/replay` | try a draft on past changes (`change:read`) |
 | `GET/PUT/DELETE /orgs/{org}/change-policies/{id}` | read, replace, delete |
 | `POST /orgs/{org}/policy/simulate` | evaluate built-in plus custom policies for an input |
 

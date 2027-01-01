@@ -49,6 +49,7 @@ type Service struct {
 	Blueprints *blueprint.Service
 	Ops        *ops.Service
 	Log        *slog.Logger
+	Secrets    SecretResolver // reads the secrets of audit streams
 }
 
 func kindOf(actor string) string {

@@ -95,13 +95,15 @@ type Change struct {
 	Replans       int        `json:"replans"`                   // times the plan went stale and was made again
 	// Execution says what is known about the apply step: not_started, not_executed, running,
 	// reported (the provider said it finished), failed, or unknown.
-	Execution   string    `json:"execution"`
-	CreatedAt   time.Time `json:"created_at"`
-	UpdatedAt   time.Time `json:"updated_at"`
-	connDigest  string
-	policyInput *authz.ChangeInput
-	Timeline    []Event    `json:"timeline,omitempty"`
-	Approvals   []Approval `json:"approvals,omitempty"`
+	Execution string `json:"execution"`
+	// ScheduledFor is set while an approved change waits for a maintenance window.
+	ScheduledFor *time.Time `json:"scheduled_for,omitempty"`
+	CreatedAt    time.Time  `json:"created_at"`
+	UpdatedAt    time.Time  `json:"updated_at"`
+	connDigest   string
+	policyInput  *authz.ChangeInput
+	Timeline     []Event    `json:"timeline,omitempty"`
+	Approvals    []Approval `json:"approvals,omitempty"`
 }
 
 // Event is a status transition.
@@ -124,6 +126,9 @@ type Approval struct {
 	// stale: the decision stays on record and no longer counts.
 	PlanDigest    string     `json:"plan_digest,omitempty"`
 	InvalidatedAt *time.Time `json:"invalidated_at,omitempty"`
+	// OnBehalfOf is the person a stand-in decided for.
+	OnBehalfOf *string `json:"on_behalf_of,omitempty"`
+	forUser    *string
 }
 
 // Service runs the pipeline.
@@ -479,7 +484,7 @@ func (s *Service) decideOnPlan(ctx context.Context, tx pgx.Tx, job *workflow.Job
 		if _, err := s.transition(ctx, tx, job.TenantID, job.CellID, in.ChangeID, []string{StatusPlanning}, StatusApproved, "policy", "auto-approved: "+reasonsText(decision)); err != nil {
 			return err
 		}
-		return s.dispatchApply(ctx, tx, job.TenantID, job.CellID, in, "policy")
+		return s.start(ctx, tx, job.TenantID, job.CellID, in, "policy")
 	}
 }
 
@@ -562,6 +567,82 @@ func (s *Service) goStale(ctx context.Context, tx pgx.Tx, tenantID, cellID, chan
 	return replans, err
 }
 
+// replan plans a change again whose plan can no longer be used, or ends it after MaxReplans.
+func (s *Service) replan(ctx context.Context, tx pgx.Tx, tenantID, cellID string, c *Change, in jobs.ChangeInput, from, actor, why string) error {
+	job := workflow.Job{TenantID: tenantID, CellID: cellID}
+	if c.RunID != nil {
+		job.RunID = *c.RunID
+	}
+	replans, err := s.goStale(ctx, tx, tenantID, cellID, c.ID, from, actor, why)
+	if err != nil {
+		return err
+	}
+	if replans > MaxReplans {
+		note := fmt.Sprintf("%s, and the change was already planned again %d times; nothing was executed", why, MaxReplans)
+		if _, err := tx.Exec(ctx, `UPDATE change_requests SET outcome='failed', verification=jsonb_build_object('error',$2::text,'stage','planning') WHERE id=$1`, c.ID, note); err != nil {
+			return err
+		}
+		if _, err := s.transition(ctx, tx, tenantID, cellID, c.ID, []string{from}, StatusFailed, "system", note); err != nil {
+			return err
+		}
+		return s.finish(ctx, tx, &job, c.ID, StatusFailed, nil)
+	}
+	in.PlanDigest = ""
+	_, err = s.Engine.Enqueue(ctx, tx, workflow.Spec{TenantID: tenantID, CellID: cellID, RunID: job.RunID, Pool: jobs.PoolChanges,
+		Kind: jobs.KindChangePlan, Key: fmt.Sprintf("change:%s:plan:%d", c.ID, replans), Input: in, MaxAttempts: 3})
+	return err
+}
+
+// Approver is who decides, with the authority they have beyond their role for a while.
+type Approver struct {
+	UserID, Actor, Role string
+	Also                []StandIn
+}
+
+// StandIn is the role a person decides with in place of their own. ForUser is who they stand in for,
+// and empty for emergency access.
+type StandIn struct{ Role, ForUser, ForEmail string }
+
+// pick chooses the role a decision is taken with, their own first. A stand-in cannot decide on what
+// the other person asked for, and together the two of them decide once.
+func (a Approver) pick(d authz.ChangeDecision, c *Change) (role, onBehalfOf, why string) {
+	for _, x := range c.Approvals {
+		if x.InvalidatedAt == nil && x.forUser != nil && *x.forUser == a.UserID {
+			return "", "", "separation_of_duties: " + x.Email + " already decided in your place"
+		}
+	}
+	ok, why := authz.CanApprove(d, a.Role, a.UserID, c.RequestedBy)
+	if ok {
+		return a.Role, "", ""
+	}
+	if a.UserID == c.RequestedBy {
+		return "", "", why
+	}
+	for _, x := range a.Also {
+		ok, no := authz.CanApprove(d, x.Role, a.UserID, c.RequestedBy)
+		if !ok {
+			why = no
+			continue
+		}
+		if x.ForUser != "" {
+			if x.ForUser == c.RequestedBy {
+				why = "separation_of_duties: " + x.ForEmail + " asked for this change, so nobody can approve it in their place"
+				continue
+			}
+			decided := false
+			for _, y := range c.Approvals {
+				decided = decided || (y.InvalidatedAt == nil && (y.DecidedBy == x.ForUser || (y.forUser != nil && *y.forUser == x.ForUser)))
+			}
+			if decided {
+				why = "separation_of_duties: " + x.ForEmail + " or a stand-in already decided on this change"
+				continue
+			}
+		}
+		return x.Role, x.ForUser, ""
+	}
+	return "", "", why
+}
+
 // staleBeforeApproval says why the plan a change is waiting on can no longer be approved ("" when
 // it can): it expired, or the connection it was made against was edited.
 func (s *Service) staleBeforeApproval(c *Change, conn *discovery.Connection) string {
@@ -577,7 +658,8 @@ func (s *Service) staleBeforeApproval(c *Change, conn *discovery.Connection) str
 // Decide records an approval or rejection with separation of duties. An approval is given for the
 // plan on record: if that plan can no longer be used, the approval is not recorded and the change
 // is planned again.
-func (s *Service) Decide(ctx context.Context, tx pgx.Tx, tenantID, cellID, changeID, approverID, approverRole, actor, decision, comment, requestID string) (*Change, error) {
+func (s *Service) Decide(ctx context.Context, tx pgx.Tx, tenantID, cellID, changeID string, by Approver, decision, comment, requestID string) (*Change, error) {
+	actor := by.Actor
 	// Decisions on one change are taken one at a time, so two last approvals cannot miss each other.
 	if err := tx.QueryRow(ctx, `SELECT id FROM change_requests WHERE id=$1 AND tenant_id=$2 FOR UPDATE`, changeID, tenantID).Scan(new(string)); err != nil {
 		return nil, db.NotFound(err)
@@ -630,8 +712,8 @@ func (s *Service) Decide(ctx context.Context, tx pgx.Tx, tenantID, cellID, chang
 			}
 		}
 	}
-	ok, why := authz.CanApprove(pd, approverRole, approverID, c.RequestedBy)
-	if !ok {
+	approverRole, onBehalfOf, why := by.pick(pd, c)
+	if approverRole == "" {
 		_, _ = audit.Append(ctx, tx, tenantID, cellID, audit.Entry{Actor: actor, ActorKind: "user", Action: "change." + decision, Target: "change:" + changeID,
 			Outcome: "denied", RequestID: requestID, Payload: map[string]any{"reason": why}})
 		return nil, &ErrForbidden{why}
@@ -642,30 +724,24 @@ func (s *Service) Decide(ctx context.Context, tx pgx.Tx, tenantID, cellID, chang
 	in := jobs.ChangeInput{ChangeID: changeID, Connection: conn.Ref(), Request: provider.ChangeRequest{Operation: c.Operation, Params: c.Params}, PlanDigest: c.PlanDigest}
 	if decision == "approve" {
 		if why := s.staleBeforeApproval(c, conn); why != "" {
-			replans, err := s.goStale(ctx, tx, tenantID, cellID, changeID, StatusAwaitingApproval, actor, why)
-			if err != nil {
-				return nil, err
-			}
-			if replans > MaxReplans {
+			if c.Replans >= MaxReplans {
 				return nil, &ErrConflict{why + ", and the change was already planned again " + fmt.Sprint(MaxReplans) + " times; create a new change"}
 			}
-			in.PlanDigest = ""
-			if _, err := s.Engine.Enqueue(ctx, tx, workflow.Spec{TenantID: tenantID, CellID: cellID, RunID: job.RunID, Pool: jobs.PoolChanges,
-				Kind: jobs.KindChangePlan, Key: fmt.Sprintf("change:%s:plan:%d", changeID, replans), Input: in, MaxAttempts: 3}); err != nil {
+			if err := s.replan(ctx, tx, tenantID, cellID, c, in, StatusAwaitingApproval, actor, why); err != nil {
 				return nil, err
 			}
 			return s.Get(ctx, tx, changeID)
 		}
 	}
-	if _, err := tx.Exec(ctx, `INSERT INTO approvals(id,tenant_id,cell_id,change_id,decided_by,decision,comment,plan_digest) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
-		ids.New(), tenantID, cellID, changeID, approverID, map[string]string{"approve": "approved", "reject": "rejected"}[decision], comment, c.PlanDigest); err != nil {
+	if _, err := tx.Exec(ctx, `INSERT INTO approvals(id,tenant_id,cell_id,change_id,decided_by,decision,comment,plan_digest,on_behalf_of) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,nullif($9,'')::uuid)`,
+		ids.New(), tenantID, cellID, changeID, by.UserID, map[string]string{"approve": "approved", "reject": "rejected"}[decision], comment, c.PlanDigest, onBehalfOf); err != nil {
 		if db.IsUniqueViolation(err) {
 			return nil, &ErrConflict{"you already decided on this change"}
 		}
 		return nil, err
 	}
 	if _, err := audit.Append(ctx, tx, tenantID, cellID, audit.Entry{Actor: actor, ActorKind: "user", Action: "change." + decision, Target: "change:" + changeID,
-		Outcome: "success", RequestID: requestID, Payload: map[string]any{"comment": comment, "role": approverRole, "plan_digest": c.PlanDigest}}); err != nil {
+		Outcome: "success", RequestID: requestID, Payload: map[string]any{"comment": comment, "role": approverRole, "on_behalf_of": onBehalfOf, "plan_digest": c.PlanDigest}}); err != nil {
 		return nil, err
 	}
 	if decision == "reject" {
@@ -692,7 +768,7 @@ func (s *Service) Decide(ctx context.Context, tx pgx.Tx, tenantID, cellID, chang
 			}
 			in.PlanDigest = plan.Digest()
 		}
-		if err := s.dispatchApply(ctx, tx, tenantID, cellID, in, actor); err != nil {
+		if err := s.start(ctx, tx, tenantID, cellID, in, actor); err != nil {
 			return nil, err
 		}
 	}
@@ -717,6 +793,9 @@ func (s *Service) Cancel(ctx context.Context, tx pgx.Tx, tenantID, cellID, chang
 		return s.cancelExecuting(ctx, tx, tenantID, cellID, c, actor, reason, requestID)
 	}
 	if _, err := s.transition(ctx, tx, tenantID, cellID, changeID, []string{StatusPlanning, StatusAwaitingApproval, StatusApproved}, StatusCancelled, actor, reason); err != nil {
+		return nil, err
+	}
+	if _, err := tx.Exec(ctx, `UPDATE change_requests SET scheduled_for=NULL WHERE id=$1`, changeID); err != nil {
 		return nil, err
 	}
 	if c.RunID != nil {
@@ -1084,14 +1163,14 @@ func (s *Service) terminalHooks(ctx context.Context, tx pgx.Tx, tenantID, cellID
 
 const changeCols = `c.id,c.project_id,c.connection_id,cn.name,cn.provider,c.title,c.operation,c.params,c.environment,c.target_entity_id,c.status,
 	c.risk_level,c.risk,c.plan,c.impact,c.intelligence,c.comparison,c.policy,c.verification,c.outcome,c.requested_by,u.email,c.run_id,c.evidence_id,c.origin,c.environment_id,c.created_at,c.updated_at,
-	c.plan_digest,c.connection_digest,c.plan_expires_at,c.replans,c.execution,c.policy_input,c.undoes`
+	c.plan_digest,c.connection_digest,c.plan_expires_at,c.replans,c.execution,c.policy_input,c.undoes,c.scheduled_for`
 
 func (s *Service) scan(r pgx.Row) (*Change, error) {
 	c := &Change{}
 	err := r.Scan(&c.ID, &c.ProjectID, &c.ConnectionID, &c.ConnectionName, &c.Provider, &c.Title, &c.Operation, &c.Params, &c.Environment, &c.TargetEntityID,
 		&c.Status, &c.RiskLevel, &c.Risk, &c.Plan, &c.Impact, &c.Intelligence, &c.Comparison, &c.Policy, &c.Verification, &c.Outcome, &c.RequestedBy, &c.RequesterEmail, &c.RunID,
 		&c.EvidenceID, &c.Origin, &c.EnvironmentID, &c.CreatedAt, &c.UpdatedAt,
-		&c.PlanDigest, &c.connDigest, &c.PlanExpiresAt, &c.Replans, &c.Execution, &c.policyInput, &c.Undoes)
+		&c.PlanDigest, &c.connDigest, &c.PlanExpiresAt, &c.Replans, &c.Execution, &c.policyInput, &c.Undoes, &c.ScheduledFor)
 	if err != nil {
 		return nil, err
 	}
@@ -1119,13 +1198,13 @@ func (s *Service) Get(ctx context.Context, tx pgx.Tx, id string) (*Change, error
 	if err != nil {
 		return nil, err
 	}
-	rows, err = tx.Query(ctx, `SELECT a.decided_by,u.email,a.decision,a.comment,a.decided_at,a.plan_digest,a.invalidated_at FROM approvals a JOIN users u ON u.id=a.decided_by WHERE a.change_id=$1 ORDER BY a.decided_at`, id)
+	rows, err = tx.Query(ctx, `SELECT a.decided_by,u.email,a.decision,a.comment,a.decided_at,a.plan_digest,a.invalidated_at,a.on_behalf_of::text,f.email FROM approvals a JOIN users u ON u.id=a.decided_by LEFT JOIN users f ON f.id=a.on_behalf_of WHERE a.change_id=$1 ORDER BY a.decided_at`, id)
 	if err != nil {
 		return nil, err
 	}
 	c.Approvals, err = pgx.CollectRows(rows, func(r pgx.CollectableRow) (Approval, error) {
 		var a Approval
-		err := r.Scan(&a.DecidedBy, &a.Email, &a.Decision, &a.Comment, &a.DecidedAt, &a.PlanDigest, &a.InvalidatedAt)
+		err := r.Scan(&a.DecidedBy, &a.Email, &a.Decision, &a.Comment, &a.DecidedAt, &a.PlanDigest, &a.InvalidatedAt, &a.forUser, &a.OnBehalfOf)
 		return a, err
 	})
 	return c, err

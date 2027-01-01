@@ -7,6 +7,7 @@ import { api } from "@/lib/api";
 import { dateTime, timeAgo } from "@/lib/format";
 import { useOrg } from "@/lib/org";
 import type { Change, Classification, DriftProposal, GraphHealth, Page, RetentionPolicy } from "@/lib/types";
+import { EmergencyCard, StandInsCard, WindowsCard } from "@/components/Authority";
 import { FreezeCard } from "@/components/Freezes";
 import { Badge, Button, Card, cx, Empty, ErrorBox, Mono, PageHeader, Spinner } from "@/components/ui";
 
@@ -21,9 +22,12 @@ export default function GovernancePage() {
   return (
     <div className="space-y-6">
       <PageHeader icon={<ShieldCheck className="size-5" />} title="Governance"
-        subtitle="How fresh the graph is, how much of it has an owner and a classification, where reality has drifted from intent, and how long observation history is kept." />
+        subtitle="When changes may start and who decides for whom; how fresh the graph is, how much of it has an owner and a classification, where reality has drifted from intent, and how long observation history is kept." />
       <HealthCard />
       <FreezeCard />
+      <WindowsCard />
+      <StandInsCard />
+      <EmergencyCard />
       <DriftCard />
       <RetentionCard />
     </div>

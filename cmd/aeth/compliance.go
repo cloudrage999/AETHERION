@@ -18,6 +18,7 @@ func usageCompliance() {
   aeth audit verify-export FILE                            verify an export offline (hashes, links, signature)
   aeth audit anchor [PUBLISHED_REF]                        sign the verified chain head
   aeth audit anchors                                       anchors and whether they still match
+  aeth audit streams [list] | add NAME URL [--sign SECRET_REF] [--auth SECRET_REF] [--from-start] | pause|resume|remove ID
   aeth compliance posture                                  live control checks
   aeth compliance assess                                   run and evidence an assessment
   aeth compliance frameworks [FRAMEWORK]                   requirement coverage (iso27001, soc2, nist-csf, nist-800-53, cis, slsa, owasp-samm)
@@ -49,6 +50,8 @@ func cmdAuditExtra(args []string) bool {
 		return false
 	}
 	switch args[0] {
+	case "streams":
+		auditStreams(args[1:])
 	case "export":
 		if len(args) < 2 {
 			usageCompliance()

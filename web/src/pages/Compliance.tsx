@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Anchor, FileCheck2, Gavel, Scale, ShieldCheck } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { StreamsCard } from "@/components/Authority";
 import { api } from "@/lib/api";
 import { dateTime, timeAgo } from "@/lib/format";
 import { usePaged } from "@/lib/pages";
@@ -60,7 +61,7 @@ export default function CompliancePage() {
         </Card>
       )}
       {tab === "frameworks" && <Frameworks />}
-      {tab === "audit" && <AuditRetention anchors={anchors.data?.anchors} />}
+      {tab === "audit" && <div className="space-y-6"><AuditRetention anchors={anchors.data?.anchors} /><StreamsCard /></div>}
       {tab === "assessments" && <Assessments />}
     </div>
   );

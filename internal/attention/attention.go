@@ -27,6 +27,16 @@ const PerSource = 20
 type Viewer struct {
 	UserID, Actor, Role string
 	Can                 func(perm string) bool
+	// StandsIn are the people the viewer may decide for.
+	StandsIn []StandsIn
+}
+
+// StandsIn is a person the viewer stands in for, with that person's role.
+type StandsIn struct {
+	User  string                 `json:"user"`
+	Actor string                 `json:"actor"`
+	Role  string                 `json:"role"`
+	Can   func(perm string) bool `json:"-"`
 }
 
 // Item is one thing to look at.
@@ -56,7 +66,9 @@ type Inbox struct {
 }
 
 // approval is a kind of request that somebody decides. from selects id, title, detail, since and mine;
-// decidable narrows it to what the viewer may decide ($1 user id, $2 actor, $3 role).
+// decidable narrows it to what the viewer may decide ($1 user id, $2 actor, $3 role, $4 whether the
+// viewer may decide without standing in for anyone, $5 the people the viewer stands in for). Sources a
+// stand-in may decide also select asked, who made the request.
 type approval struct {
 	source, label, link string
 	withID              bool
@@ -65,24 +77,35 @@ type approval struct {
 	decidable           string
 }
 
+// notOwn holds for a request the viewer did not make, and that not everyone they decide for made.
+const notOwn = `NOT mine AND ($4 OR EXISTS (SELECT 1 FROM jsonb_array_elements($5) p WHERE NOT coalesce(p->>'user'=ANY(asked) OR p->>'actor'=ANY(asked),false)))`
+
 var approvals = []approval{
 	{"changes", "Changes", "changes/", true, authz.ChangeApprove, authz.ChangeRead,
 		`SELECT c.id::text AS id, coalesce(nullif(c.title,''),c.operation) AS title, c.environment||', '||c.risk_level||' risk' AS detail, c.updated_at AS since,
-			c.requested_by::text=$1 AS mine, coalesce(c.policy->'required_roles','[]')?$3 AND NOT EXISTS (
-				SELECT 1 FROM approvals a WHERE a.change_id=c.id AND a.decided_by::text=$1 AND a.invalidated_at IS NULL) AS open
+			c.requested_by::text=$1 AS mine, NOT EXISTS (SELECT 1 FROM approvals a WHERE a.change_id=c.id AND a.decided_by::text=$1 AND a.invalidated_at IS NULL) AND (
+				($4 AND coalesce(c.policy->'required_roles','[]')?$3) OR EXISTS (SELECT 1 FROM jsonb_array_elements($5) p
+					WHERE coalesce(c.policy->'required_roles','[]')?(p->>'role') AND p->>'user'<>c.requested_by::text
+					AND NOT EXISTS (SELECT 1 FROM approvals a WHERE a.change_id=c.id AND a.invalidated_at IS NULL AND p->>'user' IN (a.decided_by::text,a.on_behalf_of::text)))) AS open
 		FROM change_requests c WHERE c.status='awaiting_approval'`, `open AND NOT mine`},
 	{"resources", "Resource requests", "resources", false, authz.ResourceApprove, authz.ResourceRead,
 		`SELECT id::text AS id, 'Resource for '||coalesce(nullif(purpose,''),'a project') AS title, '' AS detail, created_at AS since, requested_by::text=$1 AS mine
 		FROM resource_allocations WHERE status='requested'`, `NOT mine`},
 	{"migrations", "Migration steps", "migrations", false, authz.MigrationApprove, authz.MigrationRead,
-		`SELECT a.id::text AS id, m.name AS title, a.kind||coalesce(': '||nullif(a.reason,''),'') AS detail, a.created_at AS since, a.requested_by::text IN ($1,$2) AS mine
-		FROM migration_approvals a JOIN migrations m ON m.id=a.migration_id WHERE a.status='pending'`, `NOT mine`},
+		`SELECT a.id::text AS id, m.name AS title, a.kind||coalesce(': '||nullif(a.reason,''),'') AS detail, a.created_at AS since, a.requested_by::text IN ($1,$2) AS mine, ARRAY[a.requested_by::text] AS asked
+		FROM migration_approvals a JOIN migrations m ON m.id=a.migration_id WHERE a.status='pending'`, notOwn},
 	{"transfers", "Cutovers", "migrations", false, authz.MigrationApprove, authz.MigrationRead,
-		`SELECT id::text AS id, name AS title, coalesce(cutover_reason,'') AS detail, updated_at AS since, cutover_requested_by=$2 AS mine FROM registry_migrations WHERE status='cutover_pending'
-		UNION ALL SELECT id::text, name, coalesce(cutover_reason,''), updated_at, cutover_requested_by=$2 FROM tree_migrations WHERE status='cutover_pending'`, `NOT mine`},
+		`SELECT id::text AS id, name AS title, coalesce(cutover_reason,'') AS detail, updated_at AS since, cutover_requested_by=$2 AS mine, ARRAY[cutover_requested_by] AS asked FROM registry_migrations WHERE status='cutover_pending'
+		UNION ALL SELECT id::text, name, coalesce(cutover_reason,''), updated_at, cutover_requested_by=$2, ARRAY[cutover_requested_by] FROM tree_migrations WHERE status='cutover_pending'`, notOwn},
 	{"remote", "Remote access", "remote", false, authz.RemoteApprove, authz.RemoteRead,
-		`SELECT g.id::text AS id, t.name AS title, g.minutes||' min: '||g.reason AS detail, g.created_at AS since, (g.requested_by=$2 OR g.user_id::text=$1) AS mine
-		FROM rm_grants g JOIN rm_targets t ON t.id=g.target_id WHERE g.status='pending'`, `NOT mine`},
+		`SELECT g.id::text AS id, t.name AS title, g.minutes||' min: '||g.reason AS detail, g.created_at AS since, (g.requested_by=$2 OR g.user_id::text=$1) AS mine, ARRAY[g.requested_by,g.user_id::text] AS asked
+		FROM rm_grants g JOIN rm_targets t ON t.id=g.target_id WHERE g.status='pending'`, notOwn},
+	{"emergency_access", "Emergency access", "governance", false, authz.MembersManage, authz.OrgRead,
+		`SELECT e.id::text AS id, u.email||' asks to act as '||e.role AS title, e.minutes||' min: '||e.reason AS detail, e.requested_at AS since, e.user_id::text=$1 AS mine
+		FROM emergency_access e JOIN users u ON u.id=e.user_id WHERE e.status='pending' AND e.requested_at>now()-interval '4 hours'`, `NOT mine`},
+	{"emergency_reviews", "Emergency access to review", "governance", false, authz.MembersManage, authz.MembersManage,
+		`SELECT e.id::text AS id, u.email||' acted as '||e.role AS title, e.reason AS detail, least(e.ended_at,e.expires_at) AS since, e.user_id::text=$1 AS mine
+		FROM emergency_access e JOIN users u ON u.id=e.user_id WHERE e.status='granted' AND e.needs_review AND e.reviewed_at IS NULL AND (e.ended_at IS NOT NULL OR e.expires_at<=now())`, `NOT mine`},
 	{"queries", "Data queries", "developer", false, authz.DataApprove, authz.DataRead,
 		`SELECT id::text AS id, statement||' query' AS title, coalesce(reason,'') AS detail, created_at AS since, requested_by=$2 AS mine FROM dx_queries WHERE status='pending_approval'`, `NOT mine`},
 	{"brokerage", "Purchases", "resources", false, authz.BrokerApprove, authz.BrokerRead,
@@ -138,9 +161,15 @@ var problems = []problem{
 func List(ctx context.Context, tx pgx.Tx, v Viewer) (*Inbox, error) {
 	in := &Inbox{Groups: []Group{}}
 	const page = `SELECT id,title,detail,since,count(*) OVER() FROM (%s) q WHERE %s ORDER BY since,id LIMIT %d`
-	who := []any{v.UserID, v.Actor, v.Role}
 	for _, a := range approvals {
-		if v.Can(a.decide) {
+		own, places := v.Can(a.decide), []StandsIn{}
+		for _, p := range v.StandsIn {
+			if p.Can(a.decide) {
+				places = append(places, p)
+			}
+		}
+		who := []any{v.UserID, v.Actor, v.Role, own, places}
+		if own || len(places) > 0 {
 			if err := in.read(ctx, tx, Group{Source: a.source, Kind: Decide, Label: a.label}, a.link, a.withID, fmt.Sprintf(page, typed+a.from, a.decidable, PerSource), who...); err != nil {
 				return nil, err
 			}
@@ -162,8 +191,8 @@ func List(ctx context.Context, tx pgx.Tx, v Viewer) (*Inbox, error) {
 	return in, nil
 }
 
-// typed gives the three viewer parameters a type in sources that do not use all of them.
-const typed = `WITH viewer AS (SELECT $1::text, $2::text, $3::text) `
+// typed gives the viewer parameters a type in sources that do not use all of them.
+const typed = `WITH viewer AS (SELECT $1::text, $2::text, $3::text, $4::bool, $5::jsonb) `
 
 func (in *Inbox) read(ctx context.Context, tx pgx.Tx, g Group, link string, withID bool, sql string, args ...any) error {
 	rows, err := tx.Query(ctx, sql, args...)
