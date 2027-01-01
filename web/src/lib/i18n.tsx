@@ -21,7 +21,8 @@ const fa: Record<string, string> = {
   Compliance: "انطباق", "Supply Chain": "زنجیرهٔ تأمین", "Resource Graph": "گراف منابع", Inventory: "موجودی",
   Connections: "اتصال‌ها", Governance: "حاکمیت", Evidence: "شواهد", "Audit Log": "گزارش ممیزی", Providers: "ارائه‌دهندگان",
   "Capability Catalog": "کاتالوگ قابلیت‌ها", Settings: "تنظیمات",
-  "Needs attention": "نیازمند توجه",
+  "Needs attention": "نیازمند توجه", Work: "کارها", "On-call & Runbooks": "کشیک و دستورالعمل‌ها", "Change policies": "سیاست‌های تغییر",
+  Transfers: "انتقال فایل", Failover: "جابه‌جایی به پشتیبان", Workspaces: "فضاهای کاری", "AI gateway": "درگاه هوش مصنوعی",
   // shell
   "Search entities, jump to…": "جست‌وجوی موجودیت‌ها، رفتن به…", "Sign out": "خروج", Live: "زنده", Connecting: "در حال اتصال",
   Offline: "قطع", "AI off": "هوش مصنوعی خاموش", Language: "زبان", "Loading…": "در حال بارگذاری…",

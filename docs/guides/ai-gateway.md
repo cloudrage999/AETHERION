@@ -4,6 +4,9 @@ AI is optional. Every core workflow works with no model configured. When an orga
 chooses to use models, every call goes through one gateway, and every agent is a bounded,
 revocable, audited identity.
 
+In the console this is the **AI gateway** page: ask a model, usage and cost, tool calls waiting
+for approval, agents, models and limits.
+
 ## Endpoints, models and aliases
 
 1. **Register an endpoint.** Supported providers are `openai`, `anthropic`, `google`, `vllm`,
@@ -133,7 +136,7 @@ results are scanned when they are reported.
 | Action | Effect |
 |---|---|
 | Revoke an agent | Its account is disabled, its tokens are revoked and its pending calls are rejected, in one transaction. |
-| Kill switch | `PUT /ai/kill-switch {engaged: true, reason}` halts all agents in the organization: model calls get 423, tool calls are denied and pending calls are rejected. People are not affected. |
+| Kill switch | `PUT /ai/kill-switch {engaged: true, reason}` halts all agents in the organization: their model calls get 423, tool calls are denied and pending calls are rejected. People are not affected. |
 | Housekeeping | Runs every minute. Expires agents past their expiry and deletes their traces past retention. |
 
 ## Lifecycle agent templates

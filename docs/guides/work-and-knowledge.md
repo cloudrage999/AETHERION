@@ -1,5 +1,8 @@
 # Work, collaboration and knowledge
 
+The **Work** page has the board (drag a ticket to another column), a filtered list, sprints
+and milestones, and the sign-offs waiting for you.
+
 ## Work items
 
 Items are epics, stories, tasks, bugs, issues and changes, keyed `PREFIX-N` (set the prefix with

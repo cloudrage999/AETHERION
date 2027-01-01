@@ -3,7 +3,8 @@ import { login, watchErrors } from "./helpers";
 
 const pages = ["", "attention", "changes", "inventory", "governance", "costs", "backups", "migrations", "incidents", "compliance", "disaster-recovery",
   "supply-chain", "delivery", "startup", "quality", "remote", "forecasts", "memory", "developer", "connections", "blueprints", "environments", "resources",
-  "extensions", "settings", "workflows", "evidence", "audit", "providers", "catalog", "graph"];
+  "extensions", "settings", "workflows", "evidence", "audit", "providers", "catalog", "graph",
+  "work", "on-call", "policies", "transfers", "failover", "workspaces", "ai"];
 
 // Every form that a page offers opens without breaking the page. Nothing is submitted.
 test("the forms of every page open", async ({ page }) => {

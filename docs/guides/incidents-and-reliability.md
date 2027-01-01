@@ -5,6 +5,10 @@ Everything is computed from recorded facts. Correlations carry a confidence and 
 and are never presented as a root cause. Paging is delivered as in-product notifications; no
 external pager is called.
 
+In the console, **Incidents & Reliability** shows what is happening, and **On-call & Runbooks**
+sets up who is paged: schedules, escalation, alert rules, runbooks and follow-up tasks. A
+runbook is started from an open incident and its steps are ticked off there.
+
 ## Services and the dependency map (CAP-OBS-003)
 
 An operated service (`POST /ops/services`) has a tier, a team, an owner, an optional inventory

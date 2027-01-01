@@ -5,6 +5,8 @@ import { toast } from "sonner";
 import { api } from "@/lib/api";
 import { dateTime, timeAgo } from "@/lib/format";
 import { useOrg } from "@/lib/org";
+import { useMembers } from "@/components/kit";
+import { StartRunbook } from "@/pages/OnCall";
 import { Badge, Button, Card, Empty, ErrorBox, Mono, PageHeader, Spinner, Stat, StatusBadge, Tabs } from "@/components/ui";
 
 type Incident = {
@@ -139,6 +141,7 @@ function IncidentDetail({ id }: { id: string }) {
           ))}</ul>
         </Card>
       ))}
+      {respond && open(i.status) && <div className="flex justify-end"><StartRunbook incident={id} onDone={refresh} /></div>}
       <Card title="Timeline" subtitle={`${alerts.length} alert(s) linked`} bodyClass="p-0">
         <ol className="max-h-[420px] divide-y divide-white/[0.04] overflow-auto">{timeline.map((t) => (
           <li key={t.id} className="flex gap-3 px-4 py-2 text-[12px]">
@@ -199,14 +202,15 @@ function HealthView({ items, pending }: { items?: Health[]; pending: boolean }) 
 
 function OnCallView() {
   const { slug, base } = useOrg();
+  const members = useMembers();
   const q = useQuery({ queryKey: [slug, "oncall"], queryFn: () => api.get<{ items: OnCall[] }>(`${base}/oncall/now`), refetchInterval: 30000 });
   return (
     <Card title="On call now" subtitle="Rotations hand off on schedule; overrides layer on top. Paging is delivered as in-product notifications." bodyClass="p-0">
-      {q.isPending ? <Spinner /> : q.error ? <ErrorBox error={q.error} /> : !q.data.items.length ? <Empty icon={<Users className="size-5" />} title="No schedules">Create one with <Mono>POST /oncall/schedules</Mono>.</Empty> : (
+      {q.isPending ? <Spinner /> : q.error ? <ErrorBox error={q.error} /> : !q.data.items.length ? <Empty icon={<Users className="size-5" />} title="No schedules">Create one under On-call and runbooks.</Empty> : (
         <table className="table-base">
           <thead><tr><th>Schedule</th><th>On call</th><th>Source</th><th>Until</th></tr></thead>
           <tbody>{q.data.items.map((o) => (
-            <tr key={o.schedule_id}><td className="text-ink-100">{o.schedule}</td><td><Mono>{o.user_id}</Mono></td><td><Badge tone={o.source === "override" ? "violet" : "neutral"}>{o.source}</Badge></td><td>{dateTime(o.until)}</td></tr>
+            <tr key={o.schedule_id}><td className="text-ink-100">{o.schedule}</td><td>{members.name(o.user_id)}</td><td><Badge tone={o.source === "override" ? "violet" : "neutral"}>{o.source}</Badge></td><td>{dateTime(o.until)}</td></tr>
           ))}</tbody>
         </table>
       )}

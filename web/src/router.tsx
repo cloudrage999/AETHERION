@@ -44,6 +44,13 @@ const Resources = lazy(() => import("./pages/Resources"));
 const EnvironmentDetail = lazy(() => import("./pages/EnvironmentDetail"));
 const ExtensionsPage = lazy(() => import("./pages/Extensions"));
 const ProviderWorkspacePage = lazy(() => import("./pages/ProviderWorkspace"));
+const WorkPage = lazy(() => import("./pages/Work"));
+const OnCallPage = lazy(() => import("./pages/OnCall"));
+const PoliciesPage = lazy(() => import("./pages/Policies"));
+const TransfersPage = lazy(() => import("./pages/Transfers"));
+const FailoverPage = lazy(() => import("./pages/Failover"));
+const WorkspacesPage = lazy(() => import("./pages/Workspaces"));
+const AIGatewayPage = lazy(() => import("./pages/AIGateway"));
 
 function RequireAuth() {
   const { authenticated, loading } = useAuth();
@@ -117,6 +124,13 @@ export const router = createBrowserRouter([
           { path: "environments", element: s(<Environments />) },
           { path: "resources", element: s(<Resources />) },
           { path: "resources/:id", element: s(<Resources />) },
+          { path: "work", element: s(<WorkPage />) },
+          { path: "on-call", element: s(<OnCallPage />) },
+          { path: "policies", element: s(<PoliciesPage />) },
+          { path: "transfers", element: s(<TransfersPage />) },
+          { path: "failover", element: s(<FailoverPage />) },
+          { path: "workspaces", element: s(<WorkspacesPage />) },
+          { path: "ai", element: s(<AIGatewayPage />) },
           { path: "environments/:id", element: s(<EnvironmentDetail />) },
         ] }],
       },

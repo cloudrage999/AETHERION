@@ -12,6 +12,9 @@ const pages = [
   ["Command Center", ""], ["Changes", "changes"], ["New change", "changes?new=1"], ["Workflows", "workflows"],
   ["Resource Graph", "graph"], ["Inventory", "inventory"], ["Connections", "connections"], ["Add connection", "connections?new=1"],
   ["Evidence", "evidence"], ["Audit Log", "audit"], ["Providers", "providers"], ["Capability Catalog", "catalog"], ["Settings", "settings"],
+  ["Work and tickets", "work"], ["On-call and runbooks", "on-call"], ["Change policies", "policies"], ["Transfers", "transfers"], ["Failover", "failover"], ["Workspaces", "workspaces"], ["AI gateway", "ai"],
+  ["Needs attention", "attention"], ["Delivery", "delivery"], ["Code quality", "quality"], ["Remote access", "remote"], ["Forecasts", "forecasts"], ["Engineering memory", "memory"], ["Developer portal", "developer"], ["Startup workspace", "startup"],
+  ["Costs and budgets", "costs"], ["Backups and recovery", "backups"], ["Disaster recovery", "disaster-recovery"], ["Data migrations", "migrations"], ["Incidents and reliability", "incidents"], ["Compliance", "compliance"], ["Supply chain", "supply-chain"], ["Extension pages", "extensions"], ["Provider workspace", "provider-workspace"],
   ["Blueprints", "blueprints"], ["New blueprint", "blueprints?new=1"], ["Environments", "environments"], ["Resources", "resources"], ["Governance", "governance"], ["Drift", "governance"], ["Onboard resource", "resources?new=1"], ["New environment", "environments?new=1"],
 ] as const;
 

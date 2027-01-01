@@ -26,7 +26,7 @@ PIDS=()
 AETHER_LISTEN=127.0.0.1:$PORT AETHER_MASTER_KEY=$(printf '7%.0s' $(seq 1 64)) AETHER_WORKER_TOKEN=$TOKEN \
   AETHER_BOOTSTRAP_ADMIN_EMAIL=admin@aetherion.local AETHER_BOOTSTRAP_ADMIN_PASSWORD=ui-e2e-admin-password \
   AETHER_BOOTSTRAP_ORG=acme AETHER_DEMO_SEED=true AETHER_WEB_DIR=web/dist AETHER_BLOB_DIR="$OUT/blobs" \
-  AETHER_RATE_LIMIT_PER_MIN=100000 AETHER_LOG_LEVEL=warn "$OUT/aetherd" 2>"$OUT/aetherd.log" &
+  AETHER_AI_ALLOW_PRIVATE_URLS=true AETHER_RATE_LIMIT_PER_MIN=100000 AETHER_LOG_LEVEL=warn "$OUT/aetherd" 2>"$OUT/aetherd.log" &
 PIDS+=($!)
 for _ in $(seq 1 60); do curl -sf "http://127.0.0.1:$PORT/readyz" >/dev/null && break; sleep 0.5; done
 AETHER_CONTROL_PLANE_URL=http://127.0.0.1:$PORT AETHER_WORKER_TOKEN=$TOKEN AETHER_WORKER_ID=ui-worker \

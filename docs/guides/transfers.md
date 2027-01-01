@@ -16,6 +16,9 @@ brokered to the worker for one job):
 
 Reads resume on every endpoint (seek or HTTP range).
 
+In the console this is the **Transfers** page: single files, folder migrations with their
+differences and cutover, and the organization's limits.
+
 ## What a transfer does
 
 1. Refuses an unencrypted transport unless the request sets `allow_unencrypted` **and** the

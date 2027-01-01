@@ -59,7 +59,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-TEN-017` | Delegated authorization and short-lived credentials | 🟡 prototype |  | `internal/api/identity_e2e_test.go#TestIdentityAdmin`<br/>`internal/authz/authz_test.go#TestScopesCover` |
 | `CAP-SEC-001` | Deny-by-default role-based access control | 🟡 prototype |  | `internal/authz/authz_test.go#TestDenyByDefault`<br/>`internal/api/e2e_test.go#TestVerticalSlice` |
 | `CAP-SEC-002` | Attribute-based policy evaluation (environment, risk, data class, time) | 🟡 prototype |  | `internal/authz/authz_test.go#TestPolicyMatrix` |
-| `CAP-SEC-003` | Policy-as-code with embedded OPA/Rego engine | 🟡 prototype |  | `internal/api/policy_e2e_test.go#TestRegoChangePolicies`<br/>`internal/policy/policy_test.go#TestCompileRefuses`<br/>`internal/policy/policy.go`<br/>`internal/change/change.go` |
+| `CAP-SEC-003` | Policy-as-code with embedded OPA/Rego engine | 🟡 prototype |  | `internal/api/policy_e2e_test.go#TestRegoChangePolicies`<br/>`internal/policy/policy_test.go#TestCompileRefuses`<br/>`internal/policy/policy.go`<br/>`internal/change/change.go`<br/>`web/e2e/modules.spec.ts` |
 | `CAP-SEC-004` | Policy simulation and decision explanation | 🟡 prototype |  | `internal/api/e2e_test.go#TestVerticalSlice` |
 | `CAP-SEC-005` | Relationship-based authorization (OpenFGA or equivalent) when justified | 🟡 prototype |  | `internal/api/relauthz_e2e_test.go#TestRelationshipAuthz` |
 | `CAP-SEC-006` | Separation of duties (requester cannot approve) | 🟡 prototype |  | `internal/authz/authz_test.go#TestSeparationOfDuties`<br/>`internal/api/e2e_test.go#TestVerticalSlice`<br/>`internal/api/change_integrity_e2e_test.go#TestOnlyPeopleApprove` |
@@ -305,7 +305,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-ENV-014` | Promotion rules between environments | 🟡 prototype |  | `internal/api/promotion_e2e_test.go#TestEnvironmentPromotionIsolationOrphans` |
 | `CAP-ENV-015` | Orphan detection | 🟡 prototype |  | `internal/api/promotion_e2e_test.go#TestEnvironmentPromotionIsolationOrphans` |
 | `CAP-DEV-001` | Project and repository explorer | 🟡 prototype |  | `internal/api/devportal_e2e_test.go#TestDeveloperPortal`<br/>`internal/devportal/trace.go` |
-| `CAP-DEV-002` | Remote development workspaces | 🟡 prototype |  | `internal/api/workspace_e2e_test.go#TestWorkspaces`<br/>`providers/docker/workspace_test.go#TestLiveWorkspaces`<br/>`providers/docker/workspace_test.go#TestLiveCodeServer` |
+| `CAP-DEV-002` | Remote development workspaces | 🟡 prototype |  | `internal/api/workspace_e2e_test.go#TestWorkspaces`<br/>`providers/docker/workspace_test.go#TestLiveWorkspaces`<br/>`providers/docker/workspace_test.go#TestLiveCodeServer`<br/>`web/e2e/modules.spec.ts` |
 | `CAP-DEV-003` | Dev Containers support | 🟡 prototype |  | `providers/docker/workspace_test.go#TestLiveDevContainer`<br/>`internal/api/devcontainer_e2e_test.go#TestDevContainerWorkspaces` |
 | `CAP-DEV-004` | Persistent developer home directories | 🟡 prototype |  | `providers/docker/workspace_test.go#TestLiveWorkspaces` |
 | `CAP-DEV-005` | Workspace snapshots | 🟡 prototype |  | `providers/docker/workspace_test.go#TestLiveWorkspaces`<br/>`internal/api/workspace_e2e_test.go#TestWorkspaces` |
@@ -365,11 +365,11 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-OBS-005` | SLA tracking | 🟡 prototype |  | `internal/ops/slo.go`<br/>`internal/api/ops_e2e_test.go#TestOperationsIncidents` |
 | `CAP-OBS-006` | Alert routing and deduplication | 🟡 prototype |  | `internal/ops/alerts.go`<br/>`internal/ops/ops_test.go`<br/>`internal/api/ops_e2e_test.go#TestOperationsIncidents` |
 | `CAP-OBS-007` | Incident management with timeline and ownership | 🟡 prototype |  | `internal/ops/incidents.go`<br/>`internal/api/ops_e2e_test.go#TestOperationsIncidents` |
-| `CAP-OBS-008` | On-call integration | 🟡 prototype |  | `internal/ops/oncall.go`<br/>`internal/ops/ops_test.go`<br/>`internal/api/ops_e2e_test.go#TestOperationsIncidents` |
+| `CAP-OBS-008` | On-call integration | 🟡 prototype |  | `internal/ops/oncall.go`<br/>`internal/ops/ops_test.go`<br/>`internal/api/ops_e2e_test.go#TestOperationsIncidents`<br/>`web/e2e/modules.spec.ts` |
 | `CAP-OBS-009` | Deployment-to-incident (change) correlation | 🟡 prototype |  | `internal/ops/incidents.go`<br/>`internal/api/ops_e2e_test.go#TestOperationsIncidents` |
 | `CAP-OBS-010` | Postmortems and action tracking | 🟡 prototype |  | `internal/ops/postmortem.go`<br/>`internal/api/ops_e2e_test.go#TestOperationsIncidents` |
 | `CAP-OBS-011` | Alert-to-task automation | 🟡 prototype |  | `internal/ops/alerts.go`<br/>`internal/api/ops_e2e_test.go#TestOperationsIncidents` |
-| `CAP-OBS-012` | Runbooks | 🟡 prototype |  | `internal/ops/runbooks.go`<br/>`internal/api/ops_e2e_test.go#TestOperationsIncidents` |
+| `CAP-OBS-012` | Runbooks | 🟡 prototype |  | `internal/ops/runbooks.go`<br/>`internal/api/ops_e2e_test.go#TestOperationsIncidents`<br/>`web/e2e/modules.spec.ts` |
 | `CAP-OBS-013` | Evidence-based root-cause investigation with uncertainty | 🟡 prototype |  | `internal/ops/incidents.go`<br/>`internal/api/ops_e2e_test.go#TestOperationsIncidents` |
 | `CAP-OBS-014` | Operational evidence | 🟡 prototype |  | `internal/ops/incidents.go`<br/>`internal/api/ops_e2e_test.go#TestOperationsIncidents` |
 | `CAP-OBS-015` | Provider failure isolation (observability outage does not affect control plane) | 🟡 prototype |  | `pkg/tracing/tracing_test.go#TestCollectorOutageDoesNotBlock`<br/>`internal/worker/breaker_test.go#TestBreaker`<br/>`pkg/tracing/tracing.go` |
@@ -430,7 +430,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-MIG-032` | Type: backup repositories | 🟡 prototype |  | `internal/api/backupmig_e2e_test.go#TestBackupRepoMigration`<br/>`providers/restic/copy_test.go#TestLiveResticCopy`<br/>`providers/restic/copy.go`<br/>`docs/guides/transfers.md` |
 | `CAP-MIG-033` | Type: DNS, network, certificates and endpoints | 🟡 prototype |  | `internal/api/dnsmig_e2e_test.go#TestDNSMigration`<br/>`providers/dnsxfr/dnsxfr_test.go#TestLiveAXFR`<br/>`docs/guides/dns-migration.md` |
 | `CAP-MIG-034` | Type: provider/extension replacement | 🟡 prototype |  | `internal/api/replacement_e2e_test.go#TestProviderReplacement` |
-| `CAP-TRF-001` | Worker-side server-to-server transfer (never through the browser) | 🟡 prototype |  | `internal/api/transfer_e2e_test.go#TestLiveTransfers`<br/>`internal/worker/transfer.go`<br/>`internal/transfer/transfer.go` |
+| `CAP-TRF-001` | Worker-side server-to-server transfer (never through the browser) | 🟡 prototype |  | `internal/api/transfer_e2e_test.go#TestLiveTransfers`<br/>`internal/worker/transfer.go`<br/>`internal/transfer/transfer.go`<br/>`web/e2e/modules.spec.ts` |
 | `CAP-TRF-002` | Transfer resume, retry, checksum and progress | 🟡 prototype |  | `internal/worker/transfer_test.go#TestTransferResumeVerifyAndLimits`<br/>`internal/api/transfer_e2e_test.go#TestLiveTransfers`<br/>`internal/worker/transfer.go` |
 | `CAP-TRF-003` | Transfer audit, encryption, quotas and bandwidth controls | 🟡 prototype |  | `internal/api/transfer_e2e_test.go#TestLiveTransfers`<br/>`internal/worker/transfer_test.go#TestTransferResumeVerifyAndLimits`<br/>`internal/transfer/transfer.go` |
 | `CAP-TRF-004` | Transfer endpoints: SFTP, S3, SMB, NFS, WebDAV, MinIO | 🟡 prototype |  | `internal/api/transfer_e2e_test.go#TestLiveTransfers`<br/>`providers/sftp/sftp.go`<br/>`providers/smb/smb.go`<br/>`providers/webdav/webdav.go`<br/>`providers/s3/files.go` |
@@ -449,7 +449,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-BDR-011` | Backup verified only after successful restore | 🟡 prototype |  | `internal/backup/handlers.go`<br/>`internal/api/backups_e2e_test.go` |
 | `CAP-BDR-012` | RPO/RTO tracking and reporting | 🟡 prototype |  | `internal/backup/schedule.go`<br/>`internal/api/backups_e2e_test.go`<br/>`web/src/pages/Backups.tsx` |
 | `CAP-BDR-013` | DR plans and drills | 🟡 prototype |  | `internal/dr/dr.go`<br/>`internal/api/dr_e2e_test.go#TestDRDrill` |
-| `CAP-BDR-014` | Failover and failback workflows | 🟡 prototype |  | `providers/postgres/replication.go`<br/>`internal/failover/failover.go`<br/>`internal/api/failover_e2e_test.go`<br/>`providers/postgres/replication_test.go`<br/>`docs/guides/failover.md` |
+| `CAP-BDR-014` | Failover and failback workflows | 🟡 prototype |  | `providers/postgres/replication.go`<br/>`internal/failover/failover.go`<br/>`internal/api/failover_e2e_test.go`<br/>`providers/postgres/replication_test.go`<br/>`docs/guides/failover.md`<br/>`web/e2e/modules.spec.ts` |
 | `CAP-BDR-015` | Recovery runbooks and evidence | 🟡 prototype |  | `internal/dr/dr.go`<br/>`internal/api/dr_e2e_test.go#TestDRDrill` |
 | `CAP-BDR-016` | Coverage and limitation documentation per datastore | 🟡 prototype |  | `docs/datastores/postgresql.md`<br/>`internal/backup/schedule.go`<br/>`providers/postgres/postgres.go` |
 | `CAP-FIN-001` | Cost data import with source, timestamp, currency, granularity and confidence | 🟡 prototype |  | `internal/api/finops_e2e_test.go#TestFinOps`<br/>`internal/finops/finops.go` |
@@ -466,7 +466,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-FIN-012` | GPU and AI workload cost analysis | 🟡 prototype |  | `internal/api/aicost_e2e_test.go#TestAICostAnalysis` |
 | `CAP-FIN-013` | Optimization recommendations with evidence, impact, risk, change cost and rollback | 🟡 prototype |  | `internal/api/finops_e2e_test.go#TestFinOps`<br/>`internal/finops/waste.go` |
 | `CAP-FIN-014` | Auto-remediation only for low-risk pre-approved cases | 🟡 prototype |  | `internal/api/costremediation_e2e_test.go#TestCostAutoRemediation` |
-| `CAP-PMC-001` | Tasks, issues, epics, milestones and sprints | 🟡 prototype |  | `internal/api/pm_e2e_test.go#TestProjectManagement` |
+| `CAP-PMC-001` | Tasks, issues, epics, milestones and sprints | 🟡 prototype |  | `internal/api/pm_e2e_test.go#TestProjectManagement`<br/>`web/e2e/modules.spec.ts` |
 | `CAP-PMC-002` | Boards, roadmaps and Gantt | 🟡 prototype |  | `internal/api/pm_e2e_test.go#TestProjectManagement` |
 | `CAP-PMC-003` | Approvals and attachments | 🟡 prototype |  | `internal/api/pm_e2e_test.go#TestProjectManagement` |
 | `CAP-PMC-004` | Documentation, runbooks, ADRs, ownership and service catalog | 🟡 prototype |  | `internal/api/pm_e2e_test.go#TestProjectManagement` |
@@ -480,7 +480,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-AIC-001` | GPU resource discovery and provisioning | 🟡 prototype |  | `providers/kubernetes/gpu_live_test.go#TestLiveGPUHosting`<br/>`internal/api/aihosted_e2e_test.go#TestHostedModelEndpoint` |
 | `CAP-AIC-002` | GPU scheduling and allocation | 🟡 prototype |  | `providers/kubernetes/gpu_live_test.go#TestLiveGPUHosting` |
 | `CAP-AIC-003` | Model hosting | 🟡 prototype |  | `providers/kubernetes/gpu_live_test.go#TestLiveGPUHosting` |
-| `CAP-AIC-004` | Model inference endpoints | 🟡 prototype |  | `internal/api/aihosted_e2e_test.go#TestHostedModelEndpoint` |
+| `CAP-AIC-004` | Model inference endpoints | 🟡 prototype |  | `internal/api/aihosted_e2e_test.go#TestHostedModelEndpoint`<br/>`web/e2e/modules.spec.ts` |
 | `CAP-AIC-005` | LLM gateway (routing, fallback, quotas, cost, rate limits, redaction, residency, health, tracing) | 🟡 prototype |  | `internal/ai/gateway.go`<br/>`internal/ai/providers.go`<br/>`internal/ai/guard.go`<br/>`internal/api/ai_e2e_test.go#TestAIGateway` |
 | `CAP-AIC-006` | Model registry and versioning | 🟡 prototype |  | `internal/ai/gateway.go`<br/>`internal/api/ai_e2e_test.go#TestAIGateway` |
 | `CAP-AIC-007` | Model evaluation | 🟡 prototype |  | `internal/aieval/aieval_test.go#TestScore`<br/>`internal/api/aieval_e2e_test.go#TestModelEvaluationAndMonitoring` |
@@ -498,7 +498,7 @@ A started capability without evidence fails CI. Planned capabilities by phase ar
 | `CAP-AIF-003` | Mode: scoped autonomous / human-supervised execution | 🟡 prototype |  | `internal/ai/agents.go`<br/>`internal/api/ai_e2e_test.go#TestAIGateway` |
 | `CAP-AIF-004` | Mode: policy-bounded autonomous | 🟡 prototype |  | `internal/ai/agents.go`<br/>`internal/api/ai_e2e_test.go#TestAIGateway` |
 | `CAP-AIF-005` | Agent identities (owner, purpose, version, scope, tool permissions, budgets, limits, egress, retention, expiry) | 🟡 prototype |  | `internal/ai/agents.go`<br/>`internal/api/ai_e2e_test.go#TestAIGateway` |
-| `CAP-AIF-006` | Agent revocation and kill switch | 🟡 prototype |  | `internal/ai/agents.go`<br/>`internal/ai/gateway.go`<br/>`internal/api/ai_e2e_test.go#TestAIGateway` |
+| `CAP-AIF-006` | Agent revocation and kill switch | 🟡 prototype |  | `internal/ai/agents.go`<br/>`internal/ai/gateway.go`<br/>`internal/api/ai_e2e_test.go#TestAIGateway`<br/>`web/e2e/modules.spec.ts` |
 | `CAP-AIF-007` | Agent tool registry (MCP, OpenAPI, SDK, CLI, events, webhooks) | 🟡 prototype |  | `internal/ai/agents.go`<br/>`internal/api/ai_e2e_test.go#TestAIGateway` |
 | `CAP-AIF-008` | Per-call tool authorization, policy evaluation and audit | 🟡 prototype |  | `internal/ai/agents.go`<br/>`internal/api/ai_e2e_test.go#TestAIGateway` |
 | `CAP-AIF-009` | Sandboxed agent execution with egress limits and secret broker | 🟡 prototype |  | `pkg/egress/egress_test.go#TestGate`<br/>`providers/docker/agentrun_test.go#TestLiveAgentRun`<br/>`internal/api/agentrun_e2e_test.go#TestAgentSandboxRuns` |

@@ -24,6 +24,9 @@ is the name users reach that address by.
 
 ## Use (developers)
 
+The **Workspaces** page does all of this; the calls below are the same actions in the API.
+"Connect" shows the address and the token, and only to the workspace's owner.
+
 | Call | What it does |
 |---|---|
 | `POST /workspaces` `{"name", "ide", "cpus", "memory_mb", "ttl_hours", "from_snapshot"}` | creates and starts a workspace (`openvscode` by default, or `code-server`) |
@@ -160,7 +163,7 @@ are not run in the test suite.
 
 Building dev container images or
 features, Compose-based dev containers, port forwarding for `forwardPorts` and
-Kubernetes-hosted workspaces are not implemented. There is no console page yet; the API is the interface.
+Kubernetes-hosted workspaces are not implemented.
 
 Tests: `providers/docker/workspace_test.go#TestLiveCodeServer` (password login), `#TestLiveWorkspaces` (token access, no default
 route, isolation between workspaces, snapshot and restore, persistence) and

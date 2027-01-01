@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 import { login } from "./helpers";
 
 // CAP-UXW-005: automated WCAG 2.2 A/AA checks (axe-core) on the console's main views.
-const pages = ["", "inventory", "graph", "connections", "attention", "changes", "migrations", "governance", "costs", "evidence", "audit", "environments", "resources", "catalog", "providers", "settings"];
+const pages = ["", "inventory", "graph", "connections", "attention", "changes", "migrations", "governance", "costs", "evidence", "audit", "environments", "resources", "catalog", "providers", "settings", "work", "on-call", "policies", "transfers", "failover", "workspaces", "ai"];
 
 test("console views have no WCAG 2.2 A/AA violations", async ({ page }) => {
   test.setTimeout(300_000);
