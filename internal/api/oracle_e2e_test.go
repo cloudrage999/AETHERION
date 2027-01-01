@@ -172,6 +172,25 @@ func TestCapacityOracle(t *testing.T) {
 		t.Fatalf("quiet service: %v", r)
 	}
 
+	// Forecasts are made on a schedule too, so a series nobody looks at still builds a record.
+	counted := func() (n int) {
+		_ = e.srv.DB.System(e.ctx, func(tx pgx.Tx) error {
+			return tx.QueryRow(e.ctx, `SELECT count(*) FROM or_forecasts`).Scan(&n)
+		})
+		return n
+	}
+	want := counted() // made above because the pages were opened
+	if err := e.srv.DB.System(e.ctx, func(tx pgx.Tx) error { _, err := tx.Exec(e.ctx, `DELETE FROM or_forecasts`); return err }); err != nil {
+		t.Fatal(err)
+	}
+	if err := e.srv.Oracle.Record(e.ctx); err != nil {
+		t.Fatal(err)
+	}
+	after := counted()
+	if err := e.srv.Oracle.Record(e.ctx); err != nil || want == 0 || after != want || counted() != after {
+		t.Fatalf("scheduled forecasts: want %d, got %d, then %d (%v)", want, after, counted(), err)
+	}
+
 	// Backtesting: move time forward past the recorded forecasts and score them.
 	e.do("POST", o+"/metrics/series/"+conn+"/samples", tok, map[string]any{"samples": []map[string]any{{"t": now.Add(7 * 24 * time.Hour).Format(time.RFC3339), "v": 174}}}, 200)
 	e.srv.Oracle.Now = func() time.Time { return now.Add(7*24*time.Hour + time.Hour) }
@@ -189,5 +208,17 @@ func TestCapacityOracle(t *testing.T) {
 	}
 	if !found {
 		t.Fatalf("calibration: %v", cal)
+	}
+	// The forecast itself shows how the earlier one turned out; an unscored one says nothing.
+	scored, unscored := 0, 0
+	for _, c := range list(e.do("GET", o+"/capacity", tok, nil, 200)["items"]) {
+		if tr := m(m(c)["assessment"])["track_record"]; tr == nil {
+			unscored++
+		} else if r := m(tr); m(c)["series_id"] == conn && r["scored"].(float64) >= 1 && r["last_actual"].(float64) == 174 && r["mape"] != nil && r["inside_range_pct"] != nil {
+			scored++
+		}
+	}
+	if scored == 0 || unscored == 0 {
+		t.Fatalf("track records: %d scored, %d without", scored, unscored)
 	}
 }

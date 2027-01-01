@@ -65,3 +65,12 @@ month. The scheduler scores due forecasts against actual samples or costs: insid
 or not, and the absolute percentage error. `aeth forecast calibration` shows coverage and
 MAPE per kind and model; a well-calibrated 90% range holds about 90% of actuals. Forecasts
 whose actuals never arrive are closed as unscorable after 3 days.
+
+## How past forecasts turned out
+The control plane makes a forecast for every tracked capacity item and for the organization's daily
+cost once a day, whether or not anyone opens the page, and compares it with what was measured when
+its date comes. Each capacity item and cost forecast then carries a `track_record` for the last 90
+days: how many forecasts were checked, the average error, the share that fell inside the 90% range,
+and the newest pair of predicted and measured values. It is absent until the first one is checked:
+seven days for capacity, fourteen for cost. A forecast whose measurement never arrives is closed
+after three days and is not counted.
