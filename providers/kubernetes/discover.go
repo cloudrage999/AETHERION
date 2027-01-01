@@ -127,6 +127,7 @@ func (p *Provider) Discover(ctx context.Context, conn provider.Connection) (*pro
 		}
 	} else {
 		skipped = append(skipped, "nodes: "+err.Error())
+		o.NotRead("", provider.Scope{Type: "k8s.node"})
 	}
 
 	// Namespaces.
@@ -175,6 +176,7 @@ func (p *Provider) Discover(ctx context.Context, conn provider.Connection) (*pro
 		items, err := listKind(dk.apiVersion, dk.plural, dk.namespaced)
 		if err != nil {
 			skipped = append(skipped, dk.plural+": "+err.Error())
+			o.NotRead("", provider.Scope{Type: dk.typ})
 			continue
 		}
 		kind := strings.TrimPrefix(dk.typ, "k8s.")
@@ -317,6 +319,7 @@ func (p *Provider) Discover(ctx context.Context, conn provider.Connection) (*pro
 		}
 		if err != nil {
 			gitops[g.tool] = "not readable: " + err.Error()
+			o.NotRead("", provider.Scope{Type: "gitops.application"})
 			continue
 		}
 		gitops[g.tool] = len(items)

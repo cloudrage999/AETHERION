@@ -125,6 +125,7 @@ func main() {
 		}
 		go srv.Workspaces.RunSweeper(ctx, time.Minute)
 		go srv.Dispatcher.RunPrune(ctx, time.Hour)
+		go srv.Discovery.RunScheduler(ctx, time.Minute, srv.Log)
 		if cfg.ComplianceTickSec > 0 {
 			go srv.Compliance.RunScheduler(ctx, time.Duration(cfg.ComplianceTickSec)*time.Second)
 		}

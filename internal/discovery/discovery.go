@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"github.com/aetherion/aetherion/internal/quota"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
@@ -50,17 +51,25 @@ type Connection struct {
 	EntityCount     int            `json:"entity_count"`
 	// Site pins the connection's jobs to the edge agents of that site (CAP-KRN-003).
 	Site *string `json:"site,omitempty"`
+	// DiscoverEveryMinutes is how often the connection is read again after its first discovery;
+	// 0 turns the schedule off.
+	DiscoverEveryMinutes int        `json:"discover_every_minutes"`
+	NextDiscoveryAt      *time.Time `json:"next_discovery_at,omitempty"`
+	// Warnings of the last discovery, mostly parts it could not read.
+	Warnings []string `json:"warnings"`
 }
 
 const connCols = `c.id,c.project_id,c.provider,c.name,c.config,c.secret_ref,c.management_mode,c.tier,c.status,
 	to_char(c.last_discovery_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS"Z"'),c.last_error,c.created_by,
 	to_char(c.created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS"Z"'),
-	(SELECT count(*) FROM entities e WHERE e.connection_id=c.id AND e.lifecycle_state<>'missing'),c.site`
+	(SELECT count(*) FROM entities e WHERE e.connection_id=c.id AND e.lifecycle_state<>'missing'),c.site,
+	c.discover_every_minutes,CASE WHEN c.discover_every_minutes>0 THEN c.next_discovery_at END,c.last_warnings`
 
 func (s *Service) scan(r pgx.Row) (*Connection, error) {
 	c := &Connection{}
 	err := r.Scan(&c.ID, &c.ProjectID, &c.Provider, &c.Name, &c.Config, &c.SecretRef, &c.ManagementMode, &c.Tier, &c.Status, &c.LastDiscoveryAt,
-		&c.LastError, &c.CreatedBy, &c.CreatedAt, &c.EntityCount, &c.Site)
+		&c.LastError, &c.CreatedBy, &c.CreatedAt, &c.EntityCount, &c.Site,
+		&c.DiscoverEveryMinutes, &c.NextDiscoveryAt, &c.Warnings)
 	if err != nil {
 		return nil, err
 	}
@@ -141,7 +150,8 @@ func (s *Service) Start(ctx context.Context, tx pgx.Tx, tenantID, cellID string,
 	if err != nil {
 		return "", err
 	}
-	_, err = tx.Exec(ctx, `UPDATE connections SET status='discovering' WHERE id=$1`, c.ID)
+	_, err = tx.Exec(ctx, `UPDATE connections SET status='discovering',
+		next_discovery_at=now() + discover_every_minutes * (0.9 + 0.2*random()) * interval '1 minute' WHERE id=$1`, c.ID)
 	return runID, err
 }
 
@@ -169,7 +179,7 @@ func (s *Service) onSuccess(ctx context.Context, tx pgx.Tx, job *workflow.Job, r
 	if err != nil {
 		return err
 	}
-	if _, err := tx.Exec(ctx, `UPDATE connections SET status='connected', last_discovery_at=now(), last_error=NULL WHERE id=$1`, in.Connection.ID); err != nil {
+	if _, err := tx.Exec(ctx, `UPDATE connections SET status='connected', last_discovery_at=now(), last_error=NULL, last_warnings=$2 WHERE id=$1`, in.Connection.ID, append([]string{}, obs.Warnings[:min(len(obs.Warnings), 50)]...)); err != nil {
 		return err
 	}
 	summary := map[string]any{"connection_id": in.Connection.ID, "provider": in.Connection.Provider, "simulated": caps.Simulated,

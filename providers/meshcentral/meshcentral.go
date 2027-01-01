@@ -135,7 +135,7 @@ func (p *Provider) Discover(ctx context.Context, cn provider.Connection) (*provi
 	byID := map[string]group{}
 	for _, want := range c.groups {
 		if !slices.ContainsFunc(groups, func(g group) bool { return g.Name == want }) {
-			o.Warnings = append(o.Warnings, "device group "+want+" not found or not visible to this account")
+			o.NotRead("device group "+want+" not found or not visible to this account", provider.Scope{Under: root + "/group/" + want})
 		}
 	}
 	for _, g := range groups {

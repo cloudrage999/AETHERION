@@ -412,6 +412,14 @@ func (s *Service) decideOnPlan(ctx context.Context, tx pgx.Tx, job *workflow.Job
 		}
 	}
 	risk := Assess(op, &plan, env, impactCount, impactKnown)
+	if origin == "environment_teardown" && impact != nil && impactCount > 0 {
+		// What the environment made itself is no reason to stop its teardown.
+		n, err := s.outsideEnvironment(ctx, tx, in, impact)
+		if err != nil {
+			return err
+		}
+		impactCount = n
+	}
 	pin := authz.ChangeInput{Operation: in.Request.Operation, OperationSupported: supported && op.Support != provider.Unsupported,
 		Destructive: op.Destructive, RiskLevel: risk.Level, Environment: env, PlanExact: plan.Exact, ImpactCount: impactCount,
 		ImpactUnknown: !impactKnown, Simulated: caps.Simulated, RestrictedTargets: restricted, EnvironmentOwnedTeardown: origin == "environment_teardown"}
@@ -784,6 +792,19 @@ func (s *Service) onStalePlan(ctx context.Context, tx pgx.Tx, job *workflow.Job,
 		return s.finish(ctx, tx, job, in.ChangeID, StatusFailed, nil)
 	}
 	return s.decideOnPlan(ctx, tx, job, in, plan)
+}
+
+// outsideEnvironment counts the impacted entities that the change's environment did not create.
+func (s *Service) outsideEnvironment(ctx context.Context, tx pgx.Tx, in jobs.ChangeInput, impact *nexus.Impact) (int, error) {
+	if len(impact.Impacted) >= 200 {
+		return len(impact.Impacted), nil // cut off: assume others are affected
+	}
+	var n int
+	err := tx.QueryRow(ctx, `SELECT count(*) FROM entities e WHERE e.id = ANY($1) AND NOT EXISTS (
+		SELECT 1 FROM change_requests c, jsonb_array_elements(CASE WHEN jsonb_typeof(c.plan->'changes')='array' THEN c.plan->'changes' ELSE '[]'::jsonb END) pc
+		WHERE c.environment_id = (SELECT environment_id FROM change_requests WHERE id=$2) AND c.status='succeeded' AND c.connection_id=e.connection_id
+		  AND pc->>'action'='create' AND pc->>'provider_ref'=e.provider_ref)`, impactIDs(impact), in.ChangeID).Scan(&n)
+	return n, err
 }
 
 func (s *Service) unknownDelay(i int) time.Duration {

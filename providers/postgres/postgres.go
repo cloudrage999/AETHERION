@@ -301,6 +301,7 @@ func (p *Provider) Discover(ctx context.Context, c provider.Connection) (*provid
 		// The configured database is always inspected, however many others the server has.
 		if d.name != pc.database && (!pc.all || others >= p.MaxDatabases-1) {
 			skipped = append(skipped, d.name)
+			obs.NotRead("", provider.Scope{Under: dref + "/"})
 			continue
 		}
 		var dconn *pgx.Conn
@@ -310,7 +311,7 @@ func (p *Provider) Discover(ctx context.Context, c provider.Connection) (*provid
 			others++
 			dconn, _, err = p.connect(ctx, c, d.name)
 			if err != nil {
-				obs.Warnings = append(obs.Warnings, fmt.Sprintf("database %s not inspected: %v", d.name, err))
+				obs.NotRead(fmt.Sprintf("database %s not inspected: %v", d.name, err), provider.Scope{Under: dref + "/"})
 				skipped = append(skipped, d.name)
 				continue
 			}

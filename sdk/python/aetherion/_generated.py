@@ -3365,7 +3365,7 @@ class _Operations:
         return self.request("PUT", f"/orgs/{_q(org, safe='')}/change-policies/{_q(id, safe='')}", query, body)
 
     def update_connection(self, org, id, query=None, body=None):
-        """Rename, re-tier, re-scope or change management mode (PATCH /orgs/{org}/connections/{id})"""
+        """Rename, re-tier, re-scope, edit settings, schedule discovery or change management mode (PATCH /orgs/{org}/connections/{id})"""
         return self.request("PATCH", f"/orgs/{_q(org, safe='')}/connections/{_q(id, safe='')}", query, body)
 
     def update_data_profile(self, org, id, query=None, body=None):

@@ -183,7 +183,7 @@ func (p *Provider) Discover(ctx context.Context, conn provider.Connection) (*pro
 		}
 		rows.Close()
 	} else {
-		o.Warnings = append(o.Warnings, "pluggable databases not readable with this user")
+		o.NotRead("pluggable databases not readable with this user", provider.Scope{Type: "oracle.pdb"})
 	}
 	rows, err := d.QueryContext(ctx, `SELECT t.tablespace_name, t.status, t.contents, NVL((SELECT SUM(bytes) FROM dba_data_files f WHERE f.tablespace_name=t.tablespace_name),0)
 		FROM dba_tablespaces t ORDER BY 1`)
@@ -223,7 +223,7 @@ func (p *Provider) Discover(ctx context.Context, conn provider.Connection) (*pro
 	rows, err = d.QueryContext(ctx, `SELECT t.owner, t.table_name, NVL(t.num_rows,-1), NVL(t.tablespace_name,'') FROM dba_tables t JOIN dba_users u ON u.username=t.owner
 		WHERE u.oracle_maintained='N' AND t.nested='NO' AND t.secondary='N' ORDER BY 1,2 FETCH FIRST 5001 ROWS ONLY`)
 	if err != nil {
-		o.Warnings = append(o.Warnings, "tables not readable with this user")
+		o.NotRead("tables not readable with this user", provider.Scope{Type: "oracle.table"})
 		return o, nil
 	}
 	n := 0
@@ -235,7 +235,7 @@ func (p *Provider) Discover(ctx context.Context, conn provider.Connection) (*pro
 			return nil, err
 		}
 		if n++; n > 5000 {
-			o.Warnings = append(o.Warnings, "tables discovered for the first 5000 only")
+			o.NotRead("tables discovered for the first 5000 only", provider.Scope{Type: "oracle.table"})
 			break
 		}
 		state := map[string]any{}

@@ -230,6 +230,9 @@ func (p *Provider) Discover(ctx context.Context, cn provider.Connection) (*provi
 		return nil, err
 	}
 	nrepo, nprot := 0, 0
+	if len(orgs) >= 50 {
+		o.NotRead("organizations discovered for the first 50 only", provider.Scope{Under: root + "/"})
+	}
 	for _, og := range orgs {
 		if !allowedOrg(cn, og.Name) {
 			continue
@@ -240,6 +243,9 @@ func (p *Provider) Discover(ctx context.Context, cn provider.Connection) (*provi
 		var repos []repo
 		if _, err := c.Do(ctx, "GET", api+"/orgs/"+url.PathEscape(og.Name)+"/repos?limit=100", nil, &repos); err != nil {
 			return nil, err
+		}
+		if len(repos) >= 50 { // the server may cap a page at 50
+			o.NotRead("repositories of "+og.Name+" may be cut off at one page", provider.Scope{Under: oref + "/"})
 		}
 		for _, r := range repos {
 			nrepo++

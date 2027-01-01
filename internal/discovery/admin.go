@@ -7,6 +7,8 @@ import (
 	"strings"
 
 	"github.com/jackc/pgx/v5"
+
+	"github.com/aetherion/aetherion/internal/secrets"
 )
 
 // ErrRetired is returned when work is requested against a retired connection.
@@ -20,17 +22,19 @@ type AdminError struct {
 
 func (e *AdminError) Error() string { return e.Msg }
 
-// Patch is a partial connection update. Secrets are never patched here: the secret
-// reference is rotated through the credentials broker.
+// Patch is a partial connection update. It carries a reference to a secret, never a secret.
 type Patch struct {
 	Name           *string         `json:"name,omitempty"`
 	Tier           *string         `json:"tier,omitempty"`
 	ManagementMode *string         `json:"management_mode,omitempty"`
 	ProjectID      *string         `json:"project_id,omitempty"`
 	Config         *map[string]any `json:"config,omitempty"`
+	SecretRef      *string         `json:"secret_ref,omitempty"`
 	// Site moves the connection to the edge agents of a site; "" makes it central again.
 	// It applies to jobs queued from then on.
 	Site *string `json:"site,omitempty"`
+	// DiscoverEveryMinutes changes the discovery schedule; 0 turns it off.
+	DiscoverEveryMinutes *int `json:"discover_every_minutes,omitempty"`
 }
 
 // SiteRe is the syntax of a site name.
@@ -78,10 +82,27 @@ func (s *Service) Update(ctx context.Context, tx pgx.Tx, id string, p Patch) (*C
 		for k := range *p.Config {
 			lk := strings.ToLower(k)
 			if strings.Contains(lk, "password") || strings.Contains(lk, "secret") || strings.Contains(lk, "token") {
-				return nil, &AdminError{"invalid", "config must not contain secret material; use the credentials broker"}
+				return nil, &AdminError{"invalid", "config must not contain secret material; use secret_ref"}
+			}
+		}
+		if prov, ok := s.Registry.Get(c.Provider); ok {
+			if err := prov.ValidateConfig(*p.Config); err != nil {
+				return nil, &AdminError{"invalid", err.Error()}
 			}
 		}
 		c.Config = *p.Config
+	}
+	if p.SecretRef != nil {
+		if !secrets.ValidRef(*p.SecretRef) {
+			return nil, &AdminError{"invalid", "secret_ref must be local:<name>, env:AETHER_SECRET_<NAME>, vault:<path> or plugin:<name>:<path>"}
+		}
+		var tenant string
+		if err := tx.QueryRow(ctx, `UPDATE connections SET secret_ref=$2 WHERE id=$1 RETURNING tenant_id::text`, id, *p.SecretRef).Scan(&tenant); err != nil {
+			return nil, err
+		}
+		if err := secrets.CheckRef(ctx, tx, tenant, *p.SecretRef); err != nil {
+			return nil, err
+		}
 	}
 	if p.Site != nil {
 		switch {
@@ -91,6 +112,16 @@ func (s *Service) Update(ctx context.Context, tx pgx.Tx, id string, p Patch) (*C
 			c.Site = p.Site
 		default:
 			return nil, &AdminError{"invalid", "site must be 1-63 lowercase letters, digits or '-'"}
+		}
+	}
+	if p.DiscoverEveryMinutes != nil {
+		n := *p.DiscoverEveryMinutes
+		if n != 0 && (n < 5 || n > 43200) {
+			return nil, &AdminError{"invalid", "discover_every_minutes must be 0 (off) or 5 to 43200"}
+		}
+		if _, err := tx.Exec(ctx, `UPDATE connections SET discover_every_minutes=$2::int,
+			next_discovery_at=CASE WHEN last_discovery_at IS NOT NULL THEN greatest(now(), last_discovery_at + $2::int * interval '1 minute') ELSE next_discovery_at END WHERE id=$1`, id, n); err != nil {
+			return nil, err
 		}
 	}
 	_, err = tx.Exec(ctx, `UPDATE connections SET name=$2,tier=$3,management_mode=$4,project_id=$5,config=$6,site=$7,updated_at=now() WHERE id=$1`,

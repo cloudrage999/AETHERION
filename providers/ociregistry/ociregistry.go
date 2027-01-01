@@ -241,13 +241,16 @@ func (p *Provider) Discover(ctx context.Context, cn provider.Connection) (*provi
 			return nil, err
 		}
 		if resp.StatusCode != 200 {
-			o.Warnings = append(o.Warnings, "the registry does not allow listing repositories; set repositories in the connection")
+			o.NotRead("the registry does not allow listing repositories; set repositories in the connection", provider.Scope{Type: "oci.repository"})
 		} else {
 			var cat struct {
 				Repositories []string `json:"repositories"`
 			}
 			_ = json.Unmarshal(b, &cat)
 			repos = cat.Repositories
+			if len(repos) >= 200 {
+				o.NotRead("repositories discovered for the first 200 only", provider.Scope{Type: "oci.repository"})
+			}
 		}
 	}
 	for _, repo := range repos {
@@ -257,7 +260,7 @@ func (p *Provider) Discover(ctx context.Context, cn provider.Connection) (*provi
 		rref := root + "/" + repo
 		resp, b, err := c.do(ctx, "GET", "/v2/"+repo+"/tags/list?n=100", pull(repo), "", nil, "")
 		if err != nil || resp.StatusCode != 200 {
-			o.Warnings = append(o.Warnings, "tags of "+repo+" not readable")
+			o.NotRead("tags of "+repo+" not readable", provider.Scope{Type: "oci.repository", Under: rref})
 			continue
 		}
 		var tl struct {

@@ -5882,7 +5882,7 @@ func (c *Client) UpdateChangePolicy(ctx context.Context, org string, id string, 
 	return c.Do(ctx, "PUT", "/orgs/"+url.PathEscape(org)+"/change-policies/"+url.PathEscape(id)+"", query, body)
 }
 
-// UpdateConnection: Rename, re-tier, re-scope or change management mode
+// UpdateConnection: Rename, re-tier, re-scope, edit settings, schedule discovery or change management mode
 //
 // PATCH /orgs/{org}/connections/{id}
 func (c *Client) UpdateConnection(ctx context.Context, org string, id string, query url.Values, body any) (*Response, error) {

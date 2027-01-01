@@ -109,7 +109,7 @@ func (p *Provider) Discover(ctx context.Context, cn provider.Connection) (*provi
 	svcs := map[string]*agg{}
 	for i, s := range res.Data {
 		if i >= 5000 {
-			o.Warnings = append(o.Warnings, "more than 5000 series; discovery truncated")
+			o.NotRead("more than 5000 series; discovery truncated", provider.Scope{Type: "loki.service"})
 			break
 		}
 		name := serviceOf(s)

@@ -120,7 +120,7 @@ func (p *Provider) Discover(ctx context.Context, cn provider.Connection) (*provi
 	for _, z := range c.zones {
 		serial, err := soa(ctx, c.address, z)
 		if err != nil {
-			o.Warnings = append(o.Warnings, z+": "+err.Error())
+			o.NotRead(z+": "+err.Error(), provider.Scope{Type: "dns.zone", Under: root + "/" + z})
 			continue
 		}
 		ref := root + "/" + z

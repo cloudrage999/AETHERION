@@ -246,7 +246,7 @@ func (p *Provider) Discover(ctx context.Context, cn provider.Connection) (*provi
 		}
 		for i, rs := range z.RRsets {
 			if i >= 5000 {
-				o.Warnings = append(o.Warnings, zz.Name+": only the first 5000 record sets are listed")
+				o.NotRead(zz.Name+": only the first 5000 record sets are listed", provider.Scope{Under: zref + "/"})
 				break
 			}
 			ref := zref + "/" + rs.Name + "/" + rs.Type

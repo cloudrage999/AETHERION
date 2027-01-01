@@ -234,7 +234,7 @@ func (p *Provider) Discover(ctx context.Context, cn provider.Connection) (*provi
 		}
 		vs, err := versions(ctx, c, m.Name)
 		if err != nil {
-			o.Warnings = append(o.Warnings, "versions of "+m.Name+" not readable")
+			o.NotRead("versions of "+m.Name+" not readable", provider.Scope{Under: mref + "/version/"})
 		}
 		latest := ""
 		if len(vs) > 0 {

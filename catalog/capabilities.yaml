@@ -1065,6 +1065,10 @@ domains:
         evidence:
           - "internal/api/memory_e2e_test.go#TestEngineeringMemory"
           - "internal/memory/detect.go"
+          - "docs/guides/inventory-freshness-and-impact.md"
+          - "internal/api/inventory_integrity_e2e_test.go#TestUnreadPartsAreNotMissing"
+          - "internal/api/inventory_integrity_e2e_test.go#TestScheduledDiscoveryAndConnectionEdit"
+          - "internal/api/inventory_integrity_e2e_test.go#TestPostgresDiscoveryNamesWhatItLeftOut"
         notes: "Register of known unknowns: failed, stale or never-run discovery, failing metric sources, unowned entity types, low-confidence relationships and services not mapped to inventory, plus manual entries; automatic ones resolve when the gap closes."
       - id: CAP-RES-013
         title: "Full canonical entity coverage (Organization..Evidence, AI Model, GPU Resource, Dataset, Contract Reference)"
@@ -6186,6 +6190,8 @@ domains:
         airgap: full
         evidence:
           - "internal/api/e2e_test.go#TestVerticalSlice"
+          - "docs/guides/inventory-freshness-and-impact.md"
+          - "internal/api/inventory_integrity_e2e_test.go#TestBlastRadiusFollowsAllImpactAndStaysBounded"
         notes: "Path confidence is the product of edge confidences; low-confidence paths flagged."
       - id: CAP-NEX-005
         title: "Change Intelligence: compatibility analysis"

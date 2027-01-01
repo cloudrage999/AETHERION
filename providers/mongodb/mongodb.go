@@ -195,7 +195,7 @@ func (p *Provider) Discover(ctx context.Context, cn provider.Connection) (*provi
 		rel(ref, dref, "contains")
 		cols, err := cl.Database(d.Name).ListCollectionNames(ctx, bson.D{})
 		if err != nil {
-			o.Warnings = append(o.Warnings, "collections of "+d.Name+" not readable")
+			o.NotRead("collections of "+d.Name+" not readable", provider.Scope{Under: dref + "/"})
 			continue
 		}
 		for _, col := range cols {

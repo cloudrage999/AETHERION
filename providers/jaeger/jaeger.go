@@ -90,7 +90,7 @@ func (p *Provider) Discover(ctx context.Context, cn provider.Connection) (*provi
 	sort.Strings(svcs.Data)
 	for i, s := range svcs.Data {
 		if i >= 500 {
-			o.Warnings = append(o.Warnings, "more than 500 services; discovery truncated")
+			o.NotRead("more than 500 services; discovery truncated", provider.Scope{Type: "jaeger.service"})
 			break
 		}
 		var ops struct {
@@ -121,7 +121,7 @@ func (p *Provider) Discover(ctx context.Context, cn provider.Connection) (*provi
 	}
 	end := time.Now().UnixMilli()
 	if _, err := c.Do(ctx, "GET", "/api/dependencies?endTs="+strconv.FormatInt(end, 10)+"&lookback="+strconv.FormatInt(look.Milliseconds(), 10), nil, &deps); err != nil {
-		o.Warnings = append(o.Warnings, "dependencies not readable")
+		o.NotRead("dependencies not readable", provider.Scope{Relationship: "calls"})
 	}
 	for _, d := range deps.Data {
 		if d.Parent == d.Child {

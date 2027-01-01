@@ -926,6 +926,9 @@ func (s *Server) updateConnection(w http.ResponseWriter, r *http.Request) {
 		if c, err = s.Discovery.Update(r.Context(), tx, id, in); err != nil {
 			return err
 		}
+		if in.SecretRef != nil {
+			in.SecretRef = new("changed") // the audit log is read by more people than may see references
+		}
 		return s.auditTx(r, tx, t, "connection.update", "connection:"+id, map[string]any{"patch": in})
 	}); err != nil {
 		httpx.Fail(w, r, mapErr(err))

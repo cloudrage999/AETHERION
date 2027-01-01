@@ -219,7 +219,7 @@ func (p *Provider) Discover(ctx context.Context, conn provider.Connection) (*pro
 		}
 		rows.Close()
 	} else {
-		o.Warnings = append(o.Warnings, "accounts not readable with this login")
+		o.NotRead("accounts not readable with this login", provider.Scope{Type: "mysql.account"})
 	}
 	return o, nil
 }

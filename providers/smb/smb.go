@@ -189,7 +189,7 @@ func (p *Provider) Discover(ctx context.Context, conn provider.Connection) (*pro
 	var files, bytes int64
 	for i, e := range entries {
 		if i >= 1000 {
-			o.Warnings = append(o.Warnings, "more than 1000 entries; discovery truncated")
+			o.NotRead("more than 1000 entries; discovery truncated", provider.Scope{Type: "file.directory"})
 			break
 		}
 		if e.IsDir() {

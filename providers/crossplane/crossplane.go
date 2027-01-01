@@ -240,7 +240,7 @@ func (p *Provider) Discover(ctx context.Context, cn provider.Connection) (*provi
 		}
 		items, err := k.c.List(ctx, kubeapi.Path(x.group+"/"+x.version, "", x.plural, ""))
 		if err != nil {
-			o.Warnings = append(o.Warnings, "cannot list "+x.plural+": "+err.Error())
+			o.NotRead("cannot list "+x.plural+": "+err.Error(), provider.Scope{Type: "crossplane.composite", Under: root + "/" + x.group + "/" + x.kind + "/"})
 			continue
 		}
 		for _, it := range items {

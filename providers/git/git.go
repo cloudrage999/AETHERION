@@ -300,7 +300,7 @@ func (p *Provider) Discover(ctx context.Context, cn provider.Connection) (*provi
 		}
 		refs, err := s.refs(ctx, repo, false)
 		if err != nil {
-			o.Warnings = append(o.Warnings, repo+": "+err.Error())
+			o.NotRead(repo+": "+err.Error(), provider.Scope{Type: "git.repository", Under: root + "/" + repo})
 			continue
 		}
 		branches, tags := 0, 0
