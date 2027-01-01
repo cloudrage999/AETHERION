@@ -893,6 +893,8 @@ domains:
         airgap: full
         evidence:
           - "internal/api/e2e_test.go#TestVerticalSlice"
+          - "internal/change/freeze.go"
+          - "internal/api/operate_e2e_test.go#TestChangeFreezeHoldsForSeniorApproval"
         notes: "Destructive and production changes require plan, blast radius and approval; unknown destructive targets are denied."
       - id: CAP-SEC-029
         title: "Data classification and retention policies"
@@ -2547,6 +2549,9 @@ domains:
         airgap: full
         evidence:
           - "web/e2e/workspace.spec.ts"
+          - "internal/attention/attention.go"
+          - "internal/api/operate_e2e_test.go#TestAttentionInbox"
+          - "docs/guides/daily-operations.md"
         notes: "The enterprise workspace (command center, inventory, graph, connections, changes, migrations, governance, costs, evidence, audit, compliance, environments, blueprints, resources, catalog, providers, settings) loads in a real browser without page errors, console errors or error boxes. The browser test found and fixed a Providers page crash on providers without operations."
       - id: CAP-UXW-002
         title: "Startup workspace (idea intake, requirements, architecture wizard, blueprints, budget, CI/CD, deployment, readiness)"

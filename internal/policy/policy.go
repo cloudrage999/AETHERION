@@ -422,14 +422,14 @@ var seniorRoles = []string{"admin", "owner"}
 func (s *Service) Apply(ctx context.Context, tx pgx.Tx, tenantID string, in authz.ChangeInput, d authz.ChangeDecision) authz.ChangeDecision {
 	rows, err := tx.Query(ctx, `SELECT `+cols+` FROM change_policies WHERE tenant_id=$1 AND enabled ORDER BY name`, tenantID)
 	if err != nil {
-		return hold(d, "rego", "custom policies could not be loaded: "+err.Error())
+		return Hold(d, "rego", "custom policies could not be loaded: "+err.Error())
 	}
 	var ps []Policy
 	for rows.Next() {
 		p, err := scan(rows)
 		if err != nil {
 			rows.Close()
-			return hold(d, "rego", "custom policies could not be loaded: "+err.Error())
+			return Hold(d, "rego", "custom policies could not be loaded: "+err.Error())
 		}
 		ps = append(ps, *p)
 	}
@@ -451,7 +451,7 @@ func (s *Service) Apply(ctx context.Context, tx pgx.Tx, tenantID string, in auth
 				d.Reasons = append(d.Reasons, authz.Reason{Rule: rule, Effect: "info", Message: "audit-mode policy failed: " + err.Error()})
 				continue
 			}
-			d = hold(d, rule, "policy failed to evaluate, change held for admin approval: "+err.Error())
+			d = Hold(d, rule, "policy failed to evaluate, change held for admin approval: "+err.Error())
 			continue
 		}
 		for _, m := range o.Info {
@@ -478,7 +478,8 @@ func (s *Service) Apply(ctx context.Context, tx pgx.Tx, tenantID string, in auth
 	return d
 }
 
-func hold(d authz.ChangeDecision, rule, msg string) authz.ChangeDecision {
+// Hold requires the approval of an admin or owner.
+func Hold(d authz.ChangeDecision, rule, msg string) authz.ChangeDecision {
 	d = escalate(d, seniorRoles, 1)
 	d.Reasons = append(d.Reasons, authz.Reason{Rule: rule, Effect: authz.EffectRequireApproval, Message: msg})
 	return d

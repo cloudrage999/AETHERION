@@ -3,9 +3,11 @@ import { createBrowserRouter, Navigate, Outlet } from "react-router";
 import { Layout } from "./components/Layout";
 import { Spinner } from "./components/ui";
 import { useAuth } from "./lib/auth";
+import { FirstOrganization } from "./pages/FirstOrganization";
 import { LoginPage } from "./pages/Login";
 
 const Dashboard = lazy(() => import("./pages/Dashboard"));
+const AttentionPage = lazy(() => import("./pages/Attention"));
 const Changes = lazy(() => import("./pages/Changes"));
 const ChangeDetail = lazy(() => import("./pages/ChangeDetail"));
 const GraphPage = lazy(() => import("./pages/Graph"));
@@ -50,7 +52,7 @@ function RequireAuth() {
 function Home() {
   const { me } = useAuth();
   const first = me?.orgs[0];
-  return first ? <Navigate to={`/orgs/${first.slug}`} replace /> : <div className="p-10 text-ink-300">No organizations.</div>;
+  return first ? <Navigate to={`/orgs/${first.slug}`} replace /> : <FirstOrganization />;
 }
 
 const s = (el: ReactNode) => <Suspense fallback={<Spinner />}>{el}</Suspense>;
@@ -66,6 +68,7 @@ export const router = createBrowserRouter([
         element: <Layout />,
         children: [
           { index: true, element: s(<Dashboard />) },
+          { path: "attention", element: s(<AttentionPage />) },
           { path: "changes", element: s(<Changes />) },
           { path: "extensions", element: s(<ExtensionsPage />) },
           { path: "provider-workspace", element: s(<ProviderWorkspacePage />) },

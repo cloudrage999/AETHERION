@@ -402,6 +402,7 @@ docs/           vision, ADRs, architecture, security, guides, generated catalog
 - [External event bus (Kafka, NATS)](docs/guides/event-bus.md)
 - [SDKs (Go, Python, TypeScript)](docs/guides/sdks.md)
 - [Accounts and shared secrets](docs/guides/accounts-and-shared-secrets.md)
+- [What needs attention, and change freezes](docs/guides/daily-operations.md)
 - [Inventory freshness and impact analysis](docs/guides/inventory-freshness-and-impact.md)
 - [Change approvals and outcomes](docs/guides/change-approvals.md)
 - [Change policies in Rego (OPA)](docs/guides/change-policies.md)

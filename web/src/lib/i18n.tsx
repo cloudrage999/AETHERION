@@ -21,6 +21,7 @@ const fa: Record<string, string> = {
   Compliance: "انطباق", "Supply Chain": "زنجیرهٔ تأمین", "Resource Graph": "گراف منابع", Inventory: "موجودی",
   Connections: "اتصال‌ها", Governance: "حاکمیت", Evidence: "شواهد", "Audit Log": "گزارش ممیزی", Providers: "ارائه‌دهندگان",
   "Capability Catalog": "کاتالوگ قابلیت‌ها", Settings: "تنظیمات",
+  "Needs attention": "نیازمند توجه",
   // shell
   "Search entities, jump to…": "جست‌وجوی موجودیت‌ها، رفتن به…", "Sign out": "خروج", Live: "زنده", Connecting: "در حال اتصال",
   Offline: "قطع", "AI off": "هوش مصنوعی خاموش", Language: "زبان", "Loading…": "در حال بارگذاری…",
@@ -36,6 +37,10 @@ const fa: Record<string, string> = {
   "Awaiting approval": "در انتظار تأیید", "Verified changes": "تغییرات تأییدشده", Unsuccessful: "ناموفق",
   "Recent changes": "تغییرات اخیر", "View all": "مشاهدهٔ همه", types: "نوع", "in the resource graph": "در گراف منابع",
   "changes need a decision": "تغییر نیازمند تصمیم", "failed, denied or unverified": "ناموفق، ردشده یا تأییدنشده", "in flight": "در جریان",
+  // needs attention
+  "Your decisions": "تصمیم‌های شما", "Failed or uncertain": "ناموفق یا نامشخص", "Waiting for others": "در انتظار دیگران",
+  "Nothing needs your attention": "چیزی نیازمند توجه شما نیست",
+  "What waits for you, what went wrong, and what others still have to decide.": "آنچه در انتظار شماست، آنچه درست پیش نرفته و آنچه دیگران باید درباره‌اش تصمیم بگیرند.",
 };
 
 const dicts: Record<Locale, Record<string, string>> = { en: {}, fa };

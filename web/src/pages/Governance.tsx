@@ -7,6 +7,7 @@ import { api } from "@/lib/api";
 import { dateTime, timeAgo } from "@/lib/format";
 import { useOrg } from "@/lib/org";
 import type { Change, Classification, DriftProposal, GraphHealth, Page, RetentionPolicy } from "@/lib/types";
+import { FreezeCard } from "@/components/Freezes";
 import { Badge, Button, Card, cx, Empty, ErrorBox, Mono, PageHeader, Spinner } from "@/components/ui";
 
 export const CLASSES: Classification[] = ["public", "internal", "confidential", "restricted"];
@@ -22,6 +23,7 @@ export default function GovernancePage() {
       <PageHeader icon={<ShieldCheck className="size-5" />} title="Governance"
         subtitle="How fresh the graph is, how much of it has an owner and a classification, where reality has drifted from intent, and how long observation history is kept." />
       <HealthCard />
+      <FreezeCard />
       <DriftCard />
       <RetentionCard />
     </div>

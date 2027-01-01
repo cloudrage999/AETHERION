@@ -842,6 +842,13 @@ func (c *Client) CreateChange(ctx context.Context, org string, query url.Values,
 	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/changes", query, body)
 }
 
+// CreateChangeFreeze: Declare a change freeze of up to 90 days; until it ends, changes need an admin or owner who says why they cannot wait
+//
+// POST /orgs/{org}/change-freezes
+func (c *Client) CreateChangeFreeze(ctx context.Context, org string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/change-freezes", query, body)
+}
+
 // CreateChangePolicy: Create a Rego change policy; it is compiled and its tests must pass before it is saved
 //
 // POST /orgs/{org}/change-policies
@@ -1792,6 +1799,13 @@ func (c *Client) EditComment(ctx context.Context, org string, id string, query u
 // PUT /orgs/{org}/incidents/{id}/postmortem
 func (c *Client) EditPostmortem(ctx context.Context, org string, id string, query url.Values, body any) (*Response, error) {
 	return c.Do(ctx, "PUT", "/orgs/"+url.PathEscape(org)+"/incidents/"+url.PathEscape(id)+"/postmortem", query, body)
+}
+
+// EndChangeFreeze: End a freeze before its time, with a reason
+//
+// POST /orgs/{org}/change-freezes/{id}/end
+func (c *Client) EndChangeFreeze(ctx context.Context, org string, id string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/change-freezes/"+url.PathEscape(id)+"/end", query, body)
 }
 
 // EntityHistory: Bitemporal version history of an entity
@@ -3208,6 +3222,13 @@ func (c *Client) ListAttachments(ctx context.Context, org string, key string, qu
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/work/items/"+url.PathEscape(key)+"/attachments", query, nil)
 }
 
+// ListAttention: What waits for the caller: decisions they may take (decide), their requests others decide (waiting), failures and unknown outcomes (fix). Sources they may not read are left out
+//
+// GET /orgs/{org}/attention
+func (c *Client) ListAttention(ctx context.Context, org string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/attention", query, nil)
+}
+
 // ListAudit: Audit entries, newest first
 //
 // GET /orgs/{org}/audit
@@ -3325,6 +3346,13 @@ func (c *Client) ListCells(ctx context.Context, query url.Values) (*Response, er
 // GET /orgs/{org}/certificates
 func (c *Client) ListCertificates(ctx context.Context, org string, query url.Values) (*Response, error) {
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/certificates", query, nil)
+}
+
+// ListChangeFreezes: Change freezes: scheduled, active and past
+//
+// GET /orgs/{org}/change-freezes
+func (c *Client) ListChangeFreezes(ctx context.Context, org string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/change-freezes", query, nil)
 }
 
 // ListChangePolicies: Organization change policies written in Rego

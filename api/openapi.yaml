@@ -5370,6 +5370,58 @@ paths:
       requestBody: { content: { application/json: { schema: { type: object } } } }
       responses:
         "200": { description: OK }
+  /orgs/{org}/attention:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      operationId: listAttention
+      tags: [orgs]
+      summary: "What waits for the caller: decisions they may take (decide), their requests others decide (waiting), failures and unknown outcomes (fix). Sources they may not read are left out"
+      x-permission: org:read
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Attention" } } } }
+  /orgs/{org}/change-freezes:
+    parameters: [{ $ref: "#/components/parameters/org" }]
+    get:
+      operationId: listChangeFreezes
+      tags: [policies]
+      summary: "Change freezes: scheduled, active and past"
+      x-permission: change:read
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: object, properties: { items: { type: array, items: { $ref: "#/components/schemas/ChangeFreeze" } } } } } } }
+    post:
+      operationId: createChangeFreeze
+      tags: [policies]
+      summary: "Declare a change freeze of up to 90 days; until it ends, changes need an admin or owner who says why they cannot wait"
+      x-permission: policy:manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, reason, ends_at]
+              properties:
+                name: { type: string, maxLength: 120 }
+                reason: { type: string, maxLength: 1000 }
+                environments: { type: array, items: { type: string }, description: Empty for all }
+                starts_at: { type: string, format: date-time, description: Now if left out }
+                ends_at: { type: string, format: date-time }
+      responses:
+        "201": { description: Declared, content: { application/json: { schema: { $ref: "#/components/schemas/ChangeFreeze" } } } }
+        "400": { $ref: "#/components/responses/Error" }
+  /orgs/{org}/change-freezes/{id}/end:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    post:
+      operationId: endChangeFreeze
+      tags: [policies]
+      summary: "End a freeze before its time, with a reason"
+      x-permission: policy:manage
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [reason], properties: { reason: { type: string } } } } }
+      responses:
+        "200": { description: Ended, content: { application/json: { schema: { $ref: "#/components/schemas/ChangeFreeze" } } } }
+        "409": { $ref: "#/components/responses/Error" }
   /orgs/{org}/change-policies:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
@@ -8735,6 +8787,46 @@ components:
         updated_at: { type: string, format: date-time }
         timeline: { type: array, items: { type: object, properties: { from: { type: string }, to: { type: string }, actor: { type: string }, note: { type: string }, at: { type: string, format: date-time } } } }
         approvals: { type: array, items: { type: object, properties: { decided_by: { type: string }, email: { type: string }, decision: { type: string }, comment: { type: string }, decided_at: { type: string, format: date-time }, plan_digest: { type: string }, invalidated_at: { type: string, format: date-time, description: "Set when the approved plan went stale; the decision no longer counts." } } } }
+    Attention:
+      type: object
+      properties:
+        decide: { type: integer }
+        waiting: { type: integer }
+        fix: { type: integer }
+        groups:
+          type: array
+          items:
+            type: object
+            properties:
+              source: { type: string }
+              kind: { type: string, enum: [decide, waiting, fix] }
+              label: { type: string }
+              total: { type: integer }
+              items:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id: { type: string }
+                    title: { type: string }
+                    detail: { type: string }
+                    since: { type: string, format: date-time }
+                    link: { type: string, description: Console path below the organization }
+    ChangeFreeze:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        reason: { type: string }
+        environments: { type: array, items: { type: string } }
+        starts_at: { type: string, format: date-time }
+        ends_at: { type: string, format: date-time }
+        created_by: { type: string }
+        created_at: { type: string, format: date-time }
+        ended_at: { type: string, format: date-time }
+        ended_by: { type: string }
+        end_reason: { type: string }
+        state: { type: string, enum: [scheduled, active, over, ended] }
     SecretGrant:
       type: object
       properties:

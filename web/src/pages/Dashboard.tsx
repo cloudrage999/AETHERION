@@ -8,6 +8,7 @@ import { useLive } from "@/lib/live";
 import { useOrg } from "@/lib/org";
 import { useI18n } from "@/lib/i18n";
 import type { AuditVerify, Change, Page, Summary } from "@/lib/types";
+import { AttentionCard } from "@/pages/Attention";
 import { BarList } from "@/components/BarList";
 import { Badge, Card, ConfidenceBar, Empty, ErrorBox, Mono, PageHeader, RiskBadge, SimulatedBadge, Spinner, Stat, StatusBadge } from "@/components/ui";
 
@@ -45,6 +46,8 @@ export default function Dashboard() {
         <Stat label={tr("Verified changes")} value={num(t.changes_succeeded)} icon={<CheckCircle2 className="size-4" />} tone="success" hint={`${num(t.changes_in_flight)} ${tr("in flight")}`} to={`${base}/changes?status=succeeded`} />
         <Stat label={tr("Unsuccessful")} value={num(t.changes_unsuccessful)} icon={<XCircle className="size-4" />} tone="danger" hint={tr("failed, denied or unverified")} to={`${base}/changes`} />
       </div>
+
+      <AttentionCard />
 
       <div className="grid gap-6 xl:grid-cols-3">
         <Card

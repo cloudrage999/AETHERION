@@ -1,12 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, KeyRound, Plug, Plus, RefreshCw } from "lucide-react";
+import { Check, KeyRound, Pencil, Plug, Plus, RefreshCw } from "lucide-react";
 import { useState } from "react";
 import { useSearchParams } from "react-router";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
-import { timeAgo } from "@/lib/format";
+import { dateTime, timeAgo } from "@/lib/format";
 import { useOrg } from "@/lib/org";
 import type { Connection, Page, Provider } from "@/lib/types";
+import { ConnectionEdit } from "@/components/ConnectionEdit";
 import { Modal } from "@/components/Modal";
 import { cleanParams, ParamForm } from "@/components/ParamForm";
 import { Badge, Button, Card, cx, Empty, ErrorBox, Mono, PageHeader, SimulatedBadge, Spinner, StatusBadge } from "@/components/ui";
@@ -24,6 +25,7 @@ export default function Connections() {
     },
     onError: (e: Error) => toast.error(e.message),
   });
+  const [editing, setEditing] = useState<Connection | null>(null);
   const open = sp.get("new") === "1";
   const setOpen = (v: boolean) => {
     const n = new URLSearchParams(sp);
@@ -59,23 +61,34 @@ export default function Connections() {
                 {c.tier === "production" && <Badge tone="danger">production</Badge>}
                 {c.has_secret && <Badge tone="info"><KeyRound className="size-3" /> credential ref</Badge>}
               </div>
-              {c.status_detail && <p className="mt-3 text-[12px] text-rose-300">{c.status_detail}</p>}
+              {c.last_error && <p className="mt-3 line-clamp-4 break-words text-[12px] text-rose-300" title={c.last_error}>{c.last_error}</p>}
+              {!!c.warnings?.length && (
+                <details className="mt-3 text-[12px] text-amber-200">
+                  <summary className="cursor-pointer">Read only in part: {c.warnings.length} {c.warnings.length === 1 ? "note" : "notes"}</summary>
+                  <ul className="mt-1 max-h-40 space-y-1 overflow-y-auto break-words text-ink-300">{c.warnings.map((w) => <li key={w}>{w}</li>)}</ul>
+                </details>
+              )}
               <div className="mt-4 grid grid-cols-2 gap-3 border-t border-white/[0.05] pt-4 text-[12px]">
                 <div><div className="text-ink-500">Entities</div><div className="text-lg font-semibold tabular-nums text-white">{c.entity_count}</div></div>
-                <div><div className="text-ink-500">Last discovery</div><div className="mt-1 text-ink-200">{timeAgo(c.last_discovery_at)}</div></div>
+                <div><div className="text-ink-500">Last discovery</div><div className="mt-1 text-ink-200">{timeAgo(c.last_discovery_at)}</div>
+                  <div className="text-[11px] text-ink-500">{c.status === "retired" ? "retired" : c.discover_every_minutes === 0 ? "only when asked" : c.next_discovery_at ? `next ${dateTime(c.next_discovery_at)}` : "scheduled after the first"}</div></div>
               </div>
               <div className="mt-4 flex items-center justify-between">
                 <span className="text-[11px] text-ink-500">by {c.created_by}</span>
-                {can("discovery:run") && (
+                <div className="flex gap-2">
+                {can("connection:write") && c.status !== "retired" && <Button size="sm" variant="ghost" icon={<Pencil className="size-3.5" />} onClick={() => setEditing(c)}>Edit</Button>}
+                {can("discovery:run") && c.status !== "retired" && (
                   <Button size="sm" icon={<RefreshCw className={cx("size-3.5", discover.isPending && discover.variables === c.id && "animate-spin")} />} onClick={() => discover.mutate(c.id)} disabled={discover.isPending && discover.variables === c.id}>
                     Discover
                   </Button>
                 )}
+                </div>
               </div>
             </div>
           ))}
         </div>
       )}
+      {editing && <ConnectionEdit key={editing.id} c={editing} onClose={() => setEditing(null)} />}
       {open && <ConnectionWizard onClose={() => setOpen(false)} />}
     </div>
   );

@@ -1,5 +1,5 @@
 import {
-  Activity, ArrowRightLeft, Scale, Siren, BookOpenCheck, Boxes, ChevronDown, Container, DatabaseBackup, LifeBuoy, PackageSearch, Rocket, ScanSearch, TerminalSquare, LineChart, Lightbulb, BookMarked, Code2, FileCheck2, GitPullRequestArrow, LayoutDashboard, LogOut,
+  BellRing, Activity, ArrowRightLeft, Scale, Siren, BookOpenCheck, Boxes, ChevronDown, Container, DatabaseBackup, LifeBuoy, PackageSearch, Rocket, ScanSearch, TerminalSquare, LineChart, Lightbulb, BookMarked, Code2, FileCheck2, GitPullRequestArrow, LayoutDashboard, LogOut,
   Building2, Network, Package, Plug, Puzzle, ScrollText, Search, Server, Settings, ShieldCheck, Wallet, Workflow,
 } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -10,7 +10,7 @@ import { useAuth } from "@/lib/auth";
 import { LanguageSwitch, useI18n } from "@/lib/i18n";
 import { LiveProvider, useLive } from "@/lib/live";
 import { useOrg } from "@/lib/org";
-import type { Meta, Summary } from "@/lib/types";
+import type { Meta, Attention } from "@/lib/types";
 import { CommandPalette } from "./CommandPalette";
 import { Logo } from "./Logo";
 import { NotificationBell } from "./NotificationBell";
@@ -20,7 +20,8 @@ import { visibleNav } from "./navFilter";
 const nav = [
   { section: "Operate", items: [
     { to: "", label: "Command Center", icon: LayoutDashboard, end: true , perm: "org:read" },
-    { to: "changes", label: "Changes", icon: GitPullRequestArrow, badge: "approvals" as const , perm: "change:read" },
+    { to: "attention", label: "Needs attention", icon: BellRing, badge: "approvals" as const , perm: "org:read" },
+    { to: "changes", label: "Changes", icon: GitPullRequestArrow , perm: "change:read" },
     { to: "startup", label: "Startup workspace", icon: Lightbulb , perm: "project:read" },
     { to: "environments", label: "Environments", icon: Container , perm: "environment:read" },
     { to: "delivery", label: "Delivery", icon: Rocket , perm: "delivery:read" },
@@ -82,8 +83,8 @@ function Shell({ base }: { base: string }) {
   const navigate = useNavigate();
   const [palette, setPalette] = useState(false);
   const meta = useQuery({ queryKey: ["meta"], queryFn: () => api.get<Meta>("/meta"), staleTime: 300_000 });
-  const summary = useQuery({ queryKey: [slug, "summary"], queryFn: () => api.get<Summary>(`/orgs/${slug}/summary`), refetchInterval: 30_000 });
-  const approvals = summary.data?.totals.changes_awaiting_approval ?? 0;
+  const attention = useQuery({ queryKey: [slug, "attention"], queryFn: () => api.get<Attention>(`/orgs/${slug}/attention`), refetchInterval: 30_000 });
+  const approvals = attention.data?.decide ?? 0;
 
   useEffect(() => {
     const h = (e: KeyboardEvent) => {
