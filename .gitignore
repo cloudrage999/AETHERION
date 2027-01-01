@@ -43,3 +43,4 @@ sync-git.ps1
 /archlint
 web/test-results/
 web/playwright-report/
+__pycache__/

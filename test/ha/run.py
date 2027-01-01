@@ -80,8 +80,8 @@ def call(method, path, body=None, token=None, headers=None, timeout=15):
     req = urllib.request.Request(URL + path, method=method, data=None if body is None else json.dumps(body).encode(),
                                  headers={"content-type": "application/json", **({"authorization": "Bearer " + token} if token else {}), **(headers or {})})
     with urllib.request.urlopen(req, timeout=timeout) as r:
-        out = r.read()
-    return json.loads(out) if out else None
+        out, kind = r.read(), r.headers.get("content-type", "")
+    return json.loads(out) if out and kind.startswith("application/json") else out or None
 
 
 def insist(method, path, body=None, token=None, headers=None, within=120):
@@ -376,10 +376,46 @@ def check_rules(client):
     left = psql("SELECT count(*) FROM outbox WHERE delivered_at IS NULL AND occurred_at < now() - interval '1 minute'")
     if left != "0":
         problem(f"{left} events were never delivered")
+    check_logs()
+
+
+def check_logs():
     for r in REPLICAS + WORKERS:
         log = subprocess.run(["docker", "logs", box(r)], capture_output=True, text=True)
-        if re.search(r"^panic:|\bDATA RACE\b|panic recovered|fatal error:", log.stdout + log.stderr, re.M):
+        if re.search(r'^panic:|\bDATA RACE\b|"msg":"panic"|fatal error:', log.stdout + log.stderr, re.M):
             problem(f"{r} crashed:\n" + "\n".join(x for x in (log.stdout + log.stderr).splitlines() if "panic" in x or "fatal error" in x)[:1500])
+
+
+def up(slow=True):
+    """Starts the installation with a connection to the target. Returns a session and the connection."""
+    if not os.environ.get("SKIP_BUILD"):
+        for t in ("aetherd", "aeth-worker"):
+            say("build", t)
+            extra = ["--secret", "id=extra_ca,src=" + os.environ["EXTRA_CA"]] if os.environ.get("EXTRA_CA") else []
+            sh("docker", "build", "-q", *extra, "--target", t, "-t", f"aetherion/{t}:dev", ROOT)
+    sh(*COMPOSE, "up", "-d", "--wait", "--wait-timeout", "180")
+    insist("GET", "/readyz")
+    token = insist("POST", "/api/v1/auth/login", {"email": "admin@aetherion.local", "password": PASSWORD})[0]["token"]
+    if slow:
+        psql(f"CREATE FUNCTION slow() RETURNS event_trigger LANGUAGE plpgsql AS 'BEGIN PERFORM pg_sleep({APPLY_SECONDS}); END'; "
+             "CREATE EVENT TRIGGER slow ON ddl_command_start WHEN TAG IN ('CREATE SCHEMA') EXECUTE FUNCTION slow()", "target", "postgres", "postgres")
+    ref = insist("POST", "/api/v1/orgs/acme/secrets", {"name": "target", "value": PASSWORD}, token)[0]["ref"]
+    conn = insist("POST", "/api/v1/orgs/acme/connections", {"name": "target", "provider": "postgresql", "discover": True, "secret_ref": ref,
+                  "config": {"host": "target", "user": "postgres", "database": "postgres", "sslmode": "disable"}}, token)[0]["connection"]["id"]
+    return token, conn
+
+
+def down():
+    keep = os.environ.get("HA_LOGS")
+    if keep:
+        os.makedirs(keep, exist_ok=True)
+        for s in REPLICAS + WORKERS + ["postgres", "target", "lb"]:
+            with open(os.path.join(keep, s + ".log"), "w") as f:
+                subprocess.run(["docker", "logs", "-t", box(s)], stdout=f, stderr=subprocess.STDOUT)
+    if not os.environ.get("HA_KEEP"):
+        for s in REPLICAS + WORKERS:
+            subprocess.run(["docker", "unpause", box(s)], capture_output=True)
+        subprocess.run([*COMPOSE, "down", "-v", "--remove-orphans", "-t", "2"], capture_output=True)
 
 
 def main():
@@ -387,20 +423,8 @@ def main():
     for w in wanted:
         if w not in SCENARIOS:
             sys.exit(f"no scenario {w}; there are {', '.join(SCENARIOS)}")
-    if not os.environ.get("SKIP_BUILD"):
-        for t in ("aetherd", "aeth-worker"):
-            say("build", t)
-            extra = ["--secret", "id=extra_ca,src=" + os.environ["EXTRA_CA"]] if os.environ.get("EXTRA_CA") else []
-            sh("docker", "build", "-q", *extra, "--target", t, "-t", f"aetherion/{t}:dev", ROOT)
     try:
-        sh(*COMPOSE, "up", "-d", "--wait", "--wait-timeout", "180")
-        insist("GET", "/readyz")
-        token = insist("POST", "/api/v1/auth/login", {"email": "admin@aetherion.local", "password": PASSWORD})[0]["token"]
-        psql(f"CREATE FUNCTION slow() RETURNS event_trigger LANGUAGE plpgsql AS 'BEGIN PERFORM pg_sleep({APPLY_SECONDS}); END'; "
-             "CREATE EVENT TRIGGER slow ON ddl_command_start WHEN TAG IN ('CREATE SCHEMA') EXECUTE FUNCTION slow()", "target", "postgres", "postgres")
-        ref = insist("POST", "/api/v1/orgs/acme/secrets", {"name": "target", "value": PASSWORD}, token)[0]["ref"]
-        conn = insist("POST", "/api/v1/orgs/acme/connections", {"name": "target", "provider": "postgresql", "discover": True, "secret_ref": ref,
-                      "config": {"host": "target", "user": "postgres", "database": "postgres", "sslmode": "disable"}}, token)[0]["connection"]["id"]
+        token, conn = up()
         who, _ = leader()
         say("running;", who, "leads")
         client = Client(token, conn)
@@ -416,20 +440,14 @@ def main():
     except Exception as e:  # noqa: BLE001 - the stack is always removed, and the reason shown
         problem(f"{type(e).__name__}: {e}")
     finally:
-        keep = os.environ.get("HA_LOGS")
-        if keep:
-            os.makedirs(keep, exist_ok=True)
-            for s in REPLICAS + WORKERS + ["postgres", "target", "lb"]:
-                with open(os.path.join(keep, s + ".log"), "w") as f:
-                    subprocess.run(["docker", "logs", "-t", box(s)], stdout=f, stderr=subprocess.STDOUT)
-        if not os.environ.get("HA_KEEP"):
-            for s in REPLICAS + WORKERS:
-                subprocess.run(["docker", "unpause", box(s)], capture_output=True)
-            subprocess.run([*COMPOSE, "down", "-v", "--remove-orphans", "-t", "2"], capture_output=True)
-    summary = ["## Failover exercise", "", f"Scenarios: {', '.join(wanted)}. Containers on one machine, which only approximates separate machines.", ""]
-    summary += [f"- {n}" for n in notes] + [f"- **FAIL** {p}" for p in problems] + ([] if problems else ["- every rule held"])
+        down()
+    finish(["## Failover exercise", "", f"Scenarios: {', '.join(wanted)}. Containers on one machine, which only approximates separate machines.", ""] + [f"- {n}" for n in notes])
+
+
+def finish(summary):
+    summary += ["", *[f"- **FAIL** {p}" for p in problems]] if problems else ["- every rule held"]
     if os.environ.get("GITHUB_STEP_SUMMARY"):
-        with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as f:
+        with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf8") as f:
             f.write("\n".join(summary) + "\n")
     print("\n".join(summary))
     sys.exit(1 if problems else 0)
