@@ -173,6 +173,7 @@ func (p *Provider) Describe() provider.Capabilities {
 		Operations: []provider.OperationSpec{{Name: "oci_registry.promote", Title: "Promote image by digest", Support: provider.Supported, BaseRisk: "medium",
 			Description: "Points a tag at an existing manifest digest (the manifest bytes are copied unchanged, so the digest is identical). Verification resolves the tag and compares digests.",
 			Idempotent:  true, PlanExact: true, Rollback: "promote the previous digest recorded in the plan",
+			Undo: provider.UndoBy("oci_registry.promote", "repository", "tag", "digest=$fact:previous_digest"),
 			Params: []provider.ParamSpec{{Name: "repository", Type: "string", Required: true}, {Name: "digest", Type: "string", Required: true, Description: "sha256:..."},
 				{Name: "tag", Type: "string", Required: true}}},
 			{Name: opDelete, Title: "Delete image manifest", Support: provider.Supported, BaseRisk: "high", Destructive: true,

@@ -63,7 +63,8 @@ func (p *Provider) Describe() provider.Capabilities {
 		SecretHint: "The password of the user (or the secret of a robot account), stored as a secret reference.",
 		Operations: []provider.OperationSpec{
 			{Name: "harbor.create_project", Title: "Create project", Support: provider.Supported, BaseRisk: "low", Idempotent: true, PlanExact: true,
-				Description: "Creates a project with its visibility, scan and pull policies and storage quota.", Rollback: "harbor.delete_project while it is empty", Params: policy},
+				Description: "Creates a project with its visibility, scan and pull policies and storage quota.", Rollback: "harbor.delete_project while it is empty",
+				Undo: provider.UndoBy("harbor.delete_project", "name"), Params: policy},
 			{Name: "harbor.set_project_policy", Title: "Change project policy", Support: provider.Supported, BaseRisk: "medium", Idempotent: true, PlanExact: true,
 				Description: "Changes the given project settings only; the plan records the previous values. Making a project public is high risk.",
 				Rollback:    "set the previous values recorded in the plan", Params: policy},

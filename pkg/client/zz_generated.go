@@ -2179,6 +2179,13 @@ func (c *Client) GetChangePolicy(ctx context.Context, org string, id string, que
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/change-policies/"+url.PathEscape(id)+"", query, nil)
 }
 
+// GetChangeUndo: Whether and how a change can be undone
+//
+// GET /orgs/{org}/changes/{id}/undo
+func (c *Client) GetChangeUndo(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
+	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/changes/"+url.PathEscape(id)+"/undo", query, nil)
+}
+
 // GetCoexistence: Read a coexistence with its assessment and replication status
 //
 // GET /orgs/{org}/coexistence/{id}
@@ -5908,6 +5915,13 @@ func (c *Client) TraceItem(ctx context.Context, org string, key string, query ur
 // GET /orgs/{org}/tree-migrations/{id}/files
 func (c *Client) TreeMigrationFiles(ctx context.Context, org string, id string, query url.Values) (*Response, error) {
 	return c.Do(ctx, "GET", "/orgs/"+url.PathEscape(org)+"/tree-migrations/"+url.PathEscape(id)+"/files", query, nil)
+}
+
+// UndoChange: Open the change that undoes this one
+//
+// POST /orgs/{org}/changes/{id}/undo
+func (c *Client) UndoChange(ctx context.Context, org string, id string, query url.Values, body any) (*Response, error) {
+	return c.Do(ctx, "POST", "/orgs/"+url.PathEscape(org)+"/changes/"+url.PathEscape(id)+"/undo", query, body)
 }
 
 // UninstallExtension: Uninstall (and dependencies installed only for it)

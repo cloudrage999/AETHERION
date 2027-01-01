@@ -52,6 +52,7 @@ func (p *Provider) Describe() provider.Capabilities {
 			{Name: "kubernetes.apply", Title: "Apply manifest (server-side apply)", Support: provider.SupportedWithLimits, BaseRisk: "medium",
 				Description: "Server-side applies up to 50 objects with field manager aetherion. The plan is a server dry run with admission; verification re-runs the dry run to prove no difference remains and waits for workload rollouts.",
 				Idempotent:  true, PlanExact: true, Rollback: "apply the previous objects recorded in the plan (facts.previous) as a new change; new objects are removed with kubernetes.delete",
+				Undo: provider.UndoBy("kubernetes.apply", "manifest=$fact:previous_manifest", "namespace=$?param:namespace"),
 				Params: []provider.ParamSpec{{Name: "manifest", Type: "string", Required: true, Description: "YAML or JSON, one or more documents"},
 					{Name: "namespace", Type: "string", Description: "Namespace for objects that do not name one"}, wait},
 				Limitations: []string{"kinds: " + strings.Join(sortedStrings(kinds), ", "), "Secrets are refused: create them from the secret store",
@@ -59,6 +60,7 @@ func (p *Provider) Describe() provider.Capabilities {
 			{Name: "kubernetes.scale", Title: "Scale workload", Support: provider.Supported, BaseRisk: "low",
 				Description: "Sets replicas of a Deployment or StatefulSet through the scale subresource and waits for the rollout.", Idempotent: true, PlanExact: true,
 				Rollback: "scale back to the replica count recorded in the plan",
+				Undo:     provider.UndoBy("kubernetes.scale", "kind", "namespace", "name", "replicas=$fact:current_replicas"),
 				Params: []provider.ParamSpec{{Name: "kind", Type: "string", Required: true, Enum: []string{"Deployment", "StatefulSet"}},
 					{Name: "namespace", Type: "string", Required: true}, {Name: "name", Type: "string", Required: true}, {Name: "replicas", Type: "int", Required: true}, wait},
 				Limitations: []string{"an autoscaler targeting the workload may change replicas again; verification reports it"}},
@@ -258,6 +260,9 @@ func (p *Provider) planApply(ctx context.Context, c *client, r provider.ChangeRe
 	}
 	if len(previous) > 0 {
 		pl.Facts["previous"] = previous
+		if doc := undoManifest(pl, previous); doc != "" {
+			pl.Facts["previous_manifest"] = doc
+		}
 	}
 	return pl, nil
 }
@@ -289,6 +294,25 @@ func (p *Provider) planScale(ctx context.Context, c *client, r provider.ChangeRe
 		pl.Warnings = append(pl.Warnings, "scaling to zero stops every replica")
 	}
 	return pl, nil
+}
+
+// undoManifest is what to apply to put the previous objects back, or "" when that would not undo
+// the plan because it also creates objects.
+func undoManifest(pl *provider.Plan, previous []map[string]any) string {
+	for _, c := range pl.Changes {
+		if c.Action == "create" {
+			return ""
+		}
+	}
+	docs := make([]string, len(previous))
+	for i, o := range previous {
+		b, err := json.Marshal(o)
+		if err != nil {
+			return ""
+		}
+		docs[i] = string(b)
+	}
+	return strings.Join(docs, "\n---\n")
 }
 
 func (p *Provider) planDelete(ctx context.Context, c *client, r provider.ChangeRequest) (*provider.Plan, error) {

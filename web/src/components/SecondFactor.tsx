@@ -24,7 +24,7 @@ export function SecondFactorPanel({ onShowing }: { onShowing?: (showing: boolean
   const off = useMutation({ mutationFn: () => api.post("/auth/second-factor/disable", { code }), onSuccess: () => { toast.success("Two-factor sign-in is off"); settle(); void qc.invalidateQueries({ queryKey: ["me"] }); } });
   const qr = useMemo(() => (start.data ? `data:image/svg+xml;utf8,${encodeURIComponent(renderSVG(start.data.uri, { border: 2 }))}` : ""), [start.data]);
   const codeField = (label: string) => (
-    <label className="text-xs text-ink-300">{label}<input className="input mt-1 font-mono" value={code} onChange={(e) => setCode(e.target.value)} autoComplete="one-time-code" /></label>
+    <label className="block text-xs text-ink-300">{label}<input className="input mt-1 font-mono" value={code} onChange={(e) => setCode(e.target.value)} autoComplete="one-time-code" /></label>
   );
 
   return (

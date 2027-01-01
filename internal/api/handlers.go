@@ -980,6 +980,33 @@ func (s *Server) getChange(w http.ResponseWriter, r *http.Request) {
 	httpx.JSON(w, 200, c)
 }
 
+func (s *Server) getUndo(w http.ResponseWriter, r *http.Request) {
+	s.opsTx(w, r, authz.ChangeRead, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
+		return s.Changes.Undo(r.Context(), tx, r.PathValue("id"))
+	})
+}
+
+func (s *Server) undoChange(w http.ResponseWriter, r *http.Request) {
+	in, ok := decodeOptional[struct {
+		EvenIfChanged bool `json:"even_if_changed"`
+	}](w, r)
+	if !ok {
+		return
+	}
+	s.opsTx(w, r, authz.ChangeCreate, 201, func(t *tenantCtx, tx pgx.Tx) (any, error) {
+		c, err := s.Changes.Get(r.Context(), tx, r.PathValue("id"))
+		if err != nil {
+			return nil, err
+		}
+		if c.ProjectID != nil {
+			if err := tenancy.CanUseProject(r.Context(), tx, *c.ProjectID, t.P.UserID, t.Role); err != nil {
+				return nil, err
+			}
+		}
+		return s.Changes.RequestUndo(r.Context(), tx, t.Org.ID, t.Org.CellID, t.P.UserID, t.actor(), c.ID, in.EvenIfChanged, logx.RequestID(r.Context()))
+	})
+}
+
 func (s *Server) decide(kind string) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		t := s.org(w, r, authz.ChangeApprove)

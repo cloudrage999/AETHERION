@@ -1,4 +1,4 @@
-# What needs attention, and change freezes
+# What needs attention, change freezes and undo
 
 ## Needs attention
 
@@ -30,6 +30,24 @@ possible, and a change that waited can be approved as usual after the freeze.
 
 A freeze covers changes. It does not stop discovery, backups, remote sessions or data queries, and it
 does not stop a change that is already executing. Declaring and ending a freeze are in the audit log.
+
+## Undoing a change
+
+A finished change has an **Undo** button. It first shows what would be done: the operation and the
+values it would put back, taken from the state that the plan recorded before the change. Asking for
+it opens a new change, which is planned against the real target, checked by policy, approved where
+that is needed, and verified. An undo can be undone in the same way.
+
+- If the same target was changed again since, you see those changes and have to confirm, because
+  undoing takes their effect away too. Undo the newest change first if that is what you mean.
+- Undoing something that was created deletes it. The console says so, and policy treats it like any
+  other deletion.
+- Some changes have no undo, such as dropped data, commands, pipelines and released versions. The
+  console then shows how the provider says it is undone by hand, if there is a way.
+- Changes that are steps of an environment, a failover or a migration are undone there.
+
+The API is `GET` and `POST /orgs/{org}/changes/{id}/undo`. Providers declare undo in
+`OperationSpec.Undo`; a test checks every declaration against the operations it refers to.
 
 ## Keeping an installation tidy
 

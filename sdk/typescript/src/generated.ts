@@ -1607,6 +1607,11 @@ export class AetherionClient {
     return this.request("GET", `/orgs/${enc(org)}/change-policies/${enc(id)}`, query, undefined);
   }
 
+  /** Whether and how a change can be undone (GET /orgs/{org}/changes/{id}/undo) */
+  getChangeUndo(org: string, id: string, query?: Query): Promise<any> {
+    return this.request("GET", `/orgs/${enc(org)}/changes/${enc(id)}/undo`, query, undefined);
+  }
+
   /** Read a coexistence with its assessment and replication status (GET /orgs/{org}/coexistence/{id}) */
   getCoexistence(org: string, id: string, query?: Query): Promise<any> {
     return this.request("GET", `/orgs/${enc(org)}/coexistence/${enc(id)}`, query, undefined);
@@ -4272,6 +4277,11 @@ export class AetherionClient {
     return this.request("GET", `/orgs/${enc(org)}/tree-migrations/${enc(id)}/files`, query, undefined);
   }
 
+  /** Open the change that undoes this one (POST /orgs/{org}/changes/{id}/undo) */
+  undoChange(org: string, id: string, query?: Query, body?: unknown): Promise<any> {
+    return this.request("POST", `/orgs/${enc(org)}/changes/${enc(id)}/undo`, query, body);
+  }
+
   /** Uninstall (and dependencies installed only for it) (DELETE /orgs/{org}/extensions/installs/{id}) */
   uninstallExtension(org: string, id: string, query?: Query): Promise<any> {
     return this.request("DELETE", `/orgs/${enc(org)}/extensions/installs/${enc(id)}`, query, undefined);
@@ -4684,7 +4694,7 @@ export interface Change {
   /** Change Intelligence report: compatibility, security, cost (with capacity), downtime (with ranges) and recovery sections, each with level, findings, evidence, assumptions and unknowns. */
   intelligence?: Record<string, unknown>;
   operation?: string;
-  origin?: "user" | "environment_apply" | "environment_teardown";
+  origin?: "user" | "environment_apply" | "environment_teardown" | "drift_remediation" | "failover" | "self_service" | "environment_guardrail" | "migration" | "brokerage" | "mlops" | "undo";
   outcome?: string;
   params?: Record<string, unknown>;
   plan?: {
@@ -4724,6 +4734,8 @@ export interface Change {
     to?: string;
   }>;
   title?: string;
+  /** The change that this one takes back */
+  undoes?: string;
   updated_at?: string;
   verification?: {
     checks?: Array<{
@@ -4751,6 +4763,27 @@ export interface ChangeFreeze {
 }
 
 export type ChangeStatus = "planning" | "policy_denied" | "awaiting_approval" | "approved" | "executing" | "executed" | "verifying" | "succeeded" | "verification_failed" | "inconclusive" | "failed" | "rejected" | "cancelled" | "partially_applied";
+
+export interface ChangeUndo {
+  available?: boolean;
+  /** How the provider says this operation is undone */
+  by_hand?: string;
+  /** The change that undoes, or undid, this one */
+  change_id?: string;
+  /** Whether the undo itself deletes something */
+  destructive?: boolean;
+  /** Newer changes to the same target */
+  later?: Array<{
+    id?: string;
+    status?: string;
+    title?: string;
+  }>;
+  operation?: string;
+  params?: Record<string, unknown>;
+  /** Why it is not available */
+  reason?: string;
+  title?: string;
+}
 
 export interface Connection {
   config?: Record<string, unknown>;

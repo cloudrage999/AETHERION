@@ -74,6 +74,7 @@ func (p *Provider) Describe() provider.Capabilities {
 			{Name: "mongodb.create_index", Title: "Create index", Support: provider.Supported, BaseRisk: "medium", Idempotent: true, PlanExact: true,
 				Description: "Creates an index (ascending or descending keys, optionally unique) and verifies it is listed with the same keys.",
 				Rollback:    "mongodb.drop_index",
+				Undo:        provider.UndoBy("mongodb.drop_index", "database", "collection", "name"),
 				Params: append(target, provider.ParamSpec{Name: "name", Type: "string", Required: true},
 					provider.ParamSpec{Name: "keys", Type: "string_list", Required: true, Description: "field:1 or field:-1, in order"},
 					provider.ParamSpec{Name: "unique", Type: "bool", Default: false}),

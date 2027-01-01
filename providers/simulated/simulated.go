@@ -91,6 +91,7 @@ func (p *Provider) Describe() provider.Capabilities {
 			Name: "simulated.scale_deployment", Title: "Scale deployment (simulated)", Support: provider.Supported, BaseRisk: "low",
 			Description: "Changes the replica count of a simulated deployment.", Idempotent: true, PlanExact: true,
 			Rollback: "scale back to the previous replica count",
+			Undo:     provider.UndoBy("simulated.scale_deployment", "deployment", "replicas=$fact:current_replicas"),
 			Params: []provider.ParamSpec{
 				{Name: "deployment", Type: "string", Required: true, Enum: []string{"storefront", "checkout", "payments", "catalog", "search"}},
 				{Name: "replicas", Type: "int", Required: true},

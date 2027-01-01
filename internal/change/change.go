@@ -88,6 +88,7 @@ type Change struct {
 	EvidenceID     *string         `json:"evidence_id,omitempty"`
 	Origin         string          `json:"origin"`
 	EnvironmentID  *string         `json:"environment_id,omitempty"`
+	Undoes         *string         `json:"undoes,omitempty"` // the change that this one takes back
 	// PlanDigest identifies the plan that approvals are given for and that execution is held to.
 	PlanDigest    string     `json:"plan_digest,omitempty"`
 	PlanExpiresAt *time.Time `json:"plan_expires_at,omitempty"` // approvals are accepted until then
@@ -190,6 +191,7 @@ type Request struct {
 	ActorKind      string         `json:"-"` // defaults to "user"; "system" for orchestrated changes
 	Origin         string         `json:"-"` // user | environment_apply | environment_teardown | drift_remediation | failover
 	EnvironmentID  string         `json:"-"`
+	Undoes         string         `json:"-"`
 }
 
 // ErrInvalid wraps validation errors.
@@ -281,8 +283,8 @@ func (s *Service) Create(ctx context.Context, tx pgx.Tx, tenantID, cellID, userI
 	if err != nil {
 		return nil, false, err
 	}
-	if _, err := tx.Exec(ctx, `INSERT INTO change_requests(id,tenant_id,cell_id,project_id,connection_id,title,operation,params,environment,status,requested_by,run_id,idempotency_key,origin,environment_id)
-		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,'planning',$10,$11,$12,$13,$14)`, id, tenantID, cellID, project, conn.ID, r.Title, r.Operation, r.Params, r.Environment, userID, runID, key, r.Origin, envID); err != nil {
+	if _, err := tx.Exec(ctx, `INSERT INTO change_requests(id,tenant_id,cell_id,project_id,connection_id,title,operation,params,environment,status,requested_by,run_id,idempotency_key,origin,environment_id,undoes)
+		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,'planning',$10,$11,$12,$13,$14,nullif($15,'')::uuid)`, id, tenantID, cellID, project, conn.ID, r.Title, r.Operation, r.Params, r.Environment, userID, runID, key, r.Origin, envID, r.Undoes); err != nil {
 		return nil, false, err
 	}
 	if err := s.event(ctx, tx, tenantID, cellID, id, "", StatusPlanning, actor, "change requested"); err != nil {
@@ -1058,14 +1060,14 @@ func (s *Service) terminalHooks(ctx context.Context, tx pgx.Tx, tenantID, cellID
 
 const changeCols = `c.id,c.project_id,c.connection_id,cn.name,cn.provider,c.title,c.operation,c.params,c.environment,c.target_entity_id,c.status,
 	c.risk_level,c.risk,c.plan,c.impact,c.intelligence,c.comparison,c.policy,c.verification,c.outcome,c.requested_by,u.email,c.run_id,c.evidence_id,c.origin,c.environment_id,c.created_at,c.updated_at,
-	c.plan_digest,c.connection_digest,c.plan_expires_at,c.replans,c.execution,c.policy_input`
+	c.plan_digest,c.connection_digest,c.plan_expires_at,c.replans,c.execution,c.policy_input,c.undoes`
 
 func (s *Service) scan(r pgx.Row) (*Change, error) {
 	c := &Change{}
 	err := r.Scan(&c.ID, &c.ProjectID, &c.ConnectionID, &c.ConnectionName, &c.Provider, &c.Title, &c.Operation, &c.Params, &c.Environment, &c.TargetEntityID,
 		&c.Status, &c.RiskLevel, &c.Risk, &c.Plan, &c.Impact, &c.Intelligence, &c.Comparison, &c.Policy, &c.Verification, &c.Outcome, &c.RequestedBy, &c.RequesterEmail, &c.RunID,
 		&c.EvidenceID, &c.Origin, &c.EnvironmentID, &c.CreatedAt, &c.UpdatedAt,
-		&c.PlanDigest, &c.connDigest, &c.PlanExpiresAt, &c.Replans, &c.Execution, &c.policyInput)
+		&c.PlanDigest, &c.connDigest, &c.PlanExpiresAt, &c.Replans, &c.Execution, &c.policyInput, &c.Undoes)
 	if err != nil {
 		return nil, err
 	}

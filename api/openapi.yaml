@@ -637,6 +637,27 @@ paths:
       responses:
         "200": { description: OK }
         "409": { $ref: "#/components/responses/Error" }
+  /orgs/{org}/changes/{id}/undo:
+    parameters: [{ $ref: "#/components/parameters/org" }, { $ref: "#/components/parameters/id" }]
+    get:
+      operationId: getChangeUndo
+      tags: [changes]
+      summary: Whether and how a change can be undone
+      x-permission: change:read
+      responses:
+        "200": { description: "How it would be undone, or why it cannot be", content: { application/json: { schema: { $ref: "#/components/schemas/ChangeUndo" } } } }
+        "404": { $ref: "#/components/responses/Error" }
+    post:
+      operationId: undoChange
+      tags: [changes]
+      summary: Open the change that undoes this one
+      description: The undo is an ordinary change. It is planned, checked by policy, approved and verified.
+      x-permission: change:create
+      requestBody: { required: false, content: { application/json: { schema: { type: object, properties: { even_if_changed: { type: boolean, description: "Undo although the same target was changed again since. That later work is undone too." } } } } } }
+      responses:
+        "201": { description: Created, content: { application/json: { schema: { $ref: "#/components/schemas/Change" } } } }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
   /orgs/{org}/workflows:
     parameters: [{ $ref: "#/components/parameters/org" }]
     get:
@@ -8827,6 +8848,18 @@ components:
         min_approvals: { type: integer }
         required_roles: { type: array, items: { type: string } }
         reasons: { type: array, items: { type: object, properties: { rule: { type: string }, effect: { type: string }, message: { type: string } } } }
+    ChangeUndo:
+      type: object
+      properties:
+        available: { type: boolean }
+        reason: { type: string, description: Why it is not available }
+        by_hand: { type: string, description: How the provider says this operation is undone }
+        operation: { type: string }
+        title: { type: string }
+        params: { type: object, additionalProperties: true }
+        destructive: { type: boolean, description: Whether the undo itself deletes something }
+        change_id: { type: string, description: "The change that undoes, or undid, this one" }
+        later: { type: array, description: Newer changes to the same target, items: { type: object, properties: { id: { type: string }, title: { type: string }, status: { type: string } } } }
     Change:
       type: object
       properties:
@@ -8858,7 +8891,8 @@ components:
         plan_expires_at: { type: string, format: date-time, description: "Until when this plan can be approved. Approving later plans the change again." }
         replans: { type: integer, description: "Times the plan went stale (target moved, connection edited, plan expired) and was made again." }
         execution: { type: string, enum: [not_started, not_executed, running, reported, failed, unknown], description: "What is known about the apply step. not_executed: it ended before the target was touched. unknown: nobody reported back, so the status comes from verification." }
-        origin: { type: string, enum: [user, environment_apply, environment_teardown] }
+        origin: { type: string, enum: [user, environment_apply, environment_teardown, drift_remediation, failover, self_service, environment_guardrail, migration, brokerage, mlops, undo] }
+        undoes: { type: string, description: The change that this one takes back }
         environment_id: { type: string }
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }

@@ -143,7 +143,8 @@ func (p *Provider) Describe() provider.Capabilities {
 		Operations: []provider.OperationSpec{
 			{Name: "s3.create_bucket", Title: "Create bucket", Support: provider.Supported, BaseRisk: "low", Idempotent: true, PlanExact: true,
 				Description: "Creates a bucket (in the connection's region) and verifies it with HeadBucket; with object_lock the bucket is created versioned with object lock enabled, verified with GetObjectLockConfiguration.",
-				Rollback:    "s3.delete_bucket while it is empty", Params: []provider.ParamSpec{b, {Name: "object_lock", Type: "bool", Default: false,
+				Rollback:    "s3.delete_bucket while it is empty",
+				Undo:        provider.UndoBy("s3.delete_bucket", "bucket"), Params: []provider.ParamSpec{b, {Name: "object_lock", Type: "bool", Default: false,
 					Description: "Enable S3 object lock (can only be chosen at creation; implies versioning)"}}},
 			{Name: "s3.set_versioning", Title: "Set bucket versioning", Support: provider.Supported, BaseRisk: "medium", Idempotent: true, PlanExact: true,
 				Description: "Enables or suspends versioning; verified with GetBucketVersioning.", Rollback: "set the previous state recorded in the plan (a bucket can never return to unversioned)",

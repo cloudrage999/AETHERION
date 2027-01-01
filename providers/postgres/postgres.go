@@ -59,7 +59,8 @@ func (p *Provider) Describe() provider.Capabilities {
 		Operations: append([]provider.OperationSpec{
 			{Name: "postgres.create_schema", Title: "Create schema", Support: provider.Supported, BaseRisk: "low",
 				Description: "CREATE SCHEMA IF NOT EXISTS in a database.", Idempotent: true, PlanExact: true,
-				Rollback: "postgres.drop_schema while the schema is still empty", Params: []provider.ParamSpec{dbParam, schemaParam}},
+				Rollback: "postgres.drop_schema while the schema is still empty",
+				Undo:     provider.UndoBy("postgres.drop_schema", "database", "schema"), Params: []provider.ParamSpec{dbParam, schemaParam}},
 			{Name: "postgres.create_index", Title: "Create index", Support: provider.SupportedWithLimits, BaseRisk: "medium",
 				Description: "CREATE INDEX CONCURRENTLY IF NOT EXISTS on existing columns.", Idempotent: true, PlanExact: true,
 				Rollback: "DROP INDEX CONCURRENTLY (not yet exposed as an operation)",

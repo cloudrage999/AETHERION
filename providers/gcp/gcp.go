@@ -193,6 +193,7 @@ func (p *Provider) Describe() provider.Capabilities {
 			{Name: "gcp.set_instance_state", Title: "Start or stop an instance", Support: provider.Supported, BaseRisk: "medium", Idempotent: true, PlanExact: true,
 				Description: "running starts a TERMINATED instance; terminated stops a RUNNING one (an ephemeral external IP is released).",
 				Rollback:    "gcp.set_instance_state with the previous state",
+				Undo:        []provider.Undo{{Operation: "gcp.set_instance_state", Params: map[string]any{"zone": "$param:zone", "instance": "$param:instance", "state": "$fact:previous_state"}, Values: map[string]map[string]any{"state": {"RUNNING": "running", "TERMINATED": "terminated"}}}},
 				Params:      []provider.ParamSpec{zone, {Name: "instance", Type: "string", Required: true}, {Name: "state", Type: "string", Required: true, Enum: []string{"running", "terminated"}}}},
 			{Name: "gcp.create_snapshot", Title: "Snapshot a persistent disk", Support: provider.Supported, BaseRisk: "low", Idempotent: true, PlanExact: true,
 				Description: "Creates a snapshot of a zonal persistent disk. An existing snapshot from the same disk is a no-op.",

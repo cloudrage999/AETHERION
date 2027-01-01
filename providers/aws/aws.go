@@ -199,6 +199,7 @@ func (p *Provider) Describe() provider.Capabilities {
 		Operations: []provider.OperationSpec{
 			{Name: "aws.set_instance_state", Title: "Start or stop an EC2 instance", Support: provider.Supported, BaseRisk: "medium", Idempotent: true, PlanExact: true,
 				Description: "Starts a stopped instance or stops a running one, then waits for the state.", Rollback: "aws.set_instance_state with the previous state",
+				Undo:   provider.UndoBy("aws.set_instance_state", "region", "instance_id", "state=$fact:previous_state"),
 				Params: []provider.ParamSpec{region, {Name: "instance_id", Type: "string", Required: true}, {Name: "state", Type: "string", Required: true, Enum: []string{"running", "stopped"}}}},
 			{Name: "aws.create_snapshot", Title: "Snapshot an EBS volume", Support: provider.Supported, BaseRisk: "low", Idempotent: true, PlanExact: true,
 				Description: "Creates an EBS snapshot tagged with a name and waits until it completes. A snapshot of the volume with that name tag is a no-op.",

@@ -87,6 +87,7 @@ func (p *Provider) Describe() provider.Capabilities {
 			{Name: "libvirt.set_power", Title: "Set power state", Support: provider.Supported, BaseRisk: "medium", Idempotent: true, PlanExact: true,
 				Description: "running starts the domain; shutoff asks the guest to shut down (ACPI) and waits; off forces it off.",
 				Rollback:    "set the previous state recorded in the plan",
+				Undo:        []provider.Undo{{Operation: "libvirt.set_power", Params: map[string]any{"name": "$param:name", "state": "$fact:previous_state"}, Values: map[string]map[string]any{"state": {"running": "running", "shutoff": "shutoff"}}}},
 				Params:      []provider.ParamSpec{name, {Name: "state", Type: "string", Required: true}, {Name: "timeout_s", Type: "int", Default: 120}}},
 			{Name: "libvirt.delete_vm", Title: "Delete virtual machine", Support: provider.Supported, BaseRisk: "high", Destructive: true, Idempotent: true, PlanExact: true,
 				Description: "Forces the domain off, undefines it and deletes the volumes AETHERION created for it. Refused for domains AETHERION did not create.",

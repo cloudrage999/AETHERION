@@ -1111,6 +1111,10 @@ domains:
         airgap: full
         evidence:
           - "internal/api/e2e_test.go#TestVerticalSlice"
+          - "pkg/provider/undo.go"
+          - "internal/change/undo.go"
+          - "internal/api/undo_e2e_test.go#TestUndoChange"
+          - "internal/providers/undo_test.go#TestUndoDeclarations"
         notes: "Each operation declares support level, risk, destructiveness, idempotency, plan exactness, rollback; providers list limitations and tested versions."
       - id: CAP-PRV-003
         title: "Provider registry and connection management"
