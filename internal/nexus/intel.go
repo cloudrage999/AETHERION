@@ -416,7 +416,7 @@ func downtime(ctx context.Context, tx pgx.Tx, in IntelInput) Downtime {
 			}
 		}
 		rows.Close()
-		if len(ds) > 0 {
+		if rows.Err() == nil && len(ds) > 0 {
 			sort.Slice(ds, func(i, j int) bool { return ds[i] < ds[j] })
 			p := func(q float64) int64 { return ds[int(math.Ceil(q*float64(len(ds))))-1] }
 			d.HistoricalSamples, d.ApplyP50Seconds, d.ApplyP90Seconds = len(ds), i64(p(0.5)), i64(p(0.9))

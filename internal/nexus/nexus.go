@@ -71,14 +71,26 @@ func BlastRadius(ctx context.Context, tx pgx.Tx, targetID string, maxDepth int) 
 	if maxDepth < 1 || maxDepth > 10 {
 		maxDepth = 6
 	}
-	res := &Impact{Level: LevelGraphDerived, MaxDepth: maxDepth, Summary: map[string]int{}, Impacted: []ImpactedEntity{}, ComputedAt: time.Now().UTC()}
-	var lastSeen time.Time
-	if err := tx.QueryRow(ctx, `SELECT id,name,type,simulated,last_seen FROM entities WHERE id=$1`, targetID).
-		Scan(&res.Target.ID, &res.Target.Name, &res.Target.Type, &res.Target.Simulated, &lastSeen); err != nil {
+	target := ImpactedEntity{Confidence: 1}
+	if err := tx.QueryRow(ctx, `SELECT id,name,type,simulated FROM entities WHERE id=$1`, targetID).Scan(&target.ID, &target.Name, &target.Type, &target.Simulated); err != nil {
 		return nil, err
 	}
-	res.Target.Confidence = 1
-	found, truncated, err := walk(ctx, tx, targetID, maxDepth, impactToDst, impactToSrc)
+	res, err := impactOf(ctx, tx, []string{targetID}, maxDepth)
+	if err != nil {
+		return nil, err
+	}
+	res.Target = target
+	return res, nil
+}
+
+// impactOf is what several targets reach together, in one walk.
+func impactOf(ctx context.Context, tx pgx.Tx, targets []string, maxDepth int) (*Impact, error) {
+	res := &Impact{Level: LevelGraphDerived, MaxDepth: maxDepth, Summary: map[string]int{}, Impacted: []ImpactedEntity{}, ComputedAt: time.Now().UTC()}
+	var oldest, newest time.Time
+	if err := tx.QueryRow(ctx, `SELECT min(last_seen), max(last_seen) FROM entities WHERE id = ANY($1::uuid[])`, targets).Scan(&oldest, &newest); err != nil {
+		return nil, err
+	}
+	found, truncated, err := walk(ctx, tx, targets, maxDepth, impactToDst, impactToSrc)
 	if err != nil {
 		return nil, err
 	}
@@ -90,7 +102,6 @@ func BlastRadius(ctx context.Context, tx pgx.Tx, targetID string, maxDepth int) 
 	if err != nil {
 		return nil, err
 	}
-	oldest, newest := lastSeen, lastSeen
 	methods := map[string]int{}
 	for _, f := range found {
 		e, ok := infos[f.id]
@@ -135,24 +146,32 @@ func BlastRadius(ctx context.Context, tx pgx.Tx, targetID string, maxDepth int) 
 			ResolvedBy: "Analyse a smaller target or a lower depth.",
 		})
 	}
-	var incoming int
-	if err := tx.QueryRow(ctx, `SELECT count(*) FROM relationships WHERE dst_id=$1 AND type = ANY($2) AND valid_to IS NULL`, targetID, impactToSrc).Scan(&incoming); err != nil {
+	var unused bool // a target that nothing is known to use
+	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM unnest($1::uuid[]) t(id) WHERE NOT EXISTS (
+		SELECT 1 FROM relationships r WHERE r.dst_id=t.id AND r.type = ANY($2) AND r.valid_to IS NULL))`, targets, impactToSrc).Scan(&unused); err != nil {
 		return nil, err
 	}
-	var runtime int
-	_ = tx.QueryRow(ctx, `SELECT count(*) FROM relationships WHERE discovery_method='observed_runtime' AND valid_to IS NULL`).Scan(&runtime)
-	if incoming == 0 {
+	var runtime bool
+	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM relationships WHERE discovery_method='observed_runtime' AND valid_to IS NULL)`).Scan(&runtime); err != nil {
+		return nil, err
+	}
+	if unused {
 		res.Unknowns = append(res.Unknowns, Unknown{
 			Question:   "Which applications outside the discovered systems use this resource?",
 			ResolvedBy: "Connect application platforms (Kubernetes, CI/CD) or telemetry (traces, connection stats) so consumers appear as depends_on edges.",
 		})
 	}
-	if runtime == 0 {
+	if !runtime {
 		res.Unknowns = append(res.Unknowns, Unknown{
 			Question:   "Do runtime call paths differ from configured ones?",
 			ResolvedBy: "Add a telemetry connector (OpenTelemetry/Prometheus) to observe runtime dependencies.",
 		})
 	}
+	gaps, err := unreadSystems(ctx, tx)
+	if err != nil {
+		return nil, err
+	}
+	res.Unknowns = append(res.Unknowns, gaps...)
 	if res.Freshness.MaxAgeSeconds > 24*3600 {
 		res.Unknowns = append(res.Unknowns, Unknown{Question: "Has the environment changed since the last discovery (over 24h ago)?", ResolvedBy: "Re-run discovery."})
 	}
