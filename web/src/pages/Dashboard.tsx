@@ -13,12 +13,12 @@ import { BarList } from "@/components/BarList";
 import { Badge, Card, ConfidenceBar, Empty, ErrorBox, Mono, PageHeader, RiskBadge, SimulatedBadge, Spinner, Stat, StatusBadge } from "@/components/ui";
 
 export default function Dashboard() {
-  const { slug, org, base } = useOrg();
+  const { slug, org, base, can } = useOrg();
   const navigate = useNavigate();
   const { t: tr, num } = useI18n();
   const summary = useQuery({ queryKey: [slug, "summary"], queryFn: () => api.get<Summary>(`/orgs/${slug}/summary`) });
   const changes = useQuery({ queryKey: [slug, "changes", "recent"], queryFn: () => api.get<Page<Change>>(`/orgs/${slug}/changes?limit=8`) });
-  const chain = useQuery({ queryKey: [slug, "audit", "verify"], queryFn: () => api.get<AuditVerify>(`/orgs/${slug}/audit/verify`), refetchInterval: 60_000 });
+  const chain = useQuery({ queryKey: [slug, "audit", "verify"], queryFn: () => api.get<AuditVerify>(`/orgs/${slug}/audit/verify`), refetchInterval: 60_000, enabled: can("audit:read") });
 
   if (summary.isPending) return <Spinner />;
   if (summary.error) return <ErrorBox error={summary.error} />;
@@ -32,8 +32,8 @@ export default function Dashboard() {
         subtitle={tr("Live state of your platform: what exists, what is changing, and whether you can prove it.")}
         actions={
           <>
-            <Link to={`${base}/connections?new=1`} className="inline-flex h-9 items-center gap-2 rounded-lg border border-white/10 bg-white/[0.04] px-3.5 text-[13px] font-medium hover:bg-white/[0.08]"><Plug className="size-4" /> {tr("Connect system")}</Link>
-            <Link to={`${base}/changes?new=1`} className="inline-flex h-9 items-center gap-2 rounded-lg bg-gradient-to-b from-aether-400 to-aether-500 px-3.5 text-[13px] font-medium text-ink-950 shadow-[0_8px_24px_-8px_rgb(34_211_238/0.6)] hover:brightness-110"><GitPullRequestArrow className="size-4" /> {tr("Request change")}</Link>
+            {can("connection:write") && <Link to={`${base}/connections?new=1`} className="inline-flex h-9 items-center gap-2 rounded-lg border border-white/10 bg-white/[0.04] px-3.5 text-[13px] font-medium hover:bg-white/[0.08]"><Plug className="size-4" /> {tr("Connect system")}</Link>}
+            {can("change:create") && <Link to={`${base}/changes?new=1`} className="inline-flex h-9 items-center gap-2 rounded-lg bg-gradient-to-b from-aether-400 to-aether-500 px-3.5 text-[13px] font-medium text-ink-950 shadow-[0_8px_24px_-8px_rgb(34_211_238/0.6)] hover:brightness-110"><GitPullRequestArrow className="size-4" /> {tr("Request change")}</Link>}
           </>
         }
       />
@@ -86,7 +86,7 @@ export default function Dashboard() {
         </Card>
 
         <div className="space-y-6">
-          <Card title="Audit chain" subtitle="Hash-chained, append-only, tamper-evident">
+          {can("audit:read") && <Card title="Audit chain" subtitle="Hash-chained, append-only, tamper-evident">
             {chain.data ? (
               <div className="flex items-center gap-4">
                 <div className={`grid size-12 place-items-center rounded-xl ${chain.data.valid ? "bg-emerald-400/10 text-emerald-300 ring-1 ring-emerald-400/30" : "bg-rose-400/10 text-rose-300 ring-1 ring-rose-400/30"}`}>
@@ -99,7 +99,7 @@ export default function Dashboard() {
                 </div>
               </div>
             ) : chain.error ? <ErrorBox error={chain.error} /> : <Spinner />}
-          </Card>
+          </Card>}
           <LiveFeed />
         </div>
       </div>

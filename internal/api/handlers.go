@@ -283,7 +283,7 @@ func (s *Server) summary(w http.ResponseWriter, r *http.Request) {
 		}
 		out["totals"] = map[string]int{"entities": ents, "relationships": rels, "connections": conns, "projects": projects,
 			"changes_awaiting_approval": pending, "changes_in_flight": running, "changes_succeeded": succeeded, "changes_unsuccessful": failed}
-		var methods []map[string]any
+		methods := []map[string]any{} // never null: a new organization has none
 		rows, err := tx.Query(r.Context(), `SELECT discovery_method, count(*), avg(confidence) FROM relationships WHERE valid_to IS NULL GROUP BY 1 ORDER BY 2 DESC`)
 		if err != nil {
 			return err
@@ -299,6 +299,9 @@ func (s *Server) summary(w http.ResponseWriter, r *http.Request) {
 			methods = append(methods, map[string]any{"method": m, "count": n, "avg_confidence": c})
 		}
 		rows.Close()
+		if err := rows.Err(); err != nil {
+			return err
+		}
 		out["relationship_methods"] = methods
 		var oldest, newest *time.Time
 		_ = tx.QueryRow(r.Context(), `SELECT min(last_discovery_at), max(last_discovery_at) FROM connections`).Scan(&oldest, &newest)
