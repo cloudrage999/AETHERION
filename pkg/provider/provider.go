@@ -347,6 +347,13 @@ func RateLimited(msg string, after time.Duration, err error) error {
 	return &Error{Class: ClassTransient, Code: CodeRateLimited, Msg: msg, Err: err, RetryAfter: after}
 }
 
+// Settling is what a verifier returns when the target is still on its way: an instance that starts, a
+// snapshot that is being written. The check is repeated later, and if the target never settles
+// the outcome is inconclusive. A VerifyFailed would say that the change went wrong.
+func Settling(detail string) error {
+	return &Error{Class: ClassTransient, Msg: detail + "; not settled yet", RetryAfter: 30 * time.Second}
+}
+
 // WithCode sets the normalized code of a classified error.
 func WithCode(err error, code string) error {
 	var e *Error

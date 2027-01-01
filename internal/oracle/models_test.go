@@ -102,3 +102,46 @@ func TestCompareWindowsAndWilson(t *testing.T) {
 		t.Fatal("no data must mean no knowledge")
 	}
 }
+
+// The 90% range must hold for the kinds of series it will meet, not only for white noise around a
+// line: it is about right for most and may be too wide, but not clearly too narrow.
+func TestForecastRangeIsHonest(t *testing.T) {
+	kinds := map[string]func(r *rand.Rand) func(i int) float64{
+		"trend with noise": func(r *rand.Rand) func(int) float64 {
+			return func(i int) float64 { return 100 + 0.1*float64(i) + 5*r.NormFloat64() }
+		},
+		"autocorrelated": func(r *rand.Rand) func(int) float64 {
+			x := 0.0
+			return func(i int) float64 { x = 0.9*x + 3*r.NormFloat64(); return 100 + 0.05*float64(i) + x }
+		},
+		"random walk": func(r *rand.Rand) func(int) float64 {
+			x := 500.0
+			return func(int) float64 { x += 2 * r.NormFloat64(); return x }
+		},
+		"daily season": func(r *rand.Rand) func(int) float64 {
+			return func(i int) float64 { return 100 + 20*math.Sin(2*math.Pi*float64(i)/24) + 2*r.NormFloat64() }
+		},
+	}
+	const history, trials = 720, 200
+	for name, kind := range kinds {
+		for _, ahead := range []int{24, 168} {
+			in := 0
+			for seed := range int64(trials) {
+				pts := series(history+ahead, time.Hour, kind(rand.New(rand.NewSource(seed))))
+				f, err := Best(pts[:history])
+				if err != nil {
+					t.Fatal(err)
+				}
+				last := pts[len(pts)-1]
+				if _, lo, hi := f.Predict(last.T); last.V >= lo && last.V <= hi {
+					in++
+				}
+			}
+			cover := 100 * float64(in) / trials
+			t.Logf("%s, %d h ahead: %.0f%% inside", name, ahead, cover)
+			if cover < 80 {
+				t.Errorf("%s, %d h ahead: only %.0f%% of values fall in the 90%% range", name, ahead, cover)
+			}
+		}
+	}
+}

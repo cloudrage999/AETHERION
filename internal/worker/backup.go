@@ -27,10 +27,7 @@ func (w *Worker) artifactRequest(ctx context.Context, method, jobID string, body
 	if err != nil {
 		return nil, err
 	}
-	if w.Cfg.Token != "" {
-		req.Header.Set("Authorization", "Bearer "+w.Cfg.Token)
-	}
-	req.Header.Set("X-Aether-Worker-ID", w.Cfg.ID)
+	w.identify(req)
 	req.Header.Set("Content-Type", "application/octet-stream")
 	resp, err := w.artifactClient().Do(req)
 	if err != nil {

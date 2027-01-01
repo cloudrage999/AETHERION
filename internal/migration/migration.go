@@ -244,6 +244,14 @@ func (s *Service) Get(ctx context.Context, tx pgx.Tx, id string) (*Migration, er
 	return m, db.NotFound(err)
 }
 
+// lock returns a migration that no other request can start, decide or roll back meanwhile.
+func (s *Service) lock(ctx context.Context, tx pgx.Tx, id string) (*Migration, error) {
+	if _, err := tx.Exec(ctx, `SELECT 1 FROM migrations WHERE id=$1 FOR UPDATE`, id); err != nil {
+		return nil, err
+	}
+	return s.Get(ctx, tx, id)
+}
+
 // List lists migrations without assessments.
 func (s *Service) List(ctx context.Context, tx pgx.Tx, before string) ([]Migration, error) {
 	rows, err := tx.Query(ctx, `SELECT `+strings.Replace(migCols, "m.assessment", "NULL::jsonb", 1)+migFrom+` WHERE ($1='' OR (m.created_at,m.id) < (SELECT created_at,id FROM migrations WHERE id=nullif($1,'')::uuid)) ORDER BY m.created_at DESC, m.id DESC LIMIT 200`, before)

@@ -267,6 +267,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/v1/platform/directory/cells", s.authn(s.listDirectoryCells))
 	mux.HandleFunc("POST /api/v1/platform/directory/cells", s.authn(s.registerDirectoryCell))
 	mux.HandleFunc("GET /api/v1/platform/directory/cells/{id}", s.authn(s.directoryCell))
+	mux.HandleFunc("POST /api/v1/platform/directory/cells/{id}/token", s.authn(s.rotateDirectoryToken))
 	mux.HandleFunc("POST /api/v1/platform/directory/cells/{id}/retire", s.authn(s.retireDirectoryCell))
 	mux.HandleFunc("POST /api/v1/directory/report", s.directoryReport)
 	mux.HandleFunc("GET /api/v1/directory/route/{org}", s.directoryRoute)
@@ -1203,7 +1204,7 @@ func (s *Server) member(w http.ResponseWriter, r *http.Request) *tenantCtx {
 		httpx.Fail(w, r, httpx.ErrNotFound)
 		return nil
 	}
-	if p.Kind == "api_token" && p.TokenTenantID != o.ID {
+	if !p.InOrg(o.ID) {
 		httpx.Fail(w, r, httpx.ErrNotFound)
 		return nil
 	}

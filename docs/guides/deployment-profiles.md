@@ -212,7 +212,12 @@ then start.
 - Schedulers that must not run twice (backups, DR drills, compliance scans, remote access
   expiry, AI and workspace housekeeping, cost remediation) run on one elected replica. The
   election is a PostgreSQL session advisory lock on a dedicated connection. If the leader dies,
-  PostgreSQL releases the lock and another replica takes over within about 5 seconds.
+  PostgreSQL releases the lock and another replica takes over within about 5 seconds. If it
+  vanishes without a word (power or network loss), PostgreSQL has to notice first. AETHERION asks it
+  to check after 5 seconds of silence, which makes it about 25 seconds; PostgreSQL's own default
+  is two hours. Set `tcp_keepalives_idle`, `tcp_keepalives_interval`, `tcp_keepalives_count` or
+  `tcp_user_timeout` in the database URL to choose other values. Behind a connection pooler the
+  pooler's own settings towards PostgreSQL count, and the lock needs session pooling.
   `/readyz` reports `scheduler_leader` on each replica.
 - Replicas spread over nodes (required) and zones (preferred), with a PodDisruptionBudget of
   replicas − 1.

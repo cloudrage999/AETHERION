@@ -18,6 +18,9 @@ import (
 	"github.com/aetherion/aetherion/internal/workflow"
 )
 
+// FinalCheckMaxAge is how old the final validation may be when a cutover is approved.
+const FinalCheckMaxAge = time.Hour
+
 // Approval is a cutover or decommission decision (CAP-MIG-014/016).
 type Approval struct {
 	ID          string     `json:"id"`
@@ -51,7 +54,7 @@ func (s *Service) RequestCutover(ctx context.Context, tx pgx.Tx, tenantID, cellI
 	if strings.TrimSpace(reason) == "" {
 		return nil, bad("reason required")
 	}
-	m, err := s.Get(ctx, tx, migID)
+	m, err := s.lock(ctx, tx, migID)
 	if err != nil {
 		return nil, err
 	}
@@ -124,7 +127,7 @@ func (s *Service) RequestDecommission(ctx context.Context, tx pgx.Tx, tenantID, 
 	if strings.TrimSpace(reason) == "" {
 		return nil, bad("reason required")
 	}
-	m, err := s.Get(ctx, tx, migID)
+	m, err := s.lock(ctx, tx, migID)
 	if err != nil {
 		return nil, err
 	}
@@ -148,6 +151,10 @@ func (s *Service) RequestDecommission(ctx context.Context, tx pgx.Tx, tenantID, 
 // Decide approves or rejects a pending approval. The requester can never decide their own
 // request; a cutover also needs a passing final validation.
 func (s *Service) Decide(ctx context.Context, tx pgx.Tx, tenantID, cellID, actor, migID, approvalID string, approve bool, note string) (*Approval, error) {
+	m, err := s.lock(ctx, tx, migID)
+	if err != nil {
+		return nil, err
+	}
 	a, err := s.approval(ctx, tx, migID, approvalID)
 	if err != nil {
 		return nil, err
@@ -158,10 +165,6 @@ func (s *Service) Decide(ctx context.Context, tx pgx.Tx, tenantID, cellID, actor
 	if a.RequestedBy == actor {
 		return nil, forbidden("the requester cannot decide their own %s request", a.Kind)
 	}
-	m, err := s.Get(ctx, tx, migID)
-	if err != nil {
-		return nil, err
-	}
 	status := "rejected"
 	if approve {
 		status = "approved"
@@ -169,11 +172,16 @@ func (s *Service) Decide(ctx context.Context, tx pgx.Tx, tenantID, cellID, actor
 	if approve && a.Kind == "cutover" {
 		var runStatus string
 		var accepted *bool
-		if err := tx.QueryRow(ctx, `SELECT status, accepted FROM migration_runs WHERE id=$1`, a.RunID).Scan(&runStatus, &accepted); err != nil {
+		var finished *time.Time
+		if err := tx.QueryRow(ctx, `SELECT status, accepted, finished_at FROM migration_runs WHERE id=$1`, a.RunID).Scan(&runStatus, &accepted, &finished); err != nil {
 			return nil, err
 		}
 		if runStatus != "succeeded" || accepted == nil || !*accepted {
 			return nil, &Error{Code: 409, Msg: "the final validation has not passed", Details: map[string]any{"run_id": a.RunID, "run_status": runStatus}}
+		}
+		if finished == nil || time.Since(*finished) > FinalCheckMaxAge {
+			return nil, &Error{Code: 409, Msg: fmt.Sprintf("the final validation is older than %s and says nothing about what was written since; reject this request and ask for the cutover again, which compares the tables again", FinalCheckMaxAge),
+				Details: map[string]any{"run_id": a.RunID, "finished_at": finished}}
 		}
 	}
 	if _, err := tx.Exec(ctx, `UPDATE migration_approvals SET status=$2, decided_by=$3, decided_at=now(), note=$4 WHERE id=$1`, approvalID, status, actor, note); err != nil {
@@ -283,7 +291,7 @@ func (s *Service) StartRollback(ctx context.Context, tx pgx.Tx, tenantID, cellID
 	if plan.NeedsAck && !ack {
 		return nil, &Error{Code: 409, Msg: "this rollback is partial; acknowledge its caveats", Details: map[string]any{"caveats": plan.Caveats}}
 	}
-	m, err := s.Get(ctx, tx, migID)
+	m, err := s.lock(ctx, tx, migID)
 	if err != nil {
 		return nil, err
 	}

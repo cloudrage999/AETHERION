@@ -209,7 +209,7 @@ func (s *Service) SAMLMetadata(ctx context.Context, orgSlug, base string) ([]byt
 }
 
 // SAMLStart returns the IdP URL (HTTP-Redirect binding) to send the browser to.
-func (s *Service) SAMLStart(ctx context.Context, orgSlug, base, appRedirect string) (string, error) {
+func (s *Service) SAMLStart(ctx context.Context, orgSlug, base, appRedirect, browser string) (string, error) {
 	o, cfg, sp, err := s.samlFor(ctx, orgSlug, base)
 	if err != nil {
 		return "", err
@@ -224,8 +224,8 @@ func (s *Service) SAMLStart(ctx context.Context, orgSlug, base, appRedirect stri
 	state := random(32)
 	if err := s.DB.InTenant(ctx, o.id, func(tx pgx.Tx) error {
 		_, _ = tx.Exec(ctx, `DELETE FROM saml_requests WHERE expires_at < now()`)
-		_, err := tx.Exec(ctx, `INSERT INTO saml_requests (state_hash, tenant_id, cell_id, request_id, redirect, expires_at) VALUES ($1,$2,$3,$4,$5,$6)`,
-			hash(state), o.id, o.cell, req.ID, safeRedirect(appRedirect), s.now().Add(10*time.Minute))
+		_, err := tx.Exec(ctx, `INSERT INTO saml_requests (state_hash, tenant_id, cell_id, request_id, redirect, expires_at, browser_hash) VALUES ($1,$2,$3,$4,$5,$6,$7)`,
+			hash(state), o.id, o.cell, req.ID, safeRedirect(appRedirect), s.now().Add(10*time.Minute), hash(browser))
 		return err
 	}); err != nil {
 		return "", err
@@ -251,9 +251,10 @@ func (s *Service) SAMLACS(ctx context.Context, r *http.Request, orgSlug, base st
 		return nil, err
 	}
 	var requestID, redirect string
+	var browser []byte
 	var expires time.Time
 	err = s.DB.InTenant(ctx, o.id, func(tx pgx.Tx) error {
-		return tx.QueryRow(ctx, `DELETE FROM saml_requests WHERE state_hash=$1 RETURNING request_id, redirect, expires_at`, hash(state)).Scan(&requestID, &redirect, &expires)
+		return tx.QueryRow(ctx, `DELETE FROM saml_requests WHERE state_hash=$1 RETURNING request_id, redirect, expires_at, browser_hash`, hash(state)).Scan(&requestID, &redirect, &expires, &browser)
 	})
 	if err != nil || s.now().After(expires) {
 		return nil, bad("sign-in expired or was already used; start again")
@@ -289,7 +290,7 @@ func (s *Service) SAMLACS(ctx context.Context, r *http.Request, orgSlug, base st
 	}
 	issuer := cfg.IdPEntityID
 	return s.admit(ctx, login{tenant: o.id, cell: o.cell, kind: "saml", issuer: issuer, subject: subject, email: email, name: first(attrs[cfg.NameAttribute]),
-		groups: attrs[cfg.GroupsAttribute], groupRoles: cfg.GroupRoles, defaultRole: cfg.DefaultRole, allowedDomains: cfg.AllowedDomains, jit: *cfg.JIT}, redirect)
+		groups: attrs[cfg.GroupsAttribute], groupRoles: cfg.GroupRoles, defaultRole: cfg.DefaultRole, allowedDomains: cfg.AllowedDomains, jit: *cfg.JIT, browser: browser}, redirect)
 }
 
 // samlAttributes indexes attribute values by both Name and FriendlyName.

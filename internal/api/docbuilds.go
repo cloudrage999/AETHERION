@@ -73,7 +73,7 @@ func (s *Server) downloadDocBuild(w http.ResponseWriter, r *http.Request) {
 
 // workerPutDocArtifact stores the site a leased build.docs job generated.
 func (s *Server) workerPutDocArtifact(w http.ResponseWriter, r *http.Request) {
-	job, err := s.Engine.LeasedJob(r.Context(), r.PathValue("id"), workerID(r))
+	job, err := s.Engine.LeasedJob(r.Context(), r.PathValue("id"), workerID(r), jobAttempt(r))
 	if err != nil {
 		s.leaseErr(w, r, err)
 		return

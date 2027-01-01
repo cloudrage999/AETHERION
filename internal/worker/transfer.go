@@ -167,6 +167,16 @@ func Transfer(ctx context.Context, src, dst provider.FileSession, in jobs.Transf
 			return nil, provider.Transient(fmt.Sprintf("source ended after %d of %d bytes", offset+n, st.Size), nil)
 		}
 	}
+	// A source that was written during the copy gives a mix of two states that never existed. Its
+	// checksum matches the target, so only the source itself can tell.
+	now, err := src.Stat(ctx, in.SourcePath)
+	if err != nil {
+		return nil, err
+	}
+	if !now.Exists || now.Size != st.Size || !now.ModTime.Equal(st.ModTime) {
+		_ = dst.Remove(ctx, tmp)
+		return nil, provider.Transient("the source file changed while it was copied; the copy was discarded", nil)
+	}
 	sum := hex.EncodeToString(h.Sum(nil))
 	res := &jobs.TransferResult{Bytes: st.Size, SHA256: sum, ResumedFrom: offset, SourceEncrypted: sc.Encrypted, TargetEncrypted: dc.Encrypted}
 	if in.ExpectedSHA256 != "" && in.ExpectedSHA256 != sum {

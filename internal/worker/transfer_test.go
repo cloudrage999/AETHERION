@@ -22,6 +22,7 @@ type memfs struct {
 	files     map[string][]byte
 	caps      provider.FileCaps
 	failAfter int
+	touched   time.Duration // moves the modification time
 }
 
 func newMem(caps provider.FileCaps) *memfs {
@@ -32,7 +33,7 @@ func (m *memfs) Stat(_ context.Context, p string) (provider.FileInfo, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	b, ok := m.files[p]
-	return provider.FileInfo{Exists: ok, Size: int64(len(b)), ModTime: time.Unix(1700000000, 0)}, nil
+	return provider.FileInfo{Exists: ok, Size: int64(len(b)), ModTime: time.Unix(1700000000, 0).Add(m.touched)}, nil
 }
 
 func (m *memfs) Open(_ context.Context, p string, off int64) (io.ReadCloser, error) {
@@ -179,5 +180,24 @@ func TestTransferResumeVerifyAndLimits(t *testing.T) {
 	}
 	if _, err := Transfer(ctx, src, small, jobs.TransferInput{SourcePath: "small", TargetPath: "../x", AllowUnencrypted: true}, nop); err == nil {
 		t.Fatal("target paths outside the root are refused")
+	}
+}
+
+// changing is a source that is written while it is read, without changing its size.
+type changing struct{ *memfs }
+
+func (c changing) Open(ctx context.Context, p string, off int64) (io.ReadCloser, error) {
+	r, err := c.memfs.Open(ctx, p, off)
+	c.touched += time.Second
+	return r, err
+}
+
+func TestTransferRefusesASourceThatChanges(t *testing.T) {
+	enc := provider.FileCaps{Append: true, Rename: true, Encrypted: true}
+	src, dst := newMem(enc), newMem(enc)
+	src.files["db"] = []byte("half old, half new")
+	_, err := Transfer(context.Background(), changing{src}, dst, jobs.TransferInput{TransferID: "0123456789abcdef", SourcePath: "db", TargetPath: "db", Verify: "readback"}, func(jobs.TransferProgress) {})
+	if err == nil || provider.Normalize(err).Class != provider.ClassTransient || len(dst.files) != 0 {
+		t.Fatalf("err=%v, target holds %d files", err, len(dst.files))
 	}
 }

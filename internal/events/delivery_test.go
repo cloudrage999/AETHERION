@@ -144,18 +144,31 @@ func TestPruneKeepsUndelivered(t *testing.T) {
 		if _, err := tx.Exec(ctx, `UPDATE outbox SET delivered_at=now()-interval '31 days' WHERE delivered_at IS NOT NULL`); err != nil {
 			return err
 		}
+		// Old jobs: one that is done, one that is part of a run's history, and one that failed.
+		if _, err := tx.Exec(ctx, `INSERT INTO workflow_runs(id,tenant_id,cell_id,kind,subject,status,correlation_id,started_by,finished_at) VALUES ($1,$2,'c','k','s','succeeded','x','t',now()-interval '31 days')`, ids.New(), tenant); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `INSERT INTO jobs(id,tenant_id,cell_id,pool,kind,idempotency_key,input,status,max_attempts,finished_at,run_id)
+			SELECT gen_random_uuid(),$1,'c','p','k','k'||n,'{}',s,1,now()-interval '31 days',CASE WHEN n=2 THEN (SELECT id FROM workflow_runs LIMIT 1) END
+			FROM (VALUES (1,'succeeded'),(2,'succeeded'),(3,'failed')) v(n,s)`, tenant); err != nil {
+			return err
+		}
 		_, err := tx.Exec(ctx, `UPDATE inbox SET processed_at=now()-interval '31 days'`)
 		return err
 	}); err != nil {
 		t.Fatal(err)
 	}
-	if n, err := disp.Prune(ctx, Retention); err != nil || n != 2 { // one event, one receipt
+	if n, err := disp.Prune(ctx, Retention); err != nil || n != 3 { // one event, one receipt, one job
 		t.Fatalf("pruned %d: %v", n, err)
 	}
 	var left int
 	_ = d.System(ctx, func(tx pgx.Tx) error { return tx.QueryRow(ctx, `SELECT count(*) FROM outbox`).Scan(&left) })
 	if left != 1 {
 		t.Fatalf("%d events left, want the undelivered one", left)
+	}
+	_ = d.System(ctx, func(tx pgx.Tx) error { return tx.QueryRow(ctx, `SELECT count(*) FROM jobs`).Scan(&left) })
+	if left != 2 {
+		t.Fatalf("%d jobs left, want the one in a run and the failed one", left)
 	}
 }
 

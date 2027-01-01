@@ -289,6 +289,9 @@ func TestPostgresMigration(t *testing.T) {
 		t.Fatalf("final check: %v", fc)
 	}
 	e.do("POST", mp+"/approvals/"+ap["id"].(string)+"/decide", tok, map[string]any{"decision": "approve"}, 403) // requester
+	execSQL(e, `UPDATE migration_runs SET finished_at=finished_at-interval '61 minutes' WHERE id=$1`, ap["run_id"])
+	e.do("POST", mp+"/approvals/"+ap["id"].(string)+"/decide", rtok, map[string]any{"decision": "approve"}, 409) // a check from an hour ago
+	execSQL(e, `UPDATE migration_runs SET finished_at=finished_at+interval '61 minutes' WHERE id=$1`, ap["run_id"])
 	e.do("POST", mp+"/approvals/"+ap["id"].(string)+"/decide", rtok, map[string]any{"decision": "approve"}, 200)
 	m = e.do("GET", mp, tok, nil, 200)["migration"].(map[string]any)
 	if m["status"] != "cut_over" || m["evidence_id"] == nil {

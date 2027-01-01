@@ -50,7 +50,7 @@ func (s *Server) getEvidenceVaultCopy(w http.ResponseWriter, r *http.Request) {
 
 // workerEvidenceBlob streams the evidence bundle of an evidence.vault_copy job.
 func (s *Server) workerEvidenceBlob(w http.ResponseWriter, r *http.Request) {
-	job, err := s.Engine.LeasedJob(r.Context(), r.PathValue("id"), workerID(r))
+	job, err := s.Engine.LeasedJob(r.Context(), r.PathValue("id"), workerID(r), jobAttempt(r))
 	if err != nil {
 		s.leaseErr(w, r, err)
 		return

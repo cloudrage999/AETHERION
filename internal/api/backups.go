@@ -294,7 +294,7 @@ func (s *Server) backupCoverage(w http.ResponseWriter, r *http.Request) {
 // workerPutArtifact receives the plaintext archive of the backup the leased job is taking,
 // encrypts it with the tenant key and stores it. No other backup can be written.
 func (s *Server) workerPutArtifact(w http.ResponseWriter, r *http.Request) {
-	job, err := s.Engine.LeasedJob(r.Context(), r.PathValue("id"), workerID(r))
+	job, err := s.Engine.LeasedJob(r.Context(), r.PathValue("id"), workerID(r), jobAttempt(r))
 	if err != nil {
 		s.leaseErr(w, r, err)
 		return
@@ -325,7 +325,7 @@ func (s *Server) workerPutArtifact(w http.ResponseWriter, r *http.Request) {
 // workerGetArtifact streams the decrypted archive of the backup the leased restore job
 // references. On tampering the response is aborted so the restore cannot commit.
 func (s *Server) workerGetArtifact(w http.ResponseWriter, r *http.Request) {
-	job, err := s.Engine.LeasedJob(r.Context(), r.PathValue("id"), workerID(r))
+	job, err := s.Engine.LeasedJob(r.Context(), r.PathValue("id"), workerID(r), jobAttempt(r))
 	if err != nil {
 		s.leaseErr(w, r, err)
 		return

@@ -35,6 +35,18 @@ def login(email=EMAIL, password=PASSWORD):
     return call("POST", "/auth/login", {"email": email, "password": password})["token"]
 
 
+def resume(token):
+    """The token from before the upgrade, or a new one when a migration ended every session. Migration
+    0116 does, because it changes what a session may do."""
+    try:
+        with urllib.request.urlopen(urllib.request.Request(URL + "/api/v1/me", headers={"authorization": "Bearer " + token}), timeout=30):
+            return token, "a session from before the upgrade still works"
+    except urllib.error.HTTPError as e:
+        if e.code != 401:
+            raise
+    return login(), "sessions from before the upgrade were ended, and people sign in again"
+
+
 def settle(org, token, cid, until=DONE):
     for _ in range(150):
         c = call("GET", f"{org}/changes/{cid}", token=token)
@@ -80,13 +92,14 @@ if STEP == "seed":
 
 with open(STATE) as f:
     s = json.load(f)
-org, token, conn = s["org"], s["token"], s["conn"]
+org, conn = s["org"], s["conn"]
+token, how = resume(s["token"])
 
 if STEP == "both":
     check(login(), "the old control plane still signs people in on the migrated database")
     check(settle(org, token, scale(org, token, conn, 7))["status"] == "succeeded", "the old control plane and worker still run a change")
 elif STEP == "old-worker":
-    check(call("GET", "/me", token=token)["user"]["email"] == EMAIL, "a session from before the upgrade still works")
+    check(call("GET", "/me", token=token)["user"]["email"] == EMAIL, how)
     after = snapshot(org, token)
     for k, v in s["before"].items():
         check(after[k] == v, f"{k} as before", f"\n{v}\n{after[k]}")

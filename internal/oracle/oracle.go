@@ -389,9 +389,9 @@ func (s *Service) PushSamples(ctx context.Context, tx pgx.Tx, tenantID, seriesID
 	return s.insert(ctx, tx, tenantID, seriesID, pts)
 }
 
-// Samples returns samples in a window, oldest first.
+// Samples returns samples in a window, oldest first. Of more than 100,000 it returns the newest.
 func (s *Service) Samples(ctx context.Context, tx pgx.Tx, seriesID string, from, to time.Time) ([]Point, error) {
-	rows, err := tx.Query(ctx, `SELECT ts, value FROM mt_samples WHERE series_id=$1 AND ts >= $2 AND ts <= $3 ORDER BY ts LIMIT 100000`, seriesID, from, to)
+	rows, err := tx.Query(ctx, `SELECT ts, value FROM (SELECT ts, value FROM mt_samples WHERE series_id=$1 AND ts >= $2 AND ts <= $3 ORDER BY ts DESC LIMIT 100000) s ORDER BY ts`, seriesID, from, to)
 	if err != nil {
 		return nil, err
 	}

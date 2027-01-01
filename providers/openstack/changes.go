@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"regexp"
+	"slices"
 	"time"
 
 	"github.com/aetherion/aetherion/pkg/provider"
@@ -332,6 +333,9 @@ func (p *Provider) Verify(ctx context.Context, cn provider.Connection, r provide
 		detail = "server is " + st.srv.Status
 	}
 	out := provider.Verified
+	if !ok && ((st.srv != nil && (st.srv.Status == "BUILD" || st.srv.Task != "")) || (st.img != nil && slices.Contains([]string{"queued", "saving"}, st.img.Status))) {
+		return nil, provider.Settling(detail)
+	}
 	if !ok {
 		out = provider.VerifyFailed
 	}

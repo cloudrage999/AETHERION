@@ -17,6 +17,7 @@ import (
 	"log/slog"
 	"math/rand/v2"
 	"net/http"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -106,16 +107,33 @@ func (e *apiError) Error() string {
 	return fmt.Sprintf("control plane returned %d: %s", e.Status, e.Body)
 }
 
+type attemptKey struct{}
+
+// forAttempt marks calls about a job with the attempt they speak for, so that the control plane
+// can tell an attempt whose lease ran out from the one that replaced it, even in this process.
+func forAttempt(ctx context.Context, job *jobs.Job) context.Context {
+	return context.WithValue(ctx, attemptKey{}, job.Attempt)
+}
+
+// identify says who is calling, and for which attempt when the call is about a job.
+func (w *Worker) identify(req *http.Request) {
+	if w.Cfg.Token != "" {
+		req.Header.Set("Authorization", "Bearer "+w.Cfg.Token)
+	}
+	req.Header.Set("X-Aether-Worker-ID", w.Cfg.ID)
+	req.Header.Set(jobs.ProtocolHeader, strconv.Itoa(jobs.WorkerProtocol))
+	if n, ok := req.Context().Value(attemptKey{}).(int); ok && n > 0 {
+		req.Header.Set(jobs.AttemptHeader, strconv.Itoa(n))
+	}
+}
+
 func (w *Worker) call(ctx context.Context, path string, body any, out any) error {
 	b, _ := json.Marshal(body)
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, strings.TrimRight(w.Cfg.ControlPlane, "/")+path, bytes.NewReader(b))
 	if err != nil {
 		return err
 	}
-	if w.Cfg.Token != "" {
-		req.Header.Set("Authorization", "Bearer "+w.Cfg.Token)
-	}
-	req.Header.Set("X-Aether-Worker-ID", w.Cfg.ID)
+	w.identify(req)
 	req.Header.Set("Content-Type", "application/json")
 	resp, err := w.HTTP.Do(req)
 	if err != nil {
@@ -193,10 +211,11 @@ func (w *Worker) Once(ctx context.Context) (bool, error) {
 
 // process runs one leased job and reports its outcome. Cancelling parent (shutdown) lets the
 // running step finish for DrainTimeout: stopping a change halfway is worse than stopping late.
-// The lease is renewed until the control plane has accepted the report.
+// The lease is renewed until the control plane has accepted the report. When it cannot be renewed
+// for as long as it lasts, the control plane gives the job up, so the step is stopped here too.
 func (w *Worker) process(parent context.Context, job *jobs.Job, lease time.Duration) {
 	log := w.Log.With("job_id", job.ID, "kind", job.Kind, "attempt", job.Attempt, "tenant_id", job.TenantID)
-	ctx, cancel := context.WithTimeout(context.WithoutCancel(parent), w.Cfg.JobTimeout)
+	ctx, cancel := context.WithTimeout(forAttempt(context.WithoutCancel(parent), job), w.Cfg.JobTimeout)
 	defer cancel()
 	stopDrain := context.AfterFunc(parent, func() {
 		t := time.NewTimer(w.Cfg.DrainTimeout)
@@ -213,23 +232,40 @@ func (w *Worker) process(parent context.Context, job *jobs.Job, lease time.Durat
 		lease = time.Minute
 	}
 	lost := make(chan struct{})
-	hbCtx, hbStop := context.WithCancel(context.Background())
+	hbCtx, hbStop := context.WithCancel(forAttempt(context.Background(), job))
+	holds := lease
+	if job.Kind == jobs.KindChangeApply {
+		// Nobody repeats an apply step; the verifier looks at the target a little later. Stopping a
+		// change halfway is worse than stopping late, so it gets the time a shutdown would give it.
+		holds += w.Cfg.DrainTimeout
+	}
+	expired := time.NewTimer(holds)
 	hbDone := make(chan struct{})
 	defer func() { hbStop(); <-hbDone }()
 	go func() { // heartbeat
 		defer close(hbDone)
 		t := time.NewTicker(lease / 3)
 		defer t.Stop()
+		defer expired.Stop()
 		for {
 			select {
 			case <-hbCtx.Done():
 				return
+			case <-expired.C:
+				log.Warn("the lease could not be renewed; stopping the step")
+				cancel() // the report is still sent: the control plane may not have given the job up yet
 			case <-t.C:
 				hb := map[string]any{}
 				if p, ok := w.progress.Load(job.ID); ok {
 					hb["progress"] = p
 				}
-				if err := w.call(hbCtx, "/worker/v1/jobs/"+job.ID+"/heartbeat", hb, nil); err != nil && hbCtx.Err() == nil {
+				sent := time.Now()
+				one, done := context.WithTimeout(hbCtx, lease/4) // a dead network must not hide that time passes
+				err := w.call(one, "/worker/v1/jobs/"+job.ID+"/heartbeat", hb, nil)
+				done()
+				if err == nil {
+					expired.Reset(time.Until(sent.Add(holds)))
+				} else if hbCtx.Err() == nil {
 					var ae *apiError
 					if errors.As(err, &ae) && ae.Status == 409 {
 						log.Warn("lease lost; abandoning job")
@@ -265,7 +301,7 @@ func (w *Worker) process(parent context.Context, job *jobs.Job, lease time.Durat
 	cancel()
 	w.progress.Delete(job.ID)
 	if err == nil {
-		rerr := w.report(job.ID, "complete", map[string]any{"result": result}, lost)
+		rerr := w.report(job, "complete", map[string]any{"result": result}, lost)
 		if rerr == nil {
 			log.Info("job completed", "duration_ms", time.Since(start).Milliseconds())
 			return
@@ -286,7 +322,7 @@ func (w *Worker) process(parent context.Context, job *jobs.Job, lease time.Durat
 	}
 	log.Warn("job failed", "class", n.Class, "code", n.Code, "err", err, "duration_ms", time.Since(start).Milliseconds())
 	body := map[string]any{"class": n.Class, "code": n.Code, "message": err.Error(), "retry_after_ms": n.RetryAfter.Milliseconds()}
-	if rerr := w.report(job.ID, "fail", body, lost); rerr != nil {
+	if rerr := w.report(job, "fail", body, lost); rerr != nil {
 		log.Error("could not report failure", "err", rerr)
 	}
 }
@@ -294,8 +330,8 @@ func (w *Worker) process(parent context.Context, job *jobs.Job, lease time.Durat
 // report delivers a job's outcome, retrying while the control plane is unreachable or failing
 // (up to ReportTimeout), so a restart or a network blip does not lose the result of a step that
 // already ran. It stops when the lease is lost or the control plane refuses the report.
-func (w *Worker) report(jobID, outcome string, body any, lost <-chan struct{}) error {
-	ctx, cancel := context.WithTimeout(context.Background(), w.Cfg.ReportTimeout)
+func (w *Worker) report(job *jobs.Job, outcome string, body any, lost <-chan struct{}) error {
+	ctx, cancel := context.WithTimeout(forAttempt(context.Background(), job), w.Cfg.ReportTimeout)
 	defer cancel()
 	delay := 250 * time.Millisecond
 	for {
@@ -304,7 +340,7 @@ func (w *Worker) report(jobID, outcome string, body any, lost <-chan struct{}) e
 			return errors.New("lease lost") // another worker owns it now; a report would be rejected
 		default:
 		}
-		err := w.call(ctx, "/worker/v1/jobs/"+jobID+"/"+outcome, body, nil)
+		err := w.call(ctx, "/worker/v1/jobs/"+job.ID+"/"+outcome, body, nil)
 		if err == nil {
 			return nil
 		}

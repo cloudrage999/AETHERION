@@ -32,7 +32,11 @@ Two deployment profiles use it:
   the slugs as routes and keeps only counts in the stored report.
 - **Each cell has its own report token**, shown once at registration and stored hashed. A
   cell's token cannot report for another cell, and a cell cannot take over an organization
-  another cell already reports: such slugs are listed back as conflicts and not routed.
+  another cell already reports: such slugs are listed back as conflicts and not routed. A name
+  that no cell reports goes to the first cell that does, so register only cells you trust. If a
+  token may have been copied, replace it with `POST …/cells/{id}/token`.
+- **A cell in trouble keeps its organizations.** A `degraded` report does not change any route, and
+  a report older than the last one is refused.
 - **Health:** `reporting`, `degraded` (the cell reported but its own database checks failed),
   `stale` (no report for five minutes), `never_reported`, or `retired`.
 - **Retiring** a cell drops its routes and refuses its later reports.
@@ -73,6 +77,7 @@ credential like the other secrets. Only the replica that holds the scheduler lea
 | `GET /api/v1/platform/directory/cells` | platform administrators |
 | `POST /api/v1/platform/directory/cells` | platform administrators |
 | `GET /api/v1/platform/directory/cells/{id}` | platform administrators (with the change history) |
+| `POST /api/v1/platform/directory/cells/{id}/token` | platform administrators (new report token; the old one stops working) |
 | `POST /api/v1/platform/directory/cells/{id}/retire` | platform administrators |
 | `POST /api/v1/directory/report` | cells, with their report token |
 | `GET /api/v1/directory/route/{org}` | public, answers 404 alike for unknown and retired organizations |

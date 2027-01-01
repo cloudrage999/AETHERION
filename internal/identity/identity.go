@@ -28,8 +28,11 @@ type Principal struct {
 	Kind          string // "user" (session) or "api_token" or "worker"
 	PlatformAdmin bool
 	SessionID     string
-	SecondFactor  bool   // the session was signed in with a second factor
-	SSOTenantID   string // the organization whose identity provider signed the session in
+	SecondFactor  bool // the session was signed in with a second factor
+	// SSOTenantID is the organization whose identity provider signed the session in. Such a
+	// session is good for that organization only; see InOrg.
+	SSOTenantID string
+	Directory   bool // that provider is a directory: a password was checked, nothing more
 	// For API tokens: the token is bound to one tenant and a set of scopes.
 	TokenTenantID string
 	TokenID       string
@@ -46,6 +49,19 @@ func (p *Principal) Actor() string {
 		return p.DisplayName // "service:<name>"
 	}
 	return "user:" + p.Email
+}
+
+// InOrg reports whether the credential may act in an organization at all. An organization
+// chooses its own identity provider, so what that provider says about a person counts only
+// inside that organization, never in another one or for the platform.
+func (p *Principal) InOrg(orgID string) bool {
+	switch p.Kind {
+	case "api_token":
+		return p.TokenTenantID == orgID
+	case "user":
+		return p.SSOTenantID == "" || p.SSOTenantID == orgID
+	}
+	return true
 }
 
 // User is a platform user.
@@ -147,11 +163,14 @@ func (s *Service) Resolve(ctx context.Context, token string) (*Principal, error)
 	err := s.DB.System(ctx, func(tx pgx.Tx) error {
 		if strings.HasPrefix(token, SessionPrefix) {
 			p.Kind = "user"
-			if err := tx.QueryRow(ctx, `SELECT u.id,u.email,u.display_name,u.is_platform_admin,s.id,s.second_factor,coalesce(s.sso_tenant_id::text,'')
+			if err := tx.QueryRow(ctx, `SELECT u.id,u.email,u.display_name,u.is_platform_admin,s.id,s.second_factor,coalesce(s.sso_tenant_id::text,''),s.directory
 				FROM sessions s JOIN users u ON u.id=s.user_id
 				WHERE s.token_hash=$1 AND s.revoked_at IS NULL AND s.expires_at > now() AND NOT u.disabled AND u.kind='human'`,
-				hashToken(token)).Scan(&p.UserID, &p.Email, &p.DisplayName, &p.PlatformAdmin, &p.SessionID, &p.SecondFactor, &p.SSOTenantID); err != nil {
+				hashToken(token)).Scan(&p.UserID, &p.Email, &p.DisplayName, &p.PlatformAdmin, &p.SessionID, &p.SecondFactor, &p.SSOTenantID, &p.Directory); err != nil {
 				return err
+			}
+			if p.SSOTenantID != "" {
+				p.PlatformAdmin = false // an organization's provider cannot vouch for a platform administrator
 			}
 			_, err := tx.Exec(ctx, `UPDATE sessions SET last_seen_at=now() WHERE id=$1 AND (last_seen_at IS NULL OR last_seen_at < now() - interval '1 minute')`, p.SessionID)
 			return err

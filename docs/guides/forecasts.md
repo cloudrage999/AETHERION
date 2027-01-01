@@ -26,7 +26,10 @@ aeth capacity
 ```
 
 Two models are fitted, ordinary least squares and Holt's linear trend. The last 20% of the
-history is held out and the model with the lower holdout error (MAPE) is used. The status is
+history is held out and the model with the lower holdout error (MAPE) is used. The 90% range is
+then checked against the history: the model is refitted on growing parts of it, and the range is
+widened until it would have held what came next. Further out than the history can show, it grows
+with the square root of time. Usage that drifts gets a wide range for that reason. The status is
 `critical` under 7 days to the threshold, `warning` under 30, `exhausted` once crossed and
 `insufficient_data` below 24 samples. Earliest and latest dates come from where the 90%
 prediction range crosses the threshold.

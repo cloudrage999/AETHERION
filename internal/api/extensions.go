@@ -330,7 +330,7 @@ func (s *Server) extensionWebhook(w http.ResponseWriter, r *http.Request) {
 // workerExtension hands the worker the module and the brokered secret configuration of
 // exactly the extension job it holds.
 func (s *Server) workerExtension(w http.ResponseWriter, r *http.Request) {
-	job, err := s.Engine.LeasedJob(r.Context(), r.PathValue("id"), workerID(r))
+	job, err := s.Engine.LeasedJob(r.Context(), r.PathValue("id"), workerID(r), jobAttempt(r))
 	if err != nil {
 		s.leaseErr(w, r, err)
 		return

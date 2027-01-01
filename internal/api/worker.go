@@ -5,6 +5,7 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"strconv"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -20,10 +21,47 @@ const workerLease = 60 * time.Second
 
 func workerID(r *http.Request) string { return r.Header.Get("X-Aether-Worker-ID") }
 
+// jobAttempt is the attempt the worker speaks for, or 0 for a worker that does not say.
+func jobAttempt(r *http.Request) int {
+	n, _ := strconv.Atoi(r.Header.Get(jobs.AttemptHeader))
+	return max(n, 0)
+}
+
+// placement is where the calling worker runs. Only a worker proven by its certificate can be an
+// edge agent; a token-authenticated worker is always central, whatever id it presents (CAP-KRN-003).
+func (s *Server) placement(r *http.Request) (workflow.Placement, error) {
+	id, ok := r.Context().Value(certWorkerKey{}).(string)
+	if !ok {
+		return workflow.Placement{}, nil
+	}
+	t, site, err := s.Workload.Placement(r.Context(), id)
+	return workflow.Placement{TenantID: t, Site: site}, err
+}
+
 // certWorkerKey carries the worker id proven by a client certificate.
 type certWorkerKey struct{}
 
+// protocolErr refuses a worker that this control plane cannot work with. Refusing at the claim keeps
+// its jobs for a worker that fits, instead of failing them one by one.
+func protocolErr(r *http.Request) error {
+	v := 1
+	if h := r.Header.Get(jobs.ProtocolHeader); h != "" {
+		v, _ = strconv.Atoi(h)
+	}
+	switch {
+	case v < jobs.MinWorkerProtocol:
+		return httpx.Errorf(426, "worker_too_old", "this worker speaks protocol %d and the control plane needs at least %d; upgrade the worker", v, jobs.MinWorkerProtocol)
+	case v > jobs.WorkerProtocol:
+		return httpx.Errorf(426, "worker_too_new", "this worker speaks protocol %d and the control plane up to %d; upgrade the control plane first", v, jobs.WorkerProtocol)
+	}
+	return nil
+}
+
 func (s *Server) workerClaim(w http.ResponseWriter, r *http.Request) {
+	if err := protocolErr(r); err != nil {
+		httpx.Fail(w, r, err)
+		return
+	}
 	var in struct {
 		Pools []string `json:"pools"`
 		JobID string   `json:"job_id,omitempty"`
@@ -36,19 +74,12 @@ func (s *Server) workerClaim(w http.ResponseWriter, r *http.Request) {
 		httpx.Fail(w, r, httpx.Errorf(400, "invalid", "1-16 pools required"))
 		return
 	}
-	// Only a worker proven by its certificate can be an edge agent; a token-authenticated
-	// worker is always central, whatever id it presents (CAP-KRN-003).
-	var at workflow.Placement
-	if id, ok := r.Context().Value(certWorkerKey{}).(string); ok {
-		t, site, err := s.Workload.Placement(r.Context(), id)
-		if err != nil {
-			httpx.Fail(w, r, err)
-			return
-		}
-		at = workflow.Placement{TenantID: t, Site: site}
+	at, err := s.placement(r)
+	if err != nil {
+		httpx.Fail(w, r, err)
+		return
 	}
 	var job *workflow.Job
-	var err error
 	if in.JobID != "" {
 		// A dispatcher handed this worker one job (CAP-KRN-005); the same rules apply.
 		if !ids.Valid(in.JobID) {
@@ -83,7 +114,7 @@ func (s *Server) workerHeartbeat(w http.ResponseWriter, r *http.Request) {
 		Progress json.RawMessage `json:"progress"`
 	}
 	_ = httpx.Decode(r, &body)
-	if err := s.Engine.Heartbeat(r.Context(), r.PathValue("id"), workerID(r), workerLease, body.Progress); err != nil {
+	if err := s.Engine.Heartbeat(r.Context(), r.PathValue("id"), workerID(r), workerLease, body.Progress, jobAttempt(r)); err != nil {
 		s.leaseErr(w, r, err)
 		return
 	}
@@ -92,7 +123,7 @@ func (s *Server) workerHeartbeat(w http.ResponseWriter, r *http.Request) {
 
 // workerCredentials brokers the connection secret for exactly the job the worker holds.
 func (s *Server) workerCredentials(w http.ResponseWriter, r *http.Request) {
-	job, err := s.Engine.LeasedJob(r.Context(), r.PathValue("id"), workerID(r))
+	job, err := s.Engine.LeasedJob(r.Context(), r.PathValue("id"), workerID(r), jobAttempt(r))
 	if err != nil {
 		s.leaseErr(w, r, err)
 		return
@@ -115,8 +146,8 @@ func (s *Server) workerCredentials(w http.ResponseWriter, r *http.Request) {
 	}
 	// A role names the job input field that holds the connection: "" is the job's connection,
 	// "target" a transfer or migration target, "loki" and "prometheus" a correlation's sources,
-	// "builder" the build host of a sandboxed build.
-	field := map[string]string{"": "connection", "target": "target", "loki": "loki", "prometheus": "prometheus", "builder": "builder"}[req.Role]
+	// "builder" the build host of a sandboxed build, "tracker" the experiment tracker of a training.
+	field := map[string]string{"": "connection", "target": "target", "loki": "loki", "prometheus": "prometheus", "builder": "builder", "tracker": "tracker"}[req.Role]
 	if field == "" {
 		httpx.Fail(w, r, httpx.Errorf(400, "invalid", "unknown credential role"))
 		return
@@ -134,13 +165,31 @@ func (s *Server) workerCredentials(w http.ResponseWriter, r *http.Request) {
 	// A connection that is only being tested has no row, or an edit that the row does not have
 	// yet; its reference was checked when the test was requested, and Resolve checks it again.
 	ref := in.Connection.SecretRef
+	at, err := s.placement(r)
+	if err != nil {
+		httpx.Fail(w, r, err)
+		return
+	}
+	var site *string
 	if err := s.DB.InTenant(r.Context(), job.TenantID, func(tx pgx.Tx) error {
+		stored := ref
+		err := tx.QueryRow(r.Context(), `SELECT secret_ref, site FROM connections WHERE id=$1 AND tenant_id=$2`, in.Connection.ID, job.TenantID).Scan(&stored, &site)
 		if job.Kind == jobs.KindConnectionTest {
-			return nil
+			if errors.Is(err, pgx.ErrNoRows) {
+				return nil
+			}
+			return err
 		}
-		return tx.QueryRow(r.Context(), `SELECT secret_ref FROM connections WHERE id=$1 AND tenant_id=$2`, in.Connection.ID, job.TenantID).Scan(&ref)
+		ref = stored
+		return err
 	}); err != nil {
 		httpx.Fail(w, r, httpx.ErrNotFound)
+		return
+	}
+	// A connection that belongs to a site hands its credential to that site's agents only. The job
+	// was placed by its connections when it was queued; this also covers one that moved since.
+	if site != nil && (at.TenantID != job.TenantID || at.Site != *site) {
+		httpx.Fail(w, r, httpx.Errorf(424, "credential_unavailable", "this connection belongs to site %q and its credential is given only to an agent there; run the job again", *site))
 		return
 	}
 	secret, err := s.Secrets.Resolve(r.Context(), job.TenantID, ref)
@@ -171,7 +220,7 @@ func (s *Server) workerComplete(w http.ResponseWriter, r *http.Request) {
 		httpx.Fail(w, r, httpx.Errorf(400, "invalid", "result required"))
 		return
 	}
-	if err := s.Engine.Complete(r.Context(), r.PathValue("id"), workerID(r), in.Result); err != nil {
+	if err := s.Engine.Complete(r.Context(), r.PathValue("id"), workerID(r), in.Result, jobAttempt(r)); err != nil {
 		s.leaseErr(w, r, err)
 		return
 	}
@@ -189,7 +238,7 @@ func (s *Server) workerFail(w http.ResponseWriter, r *http.Request) {
 		httpx.Fail(w, r, err)
 		return
 	}
-	f := workflow.Failure{Class: in.Class, Code: in.Code, Msg: in.Message, RetryAfter: time.Duration(min(max(in.RetryAfterMS, 0), 3_600_000)) * time.Millisecond}
+	f := workflow.Failure{Class: in.Class, Code: in.Code, Msg: in.Message, RetryAfter: time.Duration(min(max(in.RetryAfterMS, 0), 3_600_000)) * time.Millisecond, Attempt: jobAttempt(r)}
 	if err := s.Engine.FailWith(r.Context(), r.PathValue("id"), workerID(r), f); err != nil {
 		s.leaseErr(w, r, err)
 		return
@@ -252,14 +301,10 @@ func (s *Server) workerRunnable(w http.ResponseWriter, r *http.Request) {
 	if in.Limit <= 0 || in.Limit > 500 {
 		in.Limit = 100
 	}
-	var at workflow.Placement
-	if id, ok := r.Context().Value(certWorkerKey{}).(string); ok {
-		t, site, err := s.Workload.Placement(r.Context(), id)
-		if err != nil {
-			httpx.Fail(w, r, err)
-			return
-		}
-		at = workflow.Placement{TenantID: t, Site: site}
+	at, err := s.placement(r)
+	if err != nil {
+		httpx.Fail(w, r, err)
+		return
 	}
 	out, err := s.Engine.Runnable(r.Context(), in.Pools, in.Limit, at)
 	if err != nil {

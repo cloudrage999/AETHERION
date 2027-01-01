@@ -218,25 +218,25 @@ func (e *Engine) Enqueue(ctx context.Context, tx pgx.Tx, s Spec) (string, error)
 	return got, err
 }
 
-// jobSite resolves where a job must run: the explicit site, else the site of the input's
-// connection and target connection (they must agree).
+// connectionFields are the job input fields that can hold a connection reference.
+var connectionFields = []string{"connection", "target", "loki", "prometheus", "builder", "tracker"}
+
+// jobSite resolves where a job must run: the explicit site, else the site of the connections its
+// input refers to. They must agree, whatever part each connection plays, because the worker that
+// runs the job gets the credentials of all of them.
 func jobSite(ctx context.Context, tx pgx.Tx, explicit string, input []byte) (*string, error) {
 	if explicit != "" {
 		return &explicit, nil
 	}
-	var refs struct {
-		Connection struct {
-			ID string `json:"id"`
-		} `json:"connection"`
-		Target struct {
-			ID string `json:"id"`
-		} `json:"target"`
-	}
-	_ = json.Unmarshal(input, &refs)
+	var fields map[string]json.RawMessage
+	_ = json.Unmarshal(input, &fields)
 	var conns []string
-	for _, id := range []string{refs.Connection.ID, refs.Target.ID} {
-		if ids.Valid(id) {
-			conns = append(conns, id)
+	for _, f := range connectionFields {
+		var ref struct {
+			ID string `json:"id"`
+		}
+		if json.Unmarshal(fields[f], &ref) == nil && ids.Valid(ref.ID) {
+			conns = append(conns, ref.ID)
 		}
 	}
 	if len(conns) == 0 {
@@ -292,14 +292,15 @@ func (e *Engine) Runnable(ctx context.Context, pools []string, limit int, at ...
 	}
 	var out []RunnableJob
 	err := e.DB.System(ctx, func(tx pgx.Tx) error {
-		rows, err := tx.Query(ctx, `SELECT id::text, attempt+1 FROM jobs j
-			WHERE pool = ANY($1)
+		rows, err := tx.Query(ctx, `WITH busy AS (SELECT tenant_id, count(*) AS n FROM jobs WHERE status='leased' AND lease_expires_at >= now() GROUP BY tenant_id)
+			SELECT j.id::text, j.attempt+1 FROM jobs j LEFT JOIN busy b ON b.tenant_id=j.tenant_id
+			LEFT JOIN org_quotas q ON q.tenant_id=j.tenant_id AND q.kind='concurrent_jobs'
+			WHERE j.pool = ANY($1)
 			  AND (CASE WHEN $2 = '' THEN j.site IS NULL ELSE j.site = $3 AND j.tenant_id::text = $2 END)
-			  AND ((status='queued' AND next_run_at <= now())
-			    OR (status='leased' AND lease_expires_at < now() AND attempt < max_attempts))
-			  AND (SELECT count(*) FROM jobs l WHERE l.tenant_id=j.tenant_id AND l.status='leased' AND l.lease_expires_at >= now())
-			    < COALESCE((SELECT q.limit_value FROM org_quotas q WHERE q.tenant_id=j.tenant_id AND q.kind='concurrent_jobs'), $5)
-			ORDER BY next_run_at LIMIT $4`, pools, pl.TenantID, pl.Site, limit, e.TenantConcurrency)
+			  AND ((j.status='queued' AND j.next_run_at <= now())
+			    OR (j.status='leased' AND j.lease_expires_at < now() AND j.attempt < j.max_attempts))
+			  AND COALESCE(b.n,0) < COALESCE(q.limit_value, $5)
+			ORDER BY j.next_run_at LIMIT $4`, pools, pl.TenantID, pl.Site, limit, e.TenantConcurrency)
 		if err != nil {
 			return err
 		}
@@ -326,33 +327,97 @@ func (e *Engine) claim(ctx context.Context, id string, pools []string, workerID 
 	if err := e.Expire(ctx); err != nil {
 		return nil, err
 	}
+	ttl := fmt.Sprintf("%d milliseconds", lease.Milliseconds())
 	var job *Job
 	err := e.DB.System(ctx, func(tx pgx.Tx) error {
-		row := tx.QueryRow(ctx, `
-			WITH c AS (
-			  SELECT id FROM jobs j
-			  WHERE pool = ANY($1)
-			    AND ($7 = '' OR j.id::text = $7)
-			    AND (CASE WHEN $5 = '' THEN j.site IS NULL ELSE j.site = $6 AND j.tenant_id::text = $5 END)
-			    AND ((status='queued' AND next_run_at <= now())
-			      OR (status='leased' AND lease_expires_at < now() AND attempt < max_attempts))
-			    AND (SELECT count(*) FROM jobs l WHERE l.tenant_id=j.tenant_id AND l.status='leased' AND l.lease_expires_at >= now())
-			      < COALESCE((SELECT q.limit_value FROM org_quotas q WHERE q.tenant_id=j.tenant_id AND q.kind='concurrent_jobs'), $4)
-			  -- per-tenant fairness: the tenant with the fewest jobs in flight goes first
-			  ORDER BY (SELECT count(*) FROM jobs l WHERE l.tenant_id=j.tenant_id AND l.status='leased' AND l.lease_expires_at >= now()), next_run_at
-			  FOR UPDATE SKIP LOCKED
-			  LIMIT 1)
-			UPDATE jobs SET status='leased', attempt=attempt+1, lease_owner=$2, lease_expires_at=now() + $3::interval
-			FROM c WHERE jobs.id=c.id
-			RETURNING `+qualified(jobCols), pools, workerID, fmt.Sprintf("%d milliseconds", lease.Milliseconds()), e.TenantConcurrency, pl.TenantID, pl.Site, id)
-		j, err := scanJob(row)
-		if errors.Is(err, pgx.ErrNoRows) {
-			return nil
+		if id != "" {
+			j, err := scanJob(tx.QueryRow(ctx, `
+				WITH c AS (
+				  SELECT id FROM jobs j
+				  WHERE j.id=$7::uuid AND pool = ANY($1)
+				    AND (CASE WHEN $5 = '' THEN j.site IS NULL ELSE j.site = $6 AND j.tenant_id::text = $5 END)
+				    AND ((status='queued' AND next_run_at <= now())
+				      OR (status='leased' AND lease_expires_at < now() AND attempt < max_attempts))
+				    AND (SELECT count(*) FROM jobs l WHERE l.tenant_id=j.tenant_id AND l.status='leased' AND l.lease_expires_at >= now())
+				      < COALESCE((SELECT q.limit_value FROM org_quotas q WHERE q.tenant_id=j.tenant_id AND q.kind='concurrent_jobs'), $4)
+				  FOR UPDATE SKIP LOCKED)
+				UPDATE jobs SET status='leased', attempt=attempt+1, lease_owner=$2, lease_expires_at=now() + $3::interval
+				FROM c WHERE jobs.id=c.id
+				RETURNING `+qualified(jobCols), pools, workerID, ttl, e.TenantConcurrency, pl.TenantID, pl.Site, id))
+			if errors.Is(err, pgx.ErrNoRows) {
+				return nil
+			}
+			job = j
+			return err
 		}
-		job = j
-		return err
+		queues, err := e.queues(ctx, tx, pools, pl)
+		if err != nil {
+			return err
+		}
+		for _, q := range queues {
+			state := `status='queued' AND next_run_at <= now()`
+			if q.Lapsed {
+				state = `status='leased' AND lease_expires_at < now() AND attempt < max_attempts`
+			}
+			j, err := scanJob(tx.QueryRow(ctx, `UPDATE jobs SET status='leased', attempt=attempt+1, lease_owner=$3, lease_expires_at=now() + $4::interval
+				WHERE id = (SELECT id FROM jobs WHERE tenant_id=$1 AND pool=$2 AND `+siteIs(pl, "$5")+` AND `+state+`
+				  ORDER BY site, next_run_at LIMIT 1 FOR UPDATE SKIP LOCKED)
+				RETURNING `+jobCols, q.TenantID, q.Pool, workerID, ttl, pl.Site))
+			if errors.Is(err, pgx.ErrNoRows) {
+				continue // another worker was faster
+			}
+			job = j
+			return err
+		}
+		return nil
 	})
 	return job, err
+}
+
+// siteIs is the placement condition on jobs; arg is the parameter that holds the site.
+func siteIs(pl Placement, arg string) string {
+	if pl.TenantID == "" {
+		return "site IS NULL AND " + arg + "::text IS NOT NULL"
+	}
+	return "site = " + arg
+}
+
+// queue is one organization's runnable jobs in one pool.
+type queue struct {
+	TenantID, Pool string
+	Lapsed         bool // jobs whose worker went away, rather than waiting ones
+}
+
+// queues lists what a claim may take from, in the order to try: the organization with the fewest
+// jobs in flight goes first, then the job that has waited longest. Organizations at their limit
+// are left out. It reads the head of each queue from an index, so its cost grows with the number
+// of organizations that have work and not with how much work waits. (Sorting by the one site it
+// reads lets PostgreSQL take the order from the index; it does not see that IS NULL is one value.)
+func (e *Engine) queues(ctx context.Context, tx pgx.Tx, pools []string, pl Placement) ([]queue, error) {
+	rows, err := tx.Query(ctx, `WITH RECURSIVE t AS (
+		  (SELECT tenant_id FROM jobs WHERE status='queued' ORDER BY tenant_id LIMIT 1)
+		  UNION ALL
+		  SELECT (SELECT j.tenant_id FROM jobs j WHERE j.status='queued' AND j.tenant_id > t.tenant_id ORDER BY j.tenant_id LIMIT 1) FROM t WHERE t.tenant_id IS NOT NULL
+		), heads AS (
+		  SELECT t.tenant_id, p.pool, false AS lapsed, h.next_run_at FROM t CROSS JOIN unnest($1::text[]) AS p(pool)
+		  CROSS JOIN LATERAL (SELECT next_run_at FROM jobs WHERE tenant_id=t.tenant_id AND pool=p.pool AND `+siteIs(pl, "$2")+` AND status='queued' AND next_run_at <= now()
+		    ORDER BY site, next_run_at LIMIT 1) h
+		  WHERE t.tenant_id IS NOT NULL
+		  UNION ALL
+		  SELECT tenant_id, pool, true, min(next_run_at) FROM jobs
+		  WHERE status='leased' AND lease_expires_at < now() AND attempt < max_attempts AND pool = ANY($1) AND `+siteIs(pl, "$2")+` GROUP BY tenant_id, pool
+		), busy AS (SELECT tenant_id, count(*) AS n FROM jobs WHERE status='leased' AND lease_expires_at >= now() GROUP BY tenant_id)
+		SELECT h.tenant_id::text, h.pool, h.lapsed FROM heads h LEFT JOIN busy b ON b.tenant_id=h.tenant_id
+		LEFT JOIN org_quotas q ON q.tenant_id=h.tenant_id AND q.kind='concurrent_jobs'
+		WHERE COALESCE(b.n,0) < COALESCE(q.limit_value, $3) AND ($4 = '' OR h.tenant_id::text = $4)
+		ORDER BY COALESCE(b.n,0), h.next_run_at LIMIT 64`, pools, pl.Site, e.TenantConcurrency, pl.TenantID)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (queue, error) {
+		var q queue
+		return q, r.Scan(&q.TenantID, &q.Pool, &q.Lapsed)
+	})
 }
 
 func qualified(cols string) string {
@@ -416,6 +481,9 @@ func (e *Engine) Expire(ctx context.Context) error {
 			if _, err := tx.Exec(ctx, `SELECT set_config('app.tenant_id', $1, true)`, j.TenantID); err != nil {
 				return err
 			}
+			if off, err := e.calledOff(ctx, tx, j); err != nil || off {
+				return err
+			}
 			if h := e.handler(j.Kind, j.Version); h.OnFailure != nil {
 				if err := h.OnFailure(ctx, tx, j, ClassTransient, "lease expired on final attempt"); err != nil {
 					return err
@@ -448,14 +516,25 @@ func (e *Engine) Expire(ctx context.Context) error {
 // ErrLeaseLost means the worker no longer owns the job (it expired and was reclaimed).
 var ErrLeaseLost = errors.New("lease lost")
 
+// An attempt is one lease of a job. The same worker can hold an old and a new attempt at once:
+// its first lease ran out, and it claimed the job again. So whoever speaks for a job says which
+// attempt it is, and an old one is told that its lease is lost. Workers from before this rule do
+// not say; they are matched by their name alone.
+func attemptOf(attempt []int) int {
+	if len(attempt) > 0 {
+		return attempt[0]
+	}
+	return 0
+}
+
 // Heartbeat extends a lease held by workerID.
-func (e *Engine) Heartbeat(ctx context.Context, jobID, workerID string, lease time.Duration, progress json.RawMessage) error {
+func (e *Engine) Heartbeat(ctx context.Context, jobID, workerID string, lease time.Duration, progress json.RawMessage, attempt ...int) error {
 	if len(progress) == 0 || len(progress) > 4096 || !json.Valid(progress) {
 		progress = nil
 	}
 	return e.DB.System(ctx, func(tx pgx.Tx) error {
 		tag, err := tx.Exec(ctx, `UPDATE jobs SET lease_expires_at=now() + $3::interval, progress=COALESCE($4, progress)
-			WHERE id=$1 AND status='leased' AND lease_owner=$2`, jobID, workerID, fmt.Sprintf("%d milliseconds", lease.Milliseconds()), progress)
+			WHERE id=$1 AND status='leased' AND lease_owner=$2 AND ($5=0 OR attempt=$5)`, jobID, workerID, fmt.Sprintf("%d milliseconds", lease.Milliseconds()), progress, attemptOf(attempt))
 		if err == nil && tag.RowsAffected() == 0 {
 			return ErrLeaseLost
 		}
@@ -464,11 +543,11 @@ func (e *Engine) Heartbeat(ctx context.Context, jobID, workerID string, lease ti
 }
 
 // LeasedJob returns the job if workerID currently holds its lease.
-func (e *Engine) LeasedJob(ctx context.Context, jobID, workerID string) (*Job, error) {
+func (e *Engine) LeasedJob(ctx context.Context, jobID, workerID string, attempt ...int) (*Job, error) {
 	var j *Job
 	err := e.DB.System(ctx, func(tx pgx.Tx) error {
 		var err error
-		j, err = scanJob(tx.QueryRow(ctx, `SELECT `+jobCols+` FROM jobs WHERE id=$1 AND status='leased' AND lease_owner=$2 AND lease_expires_at > now()`, jobID, workerID))
+		j, err = scanJob(tx.QueryRow(ctx, `SELECT `+jobCols+` FROM jobs WHERE id=$1 AND status='leased' AND lease_owner=$2 AND lease_expires_at > now() AND ($3=0 OR attempt=$3)`, jobID, workerID, attemptOf(attempt)))
 		return err
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -478,10 +557,10 @@ func (e *Engine) LeasedJob(ctx context.Context, jobID, workerID string) (*Job, e
 }
 
 // Complete records success and runs the kind's OnSuccess handler atomically.
-func (e *Engine) Complete(ctx context.Context, jobID, workerID string, result json.RawMessage) error {
+func (e *Engine) Complete(ctx context.Context, jobID, workerID string, result json.RawMessage, attempt ...int) error {
 	return e.DB.System(ctx, func(tx pgx.Tx) error {
 		j, err := scanJob(tx.QueryRow(ctx, `UPDATE jobs SET status='succeeded', result=$3, finished_at=now(), lease_expires_at=NULL
-			WHERE id=$1 AND status='leased' AND lease_owner=$2 RETURNING `+jobCols, jobID, workerID, result))
+			WHERE id=$1 AND status='leased' AND lease_owner=$2 AND ($4=0 OR attempt=$4) RETURNING `+jobCols, jobID, workerID, result, attemptOf(attempt)))
 		if errors.Is(err, pgx.ErrNoRows) {
 			return ErrLeaseLost
 		}
@@ -491,6 +570,9 @@ func (e *Engine) Complete(ctx context.Context, jobID, workerID string, result js
 		metrics.JobsFinished.WithLabelValues(j.Kind, "succeeded").Inc()
 		if _, err := tx.Exec(ctx, `SELECT set_config('app.tenant_id', $1, true)`, j.TenantID); err != nil {
 			return err
+		}
+		if off, err := e.calledOff(ctx, tx, j); err != nil || off {
+			return err // the result is kept with the job; nothing follows from it
 		}
 		if h := e.handler(j.Kind, j.Version); h.OnSuccess != nil {
 			if err := h.OnSuccess(ctx, tx, j, result); err != nil {
@@ -522,6 +604,7 @@ type Failure struct {
 	Code       string // normalized provider error code
 	Msg        string
 	RetryAfter time.Duration // minimum delay before a retry, e.g. from a rate limit
+	Attempt    int           // the attempt that failed; 0 when the worker does not say
 }
 
 // FailWith records a classified failure. A retry waits for the larger of the backoff and
@@ -538,14 +621,18 @@ func (e *Engine) FailWith(ctx context.Context, jobID, workerID string, f Failure
 		msg = msg[:4000]
 	}
 	return e.DB.System(ctx, func(tx pgx.Tx) error {
-		j, err := scanJob(tx.QueryRow(ctx, `SELECT `+jobCols+` FROM jobs WHERE id=$1 AND status='leased' AND lease_owner=$2 FOR UPDATE`, jobID, workerID))
+		j, err := scanJob(tx.QueryRow(ctx, `SELECT `+jobCols+` FROM jobs WHERE id=$1 AND status='leased' AND lease_owner=$2 AND ($3=0 OR attempt=$3) FOR UPDATE`, jobID, workerID, f.Attempt))
 		if errors.Is(err, pgx.ErrNoRows) {
 			return ErrLeaseLost
 		}
 		if err != nil {
 			return err
 		}
-		if class == ClassTransient && j.Attempt < j.MaxAttempts {
+		off, err := e.calledOff(ctx, tx, j)
+		if err != nil {
+			return err
+		}
+		if class == ClassTransient && j.Attempt < j.MaxAttempts && !off {
 			delay := e.Backoff(j.Attempt)
 			if f.RetryAfter > delay {
 				delay = min(f.RetryAfter, e.BackoffCap)
@@ -562,6 +649,9 @@ func (e *Engine) FailWith(ctx context.Context, jobID, workerID string, f Failure
 		if _, err := tx.Exec(ctx, `SELECT set_config('app.tenant_id', $1, true)`, j.TenantID); err != nil {
 			return err
 		}
+		if off {
+			return nil
+		}
 		if h := e.handler(j.Kind, j.Version); h.OnFailure != nil {
 			if err := h.OnFailure(ctx, tx, j, class, msg); err != nil {
 				return err
@@ -571,7 +661,20 @@ func (e *Engine) FailWith(ctx context.Context, jobID, workerID string, f Failure
 	})
 }
 
-// CancelRun cancels queued jobs of a run (cooperative: leased jobs finish their step).
+// calledOff reports whether the job's run was cancelled while a worker had the job. Its outcome is
+// recorded with the job, but the run's handlers must not act on it: they would try to move on a
+// workflow that somebody stopped.
+func (e *Engine) calledOff(ctx context.Context, tx pgx.Tx, j *Job) (bool, error) {
+	if j.RunID == "" {
+		return false, nil
+	}
+	var off bool
+	err := tx.QueryRow(ctx, `SELECT status='cancelled' FROM workflow_runs WHERE id=$1`, j.RunID).Scan(&off)
+	return off, err
+}
+
+// CancelRun cancels queued jobs of a run (cooperative: leased jobs finish their
+// step, and its outcome is recorded without consequences).
 func (e *Engine) CancelRun(ctx context.Context, tx pgx.Tx, runID string) error {
 	if _, err := tx.Exec(ctx, `UPDATE jobs SET status='cancelled', finished_at=now() WHERE run_id=$1 AND status='queued'`, runID); err != nil {
 		return err

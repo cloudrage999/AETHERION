@@ -140,7 +140,7 @@ func TestSAMLSSO(t *testing.T) {
 	if !strings.HasPrefix(loc, "/environments?sso_code=") {
 		t.Fatalf("console redirect: %s", loc)
 	}
-	ex := e.do("POST", "/api/v1/auth/oidc/exchange", "", map[string]any{"code": strings.TrimPrefix(loc, "/environments?sso_code=")}, 200)
+	ex := e.exchange(noFollow, strings.TrimPrefix(loc, "/environments?sso_code="), 200)
 	ctok := ex["token"].(string)
 	if m(ex["user"])["email"] != "carol@example.test" || m(ex["user"])["display_name"] != "Carol" {
 		t.Fatalf("exchange: %v", ex)
@@ -221,6 +221,10 @@ func TestSAMLSSO(t *testing.T) {
 }
 
 func (p *testIdP) samlLogin(e *env, redirect string) url.Values {
+	return p.samlLoginTo(e, "acme", redirect)
+}
+
+func (p *testIdP) samlLoginTo(e *env, org, redirect string) url.Values {
 	p.mu.Lock()
 	sess := p.session
 	p.mu.Unlock()
@@ -229,7 +233,7 @@ func (p *testIdP) samlLogin(e *env, redirect string) url.Values {
 	}
 	// The SP sends the browser to whichever IdP is configured; point a rogue IdP at its own SSO
 	// URL by replaying the SAMLRequest there.
-	idpURL := location(e.t, e.ts.URL+"/api/v1/auth/saml/acme/start?redirect="+url.QueryEscape(redirect))
+	idpURL := location(e.t, e.ts.URL+"/api/v1/auth/saml/"+org+"/start?redirect="+url.QueryEscape(redirect))
 	u, _ := url.Parse(idpURL)
 	resp, err := http.Get(p.srv.URL + "/sso?" + u.RawQuery)
 	if err != nil {

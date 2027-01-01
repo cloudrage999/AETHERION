@@ -70,8 +70,15 @@ To check against a key you trust, compare it with `GET /signing-keys`.
 
 `aeth audit anchor REF` signs the verified chain head. Publish the statement somewhere
 AETHERION does not control, such as a ticket, a notary or a transparency log. Anyone holding it
-can later prove whether history was rewritten. `GET /audit/anchors/verify` re-checks every
-anchor against the chain.
+can later prove whether history was rewritten. The signed statement is also saved as evidence,
+so an organization with an [evidence vault](evidence-vault.md) gets a copy outside AETHERION's
+database by itself.
+
+`GET /audit/anchors/verify` re-checks every anchor against the chain. `missing` means that an
+anchored entry is gone although retention did not remove it: somebody cut the log. Like
+`mismatch` and `bad_signature` it makes the answer invalid. `pruned` is an entry that retention
+removed behind a checkpoint. Entries added after the newest anchor are only protected by the chain
+itself, which someone with write access to the database could rebuild, so anchor regularly.
 
 ## Retention and legal hold (CAP-SEC-011)
 

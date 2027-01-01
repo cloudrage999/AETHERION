@@ -3867,6 +3867,11 @@ export class AetherionClient {
     return this.request("POST", `/orgs/${enc(org)}/provider-replacements/${enc(id)}/rollback`, query, undefined);
   }
 
+  /** Replace a cell's report token; the old one stops working at once (platform administrators) (POST /platform/directory/cells/{id}/token) */
+  rotateDirectoryToken(id: string, query?: Query): Promise<any> {
+    return this.request("POST", `/platform/directory/cells/${enc(id)}/token`, query, undefined);
+  }
+
   /** Rewrap the org's data key under the newest version of the customer key (POST /orgs/{org}/kms/rotate) */
   rotateKMS(org: string, query?: Query): Promise<any> {
     return this.request("POST", `/orgs/${enc(org)}/kms/rotate`, query, undefined);

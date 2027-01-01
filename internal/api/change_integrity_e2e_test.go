@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"os"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -17,6 +18,7 @@ import (
 
 	"github.com/aetherion/aetherion/internal/change"
 	"github.com/aetherion/aetherion/internal/jobs"
+	"github.com/aetherion/aetherion/internal/providers"
 	"github.com/aetherion/aetherion/pkg/provider"
 )
 
@@ -173,6 +175,18 @@ func TestConcurrentApprovalsExecuteOnce(t *testing.T) {
 	}
 }
 
+// actionProvider declares the simulated provider's operations as actions rather than states.
+type actionProvider struct{ provider.Provider }
+
+func (p actionProvider) Describe() provider.Capabilities {
+	c := p.Provider.Describe()
+	c.Operations = slices.Clone(c.Operations)
+	for i := range c.Operations {
+		c.Operations[i].Idempotent = false
+	}
+	return c
+}
+
 // The worker vanishes during the apply step. Whether the change took effect is for the verifier
 // to say, both ways.
 func TestUnknownApplyOutcomeIsVerified(t *testing.T) {
@@ -184,10 +198,17 @@ func TestUnknownApplyOutcomeIsVerified(t *testing.T) {
 	for _, tc := range []struct {
 		name     string
 		applied  bool
+		action   bool // an operation whose effect does not show in the target's state
 		replicas int
 		status   string
-	}{{"applied before it vanished", true, 7, "succeeded"}, {"vanished before applying", false, 8, "failed"}} {
+	}{{"applied before it vanished", true, false, 7, "succeeded"}, {"vanished before applying", false, false, 8, "failed"},
+		{"an action that leaves no trace", true, true, 9, "inconclusive"}} {
 		t.Run(tc.name, func(t *testing.T) {
+			if tc.action {
+				only := providers.Empty()
+				only.Register(actionProvider{sim})
+				e.srv.Changes.Registry = only
+			}
 			id := scaleCheckout(e, tok, conn, "development", tc.replicas, nil)
 			e.drive(func() bool { return e.changeStatus(tok, "acme", id) == "executing" })
 			j, err := e.srv.Engine.Claim(e.ctx, []string{"changes"}, "lost-worker", time.Minute)

@@ -85,7 +85,8 @@ curl -X POST $API/orgs/acme/tree-migrations/<id>/cutover/decision -d '{"approve"
 Encryption, bandwidth ceilings and `allow_unencrypted` follow the organization's transfer
 settings. Limits: at most 100,000 files per migration (split larger trees by directory); writes to
 the source after the last verification are not part of the cutover, so stop writers or run a
-final sync and verify first; permissions, owners and timestamps are not carried over.
+final sync and verify first, and a verification older than one hour does not count for the
+approval; permissions, owners and timestamps are not carried over.
 
 Evidence: `internal/api/treemig_e2e_test.go#TestTreeMigration` (SFTP to S3: three passes while
 the source changes, a same-size edit caught only by hashing, cutover refused until clean and

@@ -17,9 +17,10 @@ import (
 
 // secondFactorMissing reports whether a session lacks what an organization with the
 // second-factor requirement asks for: a second factor checked here, or a sign-in through that same
-// organization's identity provider. Another organization's provider does not count.
+// organization's identity provider. Another organization's provider does not count, and neither does
+// a directory, which checks a password only.
 func secondFactorMissing(p *identity.Principal, orgID string) bool {
-	return !p.SecondFactor && p.SSOTenantID != orgID
+	return !p.SecondFactor && (p.SSOTenantID != orgID || p.Directory)
 }
 
 // accountAction runs a change to the caller's own account that checks a password or a code. It is

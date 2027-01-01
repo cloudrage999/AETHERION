@@ -26,7 +26,7 @@ export default function CompliancePage() {
   const qc = useQueryClient();
   const [tab, setTab] = useState<Tab>("controls");
   const posture = useQuery({ queryKey: [slug, "posture"], queryFn: () => api.get<{ summary: Summary; results: Result[] }>(`${base}/compliance/posture`) });
-  const anchors = useQuery({ queryKey: [slug, "anchors"], queryFn: () => api.get<{ valid: boolean; chain: { entries: number; head_seq: number; pruned_through_seq?: number }; anchors: AnchorCheck[] }>(`${base}/audit/anchors/verify`) });
+  const anchors = useQuery({ queryKey: [slug, "anchors"], queryFn: () => api.get<{ valid: boolean; chain: { entries: number; head_seq: number; pruned_through_seq?: number }; checked: number; anchors: AnchorCheck[] }>(`${base}/audit/anchors/verify`) });
   const assess = useMutation({ mutationFn: () => api.post(`${base}/compliance/assessments`), onSuccess: () => { toast.success("Assessment recorded with evidence"); void qc.invalidateQueries({ queryKey: [slug] }); }, onError: (e) => toast.error((e as Error).message) });
   const sm = posture.data?.summary;
   return (
@@ -37,7 +37,7 @@ export default function CompliancePage() {
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Stat label="Control score" value={sm ? `${sm.score}%` : "—"} hint={sm ? `${sm.pass} pass · ${sm.fail} fail · ${sm.not_applicable} n/a` : ""} tone={!sm ? "info" : sm.fail ? "warning" : "success"} icon={<ShieldCheck className="size-4" />} />
         <Stat label="Audit chain" value={anchors.data ? (anchors.data.valid ? "Verified" : "Broken") : "—"} hint={anchors.data ? `${anchors.data.chain.entries} entries${anchors.data.chain.pruned_through_seq ? ` · pruned through ${anchors.data.chain.pruned_through_seq}` : ""}` : ""} tone={anchors.data?.valid === false ? "danger" : "success"} icon={<Gavel className="size-4" />} />
-        <Stat label="Signed anchors" value={`${anchors.data?.anchors.length ?? 0}`} hint="publish statements outside AETHERION" tone="violet" icon={<Anchor className="size-4" />} />
+        <Stat label="Signed anchors" value={`${anchors.data?.checked ?? 0}`} hint="publish statements outside AETHERION" tone="violet" icon={<Anchor className="size-4" />} />
         <Stat label="Frameworks mapped" value="7" hint="ISO 27001 · SOC 2 · NIST CSF · 800-53 · CIS · SLSA · SAMM" tone="info" icon={<Scale className="size-4" />} />
       </div>
       <Tabs value={tab} onChange={setTab} tabs={[{ id: "controls", label: "Controls" }, { id: "frameworks", label: "Frameworks" }, { id: "audit", label: "Audit & retention" }, { id: "assessments", label: "Assessments" }]} />

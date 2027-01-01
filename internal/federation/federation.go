@@ -7,6 +7,7 @@ import (
 	"context"
 	"crypto/rand"
 	"crypto/sha256"
+	"crypto/subtle"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
@@ -215,7 +216,7 @@ func safeRedirect(r string) string {
 }
 
 // Start returns the identity provider URL to send the browser to.
-func (s *Service) Start(ctx context.Context, orgSlug, callbackURL, appRedirect string) (string, error) {
+func (s *Service) Start(ctx context.Context, orgSlug, callbackURL, appRedirect, browser string) (string, error) {
 	o, err := s.orgBySlug(ctx, orgSlug)
 	if err != nil {
 		return "", err
@@ -234,8 +235,8 @@ func (s *Service) Start(ctx context.Context, orgSlug, callbackURL, appRedirect s
 	state, nonce, verifier := random(32), random(16), random(32)
 	if err := s.DB.InTenant(ctx, o.id, func(tx pgx.Tx) error {
 		_, _ = tx.Exec(ctx, `DELETE FROM idp_states WHERE expires_at < now()`)
-		_, err := tx.Exec(ctx, `INSERT INTO idp_states (state_hash, tenant_id, cell_id, nonce, verifier, redirect, expires_at) VALUES ($1,$2,$3,$4,$5,$6,$7)`,
-			hash(state), o.id, o.cell, nonce, verifier, safeRedirect(appRedirect), s.now().Add(10*time.Minute))
+		_, err := tx.Exec(ctx, `INSERT INTO idp_states (state_hash, tenant_id, cell_id, nonce, verifier, redirect, expires_at, browser_hash) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
+			hash(state), o.id, o.cell, nonce, verifier, safeRedirect(appRedirect), s.now().Add(10*time.Minute), hash(browser))
 		return err
 	}); err != nil {
 		return "", err
@@ -262,10 +263,11 @@ func (s *Service) Callback(ctx context.Context, state, code, callbackURL string)
 		return nil, bad("missing state or code")
 	}
 	var tenant, cell, nonce, verifier, redirect string
+	var browser []byte
 	var expires time.Time
 	err := s.DB.System(ctx, func(tx pgx.Tx) error {
-		return tx.QueryRow(ctx, `DELETE FROM idp_states WHERE state_hash=$1 RETURNING tenant_id::text, cell_id, nonce, verifier, redirect, expires_at`, hash(state)).
-			Scan(&tenant, &cell, &nonce, &verifier, &redirect, &expires)
+		return tx.QueryRow(ctx, `DELETE FROM idp_states WHERE state_hash=$1 RETURNING tenant_id::text, cell_id, nonce, verifier, redirect, expires_at, browser_hash`, hash(state)).
+			Scan(&tenant, &cell, &nonce, &verifier, &redirect, &expires, &browser)
 	})
 	if err != nil || s.now().After(expires) {
 		return nil, bad("sign-in expired or was already used; start again")
@@ -303,7 +305,7 @@ func (s *Service) Callback(ctx context.Context, state, code, callbackURL string)
 		name = claims.PreferredUser
 	}
 	return s.admit(ctx, login{tenant: tenant, cell: cell, kind: "oidc", issuer: cfg.Issuer, subject: claims.Subject, email: claims.Email, name: name,
-		groups: claims.Groups(cfg.GroupsClaim), groupRoles: cfg.GroupRoles, defaultRole: cfg.DefaultRole, allowedDomains: cfg.AllowedDomains, jit: *cfg.JIT}, redirect)
+		groups: claims.Groups(cfg.GroupsClaim), groupRoles: cfg.GroupRoles, defaultRole: cfg.DefaultRole, allowedDomains: cfg.AllowedDomains, jit: *cfg.JIT, browser: browser}, redirect)
 }
 
 // login is a verified identity from an identity provider, with the organization's admission rules.
@@ -314,6 +316,7 @@ type login struct {
 	defaultRole                                      string
 	allowedDomains                                   []string
 	jit                                              bool
+	browser                                          []byte // hash of the cookie of the browser that started
 }
 
 // admit applies the organization's rules to a verified identity (domain allow-list, group-to-role
@@ -359,7 +362,7 @@ func (s *Service) admit(ctx context.Context, l login, redirect string) (*Result,
 				return err
 			}
 		}
-		if _, err := tx.Exec(ctx, `INSERT INTO idp_codes (code_hash, tenant_id, cell_id, user_id, expires_at) VALUES ($1,$2,$3,$4,$5)`, hash(oneTime), tenant, cell, u.ID, s.now().Add(2*time.Minute)); err != nil {
+		if _, err := tx.Exec(ctx, `INSERT INTO idp_codes (code_hash, tenant_id, cell_id, user_id, expires_at, browser_hash) VALUES ($1,$2,$3,$4,$5,$6)`, hash(oneTime), tenant, cell, u.ID, s.now().Add(2*time.Minute), l.browser); err != nil {
 			return err
 		}
 		_, err = audit.Append(ctx, tx, tenant, cell, audit.Entry{Actor: "user:" + email, ActorKind: "user", Action: "auth.sso_login", Target: "user:" + u.ID, Outcome: "success",
@@ -418,13 +421,18 @@ func (s *Service) exchangeCode(ctx context.Context, endpoint, clientID, secret, 
 	return out.IDToken, nil
 }
 
-// Exchange turns a one-time code into a session token.
-func (s *Service) Exchange(ctx context.Context, code, userAgent, ip string) (string, *identity.User, error) {
+// Exchange turns a one-time code into a session token. browser is the cookie set when the sign-in
+// started: a code sent to somebody else's browser signs nobody in.
+func (s *Service) Exchange(ctx context.Context, code, browser, userAgent, ip string) (string, *identity.User, error) {
 	var token string
 	var userID, tenantID string
 	err := s.DB.System(ctx, func(tx pgx.Tx) error {
 		var expires time.Time
-		err := tx.QueryRow(ctx, `UPDATE idp_codes SET used_at=now() WHERE code_hash=$1 AND used_at IS NULL RETURNING user_id::text, tenant_id::text, expires_at`, hash(code)).Scan(&userID, &tenantID, &expires)
+		var started []byte
+		err := tx.QueryRow(ctx, `UPDATE idp_codes SET used_at=now() WHERE code_hash=$1 AND used_at IS NULL RETURNING user_id::text, tenant_id::text, expires_at, browser_hash`, hash(code)).Scan(&userID, &tenantID, &expires, &started)
+		if err == nil && (browser == "" || subtle.ConstantTimeCompare(started, hash(browser)) != 1) {
+			return &Error{401, "this sign-in was started in another browser; start again here"}
+		}
 		if err != nil || s.now().After(expires) {
 			return &Error{401, "sign-in code is invalid or expired"}
 		}
@@ -440,5 +448,6 @@ func (s *Service) Exchange(ctx context.Context, code, userAgent, ip string) (str
 		return tx.QueryRow(ctx, `SELECT id,email,display_name,is_platform_admin,created_at,last_login_at FROM users WHERE id=$1`, userID).
 			Scan(&u.ID, &u.Email, &u.DisplayName, &u.PlatformAdmin, &u.CreatedAt, &u.LastLoginAt)
 	})
+	u.PlatformAdmin = false // as this session sees it
 	return token, u, err
 }

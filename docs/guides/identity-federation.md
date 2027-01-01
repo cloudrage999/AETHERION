@@ -14,7 +14,8 @@ ID, Google, Authentik or ZITADEL. Once connected:
    `https://aetherion.example.com/api/v1/auth/oidc/callback`. If AETHERION is behind a
    proxy, set `AETHER_PUBLIC_URL`.
 2. Store the client secret (`aeth secrets put oidc-secret ...`, or use a `vault:` reference).
-3. Configure the provider (needs `org:admin`):
+3. Configure the provider. Only an owner can, because whoever chooses the provider can have it
+   say they are anyone in the organization:
 
 ```sh
 curl -X PUT .../api/v1/orgs/acme/sso -d '{
@@ -52,8 +53,25 @@ The flow is the authorization code flow with PKCE (S256), plus a state value and
 - The browser receives a one-time code that expires after 2 minutes, never a session token
   in the URL. The console exchanges the code at `POST /api/v1/auth/oidc/exchange`.
 
+- Only the browser that started the sign-in can finish it. A one-time code opened in another
+  browser is refused.
+
 Every sign-in, successful or refused, is audited as `auth.sso_login`, with the reason for a
 refusal.
+
+### What a federated sign-in is good for
+
+Accounts are shared by all organizations of an installation, and each organization chooses its
+own provider. So a sign-in through an organization's OpenID Connect, SAML or LDAP provider is
+good for **that organization only**:
+
+- Other organizations answer as if the person were not a member. Someone who belongs to two
+  organizations signs in to each.
+- It never carries platform administrator rights, even for a platform administrator. Those need
+  the account's password.
+- It cannot create an organization, and shows and ends only the sign-ins of the same provider.
+- LDAP checks a password only, so an organization that requires a second factor asks for one on
+  top. OpenID Connect and SAML providers are trusted to do that themselves.
 
 ## SCIM 2.0 provisioning
 
@@ -80,16 +98,19 @@ single sign-on is not configured, provisioned users get `viewer`.
 When a user is deactivated (`active: false`) or deleted, the following happens at once:
 
 - their membership and project memberships are removed;
-- all their sessions are revoked;
+- their sessions are revoked: all of them when the account belongs to this organization alone,
+  otherwise those that this organization's provider signed in;
 - their API tokens for this organization are revoked.
+
+An account belongs to an organization alone when it has no password, is no platform administrator,
+and no other organization has it as a member or provisions it. Only then does provisioning change
+its name or enable it again.
 
 The account itself is kept for the audit history. Reactivating the user restores the role
 their groups give.
 
 ## Not supported yet
 
-- SAML
-- LDAP
 - Enforcing single sign-on only, which would block password sign-in for members.
 
 ## LDAP directories (CAP-TEN-010, CAP-INT-004)

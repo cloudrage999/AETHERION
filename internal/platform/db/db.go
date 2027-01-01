@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"log/slog"
 	"sort"
 	"strings"
 	"time"
@@ -53,6 +54,7 @@ func Open(ctx context.Context, url string, maxConns int32) (*DB, error) {
 	}
 	cfg.MaxConnIdleTime = 5 * time.Minute
 	cfg.ConnConfig.RuntimeParams["application_name"] = "aetherd"
+	cfg.AfterConnect = func(ctx context.Context, c *pgx.Conn) error { return lifeSigns(ctx, c, cfg.ConnConfig.RuntimeParams) }
 	pool, err := pgxpool.NewWithConfig(ctx, cfg)
 	if err != nil {
 		return nil, err
@@ -64,6 +66,34 @@ func Open(ctx context.Context, url string, maxConns int32) (*DB, error) {
 		return nil, fmt.Errorf("ping database: %w", err)
 	}
 	return &DB{Pool: pool}, nil
+}
+
+// serverSettings make PostgreSQL notice within half a minute that a client is gone without a word:
+// its machine lost power or its network was cut. Otherwise it waits two hours by default, and
+// until then the lost session keeps its locks, the leader's among them, so no other replica can
+// run the schedulers. The last one ends a transaction that a stuck client left open.
+var serverSettings = [][2]string{
+	{"tcp_keepalives_idle", "5"}, {"tcp_keepalives_interval", "5"}, {"tcp_keepalives_count", "3"},
+	{"tcp_user_timeout", "20000"}, {"idle_in_transaction_session_timeout", "300000"},
+}
+
+// lifeSigns applies serverSettings, except those the database URL sets itself. They are sent as
+// statements because a connection pooler in between may refuse them as startup parameters. A server
+// that does not accept them still works, only with a slower failover.
+func lifeSigns(ctx context.Context, c *pgx.Conn, own map[string]string) error {
+	for _, kv := range serverSettings {
+		if _, ok := own[kv[0]]; ok {
+			continue
+		}
+		if _, err := c.Exec(ctx, `SELECT set_config($1,$2,false)`, kv[0], kv[1]); err != nil {
+			var pg *pgconn.PgError
+			if !errors.As(err, &pg) {
+				return err
+			}
+			slog.Warn("the database server does not take a connection setting; failover may be slow", "setting", kv[0], "err", err)
+		}
+	}
+	return nil
 }
 
 // Close closes the pool.

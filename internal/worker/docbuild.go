@@ -73,10 +73,7 @@ func (w *Worker) runDocBuild(ctx context.Context, job *jobs.Job) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	if w.Cfg.Token != "" {
-		req.Header.Set("Authorization", "Bearer "+w.Cfg.Token)
-	}
-	req.Header.Set("X-Aether-Worker-ID", w.Cfg.ID)
+	w.identify(req)
 	req.Header.Set("Content-Type", "application/gzip")
 	resp, err := w.artifactClient().Do(req)
 	if err != nil {

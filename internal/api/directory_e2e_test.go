@@ -108,14 +108,17 @@ func TestGlobalDirectory(t *testing.T) {
 	if code, _ := post(ctok, celldir.Report{CellID: "eu-managed-1", Orgs: []string{"acme"}}); code != 401 {
 		t.Fatalf("cross-cell report: %d", code)
 	}
-	if code, _ := post(ctok, celldir.Report{CellID: "contoso-onprem", Orgs: []string{"Bad Slug"}}); code != 400 {
+	if code, _ := post(ctok, celldir.Report{CellID: "contoso-onprem", Ready: true, Orgs: []string{"Bad Slug"}, GeneratedAt: time.Now()}); code != 400 {
 		t.Fatalf("bad slug: %d", code)
 	}
-	// A degraded cell shows as degraded, and organizations it stops reporting lose their route.
-	post(ctok, celldir.Report{CellID: "contoso-onprem", Ready: false, Orgs: []string{"contoso"}, GeneratedAt: time.Now()})
+	// Organizations a healthy cell stops reporting lose their route. A degraded cell shows as
+	// degraded, and what it does not report then is not taken as gone.
+	post(ctok, celldir.Report{CellID: "contoso-onprem", Ready: true, Orgs: []string{"contoso"}, GeneratedAt: time.Now()})
 	plane.do("GET", "/api/v1/directory/route/contoso-lab", "", nil, 404)
+	post(ctok, celldir.Report{CellID: "contoso-onprem", Ready: false, GeneratedAt: time.Now()})
+	plane.do("GET", "/api/v1/directory/route/contoso", "", nil, 200)
 	d := plane.do("GET", p+"/contoso-onprem", tok, nil, 200)
-	if c := d["cell"].(map[string]any); c["health"] != "degraded" || c["orgs"] != float64(1) || c["report_count"] != float64(3) {
+	if c := d["cell"].(map[string]any); c["health"] != "degraded" || c["orgs"] != float64(1) || c["report_count"] != float64(4) {
 		t.Fatalf("customer cell: %v", c)
 	}
 	if ev := d["events"].([]any); len(ev) != 1 || ev[0].(map[string]any)["action"] != "directory.cell_registered" {

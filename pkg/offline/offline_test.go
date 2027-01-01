@@ -158,6 +158,16 @@ func TestApplyAndRollback(t *testing.T) {
 	if fi, _ := os.Stat(filepath.Join(inst, "current", "bin", "aetherd")); fi.Mode().Perm() != 0o755 {
 		t.Fatalf("binary mode %v", fi.Mode())
 	}
+	// The live release can be installed again, for example to repair it.
+	_ = os.WriteFile(filepath.Join(inst, "releases", "1.1.0", "bin", "aetherd"), []byte("damaged"), 0o755)
+	again := pol()
+	again.AllowDowngrade = true
+	if _, err := Apply(ctx, mk("1.1.0"), ApplyOptions{Policy: again, Dir: inst}); err != nil {
+		t.Fatal(err)
+	}
+	if b, _ := os.ReadFile(filepath.Join(inst, "current", "bin", "aetherd")); string(b) != "aetherd 1.1.0" || Installed(inst) != "1.1.0" {
+		t.Fatalf("reinstalled binary: %q", b)
+	}
 	// A tampered bundle changes nothing and leaves no staging behind.
 	bad := mk("1.2.0")
 	raw, _ := os.ReadFile(bad)
@@ -170,7 +180,7 @@ func TestApplyAndRollback(t *testing.T) {
 	}
 	ents, _ := os.ReadDir(filepath.Join(inst, "releases"))
 	for _, e := range ents {
-		if strings.HasPrefix(e.Name(), ".staging") || e.Name() == "1.2.0" {
+		if strings.HasPrefix(e.Name(), ".") || e.Name() == "1.2.0" {
 			t.Fatalf("left behind: %s", e.Name())
 		}
 	}

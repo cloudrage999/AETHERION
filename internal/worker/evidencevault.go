@@ -37,10 +37,7 @@ func (w *Worker) runEvidenceVault(ctx context.Context, job *jobs.Job) (any, erro
 		if err != nil {
 			return nil, err
 		}
-		if w.Cfg.Token != "" {
-			req.Header.Set("Authorization", "Bearer "+w.Cfg.Token)
-		}
-		req.Header.Set("X-Aether-Worker-ID", w.Cfg.ID)
+		w.identify(req)
 		resp, err := w.artifactClient().Do(req)
 		if err != nil {
 			return nil, provider.Transient("evidence transfer", err)

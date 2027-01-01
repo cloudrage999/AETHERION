@@ -48,7 +48,9 @@ range at a time. The source is only ever read.
    criteria. Evidence records the validation, the chunk ledger and the mapping (CAP-MIG-017).
 8. **Cut over** (CAP-MIG-014). Cutover needs every wave accepted. It runs a final validation
    of every table and opens an approval. The requester can't approve their own request, and
-   approval is refused while the final validation is failing. Approving it saves a
+   approval is refused while the final validation is failing, or when it finished more than an
+   hour ago: it says nothing about rows written since. Reject the request then and ask again,
+   which compares the tables again. Approving it saves a
    migration-report evidence bundle.
 9. **Decommission** (CAP-MIG-016). Retiring the source is a separate approval after cutover.
    AETHERION never drops the source itself. Drop it through a change request, which goes

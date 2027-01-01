@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/url"
 	"regexp"
+	"slices"
 	"strconv"
 	"time"
 
@@ -311,24 +312,30 @@ func (p *Provider) Verify(ctx context.Context, cn provider.Connection, r provide
 	if err != nil {
 		return nil, err
 	}
-	ok, detail := ch.done(st), ""
+	ok, detail, state := ch.done(st), "", ""
 	switch ch.op {
 	case "aws.set_instance_state":
 		if st.inst != nil {
-			detail = "instance is " + st.inst.State
+			state = st.inst.State
+			detail = "instance is " + state
 		}
 	case "aws.create_snapshot":
 		ok = len(st.snaps) > 0 && st.snaps[0].State == "completed"
 		if len(st.snaps) > 0 {
-			detail = "snapshot " + st.snaps[0].ID + " is " + st.snaps[0].State
+			state = st.snaps[0].State
+			detail = "snapshot " + st.snaps[0].ID + " is " + state
 		}
 	case "aws.run_instance":
 		ok = len(st.named) == 1 && st.named[0].State == "running"
 		if len(st.named) > 0 {
-			detail = "instance " + st.named[0].ID + " is " + st.named[0].State
+			state = st.named[0].State
+			detail = "instance " + st.named[0].ID + " is " + state
 		}
 	}
 	out := provider.Verified
+	if !ok && slices.Contains([]string{"pending", "stopping"}, state) {
+		return nil, provider.Settling(detail)
+	}
 	if !ok {
 		out = provider.VerifyFailed
 	}

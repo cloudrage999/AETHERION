@@ -196,6 +196,7 @@ type server struct {
 	ID      string `json:"id"`
 	Name    string `json:"name"`
 	Status  string `json:"status"`
+	Task    string `json:"OS-EXT-STS:task_state"` // what Nova is doing to it right now
 	Flavor  map[string]any
 	Image   any
 	Fault   *struct{ Message string } `json:"fault"`

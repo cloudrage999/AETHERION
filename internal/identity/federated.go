@@ -48,16 +48,35 @@ func (s *Service) EnsureFederatedUser(ctx context.Context, tx pgx.Tx, email, nam
 	return u, true, err
 }
 
-// SetUserDisabled enables or disables a user and revokes their sessions when disabling.
-func (s *Service) SetUserDisabled(ctx context.Context, tx pgx.Tx, userID string, disabled bool) error {
-	if _, err := tx.Exec(ctx, `UPDATE users SET disabled=$2 WHERE id=$1 AND kind='human'`, userID, disabled); err != nil {
-		return err
+// ManagedBy reports whether an account is the organization's to manage: it has no password here,
+// is no platform administrator, and no other organization has it as a member or provisions it.
+// Accounts are shared by every organization of the installation, so provisioning may change the
+// account itself (its name, whether it is disabled) only when this holds. It works in a
+// tenant-scoped transaction too.
+func (s *Service) ManagedBy(ctx context.Context, tx pgx.Tx, userID, tenantID string) (bool, error) {
+	var before string
+	if err := tx.QueryRow(ctx, `SELECT coalesce(current_setting('app.system', true),'')`).Scan(&before); err != nil {
+		return false, err
 	}
-	if disabled {
-		_, err := tx.Exec(ctx, `UPDATE sessions SET revoked_at=now(), revoked_by='scim', revoke_reason='deprovisioned' WHERE user_id=$1 AND revoked_at IS NULL`, userID)
-		return err
+	if _, err := tx.Exec(ctx, `SELECT set_config('app.system','on',true)`); err != nil {
+		return false, err
 	}
-	return nil
+	var ok bool
+	err := tx.QueryRow(ctx, `SELECT u.password_hash IS NULL AND NOT u.is_platform_admin
+		AND NOT EXISTS (SELECT 1 FROM memberships WHERE user_id=u.id AND tenant_id<>$2)
+		AND NOT EXISTS (SELECT 1 FROM scim_users WHERE user_id=u.id AND tenant_id<>$2)
+		FROM users u WHERE u.id=$1`, userID, tenantID).Scan(&ok)
+	if err != nil {
+		return false, err // the caller's transaction is over
+	}
+	_, err = tx.Exec(ctx, `SELECT set_config('app.system',$1,true)`, before)
+	return ok, err
+}
+
+// EnableUser lifts a disabled account.
+func (s *Service) EnableUser(ctx context.Context, tx pgx.Tx, userID string) error {
+	_, err := tx.Exec(ctx, `UPDATE users SET disabled=false, disabled_at=NULL WHERE id=$1 AND kind='human'`, userID)
+	return err
 }
 
 // SessionInput says who signed in and how.
@@ -65,6 +84,7 @@ type SessionInput struct {
 	UserID        string
 	SecondFactor  bool   // a second factor was checked here
 	SSOTenantID   string // the organization whose identity provider vouched, if one did
+	Directory     bool   // it vouched with a directory password (LDAP)
 	UserAgent, IP string
 	TTL           time.Duration
 }
@@ -72,8 +92,8 @@ type SessionInput struct {
 // IssueSession creates a session for an already authenticated user and returns the token once.
 func (s *Service) IssueSession(ctx context.Context, tx pgx.Tx, in SessionInput) (string, error) {
 	token := ids.Token(SessionPrefix)
-	if _, err := tx.Exec(ctx, `INSERT INTO sessions(id,user_id,token_hash,expires_at,user_agent,ip,second_factor,sso_tenant_id) VALUES ($1,$2,$3,$4,$5,$6,$7,nullif($8,'')::uuid)`,
-		ids.New(), in.UserID, hashToken(token), time.Now().Add(in.TTL), trunc(in.UserAgent, 256), in.IP, in.SecondFactor, in.SSOTenantID); err != nil {
+	if _, err := tx.Exec(ctx, `INSERT INTO sessions(id,user_id,token_hash,expires_at,user_agent,ip,second_factor,sso_tenant_id,directory) VALUES ($1,$2,$3,$4,$5,$6,$7,nullif($8,'')::uuid,$9)`,
+		ids.New(), in.UserID, hashToken(token), time.Now().Add(in.TTL), trunc(in.UserAgent, 256), in.IP, in.SecondFactor, in.SSOTenantID, in.Directory); err != nil {
 		return "", err
 	}
 	_, err := tx.Exec(ctx, `UPDATE users SET last_login_at=now() WHERE id=$1`, in.UserID)

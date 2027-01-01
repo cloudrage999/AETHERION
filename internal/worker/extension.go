@@ -33,10 +33,7 @@ func (w *Worker) extensionModule(ctx context.Context, jobID string) ([]byte, map
 	if err != nil {
 		return nil, nil, err
 	}
-	if w.Cfg.Token != "" {
-		req.Header.Set("Authorization", "Bearer "+w.Cfg.Token)
-	}
-	req.Header.Set("X-Aether-Worker-ID", w.Cfg.ID)
+	w.identify(req)
 	req.Header.Set("Content-Type", "application/json")
 	resp, err := w.HTTP.Do(req)
 	if err != nil {

@@ -13,6 +13,7 @@ import (
 	"github.com/aetherion/aetherion/internal/authz"
 	"github.com/aetherion/aetherion/internal/federation"
 	"github.com/aetherion/aetherion/internal/platform/httpx"
+	"github.com/aetherion/aetherion/internal/platform/ids"
 	"github.com/aetherion/aetherion/internal/platform/logx"
 	"github.com/aetherion/aetherion/internal/tenancy"
 )
@@ -26,12 +27,24 @@ func (s *Server) getSSO(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+// ownerSetsIdentity keeps the choice of identity provider with the owners: whoever chooses it can
+// have it say they are anyone in the organization, an owner included.
+func ownerSetsIdentity(t *tenantCtx) error {
+	if t.Role != "owner" {
+		return httpx.Errorf(403, "forbidden", "only an owner can change how people sign in to this organization")
+	}
+	return nil
+}
+
 func (s *Server) putSSO(w http.ResponseWriter, r *http.Request) {
 	in, ok := decodeInto[federation.Config](w, r)
 	if !ok {
 		return
 	}
 	s.opsTx(w, r, authz.OrgAdmin, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
+		if err := ownerSetsIdentity(t); err != nil {
+			return nil, err
+		}
 		c, err := s.Federation.PutConfig(r.Context(), tx, t.Org.ID, t.Org.CellID, t.actor(), in)
 		return map[string]any{"sso": c, "callback_url": s.oidcCallbackURL(r)}, err
 	})
@@ -79,9 +92,26 @@ func (s *Server) oidcCallbackURL(r *http.Request) string {
 	return s.publicBase(r) + "/api/v1/auth/oidc/callback"
 }
 
+const ssoCookie = "aether_sso"
+
+// ssoBrowser marks the browser that starts a sign-in, so that only it can finish. The mark is no
+// credential. An existing one is kept: two tabs may be signing in at the same time.
+func (s *Server) ssoBrowser(w http.ResponseWriter, r *http.Request) string {
+	v := ""
+	if c, err := r.Cookie(ssoCookie); err == nil && len(c.Value) >= 32 && len(c.Value) <= 128 {
+		v = c.Value
+	}
+	if v == "" {
+		v = ids.Token("")
+	}
+	http.SetCookie(w, &http.Cookie{Name: ssoCookie, Value: v, Path: "/api/v1/auth", MaxAge: 900, HttpOnly: true, SameSite: http.SameSiteLaxMode,
+		Secure: strings.HasPrefix(s.publicBase(r), "https:")})
+	return v
+}
+
 // oidcStart sends the browser to the organization's identity provider.
 func (s *Server) oidcStart(w http.ResponseWriter, r *http.Request) {
-	u, err := s.Federation.Start(r.Context(), r.PathValue("org"), s.oidcCallbackURL(r), r.URL.Query().Get("redirect"))
+	u, err := s.Federation.Start(r.Context(), r.PathValue("org"), s.oidcCallbackURL(r), r.URL.Query().Get("redirect"), s.ssoBrowser(w, r))
 	if err != nil {
 		httpx.Fail(w, r, mapErr(err))
 		return
@@ -124,17 +154,29 @@ func (s *Server) oidcExchange(w http.ResponseWriter, r *http.Request) {
 		httpx.Fail(w, r, err)
 		return
 	}
-	tok, u, err := s.Federation.Exchange(r.Context(), in.Code, r.UserAgent(), httpx.ClientIP(r))
+	browser := ""
+	if c, err := r.Cookie(ssoCookie); err == nil {
+		browser = c.Value
+	}
+	tok, u, err := s.Federation.Exchange(r.Context(), in.Code, browser, r.UserAgent(), httpx.ClientIP(r))
 	if err != nil {
 		httpx.Fail(w, r, mapErr(err))
 		return
 	}
 	var orgs []tenancy.Org
-	_ = s.DB.System(r.Context(), func(tx pgx.Tx) error {
-		var err error
-		orgs, err = tenancy.OrgsForUser(r.Context(), tx, u.ID)
-		return err
-	})
+	p, err := s.Identity.Resolve(r.Context(), tok)
+	if err == nil {
+		err = s.DB.System(r.Context(), func(tx pgx.Tx) error {
+			var err error
+			orgs, err = tenancy.OrgsForUser(r.Context(), tx, u.ID)
+			orgs = reachable(p, orgs)
+			return err
+		})
+	}
+	if err != nil {
+		httpx.Fail(w, r, mapErr(err))
+		return
+	}
 	httpx.JSON(w, 200, map[string]any{"token": tok, "expires_in": int(s.Cfg.SessionTTL.Seconds()), "user": u, "orgs": orgs})
 }
 
@@ -300,6 +342,9 @@ func (s *Server) putLDAP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.opsTx(w, r, authz.OrgAdmin, 200, func(t *tenantCtx, tx pgx.Tx) (any, error) {
+		if err := ownerSetsIdentity(t); err != nil {
+			return nil, err
+		}
 		c, err := s.Federation.PutLDAPConfig(r.Context(), tx, t.Org.ID, t.Org.CellID, t.actor(), in)
 		return map[string]any{"ldap": c, "login_url": "/api/v1/auth/ldap/" + t.Org.Slug + "/login"}, err
 	})
