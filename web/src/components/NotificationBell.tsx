@@ -42,7 +42,7 @@ export function NotificationBell() {
       <button aria-label={unread ? `Notifications: ${unread > 99 ? "99+" : unread} unread` : "Notifications"} onClick={() => setOpen(!open)}
         className="relative grid size-8 place-items-center rounded-lg border border-white/[0.07] bg-white/[0.03] text-ink-300 transition hover:border-white/15 hover:text-ink-100">
         <Bell className="size-4" />
-        {unread > 0 && <span className="absolute -end-1 -top-1 grid h-4 min-w-4 place-items-center rounded-full bg-violet-500 px-1 text-[10px] font-semibold text-white">{unread > 99 ? "99+" : unread}</span>}
+        {unread > 0 && <span className="absolute -end-1 -top-1 grid h-4 min-w-4 place-items-center rounded-full bg-violet-600 px-1 text-[10px] font-semibold text-white">{unread > 99 ? "99+" : unread}</span>}
       </button>
       {open && (
         <div className="absolute end-0 top-10 z-40 w-[380px] overflow-hidden rounded-xl border border-white/10 bg-ink-900/95 shadow-2xl backdrop-blur-xl">
