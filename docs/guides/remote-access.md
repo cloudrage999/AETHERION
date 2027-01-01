@@ -25,6 +25,13 @@ curl -X POST $AETHERION/api/v1/orgs/acme/remote/targets -d '{
 
 Production targets always require approval, whatever `require_approval` says.
 
+## Access for a change
+
+A request can name a change (`change_id`, or `aeth remote request web-01 --reason … --change ID`). The
+access then ends with that change: no session can be opened once the change has finished, failed or
+was cancelled, and within a minute the grant is revoked and its sessions are ended. Access for a change
+that is already over is refused. The time limit and the approval stay as they are.
+
 ## SSH with certificates
 
 Each organization has its own Ed25519 SSH CA. Hosts trust it once:

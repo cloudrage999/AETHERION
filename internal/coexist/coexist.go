@@ -11,6 +11,7 @@ package coexist
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"regexp"
 	"time"
@@ -18,6 +19,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/aetherion/aetherion/internal/audit"
+	"github.com/aetherion/aetherion/internal/change"
 	"github.com/aetherion/aetherion/internal/discovery"
 	"github.com/aetherion/aetherion/internal/evidence"
 	"github.com/aetherion/aetherion/internal/jobs"
@@ -202,8 +204,9 @@ var transitions = map[string]struct {
 }
 
 // Act runs an action: start, status (refresh), cutover or rollback. Cutover needs someone
-// other than the requester (the caller checks the approve permission).
-func (s *Service) Act(ctx context.Context, tx pgx.Tx, tenantID, cellID, actor, corrID, id, action, note string) (*Coexistence, error) {
+// other than the requester (the caller checks the approve permission); during a change freeze of
+// production, or outside its maintenance windows, it needs an admin or owner (roles are the caller's).
+func (s *Service) Act(ctx context.Context, tx pgx.Tx, tenantID, cellID, actor string, roles []string, corrID, id, action, note string) (*Coexistence, error) {
 	t, ok := transitions[action]
 	if !ok {
 		return nil, bad("unknown action %s", action)
@@ -231,6 +234,13 @@ func (s *Service) Act(ctx context.Context, tx pgx.Tx, tenantID, cellID, actor, c
 		}
 		if len(note) < 3 {
 			return nil, bad("a note is required for the cutover decision")
+		}
+		if _, err := change.PassHolds(ctx, tx, tenantID, "production", roles, note); err != nil {
+			var f *change.ErrForbidden
+			if errors.As(err, &f) {
+				return nil, &Error{403, f.Msg}
+			}
+			return nil, err
 		}
 	}
 	if _, err := tx.Exec(ctx, `UPDATE migration_coexistence SET status=$2, note=COALESCE(NULLIF($3,''), note), cutover_by=CASE WHEN $4 THEN $5 ELSE cutover_by END WHERE id=$1`,

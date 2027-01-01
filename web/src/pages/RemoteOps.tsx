@@ -2,6 +2,9 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { KeyRound, MonitorSmartphone, ShieldAlert, TerminalSquare, Timer } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { Link } from "react-router";
+import { FormModal, num, opt, useGet } from "@/components/kit";
+import type { Change } from "@/lib/types";
 import { api } from "@/lib/api";
 import { timeAgo } from "@/lib/format";
 import { loaded, usePaged } from "@/lib/pages";
@@ -9,7 +12,7 @@ import { useOrg } from "@/lib/org";
 import { Badge, Button, Card, Empty, ErrorBox, Mono, MoreButton, PageHeader, Spinner, Stat, Tabs } from "@/components/ui";
 
 type Target = { id: string; name: string; protocol: string; host: string; port: number; username: string; tier: string; credential_mode: string; require_approval: boolean; max_minutes: number; record: boolean; active_sessions: number };
-type Grant = { id: string; target_id: string; target_name: string; requested_by: string; reason: string; minutes: number; status: string; decided_by?: string; expires_at?: string; created_at: string };
+type Grant = { id: string; target_id: string; target_name: string; requested_by: string; reason: string; minutes: number; status: string; decided_by?: string; expires_at?: string; created_at: string; change_id?: string; change_title?: string };
 type Session = { id: string; target_name: string; protocol: string; actor: string; mode: string; status: string; started_at: string; expires_at: string; end_reason?: string; recording?: string; key_fingerprint?: string };
 
 type Tab = "targets" | "requests" | "sessions";
@@ -26,10 +29,9 @@ export default function RemoteOpsPage() {
   const fail = (e: unknown) => toast.error((e as Error).message);
   const decide = useMutation({ mutationFn: (v: { id: string; action: "approve" | "deny" }) => api.post(`${base}/remote/access-requests/${v.id}/${v.action}`, {}), onSuccess: refresh, onError: fail });
   const revoke = useMutation({ mutationFn: (id: string) => api.post(`${base}/remote/sessions/${id}/revoke`, { reason: "revoked from the console" }), onSuccess: () => { toast.success("Session revoked"); refresh(); }, onError: fail });
-  const request = useMutation({
-    mutationFn: (t: Target) => api.post<{ request: Grant }>(`${base}/remote/access-requests`, { target_id: t.id, reason: window.prompt(`Why do you need access to ${t.name}?`) ?? "" }),
-    onSuccess: (r) => { toast.success(`Request ${r.request.status}`); refresh(); }, onError: fail,
-  });
+  const [asking, setAsking] = useState<Target | null>(null);
+  const changes = useGet<{ items: Change[] }>("/changes?limit=50", { enabled: !!asking });
+  const running = (changes.data?.items ?? []).filter((c) => ["planning", "awaiting_approval", "approved", "executing", "executed", "verifying"].includes(c.status));
   const open = useMutation({
     mutationFn: (grantId: string) => api.post<{ url?: string; certificate?: string }>(`${base}/remote/sessions`, { grant_id: grantId }),
     onSuccess: (r) => { if (r.url) window.open(r.url, "_blank", "noopener"); refresh(); }, onError: fail,
@@ -48,6 +50,10 @@ export default function RemoteOpsPage() {
         <Stat label="Revoked" value={`${sx.filter((x) => x.status === "revoked").length}`} hint="recent sessions" tone="danger" icon={<ShieldAlert className="size-4" />} />
       </div>
       <Tabs value={tab} onChange={setTab} tabs={[{ id: "targets", label: "Targets" }, { id: "requests", label: `Access requests${pending.length ? ` (${pending.length})` : ""}` }, { id: "sessions", label: "Sessions" }]} />
+      {asking && <FormModal title={`Access to ${asking.name}`} submit="Request access" onClose={() => setAsking(null)} done="Access requested"
+        fields={[{ name: "reason", label: "Why do you need it?", required: true }, { name: "minutes", label: "For how many minutes", type: "number", required: true, initial: String(Math.min(60, asking.max_minutes)) },
+          { name: "change_id", label: "For a change", type: "select", placeholder: "No change", options: running.map((c) => ({ value: c.id, label: `${c.title || c.operation} (${c.environment})` })), hint: "The access then ends with the change." }]}
+        onSubmit={async (v, b) => { await api.post(`${b}/remote/access-requests`, { target_id: asking.id, reason: v.reason, minutes: num(v.minutes), change_id: opt(v.change_id) }); refresh(); }} />}
       {tab === "targets" && (
         <Card title="Targets" bodyClass="p-0">
           {targets.isPending ? <Spinner /> : targets.error ? <ErrorBox error={targets.error} /> : targets.data.items.length === 0 ? <Empty title="No targets yet">Add one with the API or <Mono>POST /remote/targets</Mono>.</Empty> : (
@@ -59,7 +65,7 @@ export default function RemoteOpsPage() {
                   <td><Badge tone={t.tier === "production" ? "danger" : t.tier === "staging" ? "warning" : "neutral"}>{t.tier}</Badge></td>
                   <td className="text-[12px]">{t.credential_mode === "ssh_ca" ? "SSH certificate" : t.credential_mode === "secret" ? "brokered by gateway" : "none"}</td>
                   <td className="text-[12px] text-ink-400">{t.max_minutes} min{t.require_approval ? " · approval" : ""}{t.record ? " · recorded" : ""}</td>
-                  <td className="text-end">{can("remote:request") && <Button size="sm" variant="ghost" onClick={() => request.mutate(t)}>Request access</Button>}</td>
+                  <td className="text-end">{can("remote:request") && <Button size="sm" variant="ghost" onClick={() => setAsking(t)}>Request access</Button>}</td>
                 </tr>
               ))}</tbody></table>
           )}
@@ -73,7 +79,7 @@ export default function RemoteOpsPage() {
                 <tr key={x.id}>
                   <td className="text-ink-100">{x.target_name}<div className="text-[11px] text-ink-500">{x.minutes} min · {timeAgo(x.created_at)}</div></td>
                   <td className="text-[12px]">{x.requested_by}</td>
-                  <td className="max-w-xs text-[12px] text-ink-300">{x.reason}</td>
+                  <td className="max-w-xs text-[12px] text-ink-300">{x.reason}{x.change_id && <div><Link className="text-aether-300 hover:underline" to={`${base}/changes/${x.change_id}`}>for {x.change_title || "a change"}</Link></div>}</td>
                   <td><Badge tone={tone(x.status)} dot>{x.status}</Badge>{x.decided_by && <div className="text-[11px] text-ink-500">{x.decided_by}</div>}</td>
                   <td className="text-[12px] text-ink-500">{x.expires_at ? new Date(x.expires_at).toLocaleTimeString() : "—"}</td>
                   <td className="space-x-1 text-end">

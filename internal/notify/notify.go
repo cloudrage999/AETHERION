@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -69,12 +70,47 @@ func (s *Service) handle(ctx context.Context, e events.Event) error {
 				if err != nil {
 					return err
 				}
+				// Whoever stands in for an approver is asked too, except for the approver's own requests.
+				rows, err := tx.Query(ctx, `SELECT to_user::text FROM approval_stand_ins WHERE ended_at IS NULL AND starts_at<=now() AND ends_at>now() AND $1=ANY(permissions)
+					AND from_user::text=ANY($2) AND from_user::text<>$3 AND to_user::text<>ALL($2)`, authz.ChangeApprove, approvers, requester)
+				if err != nil {
+					return err
+				}
+				places, err := pgx.CollectRows(rows, pgx.RowTo[string])
+				if err != nil {
+					return err
+				}
+				approvers = append(approvers, places...)
 				approvers = slices.DeleteFunc(approvers, func(u string) bool { return u == requester })
 				return add(approvers, "approval_requested", "Approval requested: "+title, "A change is waiting for an approver other than its requester.", link)
 			}
 			if slices.Contains(terminal, to) {
 				return add([]string{requester}, "change_finished", fmt.Sprintf("Change %s: %s", to, title), str("note"), link)
 			}
+		case "stand_in.created":
+			until := str("ends_at")
+			if t, err := time.Parse(time.RFC3339, until); err == nil {
+				until = t.UTC().Format("2006-01-02 15:04 MST")
+			}
+			return add([]string{str("to_user")}, "stand_in", str("from")+" named you to decide in their place", "Until "+until+" you can approve what they could, except what they asked for themselves.", "governance")
+		case "emergency_access.requested", "emergency_access.started":
+			admins, err := withPermission(ctx, tx, authz.MembersManage)
+			if err != nil {
+				return err
+			}
+			admins = slices.DeleteFunc(admins, func(u string) bool { return u == str("user_id") })
+			minutes, _ := p["minutes"].(float64)
+			what, kind := "asks for emergency access", "emergency_requested"
+			if e.Type == "emergency_access.started" {
+				what, kind = "is using emergency access", "emergency_started"
+			}
+			return add(admins, kind, fmt.Sprintf("%s %s", strings.TrimPrefix(str("user"), "user:"), what), fmt.Sprintf("As %s for %.0f minutes: %s", str("role"), minutes, str("reason")), "governance")
+		case "emergency_access.decided":
+			title := "Your request for emergency access was denied"
+			if ok, _ := p["approved"].(bool); ok {
+				title = "You have emergency access now"
+			}
+			return add([]string{str("user_id")}, "emergency_decided", title, "", "governance")
 		case "environment.status_changed":
 			id, to := str("environment_id"), str("to")
 			if to != "ready" && to != "failed" && to != "torn_down" && to != "expired" {

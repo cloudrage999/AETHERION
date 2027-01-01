@@ -52,11 +52,24 @@ func (s *Server) coexistenceAction(action string) http.HandlerFunc {
 		if action == "cutover" {
 			perm = authz.MigrationApprove
 		}
+		if action == "cutover" {
+			r = withStandIns(r)
+		}
 		s.opsTx(w, r, perm, 202, func(t *tenantCtx, tx pgx.Tx) (any, error) {
 			if action == "cutover" && !t.can(authz.MigrationApprove) {
 				return nil, httpx.Errorf(403, "forbidden", "the cutover needs migration:approve")
 			}
-			return s.Coexistence.Act(r.Context(), tx, t.Org.ID, t.Org.CellID, t.actor(), logx.RequestID(r.Context()), r.PathValue("id"), action, in.Note)
+			var roles []string
+			if action == "cutover" {
+				x, err := s.Coexistence.Get(r.Context(), tx, r.PathValue("id"))
+				if err != nil {
+					return nil, err
+				}
+				if roles, err = s.decides(r, tx, t, authz.MigrationApprove, x.RequestedBy, "coexistence:"+x.ID); err != nil {
+					return nil, err
+				}
+			}
+			return s.Coexistence.Act(r.Context(), tx, t.Org.ID, t.Org.CellID, t.actor(), roles, logx.RequestID(r.Context()), r.PathValue("id"), action, in.Note)
 		})
 	}
 }

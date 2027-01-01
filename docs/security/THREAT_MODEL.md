@@ -19,7 +19,7 @@ evidence bundles · approval decisions · session/API tokens · platform release
 | B6 | Provider plugins / extensions | Supply chain compromise; data theft | Signed packages, digest pinning, SBOM, permission manifest, out-of-process, quarantine/revocation | planned (Phase 13) |
 | B7 | AI models / agent tools | Prompt injection; authority escalation | Model output is a proposal entering the change pipeline; every tool call re-authorized; agents cannot modify own scope/policy; kill switch | planned (Phase 12) |
 | B8 | Platform integrity | Audit tampering; repudiation | Hash-chained audit with verification; evidence content addressing; signed releases (planned) | `internal/audit` tamper test |
-| B9 | Approvals | Elevation via self-approval | Separation of duties: requester can never approve; approver needs `change:approve` | `internal/change` SoD test |
+| B9 | Approvals | Elevation via self-approval | Separation of duties: requester can never approve; approver needs `change:approve`. A stand-in cannot decide their own request nor that of the person they stand in for, and the two count once. Emergency access withholds members, tokens and policy, ends by itself and is reviewed by somebody else | `internal/change` SoD test, `TestStandInDecidesInPlaceOfAnApprover`, `TestEmergencyAccess` |
 | B10 | Organization's identity provider (OIDC, SAML, LDAP, SCIM) → `aetherd` | Spoofing: the provider names a person who belongs to others; login CSRF; elevation through group mapping | A federated session acts only in the organization whose provider made it and never as platform administrator; an account that other organizations share is not renamed, disabled or re-enabled from one of them; a login is finished only in the browser that started it; only an owner chooses the provider | `TestFederatedSessionStaysInItsOrganization`, `TestOnlyOwnersChooseIdentityProvider` |
 | B11 | Cell → global directory | A cell takes another cell's organization names; replayed report; copied token | Names stay with the cell that reports them, also while it is degraded; older reports are refused; tokens are per cell and can be replaced. A name nobody reports goes to the first cell that claims it | `TestGlobalDirectory`, `TestCellKeepsItsOrganizations` |
 | B12 | Worker attempt → control plane | An attempt whose lease ended reports for a newer one, or works on beside it | Every call about a job names its attempt; a worker that cannot renew its lease stops the step | `TestLapsedAttemptCannotSpeak`, `TestStepStopsWhenLeaseCannotBeRenewed` |
@@ -35,7 +35,8 @@ evidence bundles · approval decisions · session/API tokens · platform release
 
 ## Known gaps (honest)
 - Someone with write access to the database can rebuild the audit chain. Only an anchor kept
-  elsewhere (an evidence vault, or a statement you publish) shows it, and only up to that anchor.
+  elsewhere (an evidence vault, or a statement you publish) shows it, and only up to that anchor. An
+  [audit stream](../guides/team-governance.md#sending-the-audit-log-to-another-system) keeps every entry elsewhere.
 - The first cell to report an unused organization name gets it; the plane's administrator is not
   asked.
 - Workers can still use a shared API token. Use certificates ([worker identity](../guides/worker-identity.md))

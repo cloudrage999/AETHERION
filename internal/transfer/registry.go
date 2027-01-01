@@ -19,6 +19,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/aetherion/aetherion/internal/audit"
+	"github.com/aetherion/aetherion/internal/change"
 	"github.com/aetherion/aetherion/internal/discovery"
 	"github.com/aetherion/aetherion/internal/events"
 	"github.com/aetherion/aetherion/internal/evidence"
@@ -60,6 +61,7 @@ type RegistryMigration struct {
 	VerifiedAt         *time.Time      `json:"verified_at,omitempty"`
 	CutoverRequestedBy *string         `json:"cutover_requested_by,omitempty"`
 	CutoverReason      *string         `json:"cutover_reason,omitempty"`
+	Environment        string          `json:"environment"` // whose freezes and maintenance windows apply to the cutover
 	DecidedBy          *string         `json:"decided_by,omitempty"`
 	DecisionNote       *string         `json:"decision_note,omitempty"`
 	EvidenceID         *string         `json:"evidence_id,omitempty"`
@@ -177,13 +179,13 @@ func (s *Service) registryAudit(ctx context.Context, tx pgx.Tx, tenantID, cellID
 }
 
 const registryCols = `id,kind,name,source_connection_id,target_connection_id,repositories,target_prefix,status,pass,sync_result,verification,verified_at,
-	cutover_requested_by,cutover_reason,decided_by,decision_note,evidence_id::text,error,created_by,created_at,updated_at`
+	cutover_requested_by,cutover_reason,decided_by,decision_note,evidence_id::text,error,created_by,created_at,updated_at,environment`
 
 func scanRegistry(r pgx.Row) (*RegistryMigration, error) {
 	m := &RegistryMigration{}
 	var sr, ver []byte
 	err := r.Scan(&m.ID, &m.Kind, &m.Name, &m.SourceConnectionID, &m.TargetConnectionID, &m.Repositories, &m.TargetPrefix, &m.Status, &m.Pass, &sr, &ver, &m.VerifiedAt,
-		&m.CutoverRequestedBy, &m.CutoverReason, &m.DecidedBy, &m.DecisionNote, &m.EvidenceID, &m.Error, &m.CreatedBy, &m.CreatedAt, &m.UpdatedAt)
+		&m.CutoverRequestedBy, &m.CutoverReason, &m.DecidedBy, &m.DecisionNote, &m.EvidenceID, &m.Error, &m.CreatedBy, &m.CreatedAt, &m.UpdatedAt, &m.Environment)
 	m.SyncResult, m.Verification = sr, ver
 	return m, err
 }
@@ -208,7 +210,7 @@ func (s *Service) lockRegistry(ctx context.Context, tx pgx.Tx, id string) (*Regi
 // ListRegistries lists registry migrations without their per-tag results.
 func (s *Service) ListRegistries(ctx context.Context, tx pgx.Tx, kind string, before string) ([]RegistryMigration, error) {
 	rows, err := tx.Query(ctx, `SELECT id,kind,name,source_connection_id,target_connection_id,repositories,target_prefix,status,pass,NULL::jsonb,NULL::jsonb,verified_at,
-		cutover_requested_by,cutover_reason,decided_by,decision_note,evidence_id::text,error,created_by,created_at,updated_at
+		cutover_requested_by,cutover_reason,decided_by,decision_note,evidence_id::text,error,created_by,created_at,updated_at,environment
 		FROM registry_migrations WHERE kind=$1 AND ($2='' OR (created_at,id) < (SELECT created_at,id FROM registry_migrations WHERE id=nullif($2,'')::uuid)) ORDER BY created_at DESC, id DESC LIMIT 200`, kind, before)
 	if err != nil {
 		return nil, err
@@ -281,7 +283,7 @@ func (s *Service) StartRegistryVerify(ctx context.Context, tx pgx.Tx, tenantID, 
 }
 
 // RequestRegistryCutover asks for cutover after a clean verification.
-func (s *Service) RequestRegistryCutover(ctx context.Context, tx pgx.Tx, tenantID, cellID, actor, id, reason string) (*RegistryMigration, error) {
+func (s *Service) RequestRegistryCutover(ctx context.Context, tx pgx.Tx, tenantID, cellID, actor, id, reason, environment string) (*RegistryMigration, error) {
 	m, err := s.lockRegistry(ctx, tx, id)
 	if err != nil {
 		return nil, err
@@ -289,21 +291,28 @@ func (s *Service) RequestRegistryCutover(ctx context.Context, tx pgx.Tx, tenantI
 	if reason == "" || len(reason) > 500 {
 		return nil, bad("reason is required (at most 500 characters)")
 	}
+	if environment == "" {
+		environment = "production"
+	}
+	if _, err := change.Holds(ctx, tx, tenantID, environment); err != nil {
+		return nil, holdErr(err)
+	}
 	if m.Status != "verified" {
 		return nil, conflict("registry migration is %s; cutover needs a clean verification after the last sync", m.Status)
 	}
-	if _, err := tx.Exec(ctx, `UPDATE registry_migrations SET status='cutover_pending', cutover_requested_by=$2, cutover_reason=$3, decided_by=NULL, decision_note=NULL,
-		updated_at=now() WHERE id=$1`, id, actor, reason); err != nil {
+	if _, err := tx.Exec(ctx, `UPDATE registry_migrations SET status='cutover_pending', cutover_requested_by=$2, cutover_reason=$3, environment=$4, decided_by=NULL, decision_note=NULL,
+		updated_at=now() WHERE id=$1`, id, actor, reason, environment); err != nil {
 		return nil, err
 	}
-	if err := s.registryAudit(ctx, tx, tenantID, cellID, actor, "registry_migration.cutover_requested", id, map[string]any{"reason": reason}); err != nil {
+	if err := s.registryAudit(ctx, tx, tenantID, cellID, actor, "registry_migration.cutover_requested", id, map[string]any{"reason": reason, "environment": environment}); err != nil {
 		return nil, err
 	}
 	return s.GetRegistry(ctx, tx, id)
 }
 
-// DecideRegistryCutover approves or rejects; the requester cannot decide.
-func (s *Service) DecideRegistryCutover(ctx context.Context, tx pgx.Tx, tenantID, cellID, actor, id string, approve bool, note string) (*RegistryMigration, error) {
+// DecideRegistryCutover approves or rejects; the requester cannot decide. During a change freeze or
+// outside the maintenance windows it takes an admin or owner (roles are the caller's) and a note.
+func (s *Service) DecideRegistryCutover(ctx context.Context, tx pgx.Tx, tenantID, cellID, actor string, roles []string, id string, approve bool, note string) (*RegistryMigration, error) {
 	m, err := s.lockRegistry(ctx, tx, id)
 	if err != nil {
 		return nil, err
@@ -320,6 +329,13 @@ func (s *Service) DecideRegistryCutover(ctx context.Context, tx pgx.Tx, tenantID
 		}
 		return s.GetRegistry(ctx, tx, id)
 	}
+	if m.VerifiedAt == nil || time.Since(*m.VerifiedAt) > TreeCheckMaxAge {
+		return nil, conflict("the last verification is older than %s and says nothing about what was written since; reject this request, sync and verify again", TreeCheckMaxAge)
+	}
+	holds, err := change.PassHolds(ctx, tx, tenantID, m.Environment, roles, note)
+	if err != nil {
+		return nil, holdErr(err)
+	}
 	var ver jobs.RegistryResult
 	if err := json.Unmarshal(m.Verification, &ver); err != nil {
 		return nil, err
@@ -330,7 +346,7 @@ func (s *Service) DecideRegistryCutover(ctx context.Context, tx pgx.Tx, tenantID
 	}
 	req, _ := evidence.NewItem("migration", map[string]any{"name": m.Name, "source_connection_id": m.SourceConnectionID, "target_connection_id": m.TargetConnectionID,
 		"repositories": m.Repositories, "target_prefix": m.TargetPrefix, "passes": m.Pass, "requested_by": derefOr(m.CutoverRequestedBy, ""),
-		"reason": derefOr(m.CutoverReason, ""), "approved_by": actor, "note": note})
+		"reason": derefOr(m.CutoverReason, ""), "approved_by": actor, "note": note, "environment": m.Environment, "overridden": holds})
 	vi, _ := evidence.NewItem("verification", json.RawMessage(m.Verification))
 	mi, _ := evidence.NewItem("manifest", manifest)
 	summary := map[string]any{"registry_migration_id": id, "tags": len(ver.Tags), "repositories": ver.Repositories, "passes": m.Pass, "all_verified": ver.OK}

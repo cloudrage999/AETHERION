@@ -28,8 +28,10 @@ would otherwise approve by itself, changes planned before the freeze, and the te
 environments. Separation of duties still applies. Nothing is denied, so an emergency fix stays
 possible, and a change that waited can be approved as usual after the freeze.
 
-A freeze covers changes. It does not stop discovery, backups, remote sessions or data queries, and it
+A freeze covers changes and the cutovers of migrations. It does not stop discovery, backups, remote sessions or data queries, and it
 does not stop a change that is already executing. Declaring and ending a freeze are in the audit log.
+
+To say when changes may start at all, use [maintenance windows](team-governance.md#maintenance-windows).
 
 ## Undoing a change
 

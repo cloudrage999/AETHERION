@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"flag"
 	"fmt"
+	"net/url"
 	"os"
 	"strings"
 )
@@ -21,7 +22,9 @@ func usageMigrations() {
   aeth migrations run ID WAVE_ID [--dry-run [--sample N]] [--confirm-quiesced]
   aeth migrations status ID RUN_ID | pause ID RUN_ID | resume ID RUN_ID
   aeth migrations rejects ID | redrive ID WAVE_ID
-  aeth migrations cutover ID REASON... | decommission ID REASON...
+  aeth migrations readiness ID [--env ENV]                 what to know before a cutover
+  aeth migrations cutover ID [--env ENV] [--no-backup REASON] REASON...
+  aeth migrations decommission ID REASON...
   aeth migrations decide ID APPROVAL_ID approve|reject [NOTE...]
   aeth migrations rollback-plan ID | rollback ID [--ack] REASON...
   aeth migrations report ID`)
@@ -191,10 +194,38 @@ func cmdMigrations(args []string) {
 		var r map[string]any
 		check(call("POST", base(args[0])+"/waves/"+args[1]+"/redrive", nil, &r))
 		fmt.Printf("re-drive run %s started\n", s(r["run"].(map[string]any)["id"]))
-	case "cutover", "decommission":
-		need(2)
+	case "readiness":
+		need(1)
+		f, pos := flagMap(args)
+		if len(pos) != 1 {
+			usageMigrations()
+		}
 		var r map[string]any
-		check(call("POST", base(args[0])+"/"+sub, map[string]any{"reason": strings.Join(args[1:], " ")}, &r))
+		check(call("GET", base(pos[0])+"/readiness?environment="+url.QueryEscape(f["env"]), nil, &r))
+		if jsonOut {
+			printJSON(r)
+			return
+		}
+		var rows [][]string
+		for _, x := range anyList(r["checks"]) {
+			m := x.(map[string]any)
+			rows = append(rows, []string{s(m["state"]), s(m["id"]), s(m["detail"])})
+		}
+		table([]string{"STATE", "CHECK", "DETAIL"}, rows)
+		if r["ready"] != true {
+			os.Exit(3)
+		}
+	case "cutover", "decommission":
+		f, pos := flagMap(args)
+		if len(pos) < 2 {
+			usageMigrations()
+		}
+		body := map[string]any{"reason": strings.Join(pos[1:], " ")}
+		if sub == "cutover" {
+			body["environment"], body["no_backup_reason"] = f["env"], f["no-backup"]
+		}
+		var r map[string]any
+		check(call("POST", base(pos[0])+"/"+sub, body, &r))
 		fmt.Printf("%s approval %s requested\n", sub, s(r["approval"].(map[string]any)["id"]))
 	case "decide":
 		need(3)

@@ -16,6 +16,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/aetherion/aetherion/internal/audit"
+	"github.com/aetherion/aetherion/internal/change"
 	"github.com/aetherion/aetherion/internal/events"
 	"github.com/aetherion/aetherion/internal/evidence"
 	"github.com/aetherion/aetherion/internal/jobs"
@@ -63,6 +64,7 @@ type TreeMigration struct {
 	Bytes              int64            `json:"bytes"`
 	CutoverRequestedBy *string          `json:"cutover_requested_by,omitempty"`
 	CutoverReason      *string          `json:"cutover_reason,omitempty"`
+	Environment        string           `json:"environment"` // whose freezes and maintenance windows apply to the cutover
 	DecidedBy          *string          `json:"decided_by,omitempty"`
 	DecisionNote       *string          `json:"decision_note,omitempty"`
 	EvidenceID         *string          `json:"evidence_id,omitempty"`
@@ -151,14 +153,14 @@ func (s *Service) treeAudit(ctx context.Context, tx pgx.Tx, tenantID, cellID, ac
 }
 
 const treeCols = `id,name,source_connection_id,source_dir,target_connection_id,target_dir,verify,allow_unencrypted,bandwidth_bps,status,pass,pending_jobs,
-	inventory,verification,cutover_requested_by,cutover_reason,decided_by,decision_note,evidence_id::text,error,created_by,created_at,updated_at`
+	inventory,verification,cutover_requested_by,cutover_reason,decided_by,decision_note,evidence_id::text,error,created_by,created_at,updated_at,environment`
 
 func scanTree(r pgx.Row) (*TreeMigration, error) {
 	m := &TreeMigration{}
 	var inv, ver []byte
 	err := r.Scan(&m.ID, &m.Name, &m.SourceConnectionID, &m.SourceDir, &m.TargetConnectionID, &m.TargetDir, &m.Verify, &m.AllowUnencrypted, &m.BandwidthBPS,
 		&m.Status, &m.Pass, &m.PendingJobs, &inv, &ver, &m.CutoverRequestedBy, &m.CutoverReason, &m.DecidedBy, &m.DecisionNote, &m.EvidenceID, &m.Error,
-		&m.CreatedBy, &m.CreatedAt, &m.UpdatedAt)
+		&m.CreatedBy, &m.CreatedAt, &m.UpdatedAt, &m.Environment)
 	m.Inventory, m.Verification = inv, ver
 	return m, err
 }
@@ -364,13 +366,19 @@ func (s *Service) batchFiles(ctx context.Context, tx pgx.Tx, id, where string) (
 }
 
 // RequestTreeCutover asks for approval once the last verification is clean.
-func (s *Service) RequestTreeCutover(ctx context.Context, tx pgx.Tx, tenantID, cellID, actor, id, reason string) (*TreeMigration, error) {
+func (s *Service) RequestTreeCutover(ctx context.Context, tx pgx.Tx, tenantID, cellID, actor, id, reason, environment string) (*TreeMigration, error) {
 	m, err := s.lockTree(ctx, tx, id)
 	if err != nil {
 		return nil, err
 	}
 	if reason == "" || len(reason) > 500 {
 		return nil, bad("reason is required (at most 500 characters)")
+	}
+	if environment == "" {
+		environment = "production"
+	}
+	if _, err := change.Holds(ctx, tx, tenantID, environment); err != nil {
+		return nil, holdErr(err)
 	}
 	if m.Status != "verified" {
 		return nil, conflict("tree migration is %s; cutover needs a completed verification", m.Status)
@@ -382,11 +390,11 @@ func (s *Service) RequestTreeCutover(ctx context.Context, tx pgx.Tx, tenantID, c
 	if notMatched > 0 {
 		return nil, conflict("%d files are not verified as identical; sync and verify again", notMatched)
 	}
-	if _, err := tx.Exec(ctx, `UPDATE tree_migrations SET status='cutover_pending', cutover_requested_by=$2, cutover_reason=$3, decided_by=NULL, decision_note=NULL, updated_at=now() WHERE id=$1`,
-		id, actor, reason); err != nil {
+	if _, err := tx.Exec(ctx, `UPDATE tree_migrations SET status='cutover_pending', cutover_requested_by=$2, cutover_reason=$3, environment=$4, decided_by=NULL, decision_note=NULL, updated_at=now() WHERE id=$1`,
+		id, actor, reason, environment); err != nil {
 		return nil, err
 	}
-	if err := s.treeAudit(ctx, tx, tenantID, cellID, actor, "tree_migration.cutover_requested", id, map[string]any{"reason": reason}); err != nil {
+	if err := s.treeAudit(ctx, tx, tenantID, cellID, actor, "tree_migration.cutover_requested", id, map[string]any{"reason": reason, "environment": environment}); err != nil {
 		return nil, err
 	}
 	return s.GetTree(ctx, tx, id)
@@ -395,8 +403,20 @@ func (s *Service) RequestTreeCutover(ctx context.Context, tx pgx.Tx, tenantID, c
 // TreeCheckMaxAge is how old the verification may be when a cutover is approved.
 const TreeCheckMaxAge = time.Hour
 
-// DecideTreeCutover approves or rejects; the requester cannot decide.
-func (s *Service) DecideTreeCutover(ctx context.Context, tx pgx.Tx, tenantID, cellID, actor, id string, approve bool, note string) (*TreeMigration, error) {
+// holdErr turns a refusal of the change module into one of this module.
+func holdErr(err error) error {
+	switch e := err.(type) {
+	case *change.ErrInvalid:
+		return bad("%s", e.Msg)
+	case *change.ErrForbidden:
+		return &Error{403, e.Msg}
+	}
+	return err
+}
+
+// DecideTreeCutover approves or rejects; the requester cannot decide. During a change freeze or
+// outside the maintenance windows it takes an admin or owner (roles are the caller's) and a note.
+func (s *Service) DecideTreeCutover(ctx context.Context, tx pgx.Tx, tenantID, cellID, actor string, roles []string, id string, approve bool, note string) (*TreeMigration, error) {
 	m, err := s.lockTree(ctx, tx, id)
 	if err != nil {
 		return nil, err
@@ -420,6 +440,10 @@ func (s *Service) DecideTreeCutover(ctx context.Context, tx pgx.Tx, tenantID, ce
 	if time.Since(checked.At) > TreeCheckMaxAge {
 		return nil, conflict("the last verification is older than %s and says nothing about what was written since; reject this request, sync and verify again", TreeCheckMaxAge)
 	}
+	holds, err := change.PassHolds(ctx, tx, tenantID, m.Environment, roles, note)
+	if err != nil {
+		return nil, holdErr(err)
+	}
 	files, err := s.TreeFiles(ctx, tx, id, "", "", TreeMaxFiles)
 	if err != nil {
 		return nil, err
@@ -432,7 +456,7 @@ func (s *Service) DecideTreeCutover(ctx context.Context, tx pgx.Tx, tenantID, ce
 	}
 	req, _ := evidence.NewItem("migration", map[string]any{"name": m.Name, "source_connection_id": m.SourceConnectionID, "source_dir": m.SourceDir,
 		"target_connection_id": m.TargetConnectionID, "target_dir": m.TargetDir, "passes": m.Pass, "requested_by": derefOr(m.CutoverRequestedBy, ""),
-		"reason": derefOr(m.CutoverReason, ""), "approved_by": actor, "note": note})
+		"reason": derefOr(m.CutoverReason, ""), "approved_by": actor, "note": note, "environment": m.Environment, "overridden": holds})
 	ver, _ := evidence.NewItem("verification", json.RawMessage(m.Verification))
 	man, _ := evidence.NewItem("manifest", manifest)
 	summary := map[string]any{"tree_migration_id": id, "files": len(files), "bytes": bytes, "passes": m.Pass, "all_verified": true}

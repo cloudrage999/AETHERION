@@ -7,6 +7,7 @@ import { NavLink, Navigate, Outlet, useNavigate } from "react-router";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { ExtraBanner } from "./Authority";
 import { LanguageSwitch, useI18n } from "@/lib/i18n";
 import { LiveProvider, useLive } from "@/lib/live";
 import { useOrg } from "@/lib/org";
@@ -201,6 +202,7 @@ function Shell({ base }: { base: string }) {
         </header>
         <main className="grid-bg flex-1 px-4 py-6 lg:px-8">
           <div className="mx-auto max-w-[1440px]">
+            <ExtraBanner />
             <Outlet />
           </div>
         </main>

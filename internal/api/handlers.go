@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/aetherion/aetherion/internal/audit"
+	"github.com/aetherion/aetherion/internal/authority"
 	"github.com/aetherion/aetherion/internal/authz"
 	"github.com/aetherion/aetherion/internal/change"
 	"github.com/aetherion/aetherion/internal/discovery"
@@ -130,25 +131,39 @@ func (s *Server) logout(w http.ResponseWriter, r *http.Request) {
 func (s *Server) me(w http.ResponseWriter, r *http.Request) {
 	p := principal(r)
 	var orgs []tenancy.Org
+	var extra []authority.Extra
 	if err := s.DB.System(r.Context(), func(tx pgx.Tx) error {
 		var err error
-		orgs, err = tenancy.OrgsForUser(r.Context(), tx, p.UserID)
+		if orgs, err = tenancy.OrgsForUser(r.Context(), tx, p.UserID); err != nil {
+			return err
+		}
+		extra, err = extraOf(r.Context(), tx, p, "")
 		return err
 	}); err != nil {
 		httpx.Fail(w, r, err)
 		return
 	}
 	orgs = reachable(p, orgs)
+	beyond := map[string]any{} // organizations where the person may do more than their role for a while
 	perms := map[string][]string{}
 	locked := []string{} // organizations that ask for a second factor this session does not have
 	for _, o := range orgs {
-		perms[o.ID] = authz.Roles[o.Role]
+		var xs []authority.Extra
+		for _, x := range extra {
+			if x.TenantID == o.ID {
+				xs = append(xs, x)
+			}
+		}
+		perms[o.ID] = authz.Permissions(o.Role, authority.Plain(xs))
+		if len(xs) > 0 {
+			beyond[o.ID] = extraJSON(xs)
+		}
 		if p.Kind == "user" && o.SecondFactorRequired && secondFactorMissing(p, o.ID) {
 			locked = append(locked, o.Slug)
 		}
 	}
 	httpx.JSON(w, 200, map[string]any{"user": map[string]any{"id": p.UserID, "email": p.Email, "display_name": p.DisplayName, "platform_admin": p.PlatformAdmin},
-		"auth_kind": p.Kind, "sso_session": p.SSOTenantID != "", "second_factor": p.SecondFactor, "second_factor_missing": locked, "scopes": p.Scopes, "orgs": orgs, "permissions": perms})
+		"auth_kind": p.Kind, "sso_session": p.SSOTenantID != "", "second_factor": p.SecondFactor, "second_factor_missing": locked, "scopes": p.Scopes, "orgs": orgs, "permissions": perms, "extra": beyond})
 }
 
 // reachable keeps the organizations a credential may act in.
@@ -234,7 +249,7 @@ func (s *Server) getOrg(w http.ResponseWriter, r *http.Request) {
 	if t == nil {
 		return
 	}
-	httpx.JSON(w, 200, map[string]any{"org": t.Org, "role": t.Role, "permissions": authz.Roles[t.Role]})
+	httpx.JSON(w, 200, map[string]any{"org": t.Org, "role": t.Role, "permissions": authz.Permissions(t.Role, authority.Plain(t.extra)), "extra": extraJSON(t.extra)})
 }
 
 func (s *Server) summary(w http.ResponseWriter, r *http.Request) {
@@ -1078,7 +1093,7 @@ func (s *Server) undoChange(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) decide(kind string) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		t := s.org(w, r, authz.ChangeApprove)
+		t := s.org(w, withStandIns(r), authz.ChangeApprove)
 		if t == nil {
 			return
 		}
@@ -1103,7 +1118,7 @@ func (s *Server) decide(kind string) http.HandlerFunc {
 		var denied error
 		err := s.tx(r, t, func(tx pgx.Tx) error {
 			var err error
-			c, err = s.Changes.Decide(r.Context(), tx, t.Org.ID, t.Org.CellID, id, t.P.UserID, t.Role, t.actor(), kind, in.Comment, logx.RequestID(r.Context()))
+			c, err = s.Changes.Decide(r.Context(), tx, t.Org.ID, t.Org.CellID, id, t.approver(), kind, in.Comment, logx.RequestID(r.Context()))
 			var f *change.ErrForbidden
 			if err != nil && asForbidden(err, &f) {
 				denied = err

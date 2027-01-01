@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "stand_in_id",
+    "to_user",
+    "from",
+    "ends_at"
+  ],
+  "properties": {
+    "stand_in_id": {
+      "type": "string"
+    },
+    "to_user": {
+      "type": "string"
+    },
+    "from": {
+      "type": "string"
+    },
+    "ends_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "title": "stand_in.created",
+  "description": "Payload of the stand_in.created event (schema version 1)."
+}

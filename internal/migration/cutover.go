@@ -10,6 +10,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/aetherion/aetherion/internal/change"
 	"github.com/aetherion/aetherion/internal/events"
 	"github.com/aetherion/aetherion/internal/evidence"
 	"github.com/aetherion/aetherion/internal/jobs"
@@ -33,24 +34,42 @@ type Approval struct {
 	DecidedAt   *time.Time `json:"decided_at,omitempty"`
 	Note        *string    `json:"note,omitempty"`
 	CreatedAt   time.Time  `json:"created_at"`
+	// Environment decides which change freezes and maintenance windows apply to a cutover.
+	Environment string `json:"environment,omitempty"`
+	// NoBackupReason is why the cutover goes on without a recent backup of the source.
+	NoBackupReason string `json:"no_backup_reason,omitempty"`
+	// Readiness is the report as it was when the cutover was asked for or, once decided, at the decision.
+	Readiness json.RawMessage `json:"readiness,omitempty"`
 }
 
 // Approvals lists the approvals of a migration.
 func (s *Service) Approvals(ctx context.Context, tx pgx.Tx, migID string) ([]Approval, error) {
-	rows, err := tx.Query(ctx, `SELECT id,kind,run_id::text,status,reason,requested_by,decided_by,decided_at,note,created_at FROM migration_approvals
+	rows, err := tx.Query(ctx, `SELECT id,kind,run_id::text,status,reason,requested_by,decided_by,decided_at,note,created_at,environment,no_backup_reason,readiness FROM migration_approvals
 		WHERE migration_id=$1 ORDER BY created_at`, migID)
 	if err != nil {
 		return nil, err
 	}
 	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (Approval, error) {
 		var a Approval
-		return a, r.Scan(&a.ID, &a.Kind, &a.RunID, &a.Status, &a.Reason, &a.RequestedBy, &a.DecidedBy, &a.DecidedAt, &a.Note, &a.CreatedAt)
+		return a, r.Scan(&a.ID, &a.Kind, &a.RunID, &a.Status, &a.Reason, &a.RequestedBy, &a.DecidedBy, &a.DecidedAt, &a.Note, &a.CreatedAt, &a.Environment, &a.NoBackupReason, &a.Readiness)
 	})
+}
+
+// CutoverInput asks for a cutover.
+type CutoverInput struct {
+	Reason         string `json:"reason"`
+	Environment    string `json:"environment"` // default production
+	NoBackupReason string `json:"no_backup_reason"`
 }
 
 // RequestCutover checks that every mapped table was migrated in an accepted wave, starts a
 // final validation of all tables and opens a cutover approval.
-func (s *Service) RequestCutover(ctx context.Context, tx pgx.Tx, tenantID, cellID, actor, migID, reason string) (*Approval, error) {
+func (s *Service) RequestCutover(ctx context.Context, tx pgx.Tx, tenantID, cellID, actor, migID string, in CutoverInput) (*Approval, error) {
+	reason := in.Reason
+	in.NoBackupReason = strings.TrimSpace(in.NoBackupReason)
+	if len(in.NoBackupReason) > 1000 {
+		return nil, bad("no_backup_reason must be at most 1000 characters")
+	}
 	if strings.TrimSpace(reason) == "" {
 		return nil, bad("reason required")
 	}
@@ -88,6 +107,13 @@ func (s *Service) RequestCutover(ctx context.Context, tx pgx.Tx, tenantID, cellI
 	if len(waves) == 0 || len(missing) > 0 {
 		return nil, conflict("tables not migrated in any wave: %s", strings.Join(missing, ", "))
 	}
+	ready, err := s.readiness(ctx, tx, tenantID, m, in.Environment, in.NoBackupReason, nil)
+	if err != nil {
+		return nil, err
+	}
+	if err := ready.refuse(); err != nil {
+		return nil, err
+	}
 	run, err := s.newRun(ctx, tx, tenantID, cellID, actor, m, nil, "final_check", mp.Version, 0, true, "running")
 	if err != nil {
 		return nil, err
@@ -96,14 +122,14 @@ func (s *Service) RequestCutover(ctx context.Context, tx pgx.Tx, tenantID, cellI
 		return nil, err
 	}
 	id := ids.New()
-	if _, err := tx.Exec(ctx, `INSERT INTO migration_approvals(id,tenant_id,migration_id,kind,run_id,status,reason,requested_by) VALUES ($1,$2,$3,'cutover',$4,'pending',$5,$6)`,
-		id, tenantID, migID, run.ID, reason, actor); err != nil {
+	if _, err := tx.Exec(ctx, `INSERT INTO migration_approvals(id,tenant_id,migration_id,kind,run_id,status,reason,requested_by,environment,no_backup_reason,readiness) VALUES ($1,$2,$3,'cutover',$4,'pending',$5,$6,$7,$8,$9)`,
+		id, tenantID, migID, run.ID, reason, actor, ready.Environment, in.NoBackupReason, ready); err != nil {
 		return nil, err
 	}
 	if _, err := tx.Exec(ctx, `UPDATE migrations SET status='cutover_pending' WHERE id=$1`, migID); err != nil {
 		return nil, err
 	}
-	if err := s.audit(ctx, tx, tenantID, cellID, actor, "migration.cutover_requested", migID, map[string]any{"approval_id": id, "final_check_run": run.ID, "reason": reason}); err != nil {
+	if err := s.audit(ctx, tx, tenantID, cellID, actor, "migration.cutover_requested", migID, map[string]any{"approval_id": id, "final_check_run": run.ID, "reason": reason, "environment": ready.Environment, "no_backup_reason": in.NoBackupReason}); err != nil {
 		return nil, err
 	}
 	return s.approval(ctx, tx, migID, id)
@@ -149,8 +175,9 @@ func (s *Service) RequestDecommission(ctx context.Context, tx pgx.Tx, tenantID, 
 }
 
 // Decide approves or rejects a pending approval. The requester can never decide their own
-// request; a cutover also needs a passing final validation.
-func (s *Service) Decide(ctx context.Context, tx pgx.Tx, tenantID, cellID, actor, migID, approvalID string, approve bool, note string) (*Approval, error) {
+// request; a cutover also needs a passing final validation, and during a change freeze or outside the
+// maintenance windows an admin or owner (roles are the caller's) who says why it cannot wait.
+func (s *Service) Decide(ctx context.Context, tx pgx.Tx, tenantID, cellID, actor string, roles []string, migID, approvalID string, approve bool, note string) (*Approval, error) {
 	m, err := s.lock(ctx, tx, migID)
 	if err != nil {
 		return nil, err
@@ -166,6 +193,7 @@ func (s *Service) Decide(ctx context.Context, tx pgx.Tx, tenantID, cellID, actor
 		return nil, forbidden("the requester cannot decide their own %s request", a.Kind)
 	}
 	status := "rejected"
+	var ready *Readiness
 	if approve {
 		status = "approved"
 	}
@@ -182,6 +210,18 @@ func (s *Service) Decide(ctx context.Context, tx pgx.Tx, tenantID, cellID, actor
 		if finished == nil || time.Since(*finished) > FinalCheckMaxAge {
 			return nil, &Error{Code: 409, Msg: fmt.Sprintf("the final validation is older than %s and says nothing about what was written since; reject this request and ask for the cutover again, which compares the tables again", FinalCheckMaxAge),
 				Details: map[string]any{"run_id": a.RunID, "finished_at": finished}}
+		}
+		if ready, err = s.readiness(ctx, tx, tenantID, m, a.Environment, a.NoBackupReason, a); err != nil {
+			return nil, err
+		}
+		if err := ready.refuse(); err != nil {
+			return nil, err
+		}
+		if _, err := change.PassHolds(ctx, tx, tenantID, a.Environment, roles, note); err != nil {
+			return nil, holdErr(err)
+		}
+		if _, err := tx.Exec(ctx, `UPDATE migration_approvals SET readiness=$2 WHERE id=$1`, approvalID, ready); err != nil {
+			return nil, err
 		}
 	}
 	if _, err := tx.Exec(ctx, `UPDATE migration_approvals SET status=$2, decided_by=$3, decided_at=now(), note=$4 WHERE id=$1`, approvalID, status, actor, note); err != nil {
@@ -203,8 +243,12 @@ func (s *Service) Decide(ctx context.Context, tx pgx.Tx, tenantID, cellID, actor
 				return nil, err
 			}
 			item, _ := evidence.NewItem("migration_report", rep)
+			checks, err := evidence.NewItem("readiness", ready)
+			if err != nil {
+				return nil, err
+			}
 			ev, err := s.Evidence.Save(ctx, tx, tenantID, cellID, &evidence.Bundle{Subject: "migration:" + migID, Kind: "migration_cutover", CreatedAt: time.Now().UTC(),
-				Items: []evidence.BundleItem{item}, Summary: map[string]any{"migration": m.Name, "approved_by": actor, "requested_by": a.RequestedBy, "reason": a.Reason}})
+				Items: []evidence.BundleItem{item, checks}, Summary: map[string]any{"migration": m.Name, "approved_by": actor, "requested_by": a.RequestedBy, "reason": a.Reason}})
 			if err != nil {
 				return nil, err
 			}

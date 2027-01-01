@@ -216,7 +216,11 @@ Usage:
   aeth retention [list] | set CLASS DAYS | apply  observation-history retention
   aeth changes [list] [--status S]
   aeth changes create --connection ID --op OPERATION [--param k=v ...] [--env ENV] [--title T] [--wait]
-  aeth changes show ID | approve ID [--comment C] | reject ID | cancel ID | wait ID
+  aeth changes show ID | approve ID [--comment C] | reject ID | cancel ID | wait ID | start-now ID --comment REASON
+  aeth windows [list|weekly|once|end]            maintenance windows: when approved changes may start
+  aeth standin [list|add|end]                    who approves in your place while you are away
+  aeth emergency [list|take|show|end|approve|deny|review|members|allow|disallow]   emergency access
+  aeth policies replay FILE.rego [--days N]      what a draft policy would have done to past changes
   aeth blueprints [list] | validate FILE | push FILE | show ID | publish ID | retire ID | verify ID
   aeth resources [list] | show ID | request RES PROJECT PURPOSE | approve|reject|reclaim ALLOCATION [note] | retire ID
   aeth envs [list] | show ID | teardown ID [--wait] | extend ID HOURS
@@ -231,12 +235,12 @@ Usage:
   aeth budgets [create NAME --amount N --currency EUR [--scope project:x] [--parent ID] [--enforce] | archive ID]
   aeth rates [set PROVIDER OPERATION MONTHLY CURRENCY]
   aeth backups [list|show|run|verify|restore|policies|policy|report|coverage]   database backups and restore tests
-  aeth migrations [list|modes|create|assess|map|wave|run|status|rejects|redrive|cutover|decide|rollback|report]   data migrations
+  aeth migrations [list|modes|create|assess|map|wave|run|status|rejects|redrive|readiness|cutover|decide|rollback|report]   data migrations
   aeth incidents [list|open|show|ack|mitigate|resolve|note|correlate|close|postmortem]   incidents
   aeth alerts [list|send]                                  deduplicated, routed alerts
   aeth oncall                                              who is on call now
   aeth ops [health|services|sla|slos|tasks]                service health, SLOs and SLAs
-  aeth audit [export|verify-export|anchor|anchors]       signed exports and anchors
+  aeth audit [export|verify-export|anchor|anchors|streams]   signed exports, anchors, sending entries out
   aeth compliance [posture|assess|frameworks|retention|apply-retention]   controls and frameworks
   aeth dr [plans|create|show|drill|result]                               disaster recovery plans and drills
   aeth artifact [list|register|sbom|vulns|licenses|sign|attest|verify]   software supply chain
@@ -606,6 +610,14 @@ func main() {
 		cmdRemote(rest)
 	case "ssh":
 		cmdSSH(rest)
+	case "standin", "stand-in":
+		cmdStandIn(rest)
+	case "emergency":
+		cmdEmergency(rest)
+	case "windows":
+		cmdWindows(rest)
+	case "policies":
+		cmdPolicies(rest)
 	case "sso":
 		cmdSSO(rest)
 	case "scim":
@@ -791,13 +803,13 @@ func cmdChanges(args []string) {
 			return
 		}
 		showChange(r)
-	case "approve", "reject", "cancel":
+	case "approve", "reject", "cancel", "start-now":
 		need(args, 2, "aeth changes "+args[0]+" ID")
 		fs := flag.NewFlagSet(args[0], flag.ExitOnError)
 		comment := fs.String("comment", "", "comment or reason")
 		_ = fs.Parse(args[2:])
 		body := map[string]any{"comment": *comment}
-		if args[0] == "cancel" {
+		if args[0] == "cancel" || args[0] == "start-now" {
 			body = map[string]any{"reason": *comment}
 		}
 		var r map[string]any
@@ -822,6 +834,10 @@ func waitChange(id string) {
 			fmt.Printf("%s  %s\n", time.Now().Format("15:04:05"), st)
 			last = st
 		}
+		if st == "approved" && r["scheduled_for"] != nil {
+			fmt.Println("waits for a maintenance window that opens", s(r["scheduled_for"]))
+			return
+		}
 		if stop[st] {
 			showChange(r)
 			if st != "succeeded" && st != "awaiting_approval" {
@@ -840,6 +856,9 @@ func showChange(r map[string]any) {
 		sim = " [SIMULATED]"
 	}
 	fmt.Printf("\n%s%s\n  operation: %s  environment: %s  risk: %s  status: %s\n", s(r["title"]), sim, s(r["operation"]), s(r["environment"]), s(r["risk_level"]), s(r["status"]))
+	if r["scheduled_for"] != nil {
+		fmt.Println("  waits for a maintenance window that opens", s(r["scheduled_for"]))
+	}
 	if p, ok := r["plan"].(map[string]any); ok {
 		fmt.Println("  plan (exact:", s(p["exact"])+"):")
 		if st, ok := p["statements"].([]any); ok {

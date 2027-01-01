@@ -146,3 +146,49 @@ func freeze(ctx context.Context, tx pgx.Tx, tenantID, environment string, d auth
 func frozen(d authz.ChangeDecision) bool {
 	return slices.ContainsFunc(d.Reasons, func(r authz.Reason) bool { return r.Rule == RuleFreeze })
 }
+
+// RuleWindow names the maintenance-window check of something that is no change.
+const RuleWindow = "R031-maintenance-window"
+
+// Hold is a reason why something other than a change, such as a migration cutover, needs an admin or
+// owner who says why it cannot wait, as a change would.
+type Hold struct {
+	Rule    string `json:"rule"`
+	Message string `json:"message"`
+}
+
+// Holds lists what holds environment now: freezes, and the time outside its maintenance windows.
+func Holds(ctx context.Context, tx pgx.Tx, tenantID, environment string) ([]Hold, error) {
+	if !environments[environment] {
+		return nil, &ErrInvalid{"unknown environment " + environment}
+	}
+	out := []Hold{}
+	for _, r := range freeze(ctx, tx, tenantID, environment, authz.ChangeDecision{}).Reasons {
+		out = append(out, Hold{r.Rule, r.Message})
+	}
+	why, err := OutsideWindow(ctx, tx, tenantID, environment)
+	if why != "" {
+		out = append(out, Hold{RuleWindow, why + ": needs an admin or owner who says why it cannot wait"})
+	}
+	return out, err
+}
+
+// PassHolds checks that a person with one of roles, who gives note as the reason, may go on in
+// environment now. It returns what was overridden.
+func PassHolds(ctx context.Context, tx pgx.Tx, tenantID, environment string, roles []string, note string) ([]Hold, error) {
+	hs, err := Holds(ctx, tx, tenantID, environment)
+	if err != nil || len(hs) == 0 {
+		return hs, err
+	}
+	var why []string
+	for _, h := range hs {
+		why = append(why, h.Message)
+	}
+	if !slices.Contains(roles, "admin") && !slices.Contains(roles, "owner") {
+		return nil, &ErrForbidden{strings.Join(why, "; ")}
+	}
+	if strings.TrimSpace(note) == "" {
+		return nil, &ErrInvalid{"say in the note why this cannot wait: " + strings.Join(why, "; ")}
+	}
+	return hs, nil
+}
